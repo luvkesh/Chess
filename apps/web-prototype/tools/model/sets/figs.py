@@ -150,7 +150,36 @@ def refs(sid, heights=None, spec=None):
                 r.mask[r.bot - P['iw']:r.bot + 1, c.min():c.max() + 1] = 255
             c = np.nonzero(r.mask[r.bot])[0]
             r.axis = float((c.min() + c.max()) / 2)
+            r.axis = _axis(r, sp)
     return out
+
+
+def _axis(r, sp):
+    """the middle a piece is turned and painted round. A design picture looks down on its
+    piece and a little from one side, so the middle of the foot's lowest row is not the middle
+    of what stands above it: a cornered plinth shows more of one flank (the orc watchtower's
+    foot is 30 px off its tower), and paint folded round the wrong middle slides off a thin
+    spire onto the backdrop. A turned piece or a tower takes the middle of its own body, where
+    the outline is one stretch; a figure takes the middle of its plinth's wall, which is what
+    is painted round the axis (the carved figure is painted straight through)."""
+    P = r.plinth
+    kind = sp.get('kind', 'figure')
+    H = r.bot - r.top
+    if kind in ('turned', 'tower'):
+        up = P['iw'] + 2
+        if kind == 'tower' and 'z0' in sp:
+            up = int(round(sp['zu'] * H)) if 'zu' in sp else int(round(P['it'] + P['bt'] + 2))
+        rows = range(r.top, r.bot - up)
+    elif kind in ('figure', 'animal'):
+        rows = range(r.bot - P['lid'], r.bot - min(P['iw'], P['lid'] - 1))
+    else:
+        return r.axis
+    cen = []
+    for y in rows:
+        runs = _runs(r.mask[y] > 0)
+        if len(runs) == 1:
+            cen.append((runs[0][0] + runs[0][1]) / 2)
+    return float(np.median(cen)) if cen else r.axis
 
 
 def pick(spec, side, t):
