@@ -215,10 +215,11 @@ function createServer(opts) {
     // Recorded voices: one pack per voice plus the index, and Rooky's coach pack (coach/pack.mp3 and
     // coach/index.json) laid out the same way. The game asks for one clip at a time as a byte range.
     // Pack URLs carry a hash of their contents (?v=), so a pack can be cached for good.
-    const vmatch = url.pathname.match(/^\/(voice|coach)\/(?:index\.json|([a-z]+)\.mp3)$/);
-    const vm = vmatch && [vmatch[0], vmatch[2]];
+    // voice/samples.json holds every voice's short sample for Settings (tools/voice/samples.js).
+    const vmatch = url.pathname.match(/^\/(voice|coach)\/(?:(index\.json|samples\.json)|([a-z]+)\.mp3)$/);
+    const vm = vmatch && [vmatch[0], vmatch[3]];
     if (vm && req.method === 'GET') {
-      const vf = path.join(PUBLIC, vmatch[1], vm[1] ? vm[1] + '.mp3' : 'index.json');
+      const vf = path.join(PUBLIC, vmatch[1], vm[1] ? vm[1] + '.mp3' : vmatch[2]);
       if (fs.existsSync(vf)) {
         const head = Object.assign({ 'Content-Type': vm[1] ? 'audio/mpeg' : 'application/json', 'Cache-Control': vm[1] && url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache' }, SECURITY_HEADERS);
         const size = fs.statSync(vf).size;

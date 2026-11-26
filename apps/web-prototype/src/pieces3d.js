@@ -7801,7 +7801,7 @@ function ChacklatePieces(THREE, K) {
   const SETS_IN = new Map();   // set id -> promise of its unpacking
   function loadPack(pack) {
     if (!PACKS.has(pack)) {
-      PACKS.set(pack, fetch('meshes/' + pack + '.txt').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      PACKS.set(pack, fetch(typeof ChackmateRouter !== 'undefined' && typeof window !== 'undefined' ? ChackmateRouter.asset(window, 'meshes/' + pack + '.txt') : 'meshes/' + pack + '.txt').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
         .then((j) => j.sets || {})
         .catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: pack', pack, 'not loaded', e && e.message); DONE.add(pack); return {}; }));
     }

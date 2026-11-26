@@ -2678,7 +2678,7 @@
         return '<article class="trainer glass' + (lock ? ' locked' : '') + '">' + (l ? lessonArt(l, 96) : '') +
           '<div class="tr-body"><h3>' + esc(trName(tr)) + '</h3><p>' + esc(I18N.text(tr.line)) + '</p>' +
           '<div class="tr-score">' + (r.rounds ? '<b>' + lastS + '</b><small>' + t('learn.tr.best', { n: r.best }) + '</small>' + spark(r.log) : '<small>' + t('learn.tr.new') + '</small>') + '</div>' +
-          (paid ? '<span class="tr-pass' + (lock ? ' used' : '') + '">' + esc(t(lock ? 'learn.tr.freeUsed' : 'learn.tr.freeToday')) + '</span>' : '') + '</div>' +
+          '</div>' + (paid ? '<span class="tr-pass' + (lock ? ' used' : '') + '">' + esc(t(lock ? 'learn.tr.freeUsed' : 'learn.tr.freeToday')) + '</span>' : '') +
           '<div class="tr-go"><button class="btn primary small" data-tr="' + tr.id + '">' + icon(lock ? 'lock' : 'play') + ' ' + t('learn.tr.practise') + '</button>' +
           (l ? '<button class="btn outline small" data-trl="' + l.id + '">' + icon(lessonLock ? 'lock' : 'learn') + ' ' + t('learn.tr.lesson') + '</button>' : '') + '</div></article>';
       }).join('') + '</div></div></div>');
@@ -3653,10 +3653,21 @@
     on('#s-narr', 'change', (e) => { setVoice(e.target.checked, true); });
     on('#s-guide', 'change', (e) => { s.guide = e.target.checked; save(); guideTuck(); });
     on('#s-cc', 'change', (e) => { s.captions = e.target.checked; save(); guideCaptions(); });
-    on('#s-vcoach', 'change', (e) => { s.voiceCoach = e.target.value; oneVoice(s); const c = m.querySelector('#s-vcalls'); if (c) c.value = s.voiceCalls; applySettings(); save(); AU.unlock(); AU.preview(s.voiceCoach); });
-    on('#s-vcalls', 'change', (e) => { s.voiceCalls = e.target.value; applySettings(); save(); AU.unlock(); if (s.voiceCalls !== 'off') AU.preview(s.voiceCalls); });
-    on('#s-vcoach-try', 'click', (e) => { e.preventDefault(); AU.unlock(); AU.preview(s.voiceCoach); });
-    on('#s-vcalls-try', 'click', (e) => { e.preventDefault(); AU.unlock(); if (s.voiceCalls !== 'off') AU.preview(s.voiceCalls); });
+    // A voice's sample: the play button shows it is working until the sound starts, and says so if no sound can be made.
+    const hear = (btnId, id) => {
+      const b = m.querySelector(btnId);
+      AU.unlock();
+      if (id === 'off') { toast(t('settings.voiceOff')); return; }
+      if (b) { b.classList.add('busy'); b.setAttribute('aria-busy', 'true'); }
+      Promise.resolve(AU.preview(id)).catch(() => false).then((how) => {
+        if (b) { b.classList.remove('busy'); b.removeAttribute('aria-busy'); }
+        if (!how) toast(t('settings.voiceNoSound'));
+      });
+    };
+    on('#s-vcoach', 'change', (e) => { s.voiceCoach = e.target.value; oneVoice(s); const c = m.querySelector('#s-vcalls'); if (c) c.value = s.voiceCalls; applySettings(); save(); hear('#s-vcoach-try', s.voiceCoach); });
+    on('#s-vcalls', 'change', (e) => { s.voiceCalls = e.target.value; applySettings(); save(); if (s.voiceCalls !== 'off') hear('#s-vcalls-try', s.voiceCalls); });
+    on('#s-vcoach-try', 'click', (e) => { e.preventDefault(); hear('#s-vcoach-try', s.voiceCoach); });
+    on('#s-vcalls-try', 'click', (e) => { e.preventDefault(); hear('#s-vcalls-try', s.voiceCalls); });
     on('#s-announce', 'change', (e) => { s.announce = e.target.checked; applySettings(); save(); if (s.announce) { AU.unlock(); AU.announce('Nf3'); } });
     { const box = m.querySelector('#s-coachcfg'); const redraw = () => { box.innerHTML = coachSettingsHtml(); wireCoachSettings(box, redraw); }; wireCoachSettings(box, redraw); }
     on('#s-eval', 'change', (e) => { s.evalBar = e.target.checked; save(); renderEval(); applyInsets(); });

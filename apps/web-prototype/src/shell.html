@@ -169,6 +169,9 @@ body.paged .nogl p, body.heroic .nogl p { display: none; }
 .toggle input[type=range] { width: 140px; height: 28px; margin: 0; accent-color: var(--gold-3); cursor: pointer; }
 .toggle select { background: var(--sunk); border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 9px; max-width: 220px; }
 .voice-pick { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.voice-pick .btn.busy { animation: voice-busy 0.9s ease-in-out infinite; }
+@keyframes voice-busy { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .voice-pick .btn.busy { animation: none; opacity: 0.6; } }
 .portrait { border-radius: 50%; flex: none; }
 
 /* ------------------------------------------------------------ top navigation */
@@ -460,7 +463,9 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 .tr-free { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .tr-free p { flex: 1; margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 15.5px; line-height: 1.45; color: var(--muted); }
 .tr-free p .ico { flex: none; width: 20px; height: 20px; color: var(--gold); margin-top: 2px; }
-.tr-pass { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13.5px; color: var(--gold-2); }
+/* the free-round note has a row of its own under the picture and text, so it reads on one line; if a
+   long language still wraps it, the lines are balanced and centred in a soft-cornered chip */
+.tr-pass { grid-column: 1 / -1; justify-self: start; max-width: 100%; margin-top: -4px; padding: 5px 12px; border-radius: 14px; border: 1px solid var(--line-2); font-size: 13.5px; line-height: 1.3; text-align: center; text-wrap: balance; color: var(--gold-2); }
 .tr-pass.used { color: var(--muted); border-color: var(--line); }
 @media (max-width: 900px) { .tr-how ol { grid-template-columns: 1fr; gap: 12px; } .tr-free { flex-direction: column; align-items: stretch; } }
 .tr-score { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-top: 10px; }
