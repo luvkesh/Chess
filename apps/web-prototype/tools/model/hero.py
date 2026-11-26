@@ -1,6 +1,7 @@
 """Hero pictures: each piece of a set has its own clean, detailed picture on a flat grey
 backdrop (tools/model/pics/<set>/<side>-<type>.jpg; a reference cut-out redrawn sharper with
-SDXL-Lightning, or a picture designed for the set). See README.md for how they are made.
+SDXL-Lightning, or a picture designed for the set), with its mask beside it where one was
+saved (<side>-<type>-mask.png). See README.md for how they are made.
 
   refs(pics(set), heights)   kit.Ref for each picture, for any builder (classic.build's turned
                              bodies, crowns and figures, or build() below)
@@ -68,7 +69,14 @@ def refs(pics, heights=None):
                 hs[k] = v
         out[side] = {}
         for t, path in d.items():
-            img, m, path = cutout(path)
+            # a picture's own saved mask (<side>-<type>-mask.png, the outline it was drawn in or
+            # a Segment Anything cut) is truer than a cut by colour: grey fur, silver and the
+            # backdrop seen between two legs all fool the colour
+            m = cv2.imread(path[:-4] + '-mask.png', cv2.IMREAD_GRAYSCALE)
+            if m is None:
+                img, m, path = cutout(path)
+            else:
+                img, m = cv2.imread(path), np.where(m > 127, 255, 0).astype(np.uint8)
             ys, xs = np.nonzero(m)
             box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
             x0, y0, x1, y1 = box

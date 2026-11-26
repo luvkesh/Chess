@@ -1,42 +1,30 @@
-"""Redraw a small cut-out as a clean, detailed hero picture (sets with a reference picture):
+"""Redraw a picture with SDXL-Lightning, its outline held and its own colours kept:
   ~/.cache/chackmate/pv/bin/python tools/model/picture/i2i.py JOBS.tsv OUTDIR
-JOBS.tsv, one picture a line:  name <TAB> cut-out png (RGBA) <TAB> strength <TAB> seed <TAB> prompt
-Writes OUTDIR/name.png and OUTDIR/name.in.png (what the model was shown). Skips names already
-there.
+JOBS.tsv, one picture a line:  name <TAB> picture <TAB> strength <TAB> seed <TAB> prompt
+Writes OUTDIR/name.png, OUTDIR/name.in.png (what the model was shown) and, for a cut-out,
+OUTDIR/name.mask.png (the outline it was drawn in: pick.py installs it beside the picture).
+Skips names already there.
 
-The cut-out is set on flat mid-grey, standing near the bottom of a 768 x 1024 frame, and
-redrawn at the given strength: 0.45 keeps the design almost line for line and only sharpens,
-0.6 is crisper and cleaner but starts to redesign (faces, hands, ornaments move). Make both,
-and a second seed where a piece comes out wrong, then choose per piece: the sharpest one that
-is still the same design. Say what the piece is in the prompt, material and colours included."""
+Two kinds of picture:
+  * a cut-out (RGBA png) of a piece from a reference picture, to make its hero picture. It is
+    set on flat mid-grey in a 768 x 1024 frame and redrawn inside its own outline, and the
+    reference's colours are put back at the large scale, so the piece stays the reference's
+    design, dark where it is dark and gold where it is gold, and only gains sharpness and
+    fine detail. Strength 0.55 (two steps) is the one to use; 0.45 (one step) only sharpens;
+    0.8 (three steps) lets the model redesign inside the outline, for a cut-out too poor to
+    keep. Say what the piece is in the prompt, its materials and colours included, and make a
+    second seed where a face or a hand comes out wrong.
+  * a whole frame with name.mask.png beside it: sculpt.py's view of a solid from behind or
+    from the side, redrawn as a finished picture of that view (see sculpt.view)."""
 import os
 import sys
 import time
 
-import numpy as np
 import torch
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sdxl  # noqa: E402
-
-W, H = sdxl.W, sdxl.H
-
-
-def prep(path):
-    im = Image.open(path)
-    if im.mode == 'RGB' and im.size == (W, H):
-        return im          # a whole frame already (sculpt.py's views of a solid): used as it is
-    im = im.convert('RGBA')
-    a = np.asarray(im).astype(np.float32) / 255
-    rgb = a[..., :3] * a[..., 3:] + 0.5 * (1 - a[..., 3:])
-    h, w = rgb.shape[:2]
-    s = min(0.86 * H / h, 0.86 * W / w)
-    sm = Image.fromarray((rgb * 255).astype(np.uint8)).resize((max(1, int(w * s)), max(1, int(h * s))), Image.LANCZOS)
-    c = Image.new('RGB', (W, H), (128, 128, 128))
-    c.paste(sm, ((W - sm.width) // 2, int(H * 0.94) - sm.height))
-    return c
-
 
 jobs, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
@@ -48,10 +36,14 @@ for line in open(jobs):
     if os.path.exists(f'{out}/{name}.png'):
         continue
     t = time.time()
-    img = prep(src)
+    img, mask = sdxl.frame(src)
     img.save(f'{out}/{name}.in.png')
-    g = torch.Generator().manual_seed(int(seed))
-    with torch.inference_mode():
-        r = p(prompt, image=img, strength=float(st), num_inference_steps=4, guidance_scale=0, generator=g).images[0]
+    r = sdxl.redraw(p, prompt, img, mask, float(st), int(seed))
+    # a cut-out keeps its reference's colours in full; a view of a solid, whose colours are a
+    # soft guess where nothing was painted, keeps them in part
+    whole = Image.open(src).mode != 'RGBA'
+    r = sdxl.tones(r, img, mask, 0.5 if whole else 1.0)
+    if not whole:
+        mask.save(f'{out}/{name}.mask.png')
     r.save(f'{out}/{name}.png')
     print(name, round(time.time() - t), 's', flush=True)
