@@ -1173,8 +1173,6 @@
  "Build Skills": "हुनर बढ़ाइए",
  "Build Your Perfect": "बनाइए अपना बेहतरीन",
  "Build a complete chess mindset, from openings to endgames, tactics to strategy.": "शतरंज की पूरी सोच बनाइए, ओपनिंग से अंतिम खेल तक, दाँव-पेच से रणनीति तक।",
- "Buy Lifetime": "लाइफ़टाइम ख़रीदें",
- "Buy Premium": "प्रीमियम ख़रीदें",
  "Can you checkmate in a single move?": "क्या आप एक ही चाल में शह-मात दे सकते हैं?",
  "Caw! I'm Onyx. I calculate every move. Do you?": "काँव! मैं Onyx हूँ। मैं हर चाल गिनकर चलता हूँ। और आप?",
  "Chart": "चार्ट",
@@ -1441,5 +1439,8 @@
  "Chess in the Sky": "आसमान में शतरंज",
  "Electric piano": "इलेक्ट्रिक पियानो",
  "a month": "प्रति माह",
- "Accordion": "अकॉर्डियन"
+ "Accordion": "अकॉर्डियन",
+ "See Premium in the game": "गेम में प्रीमियम देखिए",
+ "See Lifetime in the game": "गेम में लाइफ़टाइम देखिए",
+ "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "ये लॉन्च के लिए तय की गई क़ीमतें हैं। ख़रीदारी लॉन्च पर खुलेगी, इसलिए अभी कुछ ख़रीदा नहीं जा सकता और कोई पैसा नहीं कटेगा।"
 }
