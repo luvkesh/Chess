@@ -6,12 +6,16 @@
 #   bash apps/web-prototype/tools/model/setup.sh model      Blender + cut-outs only (4 GB)
 #   bash apps/web-prototype/tools/model/setup.sh pictures   the picture maker only (12 GB)
 #   bash apps/web-prototype/tools/model/setup.sh triposr    the depth helper only (1.7 GB)
+#   bash apps/web-prototype/tools/model/setup.sh triposg    the true-3D model's weights (7.5 GB; not part of "everything")
 #
 # What it fetches, all OK'd by the owner for this project (2026-11-13):
 #   bpy (Blender as a Python wheel, GPL), Segment Anything ViT-H (Apache-2.0, ONNX export
 #   Xenova/sam-vit-huge), TripoSR (MIT, ONNX export jc-builds/triposr-ios), SDXL-Lightning
 #   (ByteDance, OpenRAIL++) with the SDXL base text encoders (OpenRAIL++) and madebyollin's
-#   fp16 VAE (MIT). Nothing else: a new tool or model needs the owner's OK first.
+#   fp16 VAE (MIT). TripoSG's weights (VAST-AI/TripoSG, MIT; OK'd 2026-11-14, and what they make
+#   may ship: owner, 2026-12-03). Only its weight files are fetched: VAST's own code carries
+#   Tencent licences in two places and is never downloaded or run (tsg.py is our runner).
+#   Nothing else: a new tool or model needs the owner's OK first.
 #
 # Where things go (override with the variable in brackets):
 #   /opt/bv                       Blender venv            [CHACK_BV]
@@ -19,6 +23,7 @@
 #   ~/.cache/chackmate/triposr    TripoSR                 [TRIPOSR_DIR]
 #   ~/.cache/chackmate/pv         picture venv (torch)    [CHACK_PV]
 #   ~/.cache/chackmate/sdxl       SDXL-Lightning files    [SDXL_DIR]
+#   ~/.cache/chackmate/triposg    TripoSG weights         [TRIPOSG_DIR]
 set -euo pipefail
 export HF_HUB_DISABLE_XET=1    # the Xet host is blocked from these containers; plain HTTPS works
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -26,6 +31,7 @@ BV="${CHACK_BV:-/opt/bv}"
 PV="${CHACK_PV:-$HOME/.cache/chackmate/pv}"
 SDXL="${SDXL_DIR:-$HOME/.cache/chackmate/sdxl}"
 TSR="${TRIPOSR_DIR:-$HOME/.cache/chackmate/triposr}"
+TSG="${TRIPOSG_DIR:-$HOME/.cache/chackmate/triposg}"
 WHAT="${*:-model pictures triposr}"
 
 model() {
@@ -68,12 +74,25 @@ EOF
   "$PV/bin/python" -c "import torch, diffusers, transformers; print('torch', torch.__version__, 'threads', torch.get_num_threads())"
 }
 
+triposg() {
+  # the weights only (transformer 5.8 GB, image encoder 1.2 GB, decoder 1 GB); tsg.py runs in the picture venv
+  mkdir -p "$TSG"
+  "$PV/bin/python" - "$TSG" <<'EOF'
+import sys
+from huggingface_hub import snapshot_download
+snapshot_download('VAST-AI/TripoSG', local_dir=sys.argv[1], allow_patterns=[
+    'model_index.json', 'transformer/*', 'vae/*', 'image_encoder_dinov2/*', 'feature_extractor_dinov2/*', 'scheduler/*'])
+print('triposg weights ready')
+EOF
+}
+
 for w in $WHAT; do
   case "$w" in
     model) model ;;
     triposr) [ -x "$BV/bin/python" ] || model; triposr ;;
     pictures) pictures ;;
-    *) echo "unknown part: $w (model, pictures, triposr)"; exit 1 ;;
+    triposg) [ -x "$PV/bin/python" ] || pictures; triposg ;;
+    *) echo "unknown part: $w (model, pictures, triposr, triposg)"; exit 1 ;;
   esac
 done
 df -h / | tail -1
