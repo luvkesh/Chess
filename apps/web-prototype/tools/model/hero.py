@@ -72,7 +72,8 @@ def refs(pics, heights=None):
             # a picture's own saved mask (<side>-<type>-mask.png, the outline it was drawn in or
             # a Segment Anything cut) is truer than a cut by colour: grey fur, silver and the
             # backdrop seen between two legs all fool the colour
-            m = cv2.imread(path[:-4] + '-mask.png', cv2.IMREAD_GRAYSCALE)
+            own = path[:-4] + '-mask.png'
+            m = cv2.imread(own, cv2.IMREAD_GRAYSCALE) if os.path.exists(own) else None
             if m is None:
                 img, m, path = cutout(path)
             else:

@@ -7756,6 +7756,9 @@ function ChacklatePieces(THREE, K) {
   const PACKS = new Map(), DONE = new Set();
   const MODELLED = new Map();   // set id -> { geo: { 'w.k.show': { slot: geometry } }, tex }
   const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
+  // The screenshot tool (tools/model/shots.js with TRIAL=<pack>) stands a set on a trial pack and
+  // look, so a rebuilt set is judged in the real game without this table being edited.
+  if (typeof window !== 'undefined' && window.__SHOT && window.__TRIAL) for (const id of Object.keys(window.__TRIAL)) if (SETS[id]) Object.assign(SETS[id], window.__TRIAL[id]);
   const b64bytes = (b) => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
   async function gunzip(bytes) {
     const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));

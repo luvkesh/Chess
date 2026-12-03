@@ -7,7 +7,7 @@ Skips names already there.
 
 Two kinds of picture:
   * a cut-out (RGBA png) of a piece from a reference picture, to make its hero picture. It is
-    set on flat mid-grey in a 768 x 1024 frame and redrawn inside its own outline, and the
+    set on flat mid-grey in an 896 x 1152 frame and redrawn inside its own outline, and the
     reference's colours are put back at the large scale, so the piece stays the reference's
     design, dark where it is dark and gold where it is gold, and only gains sharpness and
     fine detail. Strength 0.55 (two steps) is the one to use; 0.45 (one step) only sharpens;

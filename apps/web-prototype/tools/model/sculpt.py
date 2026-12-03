@@ -736,7 +736,7 @@ RAISED = 22           # the views' camera looks down a little, so the tops of th
 FACING = [(0, 'front view, facing the camera'), (90, 'side view, profile'), (180, 'back view, seen from behind'),
           (270, 'side view, profile')]
 TAIL = 'premium collectible figurine, crisp fine detail, studio photo, plain grey background'
-CANVAS = (768, 1024)
+CANVAS = (896, 1152)  # the picture model's frame for a redrawn picture (picture/sdxl.py's FW, FH)
 
 
 class NoView(Exception):
@@ -885,6 +885,8 @@ def pieces(sid, mod, caps, log=print):
                          % (sid, len(todo), ', '.join(todo)))
     turn = getattr(mod, 'TURN', {})
     words = getattr(mod, 'WORDS', None)       # what each piece is, for the pictures of its back and sides
+    if os.environ.get('SCULPT_PLAIN'):
+        words = None                          # a quick look: no pictures of the back and sides
     solids, pics, lack = {}, {}, []
     for s in refs:
         for t in kit.TYPES:
