@@ -4,6 +4,9 @@
 // score are synthesised with the Web Audio API; the coach's lines are recorded voices.
 function ChacklateAudio() {
   'use strict';
+  // every sound file is fetched by a short address beside the page (see ChackmateRouter.asset)
+  const fetch = (typeof window !== 'undefined' && window.fetch)
+    ? (u, o) => window.fetch(typeof ChackmateRouter !== 'undefined' ? ChackmateRouter.asset(window, u) : u, o) : undefined;
   let ctx = null, master = null, sfxBus = null, musicBus = null, musicWet = null, verb = null, verbSend = null;
   let sfxVol = 0.8, musicVol = 0.35, sfxOn = true, musicOn = true, pack = 'wood', under = 'wood';
   let music = null;
@@ -519,6 +522,7 @@ function ChacklateAudio() {
   const OLD_IDS = { mira: 'heart', arthur: 'george' };
   let coachVoice = 'toby', callVoice = 'toby', announceOn = false, deviceFallback = true;
   let index = null, indexLoad = null, current = null, queueId = 0;
+  let samples = null, previewId = 0; const sampleBufs = new Map();
   const clips = new Map(), packs = new Map();
   function voiceKey(text) {
     let h = 0x811c9dc5;
@@ -1037,11 +1041,37 @@ function ChacklateAudio() {
       if (o.deviceFallback !== undefined) deviceFallback = !!o.deviceFallback;
     },
     // Plays a short sample of a voice, for the settings screen.
+    // The samples come from one small file (voice/samples.json, made by tools/voice/samples.js:
+    // every voice's welcome line), so a sample starts at once and never waits on a whole voice
+    // pack. Without that file the line is cut from the pack; if that fails too the device's own
+    // voice reads it, so the button is never silent. Resolves 'clip', 'device' or false.
     async preview(id) {
       const v = voiceInfo(id);
-      if (!v) return device((V.events.en || {}).welcome || 'Hello', 1, 'en');
+      const line = (V.events[v ? v.lang : (I18N ? here().id : 'en')] || V.events.en || {}).welcome || 'Hello';
+      const viaDevice = () => (device(line, 1, v ? v.lang : undefined) === false ? false : 'device');
+      if (!v || !ready()) return viaDevice();
       stopSpeech();
-      return playKeys(id, [voiceKey(V.events[v.lang].welcome)]);
+      const my = ++previewId;      // only a newer sample replaces this one: a line that starts meanwhile is cut short instead
+      if (typeof fetch !== 'undefined' && location.protocol !== 'file:') {
+        if (!samples) samples = fetch('voice/samples.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        const all = await samples;
+        const b64 = all && all.clips && all.clips[id];
+        if (b64) {
+          try {
+            if (!sampleBufs.has(id)) sampleBufs.set(id, await new Promise((res, rej) => ctx.decodeAudioData(unbase64(b64), res, rej)));
+            if (my !== previewId) return 'clip';
+            stopSpeech();
+            const buf = sampleBufs.get(id), t = ctx.currentTime + 0.03, src = ctx.createBufferSource();
+            src.buffer = buf; src.connect(voiceOut([buf], t)); src.start(t);
+            current = src; duck(true);
+            src.onended = () => { if (current === src) { current = null; duck(false); } };
+            return 'clip';
+          } catch (e) { /* a clip this browser cannot decode: try the pack */ }
+        }
+        if (my !== previewId) return 'clip';
+        if (await playKeys(id, [voiceKey(line)])) return 'clip';
+      }
+      return viaDevice();
     },
     get musicOn() { return musicOn; },
   };

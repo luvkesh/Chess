@@ -1023,8 +1023,6 @@
  "Build Skills": "Развивай навыки",
  "Build Your Perfect": "Собери свою",
  "Build a complete chess mindset, from openings to endgames, tactics to strategy.": "Развивай шахматное мышление целиком: от дебютов до эндшпилей, от тактики до стратегии.",
- "Buy Lifetime": "Купить «Навсегда»",
- "Buy Premium": "Купить Premium",
  "Can you checkmate in a single move?": "Сможешь поставить мат одним ходом?",
  "Caw! I'm Onyx. I calculate every move. Do you?": "Кар! Я Onyx. Я просчитываю каждый ход. А ты?",
  "Chart": "График",
@@ -1287,5 +1285,8 @@
  "Chess in the Sky": "Шахматы в небе",
  "Electric piano": "Электропиано",
  "a month": "в месяц",
- "Accordion": "Аккордеон"
+ "Accordion": "Аккордеон",
+ "See Premium in the game": "Посмотреть Premium в игре",
+ "See Lifetime in the game": "Посмотреть Lifetime в игре",
+ "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "Это запланированные цены на момент запуска. Покупки откроются при запуске, поэтому сейчас ничего нельзя купить и ничего не спишется."
 }
