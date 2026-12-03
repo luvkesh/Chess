@@ -24,7 +24,7 @@ SPEC = {
 
 
 def refs():
-    return worldkit.refs('norse', HEIGHTS, flat={'n': 0.1}, slim={'r': 0.68, 'p': 0.9})
+    return worldkit.refs('norse', HEIGHTS, flat={'n': 0.1}, slim={'r': 0.68, 'p': 0.9}, clamp={'k': 0.55, 'q': 0.59, 'b': 0.64})
 
 
 def build(t, refs):

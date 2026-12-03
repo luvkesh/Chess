@@ -20,6 +20,29 @@ import hero
 import kit
 
 
+def _metal_to_blue():
+    """kit.paint_cell stores a cell of the roughness/metal picture as R=0, G=rough, B=metal and
+    build.py encodes it with OpenCV (which reads arrays as B, G, R), so the pack's file carries
+    metal in red and nothing in blue, the channel the game reads: gold would render as paint.
+    For these packs the metal value is written to both end channels, whichever way it is read."""
+    if getattr(kit.paint_cell, '_world', False):
+        return
+    inner = kit.paint_cell
+
+    def paint_cell(ref, t, atlas, mr, look, *a, **kw):
+        out = inner(ref, t, atlas, mr, look, *a, **kw)
+        cx, cy = kit._cell(t, kw.get('view', 0))
+        cell = mr[cy:cy + kit.CH, cx:cx + kit.CW]
+        cell[..., 0] = cell[..., 2]
+        return out
+
+    paint_cell._world = True
+    kit.paint_cell = paint_cell
+
+
+_metal_to_blue()
+
+
 def delight(img, m, amount=1.0, upto=1.0, sx=0.22, sy=0.02, band=45.0):
     """img (BGR) with the slow left-to-right change of light removed inside mask m.
     upto: the share of the piece's height, from the foot, that is flattened (a carved figure
@@ -85,12 +108,34 @@ def _gaps(img, m, min_area=220):
     return cv2.dilate(out, np.ones((5, 5), np.uint8))
 
 
-def refs(sid, heights=None, flat=None, holes=(), amount=1.0, slim=None):
+def _clamp(img, m, ratio, knee=0.7):
+    """a base drawn wider than ratio * height is pulled in: the picture is squeezed sideways only
+    beyond `knee` of the allowed half width, so the body keeps its drawn proportions"""
+    ys, xs = np.nonzero(m)
+    H = ys.max() - ys.min() + 1
+    low = ys > ys.max() - 0.08 * H
+    cx = (xs[low].min() + xs[low].max()) / 2
+    dmax = max(cx - xs.min(), xs.max() - cx)
+    want = ratio * H / 2
+    if dmax <= want:
+        return img, m
+    k = knee * want
+    d2 = np.abs(np.arange(m.shape[1], dtype=np.float32) - cx)
+    src = np.where(d2 <= k, d2, np.where(d2 <= want, k + (d2 - k) * (dmax - k) / (want - k), dmax + (d2 - want)))
+    mx = (cx + np.sign(np.arange(m.shape[1]) - cx) * src).astype(np.float32)
+    mapx = np.tile(mx, (m.shape[0], 1))
+    mapy = np.tile(np.arange(m.shape[0], dtype=np.float32)[:, None], (1, m.shape[1]))
+    return (cv2.remap(img, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE),
+            cv2.remap(m, mapx, mapy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0))
+
+
+def refs(sid, heights=None, flat=None, holes=(), amount=1.0, slim=None, clamp=None):
     """kit.Ref per hero picture of set sid, de-lit. heights: as hero.refs. flat: {type: share
     of the height flattened} (default all of it; 0 leaves the picture as drawn). holes: types
     whose openings (a ring, a trilithon's doorway) are cut out of the shape. slim: {type:
     widest allowed width / height}: a design drawn stouter than that (a rook as wide as it is
-    tall would be shrunk below the pawns to fit its square) is narrowed to it."""
+    tall would be shrunk below the pawns to fit its square) is narrowed to it. clamp: {type:
+    widest width / height}: only the part wider than that (a broad foot) is pulled in."""
     tmp = os.path.join(os.environ.get('COMPOSE_DIR', '/tmp/claude-0/compose'), 'world')
     os.makedirs(tmp, exist_ok=True)
     out = {}
@@ -125,6 +170,8 @@ def refs(sid, heights=None, flat=None, holes=(), amount=1.0, slim=None):
                     m2 = np.zeros_like(m)
                     m2[:, x0:x0 + w2] = cv2.resize(m, (w2, H), interpolation=cv2.INTER_NEAREST)
                     img, m = wide, m2
+            if (clamp or {}).get(t):
+                img, m = _clamp(img, m, clamp[t])
             p2 = os.path.join(tmp, '%s-%s-%s.png' % (sid, s, t))
             cv2.imwrite(p2, img)
             ys, xs = np.nonzero(m)
