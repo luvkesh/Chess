@@ -228,6 +228,14 @@ const ChackmateRouter = (function () {
     return win.location.pathname + win.location.search + '#' + path;
   }
 
-  return { TOP, slug, tail, routes, mode, current, href };
+  // Sounds, voice packs and models are fetched by short addresses beside the page
+  // ("voice/index.json"). On a path address such as /settings/sound the browser would look for
+  // them under /settings/, so there they are anchored at the site root, where the server keeps them.
+  function asset(win, url) {
+    if (typeof url !== 'string' || /^([a-z][a-z0-9+.-]*:|\/)/i.test(url)) return url;
+    return mode(win) === 'path' ? '/' + url : url;
+  }
+
+  return { TOP, slug, tail, routes, mode, current, href, asset };
 })();
 if (typeof module !== 'undefined') module.exports = ChackmateRouter;
