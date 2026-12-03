@@ -24,7 +24,7 @@ SPEC = {
 
 
 def refs():
-    return worldkit.refs('sounion', flat={'k': 0.1, 'q': 0.1, 'b': 0.1, 'n': 0.12, 'p': 0.12}, holes='bkp')
+    return worldkit.refs('sounion', {'k': 1.68, 'q': 1.56, 'b': 1.3}, flat={'k': 0.1, 'q': 0.1, 'b': 0.1, 'n': 0.12, 'p': 0.12}, holes='bkp', slim={'b': 0.62}, feet=None)
 
 
 def build(t, refs):

@@ -24,7 +24,7 @@ SPEC = {
 
 
 def refs():
-    return worldkit.refs('olympian', flat={'n': 0.17}, slim={'r': 0.68})
+    return worldkit.refs('olympian', flat={'n': 0.17})
 
 
 def build(t, refs):

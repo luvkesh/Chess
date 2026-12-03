@@ -108,14 +108,17 @@ def _gaps(img, m, min_area=220):
     return cv2.dilate(out, np.ones((5, 5), np.uint8))
 
 
-def _clamp(img, m, ratio, knee=0.7):
+def _clamp(img, m, ratio, knee=0.7, upto=None):
     """a base drawn wider than ratio * height is pulled in: the picture is squeezed sideways only
-    beyond `knee` of the allowed half width, so the body keeps its drawn proportions"""
+    beyond `knee` of the allowed half width, so the body keeps its drawn proportions. upto: only
+    the lowest share of the height is pulled in (a knight's plinth), fading out just above it,
+    so the figure over it keeps its drawn width"""
     ys, xs = np.nonzero(m)
     H = ys.max() - ys.min() + 1
     low = ys > ys.max() - 0.08 * H
     cx = (xs[low].min() + xs[low].max()) / 2
-    dmax = max(cx - xs.min(), xs.max() - cx)
+    part = ys > ys.max() - upto * H if upto else np.ones(len(ys), bool)
+    dmax = max(cx - xs[part].min(), xs[part].max() - cx)
     want = ratio * H / 2
     if dmax <= want:
         return img, m
@@ -124,18 +127,31 @@ def _clamp(img, m, ratio, knee=0.7):
     src = np.where(d2 <= k, d2, np.where(d2 <= want, k + (d2 - k) * (dmax - k) / (want - k), dmax + (d2 - want)))
     mx = (cx + np.sign(np.arange(m.shape[1]) - cx) * src).astype(np.float32)
     mapx = np.tile(mx, (m.shape[0], 1))
+    if upto:
+        line, fade = ys.max() - upto * H, 0.05 * H
+        w = np.clip((np.arange(m.shape[0], dtype=np.float32) - (line - fade)) / fade, 0, 1)[:, None]
+        mapx = (np.arange(m.shape[1], dtype=np.float32)[None, :] * (1 - w) + mapx * w).astype(np.float32)
     mapy = np.tile(np.arange(m.shape[0], dtype=np.float32)[:, None], (1, m.shape[1]))
     return (cv2.remap(img, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE),
             cv2.remap(m, mapx, mapy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0))
 
 
-def refs(sid, heights=None, flat=None, holes=(), amount=1.0, slim=None, clamp=None):
+# the widest foot of each piece, in squares, and the stoutest rook and pawn (width / height): the
+# design pictures were drawn stouter than a playable piece, and on the board feet that fill
+# their squares crowd each other and hide the row behind
+WIDE = {'k': 0.74, 'q': 0.72, 'b': 0.66, 'n': 0.74, 'r': 0.68, 'p': 0.60}
+SLIM = {'r': 0.58, 'p': 0.72}
+
+
+def refs(sid, heights=None, flat=None, holes=(), amount=1.0, slim=None, clamp=None, feet=WIDE):
     """kit.Ref per hero picture of set sid, de-lit. heights: as hero.refs. flat: {type: share
     of the height flattened} (default all of it; 0 leaves the picture as drawn). holes: types
     whose openings (a ring, a trilithon's doorway) are cut out of the shape. slim: {type:
     widest allowed width / height}: a design drawn stouter than that (a rook as wide as it is
     tall would be shrunk below the pawns to fit its square) is narrowed to it. clamp: {type:
-    widest width / height}: only the part wider than that (a broad foot) is pulled in."""
+    widest width / height}: only the part wider than that (a broad foot) is pulled in. feet:
+    {type: widest foot in squares} for the types clamp does not list (None: as drawn); a knight
+    has only its plinth pulled in."""
     tmp = os.path.join(os.environ.get('COMPOSE_DIR', '/tmp/claude-0/compose'), 'world')
     os.makedirs(tmp, exist_ok=True)
     out = {}
@@ -156,7 +172,7 @@ def refs(sid, heights=None, flat=None, holes=(), amount=1.0, slim=None, clamp=No
             upto = (flat or {}).get(t, 1.0)
             if upto:
                 img = delight(img, m, amount, upto)
-            lim = (slim or {}).get(t)
+            lim = {**(SLIM if feet else {}), **(slim or {})}.get(t)
             if lim:
                 ys, xs = np.nonzero(m)
                 ratio = (xs.max() - xs.min() + 1) / (ys.max() - ys.min() + 1)
@@ -170,8 +186,11 @@ def refs(sid, heights=None, flat=None, holes=(), amount=1.0, slim=None, clamp=No
                     m2 = np.zeros_like(m)
                     m2[:, x0:x0 + w2] = cv2.resize(m, (w2, H), interpolation=cv2.INTER_NEAREST)
                     img, m = wide, m2
-            if (clamp or {}).get(t):
-                img, m = _clamp(img, m, clamp[t])
+            c = (clamp or {}).get(t)
+            if c is None and feet and feet.get(t):
+                c = (feet[t] / hs[t], max((flat or {}).get(t, 0), 0.14) + 0.02) if t == 'n' else feet[t] / hs[t]
+            if c:
+                img, m = _clamp(img, m, c[0], upto=c[1]) if isinstance(c, tuple) else _clamp(img, m, c)
             p2 = os.path.join(tmp, '%s-%s-%s.png' % (sid, s, t))
             cv2.imwrite(p2, img)
             ys, xs = np.nonzero(m)
@@ -190,7 +209,15 @@ def prism(name, prof, t, sides=4, bevel=0.007):
     flat faces with a fine bevel; every face is painted from the front picture."""
     from mathutils import Matrix
     k = 1 / math.cos(math.pi / sides)
-    ob = kit.lathe(name, [(z, r * k) for z, r in prof], segs=sides)
+    # two vertices a side: the corner and the middle of the face. The paint is folded about
+    # each face's middle line (u = |x|); a face with no vertex there would take its corner's
+    # one column of the picture all the way across and read as plain streaked stone
+    ob = kit.lathe(name, [(z, r * k) for z, r in prof], segs=sides * 2)
+    c = math.cos(math.pi / sides)
+    for v in ob.data.vertices:
+        if round(math.atan2(v.co.y, v.co.x) / (math.pi / sides)) % 2:
+            v.co.x *= c
+            v.co.y *= c
     ob.data.transform(Matrix.Rotation(math.pi / sides + math.pi / 2, 4, 'Z'))
     for p in ob.data.polygons:
         p.use_smooth = False

@@ -24,7 +24,7 @@ SPEC = {
 
 
 def refs():
-    return worldkit.refs('inca', flat={t: 0 for t in 'kqbnrp'}, slim={'r': 0.7})
+    return worldkit.refs('inca', flat={t: 0 for t in 'kqbnrp'}, slim={'r': 0.52, 'p': 0.64})
 
 
 def build(t, refs):

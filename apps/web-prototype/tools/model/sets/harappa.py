@@ -24,7 +24,7 @@ SPEC = {
 
 
 def refs():
-    return worldkit.refs('harappa', flat={'k': 0.08, 'q': 0.06, 'b': 0, 'n': 0.1}, holes='n', slim={'r': 0.7})
+    return worldkit.refs('harappa', {'p': 1.0}, flat={'k': 0.08, 'q': 0.06, 'b': 0, 'n': 0.1}, holes='n')
 
 
 def build(t, refs):

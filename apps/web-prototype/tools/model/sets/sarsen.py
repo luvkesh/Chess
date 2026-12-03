@@ -23,7 +23,7 @@ SPEC = {
 
 
 def refs():
-    return worldkit.refs('sarsen', flat={'k': 0.12, 'q': 0.1, 'b': 0.13, 'n': 0.17}, holes='q', slim={'r': 0.7})
+    return worldkit.refs('sarsen', flat={'k': 0.12, 'q': 0.1, 'b': 0.13, 'n': 0.17}, holes='q')
 
 
 def build(t, refs):

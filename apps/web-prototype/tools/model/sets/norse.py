@@ -12,7 +12,7 @@ LOOK = {
     'w': {'body': (0.42, 0.0), 'gold': 'bronze', 'gem': 'gem', 'gold_tone': None, 'classify': {'gold_sat': 0.62, 'gold_val': 0.5}, 'wear': 1.3},
     'b': {'body': 'varnished wood', 'gold': 'bronze', 'gem': 'gem', 'gold_tone': None, 'classify': {'gold_sat': 0.7, 'gold_val': 0.55}, 'wear': 1.3},
 }
-HEIGHTS = {'p': 0.92}
+HEIGHTS = {'p': 0.85}
 SPEC = {
     'k': {'kind': 'turned', 'top': ('cross', 0.76, 0.16, 0.085)},
     'q': {'kind': 'turned'},
@@ -24,7 +24,7 @@ SPEC = {
 
 
 def refs():
-    return worldkit.refs('norse', HEIGHTS, flat={'n': 0.1}, slim={'r': 0.68, 'p': 0.9}, clamp={'k': 0.55, 'q': 0.59, 'b': 0.64})
+    return worldkit.refs('norse', HEIGHTS, flat={'n': 0.1}, slim={'k': 0.5, 'q': 0.56, 'b': 0.56, 'p': 0.8})
 
 
 def build(t, refs):
