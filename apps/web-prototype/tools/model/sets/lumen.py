@@ -12,7 +12,7 @@ import numpy as np
 
 import hero
 import kit
-from sets import _front, _recolour
+from sets import _finish, _front, _recolour
 
 PIC = glob.glob('/mnt/project-files/uploads/hearth/be5ce42b*')[0]
 BOXES = {'r': (418, 538, 565, 790), 'n': (575, 518, 742, 782), 'b': (758, 478, 882, 757), 'q': (884, 428, 1032, 742),
@@ -29,11 +29,16 @@ DARK_PAWN_NEG = [(452, 580), (462, 625), (466, 672)]
 HALF = _front.HALF
 SIDED = set('rnbqkp')
 LOOK = {
-    'w': {'wb': (1.02, 1.0, 0.98), 'body': 'enamel', 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.3,
-          'classify': {'gold_sat': 0.5, 'gold_val': 0.45}},
-    'b': {'wb': (1.0, 1.0, 1.0), 'body': 'lacquer', 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.3,
-          'classify': {'gold_sat': 0.5, 'gold_val': 0.45}},
+    'w': {'wb': (1.02, 1.0, 0.98), 'body': 'enamel', 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.22,
+          'classify': {'gold_sat': 0.5, 'gold_val': 0.45}, 'blue_metal': True,
+          'lights': [{'hue': (18, 64), 'sat': 0.32, 'val': (0.82, 0.98), 'gain': 1.0}]},
+    'b': {'wb': (1.0, 1.0, 1.0), 'body': 'lacquer', 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.22,
+          'classify': {'gold_sat': 0.5, 'gold_val': 0.45}, 'blue_metal': True,
+          'lights': [{'hue': (170, 255), 'sat': 0.4, 'val': (0.55, 0.92), 'gain': 1.0}]},
 }
+# the body relit flat and brought to one tone a side (BGR): pearl white, midnight enamel
+FLAT = {'w': {'tone': (214, 224, 230), 'amount': 0.8, 'shine': 0.5},
+        'b': {'tone': (46, 31, 24), 'amount': 0.7, 'shine': 0.4}}
 
 
 def _measure(r):
@@ -91,11 +96,12 @@ HEIGHTS = {'k': 1.750, 'q': 1.499, 'b': 1.339, 'n': 1.234, 'r': 1.239, 'p': 0.90
 def refs():
     """the hero pictures (pics/lumen). Dark king to rook: one step, blended with the cut-out's own colours
     (sets/_front.py). The light army (the recoloured cut-outs) and both pawns: redrawn in two steps."""
+    _finish.hires()
     out = hero.refs(hero.pics('lumen'), HEIGHTS)
     for side in out.values():
         for t in 'rbqp':
             side[t].sym = True   # turned: the nearer side of the outline
-    return out
+    return _finish.flat(out, LOOK, FLAT)
 
 
 SPEC = {
