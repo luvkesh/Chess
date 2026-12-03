@@ -17,7 +17,11 @@ import kit
 LUM = np.array((0.114, 0.587, 0.299), np.float32)
 
 
-def delight(ref, cls=None, amount=0.8, tone=None, sharpen=0.4, shine=0.5, scale=0.03, gild=None):
+def _ramp(x, a, w):
+    return np.clip((x - a) / w + 0.5, 0, 1)
+
+
+def delight(ref, cls=None, amount=0.8, tone=None, sharpen=0.4, shine=0.5, scale=0.03, gild=None, warm=False, keep=None):
     """One cut-out, relit flat.
     amount   0..1: how much of the broad light and shade is taken out of the stone
     tone     BGR the stone's middle colour is brought to (None: left as photographed)
@@ -25,18 +29,34 @@ def delight(ref, cls=None, amount=0.8, tone=None, sharpen=0.4, shine=0.5, scale=
     sharpen  unsharp mask over the whole piece
     scale    size of what counts as broad, as a share of the piece's height
     gild     (z, BGR): everything above that share of the height is gold leaf (a king's cross
-             whose pale highlights would otherwise be taken for stone)"""
+             whose pale highlights would otherwise be taken for stone)
+    warm     for a dark army: gold's own pale highlights (too washed out to count as gold leaf)
+             are gold where gold is close by, and so are its shaded parts (too dim). They keep
+             their own light; without this nearly half of the gold is relit and toned as stone
+    keep     z: everything above that share of the height stays as photographed (an ivory cross
+             on a dark king)"""
     img = ref.crop.astype(np.float32)
     m = ref.mask > 0
     cls = cls or {}
     ids = kit.classify(ref.crop, **cls)
     # how surely stone: gold leaf is left alone, also where it is too dim to be painted as metal
     leaf = np.maximum(kit.gold_weight(ref.crop, **cls), kit.gold_weight(ref.crop))
+    h = int(m.any(1).sum())
+    if warm:
+        gold = cls.get('gold', (16, 62))
+        hu, sa, va = kit._hsv(ref.crop)
+        hue = _ramp(hu, gold[0], 6) * (1 - _ramp(hu, gold[1], 6))
+        near = cv2.GaussianBlur(leaf, (0, 0), max(2.0, 0.008 * h))
+        pale = hue * _ramp(sa, 0.16, 0.12) * _ramp(va, 0.45, 0.14) * np.clip((near - 0.2) / 0.2, 0, 1)
+        dim = hue * _ramp(sa, 0.5, 0.16) * _ramp(va, 0.14, 0.08)
+        leaf = np.maximum(leaf, np.maximum(pale, dim)).astype(np.float32)
     w = ((1 - leaf) * (ids != 2) * m).astype(np.float32)
+    if keep:
+        rows = np.nonzero(m.any(1))[0]
+        w[:int(round(ref.bot - keep * (ref.bot - rows.min())))] = 0
     body = w > 0.6
     if body.sum() < 200:
         return ref
-    h = int(m.any(1).sum())
     lum = img @ LUM
     if amount:
         sig = max(6.0, scale * h)

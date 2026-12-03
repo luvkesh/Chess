@@ -18,7 +18,7 @@ IVORY = (214, 230, 240)   # BGR: the ivory side's stone
 # the photographs' own light is taken out of the stone before it is painted (classic1_common)
 PREP = {
     'w': {'tone': IVORY, 'amount': 0.8, 'sharpen': 0.5, 'n': {'amount': 0.55, 'scale': 0.06}},
-    'b': {'amount': 0.8, 'sharpen': 0.5, 'n': {'amount': 0.55, 'scale': 0.06}},
+    'b': {'amount': 0.8, 'sharpen': 0.5, 'warm': True, 'n': {'amount': 0.55, 'scale': 0.06}},
 }
 LOOK = {
     'w': {'body': 'marble', 'gold': 'gold', 'gem': 'gem', 'gold_tone': GOLD},
