@@ -7296,6 +7296,7 @@ function ChacklatePieces(THREE, K) {
     },
     norse: {
       id: 'norse', name: 'Norse Carved', era: 'The Viking Age', year: 'c. 900',
+      mesh: 'norse', meshLook: { clearcoat: 0.25, clearcoatRoughness: 0.25 },
       tint: '#5a3a22',
       story: 'Whittled by the fire in a Norse longhouse, the way old sets were made through the long northern winters. Pale birch faces smoked bog oak, each piece turned in stacked rings and cut with a knife.',
       lore: {
