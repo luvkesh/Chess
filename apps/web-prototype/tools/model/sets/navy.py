@@ -20,7 +20,7 @@ NAVY = (78, 40, 26)       # BGR: the navy side's marble, a midnight blue
 # the photographs' own light is taken out of the stone before it is painted (classic1_common)
 PREP = {
     'w': {'tone': IVORY, 'amount': 0.8, 'sharpen': 0.35, 'n': {'amount': 0.55, 'scale': 0.06}, 'k': {'gild': (0.84, GOLD)}},
-    'b': {'tone': NAVY, 'amount': 0.8, 'sharpen': 0.35, 'n': {'amount': 0.55, 'scale': 0.06}, 'k': {'gild': (0.86, GOLD)}},
+    'b': {'tone': NAVY, 'amount': 0.8, 'sharpen': 0.35, 'warm': True, 'n': {'amount': 0.55, 'scale': 0.06}, 'k': {'gild': (0.86, GOLD)}},
 }
 LOOK = {
     'w': {'body': 'marble', 'gold': 'gold', 'gem': 'gem', 'gold_tone': GOLD},
