@@ -7315,6 +7315,7 @@ function ChacklatePieces(THREE, K) {
     },
     sounion: {
       id: 'sounion', name: 'Gods of Sounion', era: 'Classical Greece', year: 'c. 440 BC', tint: '#2e6a5a',
+      mesh: 'sounion', meshLook: { clearcoat: 0.6, b: { clearcoat: 0.15, metal: 0.6 } },
       story: 'Little statues for the temple of Poseidon on Cape Sounion, high above the Aegean. White is cut from Parian marble; black is cast in bronze that the sea air has turned green.',
       lore: {
         k: 'Poseidon, god of the sea, raising his trident over the waves.',
