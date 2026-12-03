@@ -1023,8 +1023,6 @@
  "Build Skills": "দক্ষতা বাড়াও",
  "Build Your Perfect": "গড়ে তোলো তোমার নিখুঁত",
  "Build a complete chess mindset, from openings to endgames, tactics to strategy.": "দাবার পূর্ণ মানসিকতা গড়ে তোলো, শুরুর চাল থেকে এন্ডগেম, কৌশল থেকে রণনীতি।",
- "Buy Lifetime": "আজীবন কিনো",
- "Buy Premium": "Premium কিনো",
  "Can you checkmate in a single move?": "তুমি কি এক চালেই কিস্তিমাত দিতে পারো?",
  "Caw! I'm Onyx. I calculate every move. Do you?": "কা! আমি Onyx। আমি প্রতিটি চাল হিসাব করি। তুমি?",
  "Chart": "চার্ট",
@@ -1287,5 +1285,8 @@
  "Chess in the Sky": "আকাশে দাবা",
  "Electric piano": "ইলেকট্রিক পিয়ানো",
  "a month": "মাসে",
- "Accordion": "অ্যাকর্ডিয়ন"
+ "Accordion": "অ্যাকর্ডিয়ন",
+ "See Premium in the game": "গেমে প্রিমিয়াম দেখুন",
+ "See Lifetime in the game": "গেমে লাইফটাইম দেখুন",
+ "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "এগুলো লঞ্চের জন্য ঠিক করা দাম। কেনাকাটা লঞ্চের সময় খুলবে, তাই এখন কিছু কেনা যাবে না এবং কোনো টাকা কাটা হবে না।"
 }

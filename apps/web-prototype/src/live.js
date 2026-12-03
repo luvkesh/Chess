@@ -1,5 +1,6 @@
 // Chackmate live portraits: the animal friends breathe, sway and blink, and Rooky moves his
-// head and jaw while he talks. Each face is the same picture as the still portrait (art.js),
+// head and jaw while he talks. Under the pointer (or a finger, or keyboard focus) a friend wakes
+// up: the head turns and nods towards the pointer, the eyes follow it, and the sway grows. Each face is the same picture as the still portrait (art.js),
 // bent a little by one small WebGL program: nothing is redrawn, so the look never changes.
 //
 // How it fits in: the page keeps writing ordinary <img class="portrait"> tags. start() watches
@@ -43,7 +44,9 @@ const ChacklateLive = (() => {
   const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0.,1.);}';
   const FS = [
     'precision highp float;varying vec2 v;uniform sampler2D T;',
-    'uniform float t,blink,ears,talk;uniform vec2 pivot,l0,l1;uniform vec4 e0,e1;uniform vec3 mouth;',
+    'uniform float t,blink,ears,talk,hov;uniform vec2 pivot,l0,l1,look;uniform vec4 e0,e1;uniform vec3 mouth;',
+    // the eyes follow the pointer: what is inside an eye slides towards it, most at the middle, nothing at the rim
+    'vec2 gaze(vec2 q,vec4 e){if(e.z<1.)return q;vec2 d=(q-e.xy)/e.zw;float w=smoothstep(1.,.2,length(d));return q-look*e.zw*.3*w*hov;}',
     'vec2 rot(vec2 q,vec2 c,float a){q-=c;float s=sin(a),k=cos(a);return vec2(k*q.x-s*q.y,s*q.x+k*q.y)+c;}',
     // one eyelid: a patch of the fur beside the eye (l) is drawn down over it, with a dark lash line at its edge
     'vec4 eye(vec2 q,vec4 e,vec2 l,vec4 col){',
@@ -60,17 +63,17 @@ const ChacklateLive = (() => {
     '  float m=1.-smoothstep(190.,228.,distance(q,vec2(240.,240.)));',          // the gold rim stays put
     '  float head=smoothstep(pivot.y+8.,pivot.y-70.,q.y)*m;',
     '  float top=smoothstep(pivot.y-185.,pivot.y-340.,q.y)*m;',
-    '  float sway=.028*sin(t*.9)+.012*sin(t*.37+1.)+talk*(.022*sin(t*5.1)+.014*sin(t*2.3));',
+    '  float sway=(.028*sin(t*.9)+.012*sin(t*.37+1.))*(1.+.9*hov)+talk*(.022*sin(t*5.1)+.014*sin(t*2.3))+hov*(.016*sin(t*2.6)-.085*look.x);',
     '  float lag=(.022*sin(t*.9-.9)+talk*.012*sin(t*5.1-1.))*ears;',
     '  vec2 s=rot(q,pivot,-(sway*head));',
     '  s=rot(s,vec2(pivot.x,pivot.y-210.),-(lag*top));',
     '  float br=sin(t*1.7);float body=smoothstep(pivot.y-50.,pivot.y+40.,q.y);',
     '  s=vec2(240.,480.)+(s-vec2(240.,480.))/(1.+.016*br*body*m);',
-    '  s.y+=(1.6*br+talk*2.2*sin(t*5.1+.6))*head;',
+    '  s.y+=(1.6*br+talk*2.2*sin(t*5.1+.6)-hov*(5.5*look.y+1.4*sin(t*2.6+.8)))*head;',
     // talking: the jaw drops a little, in time with the nod
     '  float jaw=talk*(.5+.5*sin(t*9.3))*(.6+.4*sin(t*3.1));vec2 dm=(s-mouth.xy)/mouth.z;',
     '  float jf=smoothstep(1.,.25,length(dm*vec2(1.,.8)))*smoothstep(-.25,.35,dm.y);s.y-=jaw*mouth.z*.11*jf;',
-    '  vec4 col=texture2D(T,s/480.);col=eye(s,e0,l0,col);col=eye(s,e1,l1,col);gl_FragColor=col;}',
+    '  vec2 g=gaze(gaze(s,e0),e1);vec4 col=texture2D(T,g/480.);col=eye(s,e0,l0,col);col=eye(s,e1,l1,col);gl_FragColor=col;}',
   ].join('\n');
 
   let gl = null, glc = null, U = null, dead = false;
@@ -91,7 +94,7 @@ const ChacklateLive = (() => {
       gl.useProgram(pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
-      U = {}; ['t', 'blink', 'ears', 'talk', 'pivot', 'e0', 'e1', 'l0', 'l1', 'mouth'].forEach((n) => { U[n] = gl.getUniformLocation(pr, n); });
+      U = {}; ['t', 'blink', 'ears', 'talk', 'hov', 'look', 'pivot', 'e0', 'e1', 'l0', 'l1', 'mouth'].forEach((n) => { U[n] = gl.getUniformLocation(pr, n); });
       glc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); dead = true; gl = null; stop(); for (const m of mounts) unmount(m); mounts.clear(); });
       return true;
     } catch (err) { dead = true; gl = null; return false; }
@@ -150,7 +153,7 @@ const ChacklateLive = (() => {
     c.setAttribute('role', 'img'); c.setAttribute('aria-label', img.getAttribute('alt') || '');
     const base = document.createElement('canvas'); base.width = base.height = px;
     const m = { img, c, base, ok: false, info, face, src: img.getAttribute('src'), cls: img.className, on: true, w: box.width,
-      ph: (seed++ * 2.399) % 6.283, sp: 0.88 + ((seed * 0.37) % 0.26), nextBlink: 0.8 + Math.random() * 3, bStart: -9 };
+      hot: false, hov: 0, lx: 0, ly: 0, tx: 0, ty: 0, ph: (seed++ * 2.399) % 6.283, sp: 0.88 + ((seed * 0.37) % 0.26), nextBlink: 0.8 + Math.random() * 3, bStart: -9 };
     img._live = m; c._live = m;
     img.insertAdjacentElement('afterend', c);
     img.style.setProperty('display', 'none', 'important');
@@ -205,6 +208,28 @@ const ChacklateLive = (() => {
   }
   function queue() { if (!scanQueued) { scanQueued = true; requestAnimationFrame(scan); } }
 
+  // What the pointer is over. A portrait is "hot" while the pointer is on it or anywhere on the
+  // button or card it belongs to; a touch keeps it hot for a moment after the finger lifts.
+  const HOST = 'button, a, [role="button"], [role="option"], [role="tab"], [tabindex], label, li';
+  const ptr = { x: 0, y: 0, el: null, at: 0, touch: false };
+  function heat() {
+    for (const m of mounts) {
+      if (!m.c.isConnected) continue;
+      if (m.host === undefined) m.host = m.c.closest(HOST) || m.c.parentNode;
+      const was = m.hot;
+      m.hot = !!(ptr.el && m.host && (m.host === ptr.el || m.host.contains(ptr.el)));
+      if (m.hot) {
+        const r = m.c.getBoundingClientRect(), k = Math.max(60, r.width * 1.1);
+        m.tx = Math.max(-1, Math.min(1, (ptr.x - (r.left + r.width / 2)) / k));
+        m.ty = Math.max(-1, Math.min(1, (ptr.y - (r.top + r.height / 2)) / k));
+        if (!was) m.nextBlink = 0;          // a blink hello
+      } else { m.tx = 0; m.ty = 0; }
+    }
+    if (mounts.size && !raf && gl) raf = requestAnimationFrame(tick);
+  }
+  function point(e) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.el = e.target && e.target.nodeType === 1 ? e.target : null; ptr.at = performance.now(); ptr.touch = e.pointerType === 'touch'; heat(); }
+  function unpoint() { ptr.el = null; heat(); }
+
   function blinkAt(m, t) {
     if (t > m.nextBlink) { m.bStart = t; m.nextBlink = t + 2.4 + Math.random() * 3.4 + (Math.random() < 0.2 ? -2.1 : 0); }
     const x = (t - m.bStart) / 0.26; if (x < 0 || x > 1) return 0;
@@ -225,13 +250,18 @@ const ChacklateLive = (() => {
       if (!m.c.isConnected) { mounts.delete(m); if (seen) seen.unobserve(m.c); continue; }
       if (m.on && m.ok) live.push(m);
     }
+    if (ptr.el && ptr.touch && ms - ptr.at > 2600) unpoint();
     const t0 = ms / 1000, dbg = window.__liveDbg || null;   // tools/characters/live-check.js holds a pose still to photograph it
     const cap = dbg ? 99 : Math.min(most, document.body.classList.contains('ingame') ? 2 : MOST);
-    if (live.length > cap) live.sort((a, b) => b.w - a.w).length = cap;
+    // the faces under the pointer always move; the rest take what room is left, biggest first
+    if (live.length > cap) { live.sort((a, b) => (b.hot - a.hot) || (b.w - a.w)); let n = 0; while (n < live.length && live[n].hot) n++; live.length = Math.max(cap, Math.min(n, 2)); }
     const began = performance.now();
     for (const m of live) {
       const x = texture(m.info.animal, m.info.tex); if (!x.ready) continue;
       const f = m.face, t = t0 * m.sp + m.ph, e = f.eyes;
+      const ease = Math.min(1, dt * 7);
+      m.hov += ((m.hot ? 1 : 0) - m.hov) * ease; m.lx += (m.tx - m.lx) * ease; m.ly += (m.ty - m.ly) * ease;
+      gl.uniform1f(U.hov, dbg ? dbg.hov || 0 : m.hov); gl.uniform2f(U.look, dbg && dbg.look ? dbg.look[0] : m.lx, dbg && dbg.look ? dbg.look[1] : m.ly);
       gl.bindTexture(gl.TEXTURE_2D, x.t);
       gl.uniform1f(U.t, dbg ? dbg.t : t); gl.uniform1f(U.blink, dbg ? dbg.blink : blinkAt(m, t0)); gl.uniform1f(U.ears, f.ears);
       gl.uniform1f(U.talk, dbg ? dbg.talk : m.info.animal === 'horse' ? talkLevel : 0);
@@ -253,7 +283,7 @@ const ChacklateLive = (() => {
       g.fillStyle = sh; g.fillRect(W / 2 - r, W / 2 - r, r * 2, r * 2);
       g.restore();
     }
-    // a slow device moves fewer faces, and none at all if even one costs too much
+    // a slow device moves fewer faces, and in the end only the one under the pointer
     if (!dbg && live.length) {
       cost += (performance.now() - began - cost) * 0.1;
       if (++frames > 45 && cost > BUDGET) {
@@ -262,8 +292,8 @@ const ChacklateLive = (() => {
     }
   }
   function fewer() {
-    if (most > 1) most = Math.max(1, most >> 1);
-    else { dead = true; stop(); for (const m of mounts) unmount(m); mounts.clear(); }
+    // down to none moving by themselves: the one under the pointer still does (cap 0, see tick)
+    most = most > 1 ? Math.max(1, most >> 1) : 0;
   }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
@@ -274,6 +304,9 @@ const ChacklateLive = (() => {
     if ('IntersectionObserver' in window) seen = new IntersectionObserver((list) => { for (const it of list) if (it.target._live) it.target._live.on = it.isIntersecting; }, { rootMargin: '40px' });
     new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'class', 'hidden'] });
     window.addEventListener('resize', queue);
+    document.addEventListener('pointermove', point, { passive: true }); document.addEventListener('pointerdown', point, { passive: true });
+    document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) unpoint(); }); window.addEventListener('blur', unpoint);
+    document.addEventListener('focusin', (e) => { if (e.target && e.target.matches && e.target.matches(':focus-visible')) { const r = e.target.getBoundingClientRect(); point({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, target: e.target, pointerType: 'key' }); } });
     if (window.matchMedia) { const q = window.matchMedia('(prefers-reduced-motion: reduce)'); const ch = () => { if (q.matches) { stop(); for (const m of mounts) unmount(m); mounts.clear(); } else queue(); }; if (q.addEventListener) q.addEventListener('change', ch); }
     queue();
   }

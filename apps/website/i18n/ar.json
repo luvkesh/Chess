@@ -1023,8 +1023,6 @@
  "Build Skills": "طوّر مهاراتك",
  "Build Your Perfect": "اصنع",
  "Build a complete chess mindset, from openings to endgames, tactics to strategy.": "ابنِ عقلية شطرنج كاملة، من الافتتاحيات إلى النهايات، ومن التكتيك إلى الاستراتيجية.",
- "Buy Lifetime": "اشترِ مدى الحياة",
- "Buy Premium": "اشترِ Premium",
  "Can you checkmate in a single move?": "هل تستطيع أن تُميت الملك بنقلة واحدة؟",
  "Caw! I'm Onyx. I calculate every move. Do you?": "قاق! أنا Onyx. أحسب كل نقلة. وأنت؟",
  "Chart": "الرسم البياني",
@@ -1287,5 +1285,8 @@
  "Chess in the Sky": "شطرنج في السماء",
  "Electric piano": "بيانو كهربائي",
  "a month": "شهريًا",
- "Accordion": "الأكورديون"
+ "Accordion": "الأكورديون",
+ "See Premium in the game": "شاهد Premium في اللعبة",
+ "See Lifetime in the game": "شاهد Lifetime في اللعبة",
+ "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "هذه هي الأسعار المخطط لها عند الإطلاق. يبدأ الشراء عند الإطلاق، لذلك لا يمكن شراء أي شيء أو خصم أي مبلغ الآن."
 }
