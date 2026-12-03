@@ -7427,7 +7427,7 @@ function ChacklatePieces(THREE, K) {
     },
     lumen: {
       id: 'lumen', name: 'Light and Void', era: 'A citadel in the sky', year: 'Far in the future', tint: '#1a2440',
-      mesh: 'glass1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06 },
+      mesh: 'lumen1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06, metal: 0.8, glow: 1.3 },
       story: 'Two armies from a citadel floating above the clouds. Light is pearl-white marble veined in gold and lit amber; Void is black glass lit electric blue. Look for the glowing diamond every piece carries at its foot.',
       lore: {
         k: 'A robed sentinel in a crowned helm with a glowing visor, under a double chevron.',
