@@ -7282,6 +7282,7 @@ function ChacklatePieces(THREE, K) {
     },
     inca: {
       id: 'inca', name: 'Inca Stone', era: 'The Inca Empire', year: 'c. 1450', tint: '#4a4a52',
+      mesh: 'inca', meshLook: { clearcoat: 0.35, clearcoatRoughness: 0.15 },
       story: 'Dressed by Inca masons at Machu Picchu, who fitted stones so closely that not even a blade of grass fits between them. Pale granite faces dark andesite from the mountain, with the sun, the moon and a tumi knife in hammered gold.',
       lore: {
         k: 'A stepped stone crowned with Inti, the golden sun. The Inca kings said they were his children.',
