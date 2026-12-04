@@ -436,6 +436,8 @@ html[dir="rtl"] .strip-arrow svg, html[dir="rtl"] .chev { transform: scaleX(-1);
   .house { grid-template-columns: 1fr; gap: 36px; }
   .house-contact { padding: 28px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }
+/* tablets: the contact column gets room for a whole address on one line */
+@media (min-width: 761px) and (max-width: 1100px) { .house { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; } }
 .gate { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); color: var(--ink); padding: 26px; width: min(380px, calc(100vw - 32px)); }
 .gate::backdrop { background: rgba(8, 5, 4, 0.72); }
 .gate h3 { margin: 0 0 10px; font: 600 28px/1.1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--gold-2); }
@@ -1160,39 +1162,73 @@ h2 { font-weight: 700; }
 .closing h2 { font-size: clamp(44px, 5.4vw, 84px); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7); }
 .close-four { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 0; margin: 10px 0 0; font-size: clamp(18px, 1.9vw, 28px); color: #fff; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }
 .close-four span + span::before { content: '•'; margin: 0 18px; color: var(--gold); }
-.studio-h { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: clamp(34px, 3.6vw, 56px); } .studio-h img { height: 1.5em; width: auto; }
+.studio-h { display: flex; align-items: center; gap: .3em; font-size: clamp(29px, 3.6vw, 56px); } .studio-h span { min-width: 0; }
+/* the studio's 3D tile, cut from its brand art (a bitten chocolate square with a play mark) */
+.studio-h img { flex: none; height: 1.42em; width: auto; filter: drop-shadow(0 .12em .2em rgba(0, 0, 0, 0.55)); }
 .studio-three { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 0; margin: 10px 0 0; padding: 0; font-size: clamp(15px, 1.3vw, 19px); }
 .studio-three li { display: flex; align-items: center; gap: 12px; padding-inline-end: 26px; } .studio-three li + li { padding-inline-start: 26px; border-inline-start: 1px solid var(--line); }
 .studio-three svg { width: 34px; height: 34px; color: var(--gold); }
 .more-games { display: grid; grid-template-columns: 1fr 1fr; gap: var(--u); }
-.game-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 300px; padding: 30px 20px; border-radius: 26px; border: 1px solid rgba(255, 210, 140, 0.7); text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
-.game-card.nibb { background: radial-gradient(120% 90% at 30% 0%, #6ab8e8, #3f8a4a 60%, #24512c); } .game-card.jong { background: radial-gradient(120% 90% at 70% 0%, #2c5a4e, #16302a 60%, #0e1e1a); }
-.game-card img { width: min(380px, 80%); height: auto; max-height: 150px; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45)); }
-.game-card p { margin: 0; font: 500 clamp(17px, 1.6vw, 22px)/1.3 var(--sans); letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
-.game-card .btn { min-width: 250px; } .game-card .btn svg { width: 18px; height: 18px; } .btn.soon { opacity: .85; cursor: default; }
-@media (max-width: 760px) { .more-games { grid-template-columns: 1fr; } .studio-three li + li { border: 0; padding-inline-start: 0; } }
-footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background: #2a130a; overflow: hidden; display: block; }
-.drip { position: absolute; inset: 0 0 auto; width: 100%; height: 150px; display: block; }
-@media (prefers-reduced-motion: no-preference) { .drop { animation: drip 19s ease-in infinite; transform-box: fill-box; transform-origin: 50% 0; } .drop.d2 { animation-delay: -7s; animation-duration: 23s; } .drop.d3 { animation-delay: -13s; animation-duration: 27s; } }
-@keyframes drip { 0%, 82% { transform: scaleY(1); } 92% { transform: scaleY(1.9); } 100% { transform: scaleY(1); } }
-.foot-grid { display: grid; grid-template-columns: 1.5fr .8fr .8fr .8fr 1.4fr; gap: 30px clamp(18px, 3vw, 48px); align-items: start; }
-.foot-brand img { width: min(360px, 100%); height: auto; } .foot-brand p { display: flex; flex-wrap: wrap; margin: 14px 0 0; font: italic 500 clamp(16px, 1.4vw, 21px)/1.3 var(--serif); color: #f1e4d2; }
+/* each game: a short clip of the real game, its logo small in a corner, one line on what you do there */
+.game-card { display: flex; flex-direction: column; border-radius: 26px; border: 1px solid rgba(255, 210, 140, 0.7); overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+.game-card.nibb { background: linear-gradient(180deg, #1f3b25, #11220f); } .game-card.jong { background: linear-gradient(180deg, #17352d, #0b1b17); }
+.gc-media { position: relative; aspect-ratio: 16 / 10; background: #0d0806; overflow: hidden; }
+.gc-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.gc-media::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(8, 5, 3, 0.5), transparent 34%), linear-gradient(0deg, rgba(8, 5, 3, 0.45), transparent 22%); }
+.gc-logo { position: absolute; z-index: 1; top: 12px; inset-inline-start: 12px; width: auto; max-width: 48%; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6)); }
+.nibb .gc-logo { height: clamp(38px, 4.2vw, 56px); } .jong .gc-logo { height: clamp(46px, 5vw, 68px); }
+.gc-info { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 16px 20px 18px; }
+.gc-info p { margin: 0; flex: 1 1 auto; font: 500 clamp(15px, 1.2vw, 17px)/1.45 var(--sans); color: #f6ece2; }
+.gc-info .btn { flex: none; min-height: 46px; padding: 0 22px; } .gc-info .btn svg { width: 18px; height: 18px; }
+@media (max-width: 1100px) { .gc-info { flex-direction: column; align-items: flex-start; } }
+/* where the three may wrap, they sit apart by a gap, with no rule left at the start of a line */
+@media (max-width: 1100px) { .studio-three { gap: 12px 28px; } .studio-three li, .studio-three li + li { padding: 0; border: 0; } }
+@media (max-width: 760px) { .more-games { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { #about .minirule { letter-spacing: 0.18em; gap: 12px; } #about .minirule span { flex-shrink: 0; max-width: 100%; } }
+@media (max-width: 520px) { .gc-info { align-items: stretch; text-align: center; padding: 14px 16px 16px; } .gc-info .btn { width: 100%; } }
+/* the footer's ground is the brand art's own, so its band of molten chocolate (img/brand-drip, cut from
+   the art) runs straight into it; the band keeps its size on phones and is cropped at the sides instead */
+footer.foot { --band: calc(max(100vw, 1100px) * 0.082); position: relative; z-index: 1; padding: calc(var(--band) + 34px) 0 34px; background: radial-gradient(60% 45% at 50% 40%, rgba(110, 46, 16, 0.18), transparent 70%), #2a1006; overflow: hidden; display: block; }
+.drip { position: absolute; top: 0; left: 50%; width: max(100%, 1100px); transform: translateX(-50%); pointer-events: none; }
+.drip-band { display: block; width: 100%; height: auto; }
+/* a drop now and then leaves two of the drips: a copy of the drip's own tip that falls and fades */
+.drip-drop { position: absolute; width: 1.367%; height: auto; opacity: 0; transform-origin: 50% 0; }
+.drip-drop.a { left: 42.333%; top: 59.35%; } .drip-drop.b { left: 64.933%; top: 34.553%; }
+@media (prefers-reduced-motion: no-preference) { .drip-drop { opacity: 1; animation: drip-fall 9s cubic-bezier(.55, 0, .9, .45) infinite; } .drip-drop.b { animation-duration: 13s; animation-delay: -4s; } }
+@keyframes drip-fall { 0%, 74% { transform: translateY(0) scale(1); opacity: 1; } 82% { transform: translateY(16%) scale(.94, 1.14); opacity: 1; } 94% { transform: translateY(250%) scale(.86, 1.04); opacity: .85; } 97% { transform: translateY(300%) scale(.8); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 0; } }
+@media (min-width: 1440px) { footer.foot .wrap { max-width: min(1400px, calc(100vw - 232px)); } }
+.foot-grid { display: grid; grid-template-columns: max-content repeat(3, minmax(0, 1fr)) minmax(270px, 1.7fr); gap: 30px clamp(16px, 1.9vw, 30px); align-items: start; }
+/* the studio's lockup as in its brand art: the 3D tile, CHACKLATE and DIGITAL EXPERIENCES between rules */
+.brand-lock { display: flex; align-items: center; gap: clamp(12px, 1.1vw, 16px); width: max-content; max-width: 100%; direction: ltr; }
+.brand-lock img { flex: none; width: clamp(64px, 5.4vw, 80px); height: auto; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)); }
+.bl-words { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.bl-words b { font: 700 clamp(27px, 2.15vw, 31px)/1 var(--caps); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; background: linear-gradient(180deg, #ffffff 10%, #f1e6da 55%, #c9b6a2); -webkit-background-clip: text; background-clip: text; color: transparent; padding-top: .08em; }
+.bl-words sup { font: 600 .3em/1 var(--sans); vertical-align: top; position: relative; top: -.1em; margin-inline-start: .12em; }
+.bl-words small { display: flex; align-items: center; gap: .6em; font: 500 clamp(10.5px, .82vw, 11.5px)/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; white-space: nowrap; color: var(--gold); }
+.bl-words small::before, .bl-words small::after { content: ''; width: 1.5em; height: 1px; background: currentColor; }
+/* the lockup is the logo, so it keeps its capitals and spacing in every language */
+html.nonlatin .bl-words b { text-transform: uppercase !important; letter-spacing: 0.02em !important; }
+html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spacing: 0.24em !important; }
+.foot-brand p { display: flex; flex-wrap: wrap; margin: 18px 0 0; font: italic 500 clamp(16px, 1.25vw, 19px)/1.3 var(--serif); color: #f1e4d2; }
 .foot-brand p span + span::before { content: '·'; margin: 0 12px; color: var(--gold); vertical-align: middle; font-style: normal; }
-.foot nav { display: flex; flex-direction: column; gap: 12px; padding-inline-start: clamp(14px, 2vw, 34px); border-inline-start: 1px solid rgba(232, 160, 80, 0.4); }
+.foot nav { display: flex; flex-direction: column; gap: 12px; padding-inline-start: clamp(14px, 1.6vw, 24px); border-inline-start: 1px solid rgba(232, 160, 80, 0.4); }
 .foot h4 { margin: 0 0 8px; font: 600 15px/1.2 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
-.foot nav a, .foot nav .off { font-size: clamp(16px, 1.4vw, 20px); color: #f6ece2; text-decoration: none; } .foot nav .off { opacity: .55; } .foot nav a:hover { color: var(--gold-2); }
+.foot nav a { font-size: clamp(16px, 1.25vw, 19px); color: #f6ece2; text-decoration: none; white-space: nowrap; } .foot nav a:hover { color: var(--gold-2); }
 .foot-news h4 { font: italic 600 clamp(24px, 2.4vw, 34px)/1.15 var(--serif); letter-spacing: 0; text-transform: none; color: var(--gold-2); } .foot-news h4 em { display: block; }
 .foot-news p { margin: 0 0 14px; color: #f1e4d2; font-size: 16px; }
-#news { display: flex; border-radius: 999px; border: 1px solid var(--gold); background: rgba(20, 10, 6, 0.6); overflow: hidden; max-width: 420px; }
+#news { display: flex; border-radius: 999px; border: 1px solid var(--gold); background: rgba(20, 10, 6, 0.6); overflow: hidden; max-width: 420px; margin: 0 0 16px; }
 #news input { flex: 1; min-width: 0; padding: 0 20px; height: 52px; border: 0; background: none; color: var(--ink); font: italic 400 16px var(--sans); outline: none; }
 #news button { flex: none; width: 64px; border: 0; border-radius: 999px; background: var(--gold-grad); color: #2a1608; cursor: pointer; display: grid; place-items: center; } #news button svg { width: 24px; height: 24px; }
 #news:focus-within { box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.5); }
-.social { display: flex; flex-wrap: wrap; gap: 12px; } .social a { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 14px; border-radius: 12px; font: 500 15px/1 var(--sans); text-decoration: none; border: 1px solid var(--gold); color: var(--gold-2); } .social svg { width: 24px; height: 24px; }
+/* the two Instagram handles share the email field's width: side by side, or one above the other when narrow */
+.foot-news .social { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 10px; max-width: 420px; margin: 0; } .social a { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 10px; border-radius: 12px; font: 500 14px/1 var(--sans); text-decoration: none; white-space: nowrap; border: 1px solid var(--gold); color: var(--gold-2); background: rgba(20, 10, 6, 0.35); } .social a:hover, .social a:focus-visible { border-color: var(--gold-2); color: #fff3c4; } .social svg { flex: none; width: 20px; height: 20px; }
 .foot-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 30px; margin-top: 44px; padding-top: 34px; position: relative; }
 .foot-rule { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, #e7a63a 30%, #e7a63a 70%, transparent); }
-.foot-rule img { position: absolute; left: 50%; top: -22px; width: 44px; height: 44px; margin-left: -22px; padding: 0 4px; background: #2a130a; object-fit: contain; }
+/* the line glows warmest where it meets the king, as in the reference */
+.foot-rule::before { content: ''; position: absolute; left: 12%; right: 12%; top: -4px; height: 9px; background: radial-gradient(50% 50% at 50% 50%, rgba(246, 184, 84, 0.38), transparent); }
+.foot-rule img { position: absolute; left: 50%; top: -22px; width: 44px; height: 44px; margin-left: -22px; padding: 0 4px; background: #2a1006; object-fit: contain; }
 @media (max-width: 1100px) { .foot-grid { grid-template-columns: 1fr 1fr 1fr; } .foot-brand, .foot-news { grid-column: 1 / -1; } }
-@media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot nav { padding: 0; border: 0; } footer.foot { padding-top: 120px; } }
+@media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot nav { padding: 0; border: 0; } }
 </style>
 </head>
 <body>
@@ -1548,7 +1584,7 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   <div class="house reveal">
     <div class="house-story">
       <div class="eyebrow left">The studio</div>
-      <h2 class="studio-h"><img src="@@IMG:chacklate-logo@@" alt="" width="965" height="240"><span>Chacklate Experiences</span></h2>
+      <h2 class="studio-h"><img src="@@IMG:brand-tile-studio@@" alt="" width="256" height="242"><span>Chacklate Experiences</span></h2>
       <p class="sub">A digital experiences studio crafting worlds to play, learn and grow in.</p>
       <ul class="studio-three">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a5 5 0 0 1 5 5v2a3 3 0 0 1-5.6 1.500L15.500 15h-7l-.9 1.500A3 3 0 0 1 2 15v-2a5 5 0 0 1 5-5z"/><path d="M7 11v3M5.500 12.500h3M16 11.500h.1M18 13.500h.1"/></svg>Original Games</li>
@@ -1566,8 +1602,14 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   </div>
   <div class="minirule reveal"><span>More games by Chacklate</span></div>
   <div class="more-games">
-    <div class="game-card nibb reveal"><img src="@@NIBBLAND@@" alt="Nibbland" width="420" height="200" loading="lazy"><p>Adopt Tiny Pets</p><span class="btn gold soon">Coming soon</span></div>
-    <div class="game-card jong reveal"><img src="@@JONGCLUB@@" alt="JongClub" width="420" height="120" loading="lazy"><p>A Private Mahjong Club in 3D</p><a class="btn gold" href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener">Visit JongClub<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+    <article class="game-card nibb reveal">
+      <div class="gc-media"><video class="gc-vid" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" poster="@@FX@@game-nibbland.jpg" data-src="@@FX@@game-nibbland.mp4"></video><img class="gc-logo" src="@@NIBBLAND@@" alt="Nibbland" width="840" height="293" loading="lazy"></div>
+      <div class="gc-info"><p>Adopt your Nibb, explore magical places and play 50+ mini-games.</p><a class="btn gold" href="https://claude.ai/artifact/GF6pcgugBc7EvathLgDhWG" target="_blank" rel="noopener">Visit Nibbland<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+    </article>
+    <article class="game-card jong reveal">
+      <div class="gc-media"><video class="gc-vid" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" poster="@@FX@@game-jongclub.jpg" data-src="@@FX@@game-jongclub.mp4"></video><img class="gc-logo" src="@@IMG:brand-jongclub@@" alt="JongClub" width="520" height="252" loading="lazy"></div>
+      <div class="gc-info"><p>Learn, play and master Mahjong in 3D, guided by a personal AI teacher.</p><a class="btn gold" href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener">Visit JongClub<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+    </article>
   </div>
 </div></section>
 </main>
@@ -1591,12 +1633,10 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
 </div>
 
 <footer class="foot">
-  <svg class="drip" viewBox="0 0 2000 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="choc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a0c"/><stop offset=".55" stop-color="#8a4a22"/><stop offset=".8" stop-color="#c47a3c"/><stop offset="1" stop-color="#6a3216"/></linearGradient></defs>
-    <path fill="url(#choc)" d="M0 0h2000v52c-90 30-170 34-260 10-80-22-130-30-200-8-60 20-110 60-200 46-70-10-120-52-210-50-80 2-130 44-220 52-90 8-150-30-240-36-80-6-130 30-210 38-90 8-160-26-240-30-80-4-130 20-220 14V0z"/>
-    <g fill="#8a4a22"><path class="drop d1" d="M142 96c8 0 14 10 14 26a14 14 0 0 1-28 0c0-16 6-26 14-26z"/><path class="drop d2" d="M862 78c7 0 12 9 12 22a12 12 0 0 1-24 0c0-13 5-22 12-22z"/><path class="drop d3" d="M1314 40c7 0 12 9 12 22a12 12 0 0 1-24 0c0-13 5-22 12-22z"/></g></svg>
+  <div class="drip" aria-hidden="true"><img class="drip-band" src="@@IMG:brand-drip@@" alt="" width="3000" height="246"><img class="drip-drop a" src="@@IMG:drip-drop-a@@" alt="" width="41" height="33"><img class="drip-drop b" src="@@IMG:drip-drop-b@@" alt="" width="41" height="33"></div>
   <div class="wrap foot-grid">
-    <div class="foot-brand"><img class="studio" src="@@IMG:chacklate-logo@@" alt="Chacklate Experiences" width="965" height="240"><p><span>Games</span><span>Worlds</span><span>Interactive Experiences</span></p></div>
-    <nav aria-label="Explore"><h4>Explore</h4><span class="off" data-no-i18n>Nibbland</span><a href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener" data-no-i18n>JongClub</a><a href="#main" data-no-i18n>Chackmate</a><a href="mailto:bite@chacklate.com?subject=Your%20brand">Your Brand</a></nav>
+    <div class="foot-brand"><div class="brand-lock" role="img" aria-label="Chacklate Digital Experiences" data-no-i18n><img src="@@IMG:brand-tile@@" alt="" width="288" height="285"><span class="bl-words" aria-hidden="true"><b>Chacklate<sup>®</sup></b><small>Digital Experiences</small></span></div><p><span>Games</span><span>Worlds</span><span>Interactive Experiences</span></p></div>
+    <nav aria-label="Explore"><h4>Explore</h4><a href="https://claude.ai/artifact/GF6pcgugBc7EvathLgDhWG" target="_blank" rel="noopener" data-no-i18n>Nibbland</a><a href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener" data-no-i18n>JongClub</a><a href="#main" data-no-i18n>Chackmate</a><a href="mailto:bite@chacklate.com?subject=Your%20brand">Your Brand</a></nav>
     <nav aria-label="Company"><h4>Company</h4><a href="#about">About Us</a><a href="#contact">Contact</a><a href="#pricing">Pricing</a></nav>
     <nav aria-label="Legal"><h4>More</h4><a href="@@PLAY@@" target="_top">Play</a><a href="@@PRIVACY@@" target="_top">Privacy Policy</a><a href="@@TERMS@@" target="_top">Terms of Use</a></nav>
     <div class="foot-news"><h4>A Little More Magic <em>in Your Inbox</em></h4><p>New games, new worlds, and delightful surprises. No spam, just play.</p>
@@ -3403,6 +3443,22 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     var guess = (navigator.language || 'en').slice(0, 2).toLowerCase();
     set(saved || (D.i18n[guess] ? guess : 'en'), false);
     if (window.__SHOT) window.__lang = { set: set, missing: missing };
+  })();
+
+  // More games: each card's clip loads when the card comes near and plays while it is on screen.
+  // With reduced motion the poster stays; a tap on the picture plays the clip once.
+  (function () {
+    var vids = [].slice.call(document.querySelectorAll('.gc-vid'));
+    function load(v) { if (!v.getAttribute('src')) v.src = v.getAttribute('data-src'); }
+    function go(v) { load(v); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    vids.forEach(function (v) {
+      v.parentNode.addEventListener('click', function () { if (!reduce) return; v.loop = false; v.currentTime = 0; go(v); });
+    });
+    if (reduce) return;
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) go(en.target); else if (!en.target.paused) en.target.pause(); }); }, { threshold: 0.2 });
+      vids.forEach(function (v) { io.observe(v); });
+    } else vids.forEach(go);
   })();
 
 })();
