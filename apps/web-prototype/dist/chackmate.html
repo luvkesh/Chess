@@ -45,10 +45,10 @@
   --glass: linear-gradient(180deg, rgba(42, 26, 18, 0.84), rgba(19, 11, 8, 0.9));
   --glass-flat: rgba(24, 15, 11, 0.86);
   --sunk: rgba(6, 3, 2, 0.5);
-  --serif: 'Cormorant Garamond', 'Martel', 'Chack Serif', 'Songti SC', 'Noto Serif SC', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-  --caps: 'Cinzel', 'Martel', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Trajan Pro', Georgia, serif;
+  --serif: 'Cormorant Garamond', 'Martel', 'Noto Serif Devanagari', 'Chack Serif', 'Songti SC', 'Noto Serif SC', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --caps: 'Cinzel', 'Martel', 'Noto Serif Devanagari', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Trajan Pro', Georgia, serif;
   --deco: 'Cinzel Decorative', 'Cinzel', 'Martel', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', Georgia, serif;
-  --body: 'Jost', 'Hind', 'Chack Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --body: 'Jost', 'Hind', 'Noto Sans Devanagari', 'Chack Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --display: var(--serif);
   --r: 18px;
@@ -58,6 +58,11 @@
   --gold-text: linear-gradient(180deg, #fff6d8 0%, #f6dc9c 28%, #d9a54e 58%, #f4d590 80%, #a8712a 100%);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  /* Hindi: the game packs Martel and Hind, the website Noto Devanagari; each finds its own. */
+  /* website gold: lettering and buttons, the gold ring round a portrait, a gold hairline round a card */
+  --gold-grad: linear-gradient(180deg, #fff3c4 0%, #f3d38a 30%, #d2a04c 62%, #9a6a24 100%);
+  --gold-ring: linear-gradient(145deg, #fff6d0 0%, #e9c27a 22%, #9a6a24 48%, #f3d38a 70%, #7a4a14 100%);
+  --edge: linear-gradient(160deg, rgba(246, 220, 156, 0.8), rgba(185, 137, 58, 0.35) 38%, rgba(246, 220, 156, 0.28) 62%, rgba(246, 220, 156, 0.75));
   /* spacing: the 18px rhythm (9 / 18 / 27 / 36) */
   --u: 18px; --u-half: 9px; --u-2: 36px;
 

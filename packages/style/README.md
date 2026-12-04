@@ -9,15 +9,21 @@ element that looks the same in two places is one rule, used in both. CI checks t
 
 | File | What it holds |
 | --- | --- |
-| `tokens.css` | Design tokens on `:root`: palette, gold gradients, type stacks, radius, shadows, motion, the 18px spacing rhythm and the menu surfaces from the reference pictures (`--m-*`). |
+| `tokens.css` | Design tokens on `:root`: palette, gold gradients (`--gold-text`, `--gold-grad`, `--gold-ring`, `--edge`), type stacks, radius, shadows, motion, the 18px spacing rhythm and the menu surfaces from the reference pictures (`--m-*`). |
 | `i18n.css` | Language rules: no tracking or all caps in scripts without capitals, upright quotes where there is no true italic, more line height for vowel marks, right-to-left rows. |
 | `utilities.css` | Small layout helpers (`.row.mid`, `.row.start`, `.grow`, `.block`, `.hbox`, `.mt-9`, `.mt-18`, `.mt-27`, `.mb-9`, `.mb-18`, `.m-b9`, `.my-9`, `.fs-s`). Loaded last. |
 | `test/style.test.js` | The checks below. |
 
-The game build inlines these files into its single page, in this order: fonts, `tokens.css`,
-`i18n.css`, the app's own stylesheets, `utilities.css`. (The website moves its in-page styles
-onto the same files next.) The game's own rules are in
-`apps/web-prototype/src/game.css` and the menu system in `src/menu.css`.
+Each build inlines them into its single page. The game: fonts, `tokens.css`, `i18n.css`,
+`src/game.css`, `src/menu.css`, `utilities.css`. The website: fonts, `tokens.css`,
+`apps/website/src/site.css`.
+
+### Where the website still differs (waiting for the user's pick)
+`site.css` keeps its own value for five tokens until one look is chosen for each: the page
+background `--bg`, `--faint` text, `--gold-3`, the hairline `--line` and the card radius `--r`
+(22px against the game's 18px). The gold button and the gold lettering gradient (`--gold-grad`
+on the website, `--m-cta` and `--gold-text` in the game) also differ. `test/style.test.js`
+lists them in `PENDING`; once chosen, the value moves to `tokens.css` and the line goes.
 
 ## Rules
 
