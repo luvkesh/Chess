@@ -376,7 +376,7 @@ def build(target):
     assert all(len(v) == 2 for v in fx.values()), fx
     # Names stay as they are in every language: the characters, the game, the studio and the
     # names of the sets, boards and rooms (like product names; the approved Hindi keeps them too).
-    keep = {coach['name'], coach['full'], 'Chackmate', 'Chacklate Experiences'} | {o['name'] for o in opponents} | {e['coach']['name'] for e in eras} | \
+    keep = {coach['name'], coach['full'], 'Chackmate', 'Chacklate LLP'} | {o['name'] for o in opponents} | {e['coach']['name'] for e in eras} | \
         {it['name'] for items in collection.values() for it in items}
     keep |= {i['name'] for v in fx.values() for i in v}
     page = page.replace('/*FONTS*/', fonts + (here / 'vendor' / 'devanagari.css').read_text())
