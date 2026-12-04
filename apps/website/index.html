@@ -14435,6 +14435,28 @@ function ChacklatePieces(THREE, K) {
       img.src = url;
     });
   }
+  // A few vertices in some packs have no normal at all (a corner of a face with no area, left
+  // by the model's decimation). Lit, they come out as NaN, and the table's bloom spreads one
+  // NaN pixel into a black block across the screen. They take the normal of the faces around
+  // them, or point straight up where those have no area either.
+  function mendNormals(nrm, pos, idx) {
+    let bad = null;
+    for (let v = 0, n = nrm.length / 3; v < n; v++) if (nrm[3 * v] === 0 && nrm[3 * v + 1] === 0 && nrm[3 * v + 2] === 0) (bad || (bad = new Map())).set(v, [0, 0, 0]);
+    if (!bad) return 0;
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+      if (!bad.has(a) && !bad.has(b) && !bad.has(c)) continue;
+      const ux = pos[3 * b] - pos[3 * a], uy = pos[3 * b + 1] - pos[3 * a + 1], uz = pos[3 * b + 2] - pos[3 * a + 2];
+      const vx = pos[3 * c] - pos[3 * a], vy = pos[3 * c + 1] - pos[3 * a + 1], vz = pos[3 * c + 2] - pos[3 * a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const v of [a, b, c]) { const s = bad.get(v); if (s) { s[0] += nx; s[1] += ny; s[2] += nz; } }
+    }
+    for (const [v, [x, y, z]] of bad) {
+      const l = Math.hypot(x, y, z), k = l > 1e-12 ? 127 / l : 0;
+      nrm[3 * v] = Math.round(x * k); nrm[3 * v + 1] = k ? Math.round(y * k) : 127; nrm[3 * v + 2] = Math.round(z * k);
+    }
+    return bad.size;
+  }
   function decodeSet(buf) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const n = dv.getUint32(0, true);
@@ -14445,10 +14467,12 @@ function ChacklatePieces(THREE, K) {
       for (const [slot, d] of Object.entries(slots)) {
         const g = new THREE.BufferGeometry(), b = d.box, q = new Uint16Array(ab, d.o[0], d.n * 3), pos = new Float32Array(d.n * 3);
         for (let i = 0; i < d.n * 3; i++) { const a = i % 3; pos[i] = b[a] + (q[i] / 65535) * (b[a + 3] - b[a]); }
+        const nrm = new Int8Array(ab, d.o[1], d.n * 3), idx = d.n > 65535 ? new Uint32Array(ab, d.o[3], d.i) : new Uint16Array(ab, d.o[3], d.i);
+        mendNormals(nrm, pos, idx);
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(ab, d.o[1], d.n * 3), 3, true));
+        g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3, true));
         g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(ab, d.o[2], d.n * 2), 2, true));
-        g.setIndex(new THREE.BufferAttribute(d.n > 65535 ? new Uint32Array(ab, d.o[3], d.i) : new Uint16Array(ab, d.o[3], d.i), 1));
+        g.setIndex(new THREE.BufferAttribute(idx, 1));
         g.computeBoundingSphere(); g.computeBoundingBox();
         geo[key][slot] = g;
       }

@@ -755,6 +755,20 @@ def mesh_arrays(ob, ratio=1.0):
     # Blender (x, y, z) -> game (x, z, -y)
     P = np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     N = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1)
+    # a corner of a face with no area (decimation leaves a few) has no normal: lit, it is NaN in
+    # the game, and the bloom spreads one NaN pixel into a black block across the screen. Such
+    # corners take the normal of the faces around them, or point straight up
+    bad = np.linalg.norm(N, axis=1) < 1e-6
+    if bad.any():
+        t = idx.reshape(-1, 3)
+        fn = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
+        acc = np.zeros_like(N)
+        for k in range(3):
+            np.add.at(acc, t[:, k], fn)
+        al = np.linalg.norm(acc, axis=1)
+        fix = bad & (al > 1e-12)
+        N[fix] = acc[fix] / al[fix, None]
+        N[bad & ~fix] = (0.0, 1.0, 0.0)
     if src is not ob:
         bpy.data.objects.remove(src, do_unlink=True)
     return P, N, U, idx
