@@ -92,7 +92,11 @@ section { padding: 126px 0; position: relative; }
 .lux { position: relative; border-radius: var(--r); border: 1px solid transparent; background: linear-gradient(180deg, rgba(58, 38, 28, 0.78), rgba(24, 15, 11, 0.9)) padding-box, var(--edge) border-box; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 240, 210, 0.08); }
 .lux::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 45% at 50% 0%, rgba(255, 220, 160, 0.1), transparent 70%); }
 .glass { border-radius: var(--r); border: 1px solid transparent; background: linear-gradient(180deg, rgba(20, 12, 9, 0.84), rgba(20, 12, 9, 0.78)) padding-box, var(--edge) border-box; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
-.ic3d { display: block; flex: none; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5)); transition: transform .45s cubic-bezier(.2, .8, .2, 1.2); }
+/* The icons are the mock-ups' own artwork with their own glow, shadow and floor (tools/cut-icons.py): the object fills
+   1/1.5 of each picture, so the picture is drawn 1.44 times its box and the glow spills softly past it. */
+.ic3d { display: block; flex: none; object-fit: contain; scale: 1.44; transition: transform .45s cubic-bezier(.2, .8, .2, 1.2); }
+/* a scaled picture is painted after the card's text; the text after an icon is lifted back over its glow */
+:where(.ic3d ~ *), .fx-tl { position: relative; }
 @media (hover: hover) { .lux:hover .ic3d, .feats li:hover .ic3d { transform: translateY(-4px) scale(1.05) rotate(-2deg); } }
 
 /* ---------- crest: a 3D gold knight in a gold ring ---------- */
@@ -131,7 +135,7 @@ html.nonlatin .wordmark::after { margin-left: 0; }
 .feats { list-style: none; display: flex; justify-content: center; margin: 0 auto 36px; padding: 0; }
 .feats li { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 156px; padding: 2px 22px; color: #fbf3e4; font: 600 22px/1.15 var(--serif); font-variant-numeric: lining-nums; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); }
 .feats li + li { border-left: 1px solid rgba(232, 192, 112, 0.35); }
-.feats .ic3d { width: 124px; height: 124px; margin: -12px 0 -8px; filter: drop-shadow(0 0 18px rgba(240, 180, 80, 0.35)) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55)); }
+.feats .ic3d { width: 124px; height: 124px; margin: -12px 0 -8px; }
 .feats b { font: inherit; color: inherit; }
 .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 .place { position: relative; display: inline-flex; align-items: center; gap: 14px; margin: 34px auto 0; padding: 10px 22px; border-radius: 999px; font: 600 12px/1.2 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); white-space: nowrap; }
@@ -264,7 +268,7 @@ html.nonlatin .wordmark::after { margin-left: 0; }
 /* the three counts: wide tiles in their own colours, each a tab of the showroom */
 .car-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--u); margin: 44px 0 var(--u); }
 .car-tabs button { --ca: #5a1020; --cb: #2a0810; display: flex; align-items: center; gap: 14px; min-height: 120px; padding-block: 8px; padding-inline: 12px 22px; border-radius: 20px; border: 1px solid transparent; background: linear-gradient(135deg, var(--ca), var(--cb)) padding-box, linear-gradient(160deg, rgba(246, 220, 156, 0.45), rgba(185, 137, 58, 0.25)) border-box; color: var(--ink); cursor: pointer; text-align: start; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4); transition: transform .25s, box-shadow .25s; }
-.car-tabs button .ic3d { width: 112px; height: 112px; margin: -6px 0; }
+.car-tabs button .ic3d { width: 112px; height: 112px; margin: -6px 0; scale: 1; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5)); }
 .car-tabs button span { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .car-tabs button span i { font: 600 13px/1.2 var(--caps); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); }
 .car-tabs button small { display: inline-flex; align-items: center; gap: 10px; font: 600 34px/1 var(--caps); color: var(--gold-2); font-variant-numeric: lining-nums; }
@@ -329,14 +333,15 @@ html[dir="rtl"] .strip-arrow svg, html[dir="rtl"] .chev { transform: scaleX(-1);
 /* The details: a list of tabs on the left, the chosen one's demos playing on the right */
 .details { padding-top: 110px; }
 .fx { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 28px; align-items: stretch; max-width: 1120px; margin: 0 auto; }
-.fx-tabs { display: flex; flex-direction: column; gap: 10px; }
-.fx-tabs button { flex: 1 1 0; display: flex; align-items: center; gap: 16px; min-height: 68px; padding-block: 6px; padding-inline: 7px 16px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--muted); font: 600 20px/1.15 var(--serif); text-align: start; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s, box-shadow 0.2s; }
-.fx-tabs button[aria-selected="true"] { color: var(--ink); background: linear-gradient(90deg, rgba(120, 30, 70, 0.75), rgba(60, 20, 40, 0.3)) padding-box, var(--gold-grad) border-box; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 24px rgba(232, 192, 112, 0.2); }
+.fx-tabs { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.fx-tabs button { flex: none; display: flex; align-items: center; gap: 16px; min-height: 68px; padding-block: 6px; padding-inline: 7px 16px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--muted); font: 600 20px/1.15 var(--serif); text-align: start; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s, box-shadow 0.2s; }
+.fx-tabs button[aria-selected="true"] { color: var(--ink); background: linear-gradient(90deg, transparent 55%, rgba(70, 30, 8, 0.4)) padding-box, linear-gradient(180deg, #a1183a, #6c0428 24%, #40021a 52%, #5e0a1e 76%, #ad362b) padding-box, var(--gold-grad) border-box; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 24px rgba(232, 192, 112, 0.2); }
 .fx-tabs button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
 @media (hover: hover) { .fx-tabs button:hover { color: var(--ink); } }
-.fx-ic { flex: none; position: relative; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
-.fx-ic span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
-.fx-ic img { width: 104%; height: 104%; max-width: none; object-fit: contain; }
+.fx-ic { flex: none; position: relative; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; }
+.fx-ic span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; }
+/* the badge fills 1/1.35 of its picture, the rest is its own soft glow */
+.fx-ic img { width: 104%; height: 104%; max-width: none; object-fit: contain; scale: 1.3; }
 .fx-panel { min-width: 0; padding: 24px 26px 26px; }
 .fx-copy h4 { margin: 0; font: 600 clamp(22px, 2.4vw, 30px)/1.15 var(--caps); letter-spacing: 0.06em; color: var(--gold-2); }
 .fx-copy p { margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
@@ -874,7 +879,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .t360-pair li::before { content: ''; position: absolute; inset-inline-start: 0; top: -6px; bottom: -4px; width: 1.5px; border-radius: 1px; background: linear-gradient(180deg, rgba(232, 176, 80, 0), rgba(232, 176, 80, 0.6) 20%, #ffe0a0 50%, rgba(232, 176, 80, 0.6) 80%, rgba(232, 176, 80, 0)); box-shadow: 0 0 6px rgba(255, 176, 70, 0.55); }
 .t360-pair span { max-width: 9.6em; }
 :root[lang="en"] .t360-pair span { max-width: 7.4em; }   /* the English promises fall into three even lines, as in the mock-up */
-.t360-ic { display: block; flex: none; width: clamp(40px, 3.3vw, 48px); height: auto; aspect-ratio: 1; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 12px rgba(255, 170, 60, 0.3)); }
+.t360-ic { display: block; flex: none; width: clamp(40px, 3.3vw, 48px); height: auto; aspect-ratio: 1; scale: 1.44; }
 @media (min-width: 761px) { .t360-pair li:last-child { padding-inline-end: 0; } }
 .minirule { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 34px 0 26px; font: 600 clamp(13px, 1.2vw, 17px)/1.2 var(--caps); letter-spacing: 0.34em; text-transform: uppercase; color: var(--gold); text-align: center; }
 .minirule::before, .minirule::after { content: ''; flex: 0 1 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
@@ -947,6 +952,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .pz-how span { padding-inline-start: 14px; border-inline-start: 1px solid var(--line); font: italic 500 clamp(14px, 1.15vw, 18px)/1.25 var(--serif); color: #f1e4d2; }
 .pz-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .pz-card { display: flex; align-items: flex-start; gap: 22px; padding: 22px 26px 20px; }
+.pz-card.lux { background: radial-gradient(70% 60% at 50% 0%, rgba(120, 50, 12, 0.35), transparent 75%) padding-box, linear-gradient(180deg, #4a1f0b, #37180a 45%, #2d1407) padding-box, var(--edge) border-box; }
 .pz-card .ic3d { width: 78px; height: 78px; margin-top: 2px; }
 .pz-card h3 { font: 600 clamp(34px, 3.2vw, 52px)/1.05 var(--serif); letter-spacing: 0; text-transform: none; font-variant-numeric: lining-nums; }
 .pz-card b { display: block; margin-top: 6px; font: 600 clamp(19px, 1.6vw, 26px)/1.2 var(--serif); color: var(--gold-2); }
@@ -960,7 +966,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .pz-btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .pz-btns .btn { flex: 1 1 0; min-height: 44px; padding: 0 14px; letter-spacing: 0.12em; }
 .pz-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.pz-themes button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; padding: 8px 6px 14px; border-radius: 20px; cursor: pointer; color: var(--ink); border: 1px solid transparent; background: radial-gradient(90% 60% at 50% 100%, rgba(150, 80, 20, 0.3), transparent 70%), linear-gradient(180deg, rgba(48, 28, 16, 0.92), rgba(26, 15, 9, 0.95)) padding-box, linear-gradient(180deg, rgba(246, 200, 120, 0.7), rgba(185, 120, 50, 0.35) 40%, rgba(246, 190, 110, 0.7)) border-box; transition: transform .25s, box-shadow .25s; }
+.pz-themes button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; padding: 8px 6px 14px; border-radius: 20px; cursor: pointer; color: var(--ink); border: 1px solid transparent; background: radial-gradient(80% 48% at 50% 0%, rgba(150, 64, 10, 0.9), rgba(110, 46, 8, 0.45) 45%, transparent 78%) padding-box, linear-gradient(180deg, #3a1704, #2c1203 50%, #251003 88%, #3a1703) padding-box, linear-gradient(180deg, rgba(246, 200, 120, 0.7), rgba(185, 120, 50, 0.35) 40%, rgba(246, 190, 110, 0.7)) border-box; transition: transform .25s, box-shadow .25s; }
 .pz-themes .ic3d { width: min(132px, 78%); height: auto; aspect-ratio: 1; margin: -4px 0 -6px; }
 .pz-themes span { font: 600 clamp(17px, 1.55vw, 25px)/1.1 var(--serif); text-align: center; text-wrap: balance; }
 .pz-themes button[aria-pressed="true"] { box-shadow: 0 0 0 1px #ffd98a, 0 0 30px rgba(240, 160, 60, 0.4); }
@@ -1046,7 +1052,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .chart2 .tag text { font: 700 19px var(--sans); fill: #2a1608; }
 .win { display: flex; flex-direction: column; align-items: center; padding: 14px 18px 16px; }
 .win h4 { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; font: 600 clamp(19px, 1.6vw, 23px)/1.1 var(--sans); }
-.win h4 img { width: 38px; height: 38px; }
+.win h4 img { width: 38px; height: 38px; scale: 1.15; }
 .win svg { width: min(172px, 62%); height: auto; margin: 8px 0 6px; }
 .win dl { margin: 0; display: grid; gap: 4px; width: min(100%, 210px); }
 .win dl div { display: flex; align-items: center; justify-content: space-between; }
@@ -1066,7 +1072,9 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .stats3 em i { font: 600 clamp(34px, 3vw, 44px)/1 var(--sans); font-style: normal; font-variant-numeric: lining-nums; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .stats3 small { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid transparent; background: linear-gradient(180deg, #1c2604, #2f3007) padding-box, linear-gradient(180deg, #8a8e6c, #5c4a0c) border-box; color: #fff; font: 500 14.500px/1 var(--sans); font-variant-numeric: lining-nums; }
 .stats3 small::before { content: '↑'; }
-.pg-strip { grid-column: 1 / -1; list-style: none; margin: 30px 0 0; padding: 26px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; }
+.pg-strip { grid-column: 1 / -1; list-style: none; margin: 30px 0 0; padding: 26px 0 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; isolation: isolate; }
+/* the mock-up's warm band under the strip (the icons' own glow was drawn on it) */
+.pg-strip::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(128, 60, 20, 0.75), rgba(66, 30, 11, 0.85) 16%, rgba(46, 21, 9, 0.9) 45%, rgba(40, 18, 9, 0.75) 80%, rgba(40, 18, 9, 0)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .pg-strip::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold) 20%, #ffd98a 50%, var(--gold) 80%, transparent); box-shadow: 0 0 18px rgba(240, 170, 70, 0.5); }
 .pg-strip li { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 0 10px; font: 600 clamp(19px, 1.8vw, 26px)/1.1 var(--sans); text-align: center; }
 .pg-strip li + li { border-inline-start: 1px solid var(--line); }
@@ -1088,7 +1096,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .sub.ital { font: italic 500 clamp(18px, 1.6vw, 24px)/1.3 var(--serif); color: #f1e4d2; }
 .ladder2 { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 44px); margin: 30px auto 0; max-width: 1060px; }
 .ladder2 .end { display: inline-flex; align-items: center; gap: 14px; font: italic 700 clamp(24px, 2.6vw, 40px)/1 var(--serif); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; white-space: nowrap; }
-.ladder2 .end img { width: auto; height: clamp(40px, 3.4vw, 54px); flex: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+.ladder2 .end img { width: auto; height: clamp(40px, 3.4vw, 54px); flex: none; }
 .ladder2 .track { flex: 1; display: flex; align-items: center; justify-content: space-between; position: relative; height: 12px; min-width: 120px; padding: 0 5%; }
 .ladder2 .track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, rgba(232, 192, 112, 0.8) 12%, rgba(232, 192, 112, 0.8) 88%, transparent); }
 .ladder2 .track i { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #8a7a6c; transition: background .35s, box-shadow .35s; }
@@ -1113,7 +1121,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 @media (hover: hover) { .fcard:hover { transform: translateY(-4px); } }
 .fr-stage { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(14px, 3vw, 40px); max-width: 1100px; margin: 26px auto -126px; }
 .fr-pose { display: flex; justify-content: flex-end; align-items: flex-end; height: clamp(250px, 30vw, 340px); }
-.fr-pose img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)); }
+.fr-pose img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; }
 .fr-pose img.swap { animation: fr-in .4s cubic-bezier(.2, .8, .2, 1) both; }
 .fr-pose.wait img { opacity: 0; }
 @keyframes fr-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
@@ -1274,6 +1282,13 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
 .earn-two .ic3d { flex: none; width: clamp(130px, 17vw, 270px); height: auto; aspect-ratio: 1; object-fit: contain; }
 .earn-prem .ic3d { width: clamp(110px, 13vw, 200px); }
 .earn-prem { background: linear-gradient(160deg, rgba(74, 28, 66, 0.9), rgba(34, 14, 30, 0.94)) padding-box, linear-gradient(180deg, rgba(232, 150, 200, 0.6), rgba(120, 60, 110, 0.4)) border-box !important; }
+/* the mock-up's reward cards: dark cocoa with a warm glow along the bottom edge (the icons' own glow was drawn on
+   that ground), and no sheen laid over the icons */
+.earn-cards .lux { background: linear-gradient(180deg, #221110, #251310 58%, #30180e 76%, #4a250c 93%, #5e300b) padding-box, var(--edge) border-box; }
+/* the mock-up lights the card behind each reward icon: the glow rides on the picture's own box */
+.earn-cards .ic3d { background: radial-gradient(closest-side, rgba(160, 76, 22, 0.3), rgba(160, 76, 22, 0.26) 40%, rgba(160, 76, 22, 0.11) 80%, rgba(160, 76, 22, 0)); }
+.earn-shop.lux { background: radial-gradient(45% 60% at 24% 62%, rgba(160, 76, 24, 0.28), transparent 72%) padding-box, linear-gradient(180deg, #2c1812, #33190f 45%, #45230f 82%, #52280f) padding-box, var(--edge) border-box; }
+.earn-cards .lux::after, .earn-two .lux::after, .plan.lux::after, .pz-card.lux::after { display: none; }
 .earn-two h4 { margin: 0; font: 700 clamp(26px, 2.6vw, 38px)/1.1 var(--serif); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .earn-two ul { list-style: none; margin: 12px 0 16px; padding: 0; display: grid; gap: 7px; } .earn-two li { display: flex; gap: 12px; align-items: flex-start; font-size: clamp(15px, 1.25vw, 18px); }
 .earn-two li svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--gold); } .earn-two li.hi { color: var(--gold-2); font-weight: 600; }
@@ -1301,6 +1316,16 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
 .adtag::before { content: ''; width: 22px; height: 16px; border-radius: 4px; background: currentColor; opacity: .9; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 36% 26%, 36% 74%, 70% 50%, 36% 26%); }
 .plan .btn svg { width: 22px; height: 22px; }
 .plan.featured { box-shadow: 0 0 0 1px #ffd98a, 0 0 44px rgba(240, 160, 60, 0.28), 0 30px 70px rgba(0, 0, 0, 0.5); }
+/* the mock-up's cards: a warm cocoa ground (Premium's lit amber) under the icon, and the icons as large as
+   it draws them, Free's banner hanging from the card's top edge (the card clips it there) */
+.plan.lux { overflow: clip; background: linear-gradient(180deg, #3a1a0b, #2c150b 50%, #1d0f09) padding-box, var(--edge) border-box; }
+.plan.lux.featured { background: linear-gradient(180deg, #5c240a, #4b1f0b 50%, #31160a) padding-box, var(--gold-grad) border-box; }
+.plan .ic3d { width: 235px; height: 235px; margin: -41px auto -38px; }
+.plan.lux:hover .ic3d { transform: none; }
+/* Free's mock-up lights the card behind its pawn: the glow rides on the picture's own box */
+.plan-free .ic3d { background: radial-gradient(34% 20% at 50% 25%, rgba(220, 96, 12, 0.42), rgba(220, 96, 12, 0)), radial-gradient(closest-side at 50% 46%, rgba(220, 96, 12, 0.3), rgba(220, 96, 12, 0.25) 60%, rgba(220, 96, 12, 0)); }
+@media (max-width: 1100px) { .plan .ic3d { width: 200px; height: 200px; margin: -35px auto -30px; } }
+@media (max-width: 760px) { .plan .ic3d { width: 210px; height: 210px; margin: -34px auto -32px; } }
 /* ---------- v3: closing, studio, footer ---------- */
 .closing { min-height: 100vh; align-items: start; padding-top: 110px; }
 .close-mark { display: inline-flex; align-items: center; gap: 14px; margin: 0 0 14px; font: italic 700 clamp(34px, 3.6vw, 54px)/1 var(--serif); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; }
@@ -1715,7 +1740,7 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     <p class="sub">Free to start</p>
   </div>
   <div class="pricing">
-    <div class="plan lux reveal"><img class="ic3d" src="@@IMG:ic-free@@" alt="" width="190" height="190"><h3>Free</h3><div class="price" data-no-i18n>₹0</div>
+    <div class="plan lux reveal plan-free"><img class="ic3d" src="@@IMG:ic-free@@" alt="" width="190" height="190"><h3>Free</h3><div class="price" data-no-i18n>₹0</div>
       <ul><li>First 4 places to explore</li><li>First 4 friends to play</li><li>First lessons and a daily puzzle</li></ul>
       <span class="adtag">Includes ads</span>
       <a class="btn line" href="@@PLAY@@" target="_top">Play free</a></div>

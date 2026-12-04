@@ -8,7 +8,7 @@ The audience is players of every age and their families, so the page is built to
 | --- | --- |
 | `src/index.html` | Page template: the story, layout, styles and the script that drives the live 3D table behind the page (the coach's lesson, the world-wonder picker and the turning sets). |
 | `img/` | Pictures as WebP: `crest` (the logo, the game's 3D knight), `<era>-hero` (the era room from the home-screen camera), `set-<era>` (the era set on a pedestal) and `ic-<name>` (the page's icons, rendered in 3D by `tools/shoot-icons.js`). The page shows the stills until the live 3D is ready, and instead of it where WebGL is missing. |
-| `tools/icons3d.js`, `tools/shoot-icons.js` | The icons: colourful 3D objects (lacquer, enamel, velvet and gold, with the game's own Regency pieces) built from three.js primitives in `icons3d.js`, lit and shot in a studio by `shoot-icons.js` into `img/ic-<name>.webp` on a transparent ground. Each stands alone on the dark ground with a soft shadow. The icons the owner's mock-ups show (the hero four, Meet Rooky, Learn, the details tabs, Play for it, Families and Pricing: every `tools/hero/ic-<name>.png`) are the mock-ups' own artwork, enlarged four times and cut out; `shoot-icons.js` uses those pictures as they are and renders only the rest. The house rule: icons are 3D illustrations, never flat line glyphs. |
+| `tools/icons3d.js`, `tools/shoot-icons.js` | The icons: colourful 3D objects (lacquer, enamel, velvet and gold, with the game's own Regency pieces) built from three.js primitives in `icons3d.js`, lit and shot in a studio by `shoot-icons.js` into `img/ic-<name>.webp` on a transparent ground. Each stands alone on the dark ground with a soft shadow. The icons the owner's mock-ups show (the hero four, Learn, Training, Puzzles, Progress, the friends, the details tabs, Rewards and Pricing: every name in `tools/icon-cuts.json`) are the mock-ups' own artwork with its own glow, cut with soft edges by `tools/cut-icons.py`; `shoot-icons.js` renders only the rest (the Collect tabs come from `tools/shoot-tabs.js`, which renders the game's own sets, boards and landmarks). The house rule: icons are 3D illustrations, never flat line glyphs. |
 | `guide.json`, `audio/` | Rooky's guide, built like JongClub's guided game: a card in the bottom right that says one line per section as the reader reaches it (`{coach}` is the coach's name from `packages/content/campaign.json`), and the recorded MP3s. The voice is off until someone taps the speaker. |
 | `tools/render-art.js` | Draws the crest, animal portraits and era banners with the game's own `art.js`, and the colourful place badges of the Wonders passport from `tools/place-icons.js`. |
 | `build.py` | Inlines the game's fonts, its 3D renderer (three.js, `kit3d`, `pieces3d`, `world3d`, `scene`), `img/`, the art and the facts from `packages/content` (eras, coaches, sets, rooms, counts) into `index.html`. |
@@ -45,6 +45,17 @@ The icons are rendered the same way, from `ICONS` in `tools/icons3d.js` (the sha
 node apps/website/tools/shoot-icons.js [coach,lessons,...]   # img/ic-<name>.webp, 440 px, and a contact sheet in tools/out/icons (under a minute for all)
 python3 apps/website/build.py
 ```
+
+### Icons cut from the mock-ups
+
+`tools/icon-cuts.json` says where each icon is in which mock-up (kept in the project's files under `website-refs/` and `characters-ref/`, read from `$ICON_REFS`, default `/mnt/project-files`) and how to cut it. `tools/cut-icons.py` enlarges the cut (Swin2SR x4 where the page needs more pixels than the mock-up has, at `$SR_MODEL`; Lanczos otherwise), fits the card's own ground under the icon and writes each pixel as a colour and an opacity that give back the mock-up exactly on that ground. The object is opaque; its glow, shadow, sparkles and floor stay see-through, so there is no cut edge, halo or blotch. Round badges keep a solid disc with their glow made even all round, the friends are solid inside their outline, and things in the way (Premium's ribbon) are replaced from the other half of the icon. The object fills two thirds of each square picture and the page draws the pictures 1.44 times their box (`scale` on `.ic3d`), so the glow spills softly past the box.
+
+```sh
+SR_MODEL=/path/to/swin2SR-x4.onnx python3 apps/website/tools/cut-icons.py [names]   # img/ic-<name>.webp and tools/out/icons/cuts.png
+python3 apps/website/build.py
+```
+
+Put the page's card colour close to the mock-up's ground under each icon: the see-through glow takes the page's colour.
 
 ## The details showcase's clips
 

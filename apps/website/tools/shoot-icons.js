@@ -31,8 +31,12 @@ const only = process.argv[2] ? process.argv[2].split(',') : null;
   const names = await page.evaluate(() => Object.keys(window.__studio.icons));
   const todo = only ? only.filter((n) => names.includes(n) || console.error('no icon called', n)) : names;
   const t0 = Date.now();
+  // Icons cut from the owner's mock-ups with their own glow (tools/cut-icons.py, tools/icon-cuts.json)
+  // are written by that script, never rendered here.
+  const cuts = JSON.parse(fs.readFileSync(path.join(__dirname, 'icon-cuts.json'), 'utf8'));
   for (const name of todo) {
-    // Icons the owner's mock-ups show are that artwork itself (tools/hero/ic-<name>.png), not renders.
+    if (cuts[name]) { console.log('cut from the mock-up (tools/cut-icons.py):', name); continue; }
+    // Other icons the owner's mock-ups show are that artwork itself (tools/hero/ic-<name>.png), not renders.
     const master = path.join(__dirname, 'hero', 'ic-' + name + '.png');
     if (fs.existsSync(master)) { fs.copyFileSync(master, path.join(out, name + '.png')); console.log('hero artwork', name); continue; }
     const url = await page.evaluate((n) => window.__studio.shoot(n), name);
@@ -42,12 +46,13 @@ const only = process.argv[2] ? process.argv[2].split(',') : null;
   await browser.close();
   // shrink to the page's size, save as WebP with its transparency, and lay out a contact sheet
   execFileSync('python3', ['-c', `
-import sys, glob, os
+import sys, glob, os, json
 from PIL import Image, ImageDraw
 out, img, final, todo = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4].split(',') if sys.argv[4] else None
 names = sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(out, '*.png')) if os.path.basename(p) != 'sheet.png')
+cuts = json.load(open(os.path.join(os.path.dirname(out), '..', 'icon-cuts.json')))
 for n in names:
-    if todo and n not in todo: continue
+    if (todo and n not in todo) or n in cuts: continue
     im = Image.open(os.path.join(out, n + '.png')).convert('RGBA')
     im.resize((final, final), Image.LANCZOS).save(os.path.join(img, 'ic-' + n + '.webp'), 'WEBP', quality=90, method=6)
 cols, cell = 6, 300
