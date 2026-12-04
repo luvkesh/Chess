@@ -228,8 +228,10 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' node tools/model/shots.js navy
   full scale and the rest finer or coarser by what can be seen of it, so the front lands at
   about 0.85 of the picture's own resolution. A soft picture gives a soft piece: the hero
   picture is the limit.
-- **Metalness is written to blue** for sculpted sets, where three.js reads it. The older
-  packs wrote it to red, so their metal renders as metalness 0; do not copy that.
+- **Metalness is written to blue**, where three.js reads it. Packs built before 4 Dec 2026
+  kept it in red only, so their metal renders as metalness 0 until they are rebuilt; a rebuild
+  shows gold, brass and chrome as metal, at the strength the set's `meshLook.metal` gives
+  (0.3 when it gives none), so look at a rebuilt set again before it ships.
 - **Backs and sides**: a player sees their own army from behind, so the back matters as much
   as the front. Without `SCULPT_PLAIN` the build queues a clay render of each piece's back
   (then, in a second round, its sides) under `~/.cache/chackmate-views/todo`, stops, and

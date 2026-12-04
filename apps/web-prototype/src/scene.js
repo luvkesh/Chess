@@ -279,9 +279,9 @@ function ChacklateScene(canvas, options) {
   }
   function loadSet(id) {
     if (id === setId && sprites.length && sprites[0].obj && sprites[0].obj.userData.set === id) return;
-    const turned = posedSet(setId) !== posedSet(id);
+    const turned = stance(setId) !== stance(id);
     setId = P.SETS[id] ? id : 'regency';
-    if (turned) for (const s of sprites) if (!s.anim) s.yaw = baseYaw(s.piece, s.sq);
+    if (turned) for (const s of sprites) if (!s.anim && !s.grave) s.yaw = baseYaw(s.piece, s.sq);
     const before = texturesOf(pieceGroup);
     for (const s of sprites.concat(graveyard)) rebuildSprite(s);
     // the old set's painted textures come off the GPU (they upload again if it comes back)
@@ -466,8 +466,14 @@ function ChacklateScene(canvas, options) {
   const contactMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.8 });
   // A set whose figures are already posed in the model (riders on camels, horses and elephants
   // standing side on) is not turned again: its knights and bishops stand like the other pieces.
-  const posedSet = (id) => !!(P.SETS[id] && P.SETS[id].posed);
+  // A set made to be seen from the front (face: 'viewer': the sculpted sets, true 3D figures
+  // whose fronts are drawn from their pictures) turns both armies toward whoever is looking, as
+  // the set's own reference picture shows them, and turns them again when the board is turned.
+  const facesViewer = (id) => !!(P.SETS[id] && P.SETS[id].face === 'viewer');
+  const posedSet = (id) => !!(P.SETS[id] && (P.SETS[id].posed || P.SETS[id].face === 'viewer'));
+  const stance = (id) => (facesViewer(id) ? 'viewer' : posedSet(id) ? 'posed' : 'turned');
   function baseYaw(piece, sq) {
+    if (facesViewer(setId)) return labelSide === 'black' ? Math.PI : 0;
     if (!posedSet(setId)) {
       if (kindOf(piece) === 2) return piece > 0 ? Math.PI - 0.95 : -0.95;   // knights look ahead, turned to show their profile
       if (kindOf(piece) === 3) return piece > 0 ? Math.PI * 0.75 : -Math.PI * 0.25;
@@ -2932,7 +2938,11 @@ function ChacklateScene(canvas, options) {
     setView(side, preset, instant) {
       stopFly(true); dropMate();
       if (cam.intro) endIntro(true);
-      if (side !== labelSide) { labelSide = side; if (boardMesh) boardMesh.userData.relabel(side); placeTrays(); relayoutGrave(); placeClock(); clockKey = ''; placeLights(side); }
+      if (side !== labelSide) {
+        labelSide = side; if (boardMesh) boardMesh.userData.relabel(side); placeTrays(); relayoutGrave(); placeClock(); clockKey = ''; placeLights(side);
+        // a set that faces the viewer turns round with the board
+        if (facesViewer(setId)) for (const s of sprites) if (!s.anim && !s.grave && !s.pose) { s.yaw = baseYaw(s.piece, s.sq); placeSprite(s); }
+      }
       attract = false; cam.tLookY = 0; cam.tLookZ = 0; cam.tZoom = 1;
       let yaw = side === 'black' ? Math.PI : 0;
       while (yaw - cam.yaw > Math.PI) yaw -= TAU;
