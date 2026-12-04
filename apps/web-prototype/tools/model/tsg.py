@@ -66,24 +66,28 @@ def square(crop, mask):
     return img, (x0 - ox + side / 2, y0 - oy + side / 2, side)
 
 
-def key(img):
-    tag = 'v%d-%d-%g-%d-%d' % (VERSION, STEPS, GUIDE, SEED, FINE)
+def key(img, seed=SEED):
+    tag = 'v%d-%d-%g-%d-%d' % (VERSION, STEPS, GUIDE, seed, FINE)
     return hashlib.sha1(img.tobytes() + tag.encode()).hexdigest()[:20]
 
 
-def volume(crop, mask):
+def volume(crop, mask, seed=SEED):
     """(v, box, place) for a cut-out: v = float32 volume (> 0 inside) with axes (depth, up,
     across), box = ((d0, d1), (u0, u1), (a0, a1)) in the model's units, place = (cx, cy, side)
     of the model's input square in crop pixels. The model sets the figure in its own cube, so
     where the volume sits in the picture is for the caller to fit (sculpt.py does).
-    Raises Missing when the volume has not been made yet."""
+    seed: another start for the model's sampling, for a picture whose first shape came out in
+    shreds (a set module's SEEDS). Raises Missing when the volume has not been made yet."""
     import cv2
     img, place = square(crop, mask)
-    k = key(img)
+    k = key(img, seed)
     path = os.path.join(CACHE, k + '.npz')
     if not os.path.exists(path):
         os.makedirs(os.path.join(CACHE, 'todo'), exist_ok=True)
         cv2.imwrite(os.path.join(CACHE, 'todo', k + '.png'), img)
+        if seed != SEED:
+            with open(os.path.join(CACHE, 'todo', k + '.seed'), 'w') as f:
+                f.write(str(seed))
         raise Missing(k)
     z = np.load(path)
     return z['v'].astype(np.float32), tuple(map(tuple, z['box'])), place
@@ -365,10 +369,12 @@ def make(png):
     img = Image.open(png).convert('RGB')
     # the tokens are kept beside the queue until the volume is saved: they are the slow part
     kept = png[:-4] + '.z.pt'
+    sp = png[:-4] + '.seed'
+    seed = int(open(sp).read()) if os.path.exists(sp) else SEED
     if os.path.exists(kept):
         z = torch.load(kept)
     else:
-        z = tokens(img)
+        z = tokens(img, seed=seed)
         torch.save(z, kept)
     v, box = grid(z)
     # the model's axes: x = across (the picture's right), y = up, z = towards the viewer
@@ -391,8 +397,9 @@ def main():
         v, box = make(os.path.join(todo, f))
         np.savez_compressed(os.path.join(CACHE, f[:-4] + '.npz'), v=v.astype(np.float16), box=np.array(box))
         os.remove(os.path.join(todo, f))
-        if os.path.exists(os.path.join(todo, f[:-4] + '.z.pt')):
-            os.remove(os.path.join(todo, f[:-4] + '.z.pt'))
+        for side in ('.z.pt', '.seed'):
+            if os.path.exists(os.path.join(todo, f[:-4] + side)):
+                os.remove(os.path.join(todo, f[:-4] + side))
         done += 1
         print('%s done in %.0fs (%d made, %d left)' % (f[:-4], time.time() - t0, done, len(jobs) - 1), flush=True)
     print('queue empty: %d picture(s) made' % done, flush=True)
