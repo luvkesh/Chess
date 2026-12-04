@@ -45,7 +45,7 @@ header.top .wrap { max-width: 1560px; }
 /* The table keeps one height, the tallest the window gets: on phones the toolbars slide away while scrolling,
    and a canvas that followed them would be redrawn blank on every slide (a blink). */
 #world { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; overflow: hidden; background: #0c0806; }
-/* phones: over the puzzles the table scrolls with the page, so the board stays in its place among the cards */
+/* phones and upright tablets: over the puzzles the table scrolls with the page, so the board stays in its place among the cards */
 #world.flow { position: absolute; }
 #world .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s ease; }
 #world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s ease; }
@@ -1088,19 +1088,22 @@ main > section.play { pointer-events: none; } .play .hit { pointer-events: auto;
 h2 { font-weight: 700; }
 @media (max-width: 1100px) { .pz-board { height: auto; } .pz-space { min-height: 56vh; } .pz-bar { grid-template-columns: 1fr; } .pz-bar .pz-btns .btn { flex: 1 1 0; } }
 @media (max-width: 760px) { .pz-space { min-height: 50vh; } .pz-bar .pz-btns .btn { padding: 0 8px; } }
-/* phones: the puzzle reads from the top: what to find, then the board, then Rooky and the buttons; the themes come last.
-   The board is as wide as the screen, and the table under it scrolls with the page (see setFlow). */
+/* phones and tablets (one column): the puzzle reads from the top: what to find, then the board, then Rooky and
+   the buttons; the themes come last. The table under the board scrolls with the page (see setFlow). */
+@media (max-width: 1100px) {
+  .pz-grid { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .pz-board, .pz-side { display: contents; }
+  .pz-card { order: 1; } .pz-space { order: 2; flex: none; } .pz-bar { order: 3; } .pz-how { order: 4; align-self: center; }
+  .pz-pick { order: 5; margin-top: 12px; } .pz-themes { order: 6; } #pz-dots { order: 7; }
+}
+/* phones: the board as wide as the screen */
 @media (max-width: 760px) {
   #mates { padding: 72px 0 34px; }
-  .pz-grid { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin-top: 18px; }
-  .pz-board, .pz-side { display: contents; }
-  .pz-card { order: 1; align-items: center; padding: 14px 16px; gap: 14px; }
+  .pz-grid { gap: 12px; margin-top: 18px; }
+  .pz-card { align-items: center; padding: 14px 16px; gap: 14px; }
   .pz-card .ic3d { width: 58px; height: 58px; margin: 0; }
   .pz-card h3 { font-size: 30px; } .pz-card b { margin-top: 2px; font-size: 18px; } .pz-card p { margin-top: 2px; font-size: 16.5px; }
-  .pz-space { order: 2; flex: none; height: min(108vw, 60svh); min-height: 0; margin: 0 -16px; }
-  .pz-bar { order: 3; }
-  .pz-how { order: 4; align-self: center; }
-  .pz-pick { order: 5; margin-top: 12px; } .pz-themes { order: 6; } #pz-dots { order: 7; }
+  .pz-space { height: min(108vw, 60svh); min-height: 0; margin: 0 -16px; }
 }
 /* ---------- v3: worlds ---------- */
 #worlds { min-height: 100vh; display: flex; flex-direction: column; padding: 92px 0 26px; }
@@ -1765,8 +1768,9 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     prepT = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else go(); }, 300);
   }
   addEventListener('scroll', function () { scrolledAt = Date.now(); }, { passive: true });
-  // On phones the puzzle table scrolls with the page (#world.flow): it is pinned to the document
-  // with the board's space in its middle, so the board can never slide over the cards around it.
+  // Where the puzzle is one column (phones, tablets upright) it is taller than the screen, so its
+  // table scrolls with the page (#world.flow): pinned to the document with the board's space in its
+  // middle, the board can never slide over the cards around it.
   var flowOn = false;
   function flowTop() { var sp = $('pz-space').getBoundingClientRect(); return Math.round(window.pageYOffset + sp.top + sp.height / 2 - world.clientHeight / 2); }
   function setFlow(on) {
@@ -1807,7 +1811,7 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     // as the game does when an item is tried on the table. Not on touch screens: there the switch
     // rebuilt the picture at a new resolution, which blinked, and full detail made a phone stutter.
     if (view.setFullDetail && !coarse) view.setFullDetail(play);
-    setFlow(m === 'mates' && phone);
+    setFlow(m === 'mates' && window.innerWidth <= 1100);
     if (play) {
       place(HERO);
       view.setInsets(insetsFor(m));
@@ -1829,7 +1833,7 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   window.addEventListener('resize', function () {
     if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH)) return;
     fitW = window.innerWidth; fitH = world.clientHeight;
-    if (flowOn !== (mode === 'mates' && fitW <= 760)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
+    if (flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
     view.setInsets(insetsFor(mode), true);
   });
 
