@@ -42,3 +42,10 @@ PLAIN = {
 # The era cards on the Journey: the left scene of each era friend's reference sheet
 # (/mnt/project-files/characters-ref/<animal>.png), in that sheet's pixels.
 ERA_SCENE = (18, 18, 590, 600)
+
+# clean.py settings per icon: (threshold, scale, opening, round medal). Lower threshold keeps more of
+# a dim part (a gold rim, a plinth's lower ring); higher drops more of the glow and scenery.
+TUNE = {
+  'quick': (30, 3, 2), 'minis': (18,), 'turns': (26,), 'season': (55,), 'laurel': (40, 3, 1, True),
+  'rank': (18, 3, 1, True), 'playmedal': (40, 3, 1, True),
+}
