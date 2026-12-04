@@ -1,0 +1,886 @@
+{
+  "_note": "Where each icon sits in the owner's mock-ups (pictures kept in the project's files). box: the cut, in the mock-up's pixels; erase: boxes in the cut (same pixels, from its corner) that are not the icon; sides: how far each side's fade reaches (times fade); frame: the square's side over the object's longer side; size: the picture's side in px. See cut-icons.py.",
+  "coach": {
+    "src": "website-refs/hero-icons.png",
+    "box": [
+      30,
+      32,
+      360,
+      290
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.5
+    },
+    "sr": false
+  },
+  "lessons": {
+    "src": "website-refs/hero-icons.png",
+    "box": [
+      540,
+      32,
+      880,
+      292
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.5
+    },
+    "sr": false
+  },
+  "online": {
+    "src": "website-refs/hero-icons.png",
+    "box": [
+      1055,
+      32,
+      1400,
+      290
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.5
+    },
+    "sr": false
+  },
+  "boards": {
+    "src": "website-refs/hero-icons.png",
+    "box": [
+      1570,
+      32,
+      1915,
+      290
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.5
+    },
+    "sr": false
+  },
+  "explain": {
+    "src": "website-refs/brief-2.png",
+    "box": [
+      195,
+      650,
+      320,
+      739
+    ],
+    "size": 384,
+    "sides": {
+      "bottom": 0.5
+    }
+  },
+  "aloud": {
+    "src": "website-refs/brief-2.png",
+    "box": [
+      353,
+      650,
+      480,
+      739
+    ],
+    "size": 384,
+    "sides": {
+      "bottom": 0.5
+    }
+  },
+  "guide": {
+    "src": "website-refs/brief-2.png",
+    "box": [
+      510,
+      650,
+      637,
+      739
+    ],
+    "size": 384,
+    "sides": {
+      "bottom": 0.5
+    }
+  },
+  "progress": {
+    "src": "website-refs/brief-2.png",
+    "box": [
+      666,
+      650,
+      795,
+      739
+    ],
+    "size": 384,
+    "sides": {
+      "bottom": 0.5
+    }
+  },
+  "tr-openings": {
+    "src": "website-refs/train-modules.png",
+    "box": [
+      72,
+      66,
+      570,
+      390
+    ],
+    "size": 576,
+    "sides": {
+      "top": 1.4,
+      "bottom": 0.8
+    },
+    "sr": false
+  },
+  "tr-tactics": {
+    "src": "website-refs/train-modules.png",
+    "box": [
+      621,
+      66,
+      1121,
+      390
+    ],
+    "size": 576,
+    "sides": {
+      "top": 1.4,
+      "bottom": 0.8
+    },
+    "sr": false
+  },
+  "tr-endgame": {
+    "src": "website-refs/train-modules.png",
+    "box": [
+      1172,
+      66,
+      1662,
+      390
+    ],
+    "size": 576,
+    "sides": {
+      "top": 1.4,
+      "bottom": 0.8
+    },
+    "sr": false
+  },
+  "tr-defences": {
+    "src": "website-refs/train-modules.png",
+    "box": [
+      1724,
+      66,
+      2208,
+      390
+    ],
+    "size": 576,
+    "sides": {
+      "top": 1.4,
+      "bottom": 0.8
+    },
+    "sr": false
+  },
+  "tr-time": {
+    "src": "website-refs/brief-3.2.png",
+    "box": [
+      277,
+      34,
+      503,
+      197
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.8
+    }
+  },
+  "tr-advantage": {
+    "src": "website-refs/brief-3.2.png",
+    "box": [
+      27,
+      326,
+      253,
+      462
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.8
+    }
+  },
+  "tr-blunder": {
+    "src": "website-refs/brief-3.2.png",
+    "box": [
+      527,
+      326,
+      753,
+      470
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.8
+    }
+  },
+  "tr-intuition": {
+    "src": "website-refs/brief-3.2.png",
+    "box": [
+      778,
+      326,
+      1005,
+      470
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.8
+    }
+  },
+  "tr-retry": {
+    "src": "website-refs/brief-3.2.png",
+    "box": [
+      277,
+      603,
+      503,
+      747
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.8
+    }
+  },
+  "tr-patterns": {
+    "src": "website-refs/brief-3.2.png",
+    "box": [
+      527,
+      603,
+      753,
+      747
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.8
+    }
+  },
+  "tr-review": {
+    "src": "website-refs/brief-3.2.png",
+    "box": [
+      778,
+      603,
+      1005,
+      747
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.8
+    }
+  },
+  "t360-workout": {
+    "src": "website-refs/brief-3.1.png",
+    "box": [
+      860,
+      285,
+      953,
+      357
+    ],
+    "size": 224,
+    "sides": {
+      "bottom": 0.5
+    }
+  },
+  "t360-areas": {
+    "src": "website-refs/brief-3.1.png",
+    "box": [
+      1077,
+      285,
+      1168,
+      357
+    ],
+    "size": 224,
+    "sides": {
+      "bottom": 0.5
+    }
+  },
+  "th-fork": {
+    "src": "website-refs/brief-4.png",
+    "box": [
+      1012,
+      392,
+      1198,
+      545
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.7
+    }
+  },
+  "th-pin": {
+    "src": "website-refs/brief-4.png",
+    "box": [
+      1229,
+      392,
+      1418,
+      545
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.7
+    }
+  },
+  "th-skewer": {
+    "src": "website-refs/brief-4.png",
+    "box": [
+      1445,
+      392,
+      1635,
+      545
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.7
+    }
+  },
+  "th-discovered": {
+    "src": "website-refs/brief-4.png",
+    "box": [
+      1012,
+      608,
+      1198,
+      752
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.7
+    }
+  },
+  "th-free": {
+    "src": "website-refs/brief-4.png",
+    "box": [
+      1229,
+      608,
+      1418,
+      758
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.7
+    }
+  },
+  "th-deflect": {
+    "src": "website-refs/brief-4.png",
+    "box": [
+      1445,
+      608,
+      1635,
+      760
+    ],
+    "size": 432,
+    "sides": {
+      "bottom": 0.7
+    }
+  },
+  "mate-crown": {
+    "src": "website-refs/brief-4.png",
+    "box": [
+      1030,
+      196,
+      1116,
+      278
+    ],
+    "size": 256
+  },
+  "pg-lessons": {
+    "src": "website-refs/brief-5.1.png",
+    "box": [
+      432,
+      578,
+      538,
+      668
+    ],
+    "size": 256
+  },
+  "pg-skills": {
+    "src": "website-refs/brief-5.1.png",
+    "box": [
+      752,
+      570,
+      858,
+      668
+    ],
+    "size": 256
+  },
+  "pg-endgames": {
+    "src": "website-refs/brief-5.1.png",
+    "box": [
+      1085,
+      572,
+      1192,
+      668
+    ],
+    "size": 256
+  },
+  "pg-track": {
+    "src": "website-refs/brief-5.1.png",
+    "box": [
+      186,
+      768,
+      278,
+      850
+    ],
+    "size": 224,
+    "rows": 0.25
+  },
+  "pg-build": {
+    "src": "website-refs/brief-5.1.png",
+    "box": [
+      594,
+      768,
+      668,
+      850
+    ],
+    "size": 224,
+    "rows": 0.25
+  },
+  "pg-gain": {
+    "src": "website-refs/brief-5.1.png",
+    "box": [
+      980,
+      768,
+      1076,
+      850
+    ],
+    "size": 224,
+    "rows": 0.25
+  },
+  "pg-trophy": {
+    "src": "website-refs/brief-5.1.png",
+    "box": [
+      1118,
+      236,
+      1172,
+      286
+    ],
+    "size": 128,
+    "frame": 1.2
+  },
+  "fx-capture": {
+    "src": "website-refs/mock-m5.png",
+    "box": [
+      89,
+      112,
+      227,
+      250
+    ],
+    "size": 224,
+    "circle": [
+      158,
+      181,
+      55
+    ],
+    "glow": 7,
+    "frame": 1.35,
+    "erase": [
+      [
+        124,
+        20,
+        138,
+        118
+      ]
+    ],
+    "sr": false,
+    "disc": true
+  },
+  "fx-victory": {
+    "src": "website-refs/mock-m5.png",
+    "box": [
+      97,
+      232,
+      219,
+      354
+    ],
+    "size": 224,
+    "circle": [
+      158,
+      293,
+      47
+    ],
+    "glow": 7,
+    "frame": 1.35,
+    "sr": false,
+    "disc": true
+  },
+  "fx-trail": {
+    "src": "website-refs/mock-m5.png",
+    "box": [
+      97,
+      336,
+      219,
+      458
+    ],
+    "size": 224,
+    "circle": [
+      158,
+      397,
+      47
+    ],
+    "glow": 7,
+    "frame": 1.35,
+    "sr": false,
+    "disc": true
+  },
+  "fx-clock": {
+    "src": "website-refs/mock-m5.png",
+    "box": [
+      97,
+      436,
+      219,
+      558
+    ],
+    "size": 224,
+    "circle": [
+      158.4,
+      498.4,
+      46
+    ],
+    "glow": 7,
+    "frame": 1.35,
+    "sr": false,
+    "disc": true
+  },
+  "fx-avatar": {
+    "src": "website-refs/mock-m5.png",
+    "box": [
+      97,
+      639,
+      219,
+      761
+    ],
+    "size": 224,
+    "circle": [
+      158,
+      700,
+      47
+    ],
+    "glow": 7,
+    "frame": 1.35,
+    "sr": false,
+    "disc": true
+  },
+  "fx-frame": {
+    "src": "website-refs/mock-m5.png",
+    "box": [
+      92,
+      742,
+      225,
+      876
+    ],
+    "size": 224,
+    "circle": [
+      158.5,
+      809,
+      52.5
+    ],
+    "glow": 7,
+    "frame": 1.35,
+    "sr": false,
+    "disc": true,
+    "gem": [
+      250,
+      290,
+      6
+    ]
+  },
+  "earn-trophy": {
+    "src": "website-refs/brief-12.png",
+    "box": [
+      180,
+      150,
+      470,
+      338
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.6
+    },
+    "sr": false
+  },
+  "earn-campaign": {
+    "src": "website-refs/brief-12.png",
+    "box": [
+      575,
+      150,
+      830,
+      338
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.6
+    },
+    "sr": false
+  },
+  "earn-daily": {
+    "src": "website-refs/brief-12.png",
+    "box": [
+      945,
+      150,
+      1200,
+      338
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.6
+    },
+    "sr": false
+  },
+  "earn-season": {
+    "src": "website-refs/brief-12.png",
+    "box": [
+      1300,
+      150,
+      1590,
+      338
+    ],
+    "size": 576,
+    "sides": {
+      "bottom": 0.6
+    },
+    "sr": false
+  },
+  "earn-chest": {
+    "src": "website-refs/brief-12.png",
+    "box": [
+      160,
+      520,
+      530,
+      805
+    ],
+    "size": 640,
+    "sr": false
+  },
+  "earn-premium": {
+    "src": "website-refs/brief-12.png",
+    "box": [
+      960,
+      525,
+      1200,
+      750
+    ],
+    "size": 576,
+    "sr": false
+  },
+  "free": {
+    "src": "website-refs/mock-m10.png",
+    "box": [
+      222,
+      258,
+      470,
+      421
+    ],
+    "size": 576,
+    "sides": {
+      "top": 0,
+      "bottom": 0.6
+    },
+    "sr": false,
+    "rows": 0.2,
+    "erase": [
+      [
+        0,
+        0,
+        135,
+        14
+      ]
+    ]
+  },
+  "premium": {
+    "src": "website-refs/mock-m10.png",
+    "box": [
+      640,
+      240,
+      1012,
+      427
+    ],
+    "size": 576,
+    "sides": {
+      "top": 1.0,
+      "bottom": 0.3
+    },
+    "sr": false,
+    "rows": 0.12,
+    "mirror": [
+      826,
+      [
+        945,
+        240,
+        1012,
+        345
+      ]
+    ]
+  },
+  "lifetime": {
+    "src": "website-refs/mock-m10.png",
+    "box": [
+      1180,
+      262,
+      1490,
+      421
+    ],
+    "size": 576,
+    "sides": {
+      "top": 0.6,
+      "bottom": 0.6
+    },
+    "sr": false,
+    "rows": 0.12
+  },
+  "pose-truffle": {
+    "src": "characters-ref/bunny.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "pose-bramble": {
+    "src": "characters-ref/beaver.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "pose-zippy": {
+    "src": "characters-ref/squirrel.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "pose-shelly": {
+    "src": "characters-ref/tortoise.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "pose-rocco": {
+    "src": "characters-ref/raccoon.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "pose-ivy": {
+    "src": "characters-ref/giraffe.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "pose-onyx": {
+    "src": "characters-ref/raven.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "pose-ember": {
+    "src": "characters-ref/dragon.png",
+    "box": [
+      585,
+      214,
+      1125,
+      726
+    ],
+    "frame": "tight",
+    "height": 460,
+    "fade": 0.06,
+    "sides": {
+      "top": 0.3,
+      "bottom": 2
+    },
+    "sr": false,
+    "fill": 22
+  },
+  "lv-pawn": {
+    "src": "website-refs/brief-6.1.png",
+    "box": [
+      246,
+      262,
+      292,
+      306
+    ],
+    "frame": "tight",
+    "height": 160
+  },
+  "lv-crown": {
+    "src": "website-refs/brief-6.1.png",
+    "box": [
+      956,
+      262,
+      1022,
+      306
+    ],
+    "frame": "tight",
+    "height": 160
+  }
+}
