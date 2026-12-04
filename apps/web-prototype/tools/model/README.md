@@ -233,6 +233,13 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   the plane under the base and shears the lower part of the solid flat, fading out by
   mid-height so the figure stays upright, and cuts anything poking below; the build says
   "base sloped N degrees: stood level". Bases within 3 degrees are left alone.
+- **Shards**: now and then TripoSG gives a piece as a thin skin in hundreds of shards, not a
+  solid (Forest's black queen and rook from every start tried, its black pawn from the
+  first). A module may give such a piece another start, `SEEDS = {'bp': 7}` (side, then
+  piece); `tsg.py` carries the seed through its queue, and pieces on the default start keep
+  their cached shapes. A shape still in more than 100 shards is mended: `sculpt.mend` takes it
+  a hair thicker, where the shards join, and fills it slice by slice into one solid; the build
+  says "shape came out as a skin in N shards: mended". Look at a mended piece close up.
 - **Size**: build.py fits every piece inside 0.94 of its square, and a king whose cape flares
   past his plinth then shrinks the whole set (Forest came out a fifth smaller than the live
   set). A module may set `SQUARE` (Forest: 1.02); then run
