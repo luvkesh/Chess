@@ -2447,6 +2447,31 @@ function ChacklateScene(canvas, options) {
     g.userData.dispose = () => g.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } });
     return g;
   }
+  // A modelled piece made from one picture is a relief: broad from one side, thin from the other.
+  // Returns which way it is meant to be seen ('front': from +z; 'side': from x, as the relief
+  // knights, with ahead the way its head points along z), or null for a piece in the round.
+  function reliefOf(g) {
+    if (!g.userData || !g.userData.modelled) return null;
+    g.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), pts = [];
+    let y0 = Infinity, y1 = -Infinity;
+    g.traverse((m) => {
+      const pos = m.isMesh && m.geometry.attributes.position;
+      if (!pos) return;
+      const step = Math.max(1, Math.floor(pos.count / 4000));
+      for (let i = 0; i < pos.count; i += step) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); pts.push(v.x, v.y, v.z); if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y; }
+    });
+    // the figure above its plinth: the round plinth would make every piece look round
+    const cut = y0 + (y1 - y0) * 0.4, xs = [], zs = [];
+    for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > cut) { xs.push(pts[i]); zs.push(pts[i + 2]); }
+    if (xs.length < 50) return null;
+    const span = (a) => { a.sort((p, q) => p - q); return a[Math.floor(a.length * 0.98)] - a[Math.floor(a.length * 0.02)]; };
+    const mean = (a) => a.reduce((t, x) => t + x, 0) / a.length;
+    const mz = mean(zs), dx = span(xs), dz = span(zs);
+    if (dz < dx * 0.5) return { face: 'front' };
+    if (dx < dz * 0.5) return { face: 'side', ahead: mz - (g.position.z || 0) >= 0 ? 1 : -1 };
+    return null;
+  }
   function buildSpec(spec, w, h, envFor) {
     const s2 = new THREE.Scene();
     s2.environment = envFor((W.ROOMS[roomId] || W.ROOMS.salon).env);
@@ -2534,6 +2559,64 @@ function ChacklateScene(canvas, options) {
       c2.position.set(0, 1.3 + tall * 0.55, 6.8);
       look.set(0, tall * 0.45 - 0.1, 0);
       s2.background = null;
+    } else if (spec.kind === 'lineup') {
+      // A whole set on show, as a collector's cabinet shows it: black on the left and white on the
+      // right, the king and queen at the back of a shallow arc, on a velvet plinth with a gold rim,
+      // in a studio light (a key from above left, a soft fill, two rims behind) that shows the form.
+      // A set modelled from pictures (reliefs) turns each piece's face to the front, its knights side on.
+      s2.environment = envFor({ wall: '#2b1b13', floor: '#160d09', ceiling: '#22160f', key: '#fff4e4', keyI: 8, window: '#fff1e0', windowI: 3.6, rim: '#ffe0b4', rimI: 6.5, lamp: '#ffc27a', lampI: 6, fill: 0.42 });
+      s2.environmentIntensity = 0.85;
+      s2.children.filter((o) => o.isLight).forEach((o) => s2.remove(o));
+      const key = new THREE.DirectionalLight('#fff1de', 2.7); key.position.set(-4, 7, 6); s2.add(key);
+      const fill = new THREE.DirectionalLight('#ffe6c8', 0.45); fill.position.set(6, 2.5, 5); s2.add(fill);
+      const rimA = new THREE.DirectionalLight('#ffd7a0', 1.7); rimA.position.set(3.5, 4, -6); s2.add(rimA);
+      const rimB = new THREE.DirectionalLight('#ffe9cc', 1.0); rimB.position.set(-4, 3, -6); s2.add(rimB);
+      s2.add(new THREE.HemisphereLight('#ffe8d0', '#1a0e08', 0.22));
+      const order = spec.order || [['p', 'b'], ['r', 'b'], ['n', 'b'], ['q', 'b'], ['k', 'w'], ['b', 'w'], ['n', 'w'], ['p', 'w']];
+      const box = new THREE.Box3(), made = order.map(([t, side], i) => {
+        const g = P.make(spec.set, t, side, 'show');
+        const rel = reliefOf(g), left = i < order.length / 2;
+        let rot = 0;
+        if (rel && rel.face === 'side') rot = (left ? 1 : -1) * rel.ahead * Math.PI / 2;
+        else if (!rel && !posedSet(spec.set)) rot = t === 'n' ? (left ? 1.2 : -1.2) : t === 'b' ? (left ? -0.6 : 0.6) : 0;
+        g.rotation.y = rot; g.updateMatrixWorld(true);
+        box.setFromObject(g);
+        return { g, rel, w: box.isEmpty() ? 0.6 : Math.min(box.max.x - box.min.x, 1.1), d: box.isEmpty() ? 0.6 : box.max.z - box.min.z, ht: box.isEmpty() ? 1 : box.max.y };
+      });
+      // in two staggered rows, so neighbours overlap from the front without touching: the king and
+      // queen at the back in the middle, the pawns at the front at the ends (spread for wide figures)
+      const SLOT = [[-1.7, 0.5], [-1.25, -0.15], [-0.8, 0.45], [-0.35, -0.4], [0.35, -0.4], [0.8, 0.4], [1.25, -0.15], [1.7, 0.5]];
+      const k = Math.min(1.35, Math.max(0.9, made.reduce((t, m) => t + m.w, 0) / made.length / 0.6));
+      let reach = 0;
+      made.forEach((m, i) => {
+        const [sx, sz] = SLOT[i] || [0, 0];
+        m.g.position.set(sx * k, 0, sz * k);
+        reach = Math.max(reach, Math.hypot(sx * k, sz * k) + Math.max(m.w, m.d) / 2);
+        s2.add(m.g);
+      });
+      const gold = new THREE.MeshPhysicalMaterial({ color: '#e2b35e', metalness: 1, roughness: 0.22, clearcoat: 0.4 });
+      // seen low across the plinth, velvet's sheen would wash the top out: kept deep and dark
+      const felt = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(spec.felt || '#5c1428').multiplyScalar(0.36), roughness: 0.92, sheen: 0.5, sheenColor: new THREE.Color(spec.sheen || '#b86a80').multiplyScalar(0.28), sheenRoughness: 0.7 });
+      const R = reach + 0.22;
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.12, 96), felt); top.position.y = -0.06;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.06, 18, 160), gold); rim.rotation.x = Math.PI / 2;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.07, R * 0.9, 0.26, 96), gold); base.position.y = -0.25;
+      const foot = new THREE.Mesh(new THREE.TorusGeometry(R * 0.9, 0.045, 14, 128), gold); foot.rotation.x = Math.PI / 2; foot.position.y = -0.38;
+      for (const m of [top, rim, base, foot]) { s2.add(m); disposeList.push(m); }
+      // framed on the row of pieces, seen from a little above (about 13 degrees), the plinth's front
+      // rim near the bottom of the picture
+      const tall = Math.max(...made.map((m) => m.ht));
+      c2.fov = spec.fov || 30;
+      const tanV = Math.tan((c2.fov * Math.PI) / 360), tanH = tanV * (w / h), el = 0.22;
+      look.set(0, tall * 0.4, 0);
+      // far enough back that every piece, nearer ones looking bigger, stands inside the picture
+      let D = (tall * 0.62) / (tanV * 0.92);
+      made.forEach((m) => { D = Math.max(D, m.g.position.z + (Math.abs(m.g.position.x) + m.w / 2) / (tanH * 0.93)); });
+      const dist = D / Math.cos(el);
+      c2.position.set(0, look.y + dist * Math.sin(el), dist * Math.cos(el));
+      s2.background = null;
+      // a set of reliefs only sways on the live stage, so a piece is never seen edge on
+      if (made.some((m) => m.rel)) s2.userData.sway = 0.42;
     } else if (spec.kind === 'emblem') {
       // Small 3D objects for the home strips: a stack of Choco Coins, an hourglass for the day's
       // missions, a laurel wreath for the season and a trophy for the Club. Lit like the pieces.
@@ -2610,8 +2693,8 @@ function ChacklateScene(canvas, options) {
       const b = W.board(spec.board, 'white'); s2.add(b); disposeList.push(b);
       // a board is always shown with the pieces of its own suite
       const bs = spec.set || (W.SUITES[W.suiteOf({ board: spec.board })] || {}).set || setId;
-      const g = P.make(bs, 'k', 'w', 'play'); g.position.set(-0.5, 0, 0.5); s2.add(g);
-      const g2 = P.make(bs, 'n', 'b', 'play'); g2.position.set(0.5, 0, -0.5); g2.rotation.y = -0.9; s2.add(g2);
+      const g = P.make(bs, 'k', 'w', spec.detail || 'play'); g.position.set(-0.5, 0, 0.5); s2.add(g);
+      const g2 = P.make(bs, 'n', 'b', spec.detail || 'play'); g2.position.set(0.5, 0, -0.5); g2.rotation.y = -0.9; s2.add(g2);
       // back far enough that both pieces fit, with the frame and its letters in front
       c2.position.set(3.0, 5.6, 11.2); look.set(0, 0.35, 1.6);
     }
@@ -2726,7 +2809,7 @@ function ChacklateScene(canvas, options) {
     if (stageOn) stageOn.stop();
     const cv = r.domElement;
     host.appendChild(cv);
-    let built = null, base = null, fitK = 1, yaw = 0, zoom = 1, idleAt = 0, last = 0, loop = 0, pinchD = 0, drag = null, shown = false;
+    let built = null, base = null, fitK = 1, yaw = 0, zoom = 1, idleAt = 0, last = 0, loop = 0, pinchD = 0, drag = null, shown = false, sway = 0, phase = 0;
     // The stage draws at most about 2.4 million pixels (a big card on a 2x screen was drawing
     // 3.5 million, with a whole room in it), and gives up resolution in steps, never below 1x,
     // while its frames keep coming slower than about 40 fps.
@@ -2759,7 +2842,19 @@ function ChacklateScene(canvas, options) {
         built.spin.traverse((m) => { if (m.isMesh) m.receiveShadow = true; });
       }
       yaw = 0; zoom = 1; idleAt = 0; last = 0; slowN = 0;
+      // a set of reliefs sways a little either side instead of turning round (see buildSpec)
+      sway = built.scene.userData.sway || 0; phase = 0;
       size();
+      // a modelled set whose pack is still on its way stands in coded pieces; once it is in, the
+      // item is built again, seen from where the visitor left it
+      const waiting = [sp.set].concat((sp.items || []).map((it) => it.set)).filter((x) => x && P.pending(x));
+      if (waiting.length) {
+        const was = built;
+        Promise.all(waiting.map((x) => P.ready(x))).then(() => {
+          if (built !== was || stopped) return;
+          const y = yaw, z = zoom; show(sp); zoom = z; yaw = sway ? Math.max(-sway, Math.min(sway, y)) : y;
+        });
+      }
       // the card's picture stays up while the model's shaders compile in the background
       const mine = built, go = () => { if (built === mine && !stopped && !loop) loop = requestAnimationFrame(tick); };
       if (r.compileAsync) mine.compiling = r.compileAsync(built.scene, built.camera).catch(() => {}).then(() => { mine.compiling = null; go(); });
@@ -2787,7 +2882,9 @@ function ChacklateScene(canvas, options) {
         slow = slowN ? slow * 0.92 + gap * 0.08 : gap;
         if (++slowN >= 45 && slow > 25) { scale -= 0.2; slowN = 0; size(); }
       }
-      if (!drag && pts.size === 0 && now > idleAt && animations && !window.__SHOT) yaw += dt * 0.35;
+      if (!drag && pts.size === 0 && now > idleAt && animations && !window.__SHOT) {
+        if (sway) { phase += dt * 0.45; yaw += (sway * Math.sin(phase) - yaw) * Math.min(1, dt * 1.5); } else yaw += dt * 0.35;
+      }
       built.spin.rotation.y = yaw;
       built.camera.position.copy(built.look).addScaledVector(base.clone().sub(built.look), zoom * fitK);
       built.camera.lookAt(built.look);
@@ -2810,7 +2907,7 @@ function ChacklateScene(canvas, options) {
       if (pts.size === 2 && pinchD) {
         const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         zoom = Math.min(1.5, Math.max(0.5, zoom * (pinchD / d))); pinchD = d;
-      } else if (drag) { yaw += (e.clientX - drag.x) * 0.012; drag.x = e.clientX; }
+      } else if (drag) { yaw += (e.clientX - drag.x) * 0.012; drag.x = e.clientX; if (sway) yaw = Math.max(-sway, Math.min(sway, yaw)); }
       hold();
     };
     const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinchD = 0; if (!pts.size) drag = null; hold(); };

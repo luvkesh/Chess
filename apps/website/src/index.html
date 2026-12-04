@@ -290,9 +290,11 @@ html.nonlatin .wordmark::after { margin-left: 0; }
 .plaque p { margin: 0; color: var(--muted); font-size: 16.5px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips:empty { display: none; }
-.chips span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; font: 500 13.5px/1.2 var(--sans); color: #eadccd; background: rgba(232, 192, 112, 0.06); }
-.how { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; max-width: 100%; min-height: 48px; padding: 0 24px 0 20px; border-radius: 999px; background: var(--gold-grad); color: #2a1608; font: 600 12.5px/1.3 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; box-shadow: 0 8px 26px rgba(232, 192, 112, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
-.how svg { width: 17px; height: 17px; flex: none; }
+.chips > span { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%; padding: 6px 14px 6px 11px; border: 1px solid var(--line); border-radius: 999px; font: 500 13.5px/1.25 var(--sans); color: #eadccd; background: rgba(232, 192, 112, 0.06); }
+.chips svg { width: 16px; height: 16px; flex: none; color: var(--gold); }
+.chips > .crowned { border-color: var(--gold-3); background: rgba(232, 192, 112, 0.14); color: var(--gold-2); font-weight: 600; }
+.plaque .btn { align-self: flex-start; max-width: 100%; margin-top: 6px; padding-inline: 28px 32px; }
+.plaque .btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .strip-wrap { display: flex; align-items: center; gap: 10px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line-2); }
 /* the scroller clips at its padding box, so the padding is wider than the gold ring (2px), its glow (16px) and the hover lift (2px); the negative margin keeps the row where it was */
 .strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scroll-padding-inline: 18px; padding: 18px 18px 14px; margin: -10px -11px -2px; flex: 1; min-width: 0; scrollbar-width: none; }
@@ -731,6 +733,11 @@ html.nonlatin body { line-height: 1.75; }
   .stage .hint { left: 10px; top: 10px; font-size: 12px; padding: 7px 11px 7px 9px; }
   .plaque h3 { font-size: 24px; }
   .plaque p { font-size: 15.5px; }
+  .plaque .btn { align-self: stretch; width: auto; max-width: none; padding-inline: 18px; letter-spacing: 0.13em; }
+  /* the stage's buttons in a row along the bottom, clear of the pieces at the ends of the line-up */
+  .stage .stage-tools { top: auto; bottom: 10px; inset-inline-end: 10px; flex-direction: row; gap: 8px; }
+  .stage .stage-tools button { width: 38px; height: 38px; }
+  .chips > span { font-size: 13px; }
   .strip-wrap { margin-top: 16px; padding-top: 14px; }
   .strip button { width: 112px; } .strip button img { height: 76px; } .strip-arrow { display: none; }
   .safe, .earn-cards { grid-template-columns: 1fr; gap: 12px; }
@@ -1181,10 +1188,6 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
 .stage-tools button, .fx-ctl button { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--gold); background: rgba(20, 12, 10, 0.72); color: var(--gold-2); cursor: pointer; transition: transform .2s, background .2s; }
 .stage-tools svg { width: 20px; height: 20px; } .stage-tools button:hover { background: rgba(60, 36, 16, 0.9); transform: scale(1.06); }
 .stage:fullscreen { border-radius: 0; background: #1a0f0b; }
-.own { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 16px; }
-.own-state { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--gold-3); font: 600 13px/1.4 var(--sans); letter-spacing: 0.04em; color: var(--gold-2); }
-.own-state.owned { border-color: #3f7a35; background: #173016; color: #eaf6dc; }
-.own .btn { width: 100%; max-width: 380px; }
 /* ---------- v3: earn ---------- */
 .earn-h { font-size: clamp(40px, 4.4vw, 66px); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.08em; }
 .earn .sub.wide { font: 500 clamp(18px, 1.7vw, 26px)/1.3 var(--serif); color: #f1e4d2; }
@@ -1556,8 +1559,7 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
         <h3 id="pname" data-no-i18n></h3>
         <p id="pdesc"></p>
         <div class="chips" id="pchips"></div>
-        <span class="how" id="phow"></span>
-        <div class="own"><span class="own-state" id="pstate"></span><a class="btn gold" id="pcta" href="@@PLAY@@" target="_top"></a></div>
+        <a class="btn gold" id="pcta" href="@@PLAY@@" target="_top"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.4" r="3"/><path d="M9.3 9.4h5.4l-.9 1.5c.9 2.4 1.6 4.8 2.5 7.2H7.7c.9-2.4 1.6-4.8 2.5-7.2z"/><rect x="6" y="18.8" width="12" height="2.6" rx="1.2"/></svg><span>Add to my collection</span></a>
       </div>
     </div>
     <div class="strip-wrap">
@@ -2590,16 +2592,22 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     leaf: SVG('<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/>'),
     flame: SVG('<path d="M12 21c-4 0-6.5-2.7-6.5-6.2 0-3.6 3-5.5 3.5-9.3 2.5 1.5 3.6 3.6 3.8 5.5 1-.8 1.6-2 1.7-3.3 2.3 1.9 4 4.4 4 7.1 0 3.5-2.5 6.2-6.5 6.2z"/>')
   };
+  // the facts' icons: where and when a set is from, what a board's squares and frame are made of
+  var FACT = {
+    place: SVG('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
+    date: SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    squares: SVG('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>'),
+    frame: SVG('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>')
+  };
   var tab = 'sets', at = 0;
   [].forEach.call(tabs.children, function (b) {
     b.onclick = function () { var t = b.dataset.tab; if (tab !== t) { openTab(t, 0); tell(); } };
   });
+  // A set is shown whole, at full detail and in a studio light (scene.js 'lineup'); a board with its suite's pieces.
   function spec(it) {
-    if (it.board) return { kind: 'board', board: it.board };
+    if (it.board) return { kind: 'board', board: it.board, detail: 'show' };
     if (it.room) return { kind: 'room', room: it.room };
-    var s = it.set;
-    return { kind: 'vignette', felt: it.felt[0], sheen: it.felt[1], items: [
-      { set: s, type: 'q', side: 'b', x: -0.66, z: -0.2, rot: 0.45 }, { set: s, type: 'k', side: 'w', x: 0.02, z: 0.04, rot: 0.1 }, { set: s, type: 'n', side: 'w', x: 0.68, z: 0.2, rot: -1.25 }] };
+    return { kind: 'lineup', set: it.set, felt: it.felt[0], sheen: it.felt[1] };
   }
   function openTab(t, i) {
     tab = t;
@@ -2625,12 +2633,12 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     $('pline').textContent = it.line;
     $('pname').textContent = it.name;
     $('pdesc').textContent = it.desc;
-    $('phow').innerHTML = HOW[it.icon] + '<span>' + it.how + '</span>';
-    var st = $('pstate'), cta = $('pcta'), own = it.icon === 'gift', prem = it.icon === 'crown';
-    st.className = 'own-state' + (own ? ' owned' : ''); st.textContent = own ? 'Owned' : prem ? 'Premium' : 'Unlock';
-    cta.textContent = own ? 'Equip in the game' : prem ? 'Get it with Premium' : it.icon === 'star' ? 'Unlock or buy with Choco Coins' : 'Unlock it in the game';
+    // the facts, how you win it and a Premium tag where it needs Premium, as one row of chips; then one button
+    var prem = it.prem || it.icon === 'crown', chip = function (ic, t, cls) { return '<span' + (cls ? ' class="' + cls + '"' : '') + '>' + ic + '<span>' + t + '</span></span>'; };
+    $('pchips').innerHTML = (it.chips || []).map(function (c) { return chip(FACT[c[0]], c[1]); }).join('') +
+      chip(HOW[it.icon], it.how, it.icon === 'crown' ? 'crowned' : '') + (it.prem ? chip(HOW.crown, 'Premium', 'crowned') : '');
+    var cta = $('pcta');
     cta.setAttribute('href', prem ? '#pricing' : '@@PLAY@@'); if (prem) cta.removeAttribute('target'); else cta.target = '_top';
-    $('pchips').innerHTML = (it.chips || []).map(function (c) { return '<span>' + c + '</span>'; }).join('');
     stage.style.setProperty('--tint', it.tint);
     stage.style.setProperty('--glow', it.glow);
     $('stageimg').src = IMG[it.key];
