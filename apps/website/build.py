@@ -352,8 +352,9 @@ def build(target):
     if target == 'preview':
         # the preview's host caps a page at 16 MB, so the collection's pictures sit beside it (--preview copies img/item-*)
         shown.update({p.stem: 'img/' + p.name for p in (here / 'img').glob('item-*.*') if p.stem in shown})
-        # and so do the icons, which the page only ever names in a src
-        img = dict(img, **{p.stem: 'img/' + p.name for p in (here / 'img').glob('ic-*.webp')})
+        # and so do the icons and the studio's brand pictures (logos, the footer's chocolate band),
+        # which the page only ever names in a src
+        img = dict(img, **{p.stem: 'img/' + p.name for g in ('ic-*.webp', 'brand-*.webp') for p in (here / 'img').glob(g)})
         # and the era stills and set pedestals (posters and the no-WebGL fallback)
         beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)}
         img = dict(img, **beside)
@@ -447,7 +448,7 @@ def main():
         (out / 'index.html').write_text(build('preview'))
         (out / 'audio').mkdir(exist_ok=True)
         (out / 'img').mkdir(exist_ok=True)
-        for pic in [p for g in ('item-*.webp', 'ic-*.webp', '*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)]:
+        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page (meshes/<pack>.txt)
         (out / 'meshes').mkdir(exist_ok=True)
