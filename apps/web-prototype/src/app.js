@@ -1087,9 +1087,11 @@
     const onModal = !!(history.state && history.state.ckm && history.state.modal);
     // A screen that opens straight from another (a redirect, a game starting from a pop-up)
     // takes the place of the step before instead of adding a Back step that leads nowhere.
-    const replace = opts.replace || here === path ||
+    const replace = opts.replace || here === path || (ROUTE.backTo && !opts.modal) ||
       (!opts.modal && (!ROUTE.ready || performance.now() - ROUTE.at < 150 || (onModal && !ROUTE.modal)));
-    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal };
+    // Each step remembers the link it was opened from, so a Back button can step back to it.
+    const from = replace ? (history.state && history.state.ckm ? history.state.from || null : null) : here;
+    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal, from };
     try { history[replace ? 'replaceState' : 'pushState'](st, '', url); }
     catch (e) {
       // a sandboxed frame may refuse history: the part after the # still makes a Back step
@@ -1248,10 +1250,26 @@
     if (window.__SHOT) window.__route = { table: routesNow(), state: ROUTE };
   }
 
+  // A screen's own Back button (the arrow at its top left). When the step before this one is
+  // the screen Back leads to, it steps back in the history, so the browser's or phone's Back
+  // afterwards does not land on the screen just left (a puzzle, a lesson). Otherwise the screen
+  // Back leads to takes this step's place.
+  function goBack(fn) {
+    ROUTE.back = true;
+    try { fn(); } finally { ROUTE.back = false; ROUTE.backTo = false; }
+  }
   function go(name, arg) {
     if (name === 'improve') name = 'puzzles';
     // go('trainer', id): a round of that skill trainer, played in the lesson player
     if (name === 'trainer') { name = 'lesson'; arg = { trainer: arg }; }
+    if (ROUTE.back) {
+      ROUTE.back = false;
+      const want = routesNow().toPath(name, arg === undefined && name === state.screen ? state.screenArg : arg), hs = history.state;
+      if (want && hs && hs.ckm && !hs.modal && hs.from === want && !ROUTE.modal && RT.current(window, ROUTE.how) === ROUTE.path && ROUTE.args[want]) {
+        try { history.back(); return; } catch (e) { /* no history here: open it below */ }
+      }
+      ROUTE.backTo = true;
+    }
     // Premium lessons and trainers stay shut whichever link leads there (puzzles, reviews, the rule book, Progress)
     if (name === 'lesson') { const lk = lockedLesson(arg); if (lk) { premiumModal(arg && arg.trainer ? t('learn.tr.usedWhy', { title: lk.title }) : t('learn.lockedLesson', { title: lk.title, n: lk.chapter }), COACH); return false; } }
     if (arg === undefined && name === state.screen) {
@@ -1555,7 +1573,10 @@
   const dailyDone = () => state.progress.daily.date === PG.today() && state.progress.daily.done;
   const nextEra = () => CAMPAIGN.eras.find((e) => !PG.journeyInfo(state.progress, e.id).done) || null;
   function wireLinks() {
-    document.querySelectorAll('#screens [data-nav]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go(b.dataset.nav); }; });
+    document.querySelectorAll('#screens [data-nav]').forEach((b) => {
+      const back = b.classList.contains('back') || b.classList.contains('backlink');
+      b.onclick = () => { AU.unlock(); AU.play('tap'); if (back) goBack(() => go(b.dataset.nav)); else go(b.dataset.nav); };
+    });
     const ms = $('a-missions'); if (ms) ms.onclick = () => { AU.play('tap'); missionsModal(); };
     const ss = $('a-season'); if (ss) ss.onclick = () => { AU.play('tap'); go('season'); };
     const cs = $('a-coins'); if (cs) cs.onclick = () => { AU.play('tap'); go('store', 'coins'); };
@@ -2176,7 +2197,7 @@
         celebrate(res);
       }, state.settings.animations ? 1200 : 200);
     }
-    $('x-back').onclick = () => { AU.play('tap'); go('variant', 'xiangqi'); };
+    $('x-back').onclick = () => { AU.play('tap'); goBack(() => go('variant', 'xiangqi')); };
     $('x-settings').onclick = () => settingsModal();
     $('x-rules').onclick = () => {
       AU.play('tap');
@@ -2228,7 +2249,7 @@
       labsBtn('ls-labs') + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
       '<footer><div class="dots" id="ls-dots"></div><div class="grow"></div><button class="btn" id="ls-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ls-next">' + t('common.next') + '</button></footer></aside>');
-    $('ls-back').onclick = () => { AU.play('tap'); go('variant', 'xiangqi'); };
+    $('ls-back').onclick = () => { AU.play('tap'); goBack(() => go('variant', 'xiangqi')); };
     $('ls-set').onclick = () => settingsModal();
     if ($('ls-labs')) $('ls-labs').onclick = () => labsModal();
     voiceIcon($('ls-voice'), COACH.name);
@@ -4269,7 +4290,7 @@
       '<button class="btn" id="g-explore" hidden>' + icon('compass') + '<span class="lbl">' + t('play.btn.explore') + '</span></button>' +
       '</div>');
     const gv = variantOfGame(G.g);
-    $('g-home').onclick = () => { AU.play('tap'); if (era) go('era', era.id); else if (dojo) go('dojo'); else if (gv) go('variant', gv.id); else go('home'); };
+    $('g-home').onclick = () => { AU.play('tap'); goBack(() => { if (era) go('era', era.id); else if (dojo) go('dojo'); else if (gv) go('variant', gv.id); else go('home'); }); };
     $('g-music').onclick = () => {
       state.settings.music = !state.settings.music; AU.unlock(); applySettings(); save();
       $('g-music').innerHTML = icon(state.settings.music ? 'music' : 'musicOff'); $('g-music').setAttribute('aria-pressed', String(!!state.settings.music));
@@ -5719,7 +5740,7 @@
       '<div id="rv-body" class="rv-body"><div class="progress-ring">' + faceImg(COACH) + '<div>' + t('learn.rv.looking') + '</div><div class="bar" style="width:180px"><i id="rv-prog" style="width:0%"></i></div></div></div></aside>' +
       '<div class="actionbar glass" id="rv-bar"></div>');
     const leave = () => { AU.hush(); if (arg.live && state.game === G0) backToGame(); else if (fromGame) go('game'); else go('training'); };
-    $('rv-back').onclick = () => { AU.play('tap'); leave(); };
+    $('rv-back').onclick = () => { AU.play('tap'); goBack(leave); };
     $('rv-set').onclick = () => settingsModal();
     const deep = state.progress.premium;
     $('rv-depth').textContent = t(deep ? 'learn.rv.deep' : 'learn.rv.standard');
@@ -6029,7 +6050,7 @@
   // The three phases of chess: a lesson in parts with its own screen (src/course.js).
   let course = null;
   const courseScreen = (l, arg) => {
-    course = course || ChackmateCourse({ E, view, $, esc, t, icon, AU, data: CHACKLATE_PHASES, state, mount, face, faceImg, COACH, go, settingsModal, voiceIcon, setVoice,
+    course = course || ChackmateCourse({ E, view, $, esc, t, icon, AU, data: CHACKLATE_PHASES, state, mount, face, faceImg, COACH, go, goBack, settingsModal, voiceIcon, setVoice,
       piecesOf, sqIndex, kingSquare, splitTargets, choosePromotion, quickMove, setHooks, shuffled, job, save, PG, LESSONS, stars, celebrate, guideSay, guideLines: GUIDE.lines,
       text: (s) => I18N.text(s), reduced: () => REDUCED() || !state.settings.animations });
     return course(l, arg);
@@ -6088,7 +6109,7 @@
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
       '<footer><div class="dots" id="ls-dots"></div><div class="grow"></div><button class="btn" id="ls-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ls-next">' + t('common.next') + '</button></footer></aside>');
     const leaveTo = () => (toGame && state.game === toGame ? backToGame() : era ? go('era', era.id) : test && arg.from === 'home' ? go('home') : vr ? go('variant', vr.id) : trn || fromTr ? go('trainers') : go('learn'));
-    $('ls-back').onclick = () => { AU.play('tap'); leaveTo(); };
+    $('ls-back').onclick = () => { AU.play('tap'); goBack(leaveTo); };
     $('ls-set').onclick = () => settingsModal();
     if ($('ls-labs')) $('ls-labs').onclick = () => labsModal();
     voiceIcon($('ls-voice'), guide.name);
@@ -6598,7 +6619,7 @@
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
       '<footer><button class="btn" id="dr-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button><button class="btn" id="dr-reset">' + icon('refresh') + ' ' + t('learn.dr.restart') + '</button><div class="grow"></div><button class="btn primary" id="dr-play" hidden>' + icon('play') + ' ' + t('learn.rv.fromHere') + '</button></footer></aside>');
-    $('dr-back').onclick = () => { AU.play('tap'); go('openings', o.side); };
+    $('dr-back').onclick = () => { AU.play('tap'); goBack(() => go('openings', o.side)); };
     $('dr-set').onclick = () => settingsModal();
     const fb = (kind, t) => { $('dr-fb').innerHTML = t ? newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>' : ''; gloss($('dr-fb').querySelector('.feedback')); };
     const san = (k) => { const g = new E.Game(); for (let j = 0; j < k; j++) g.playText(o.moves[j]); return g.sans[k - 1]; };
@@ -6758,7 +6779,7 @@
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="pz-eyebrow">' + t('learn.pz.puzzle') + '</div><h3 id="pz-title">' + t('learn.pz.find') + '</h3>' + (SET ? '<div class="pz-prog" id="pz-prog"><span class="bar"><i></i></span><small></small></div>' : '') + '</div></header><div class="content" id="pz-content"></div>' +
       '<footer><div class="dots" id="pz-dots"></div><button class="btn" id="pz-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button>' + (j ? '' : '<button class="btn" id="pz-sol">' + icon('eye') + ' ' + t('learn.pz.solution') + '</button>') +
       '<div class="grow"></div><button class="btn primary" id="pz-next" hidden>' + t('learn.pz.next') + '</button></footer></aside>');
-    $('pz-back').onclick = () => { AU.play('tap'); if (era) go('era', era.id); else go('puzzles'); };
+    $('pz-back').onclick = () => { AU.play('tap'); goBack(() => { if (era) go('era', era.id); else go('puzzles'); }); };
     $('pz-set').onclick = () => settingsModal();
     const ratingPill = (delta) => { $('pz-rating').innerHTML = icon('star') + ' ' + t('play.rating', { n: '<b>' + P.stats.puzzles.rating + '</b>' }) + (delta ? ' <span class="' + (delta > 0 ? 'up' : 'down') + '">' + (delta > 0 ? '+' : '') + delta + '</span>' : ''); };
     ratingPill();
@@ -7047,7 +7068,7 @@
       applyInsets();
     };
     const help = () => { const m = modal('<div class="eyebrow">' + t('minis.howTo') + '</div><h2>' + esc(mg(g, 'title')) + '</h2>' + howToList(g) + '<div class="row"><button class="btn primary" data-close>' + icon('play') + ' ' + t('minis.play') + '</button></div>', { cls: 'mini-sheet' }); return m; };
-    $('mn-back').onclick = () => { AU.play('tap'); go('minis'); };
+    $('mn-back').onclick = () => { AU.play('tap'); goBack(() => go('minis')); };
     $('mn-help').onclick = () => { AU.play('tap'); help(); };
     $('mn-again').onclick = () => { AU.play('tap'); begin(); };
     $('mn-set').onclick = () => settingsModal();
