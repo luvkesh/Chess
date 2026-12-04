@@ -69,7 +69,12 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "g6h4"
+   ]
+  }
  },
  {
   "id": "puzzle.1585b79b51",
@@ -201,7 +206,14 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "e4g3",
+    "e6c4",
+    "f5g3"
+   ]
+  }
  },
  {
   "id": "puzzle.c6422f5022",
@@ -322,7 +334,20 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "c5f2",
+    "e8g8",
+    "d6d5",
+    "c5b6",
+    "h7h6",
+    "e8f8",
+    "c7c6",
+    "c8d7",
+    "h7h5"
+   ]
+  }
  },
  {
   "id": "puzzle.b7583282ef",
@@ -370,7 +395,12 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "d3b5"
+   ]
+  }
  },
  {
   "id": "puzzle.639b8f595d",
@@ -527,7 +557,12 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "g3c7"
+   ]
+  }
  },
  {
   "id": "puzzle.b10d469167",
@@ -563,7 +598,13 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "f5e6",
+    "e7e5"
+   ]
+  }
  },
  {
   "id": "puzzle.ff2cbab13f",
@@ -683,7 +724,13 @@
   "themes": [
    "fork"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "b4a5",
+    "b4d6"
+   ]
+  }
  },
  {
   "id": "puzzle.8c9c4c3488",
@@ -695,7 +742,12 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "f1h3"
+   ]
+  }
  },
  {
   "id": "puzzle.b4f74eb76d",
@@ -803,7 +855,12 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "d1h5"
+   ]
+  }
  },
  {
   "id": "puzzle.9f5a3131e3",
@@ -827,7 +884,12 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 640
+  "rating": 640,
+  "also": {
+   "1": [
+    "f3e5"
+   ]
+  }
  },
  {
   "id": "puzzle.30eb689ea1",
@@ -1058,7 +1120,13 @@
   "themes": [
    "hangingPiece"
   ],
-  "rating": 780
+  "rating": 780,
+  "also": {
+   "1": [
+    "b3b4",
+    "f3b7"
+   ]
+  }
  },
  {
   "id": "puzzle.57963cbaf4",
@@ -1098,7 +1166,14 @@
   "themes": [
    "fork"
   ],
-  "rating": 880
+  "rating": 880,
+  "also": {
+   "3": [
+    "d2c3",
+    "c6b4",
+    "a1c1"
+   ]
+  }
  },
  {
   "id": "puzzle.3220bd2a11",
@@ -1126,7 +1201,20 @@
   "themes": [
    "skewer"
   ],
-  "rating": 880
+  "rating": 880,
+  "also": {
+   "1": [
+    "c7g3",
+    "g6g5",
+    "c7e7"
+   ],
+   "3": [
+    "f8d8",
+    "f4d6",
+    "f8e8",
+    "g6g5"
+   ]
+  }
  },
  {
   "id": "puzzle.386a45faa1",
@@ -1140,7 +1228,12 @@
   "themes": [
    "advantage"
   ],
-  "rating": 880
+  "rating": 880,
+  "also": {
+   "3": [
+    "b7b8r"
+   ]
+  }
  },
  {
   "id": "puzzle.ac4b347dcd",
@@ -1168,7 +1261,12 @@
   "themes": [
    "advantage"
   ],
-  "rating": 880
+  "rating": 880,
+  "also": {
+   "3": [
+    "d8d6"
+   ]
+  }
  },
  {
   "id": "puzzle.d554ae70e3",
@@ -1182,7 +1280,13 @@
   "themes": [
    "fork"
   ],
-  "rating": 880
+  "rating": 880,
+  "also": {
+   "3": [
+    "b4c5",
+    "f3g5"
+   ]
+  }
  },
  {
   "id": "puzzle.b61456ce12",
@@ -1196,7 +1300,37 @@
   "themes": [
    "fork"
   ],
-  "rating": 880
+  "rating": 880,
+  "also": {
+   "3": [
+    "c2b4",
+    "d7d5",
+    "f6g4",
+    "e7e5",
+    "f6e4",
+    "e7e6",
+    "b7b5",
+    "d7d6",
+    "g7g5",
+    "c2d4",
+    "h7h6",
+    "a7a6",
+    "h8g8",
+    "b7b6",
+    "h7h5",
+    "c7c6",
+    "b8a8",
+    "c7c5",
+    "a7a5",
+    "g7g6",
+    "c2e3",
+    "c2a3",
+    "f6g8",
+    "f6d5",
+    "f6h5",
+    "c2e1"
+   ]
+  }
  },
  {
   "id": "puzzle.cbaf7387af",
@@ -1210,7 +1344,12 @@
   "themes": [
    "advantage"
   ],
-  "rating": 880
+  "rating": 880,
+  "also": {
+   "3": [
+    "c6a5"
+   ]
+  }
  },
  {
   "id": "puzzle.7b34357373",
@@ -1323,7 +1462,16 @@
   "themes": [
    "fork"
   ],
-  "rating": 1020
+  "rating": 1020,
+  "also": {
+   "3": [
+    "c3d5",
+    "g2g4",
+    "d2d3",
+    "c3b5",
+    "d2d4"
+   ]
+  }
  },
  {
   "id": "puzzle.3ac11333b5",
@@ -1351,7 +1499,12 @@
   "themes": [
    "advantage"
   ],
-  "rating": 1020
+  "rating": 1020,
+  "also": {
+   "1": [
+    "d7d6"
+   ]
+  }
  },
  {
   "id": "puzzle.57765045c1",
@@ -1399,7 +1552,15 @@
   "themes": [
    "advantage"
   ],
-  "rating": 1120
+  "rating": 1120,
+  "also": {
+   "5": [
+    "g8h6",
+    "e8c8",
+    "a8d8",
+    "g7g6"
+   ]
+  }
  },
  {
   "id": "puzzle.aa6e396f3a",
@@ -1415,7 +1576,16 @@
   "themes": [
    "advantage"
   ],
-  "rating": 1120
+  "rating": 1120,
+  "also": {
+   "1": [
+    "b5b6",
+    "h2h1"
+   ],
+   "5": [
+    "c3d5"
+   ]
+  }
  },
  {
   "id": "puzzle.34a4172712",

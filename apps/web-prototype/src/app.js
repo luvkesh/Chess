@@ -6381,8 +6381,11 @@
           const want = x.puzzle.moves[S.pz * 2 + 1];
           const g2 = new E.Game(S.pos.fen()); g2.play(m);
           ok = u === want || (g2.outcome && g2.outcome.reason === 'checkmate');
-          msg = ok ? t('learn.ls.correctBang') : (again = true, t('learn.ls.notBest'));
-          if (ok && S.pz * 2 + 2 < x.puzzle.moves.length) {
+          // another clearly winning move (puzzles.json `also`) ends the puzzle as solved
+          const also = !ok && x.puzzle.also && (x.puzzle.also[S.pz * 2 + 1] || []).includes(u);
+          msg = ok ? t('learn.ls.correctBang') : also ? t('learn.tr.alsoGood') + ' ' + t('learn.tr.itWas', { san: S.pos.san(S.pos.parseMove(want)) }) : (again = true, t('learn.ls.notBest'));
+          if (also) ok = true;
+          else if (ok && S.pz * 2 + 2 < x.puzzle.moves.length) {
             const info = g.play(m);
             AU.play(info.captured ? 'capture' : 'move', info);
             S.wait = true;
@@ -6855,6 +6858,10 @@
       const tg = new E.Game(S.pos.fen()); tg.play(m);
       const mn = mateOf(S.cur), left = mn - S.step;
       let ok = E.uci(m) === want || (tg.outcome && tg.outcome.reason === 'checkmate');
+      // Another move that also wins clearly (stored under `also` by tools/accept-puzzle-moves.js) solves the puzzle too.
+      const also = !ok && !S.off && S.cur.also && (S.cur.also[S.step * 2 + 1] || []).includes(E.uci(m));
+      let wantSan = '';
+      if (also) { ok = true; const g0 = new E.Game(S.pos.fen()), m0 = g0.pos.parseMove(want, g0.legal); wantSan = m0 === null ? want : g0.pos.san(m0, g0.legal); }
       if (!ok && mn && left > 1 && MS.defends(tg.pos, left - 1, 4e5) === true) { ok = true; S.off = true; }
       if (!ok) {
         // The wrong move is played on the board for a moment, then taken back, so the player sees it was a real move.
@@ -6874,6 +6881,7 @@
         S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to });
         // A mate puzzle is solved only on the board's checkmate: if its stored line runs out first,
         // the prover keeps defending (S.off) instead of calling it solved with no mate.
+        if (also) { fb('ok', t('learn.tr.alsoGood') + ' ' + t('learn.tr.itWas', { san: wantSan })); AU.event(S.failed ? 'puzzle.solved' : 'puzzle.great'); finish(true); return; }
         const lineDone = S.step * 2 + 2 >= S.cur.moves.length;
         if (lineDone && mn && !(tg.outcome && tg.outcome.reason === 'checkmate')) S.off = true;
         else if (lineDone || (tg.outcome && tg.outcome.reason === 'checkmate')) { const cp = puzzleCopy(S.cur, S.step); fb('ok', t(S.failed ? cp.solvedMiss : cp.solved)); AU.event(S.failed ? 'puzzle.solved' : 'puzzle.great'); finish(true); return; }

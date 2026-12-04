@@ -661,10 +661,13 @@ function ChacklateEngine() {
     const uci = raw.match(/^([a-h][1-8])([a-h][1-8])([qrbnQRBN])?$/);
     if (uci) {
       const from = parseSq(uci[1]), to = parseSq(uci[2]), promo = uci[3] ? 'pnbrqk'.indexOf(uci[3].toLowerCase()) + 1 : 0;
-      const hit = legal.find((m) => mFrom(m) === from && mTo(m) === to && mPromo(m) === promo);
+      // A promotion typed without its piece ("a7a8") becomes a queen.
+      const hit = legal.find((m) => mFrom(m) === from && mTo(m) === to && mPromo(m) === promo) ??
+        (uci[3] ? undefined : legal.find((m) => mFrom(m) === from && mTo(m) === to && mPromo(m) === Q));
       if (hit !== undefined) return hit;
     }
-    let s = raw.replace(/[+#!?]+$/, '');
+    // "exd6 e.p." / "exd6ep": the en passant mark is only a note.
+    let s = raw.replace(/[+#!?]+$/, '').replace(/\s*e\.?\s?p\.?$/i, '').replace(/[+#!?]+$/, '');
     if (/^(O-O|0-0)$/.test(s)) return legal.find((m) => mFlags(m) & F_CASTLE && mTo(m) > mFrom(m)) ?? null;
     if (/^(O-O-O|0-0-0)$/.test(s)) return legal.find((m) => mFlags(m) & F_CASTLE && mTo(m) < mFrom(m)) ?? null;
     let kind = P;
@@ -682,7 +685,14 @@ function ChacklateEngine() {
     const to = parseSq(parts[3]);
     const hits = legal.filter((m) => !(mFlags(m) & F_CASTLE) && mTo(m) === to && Math.abs(this.b[mFrom(m)]) === kind &&
       mPromo(m) === promo && (ff < 0 || (mFrom(m) & 7) === ff) && (fr < 0 || (mFrom(m) >> 4) === fr));
-    return hits.length === 1 ? hits[0] : null;
+    if (hits.length === 1) return hits[0];
+    // A pawn move to the last rank typed without its piece ("a8", "bxa8") becomes a queen.
+    if (!hits.length && kind === P && !promo && (to >> 4 === 0 || to >> 4 === 7)) {
+      const q = legal.filter((m) => !(mFlags(m) & F_CASTLE) && mTo(m) === to && Math.abs(this.b[mFrom(m)]) === P &&
+        mPromo(m) === Q && (ff < 0 || (mFrom(m) & 7) === ff) && (fr < 0 || (mFrom(m) >> 4) === fr));
+      if (q.length === 1) return q[0];
+    }
+    return null;
   };
 
   // ------------------------------------------------------------- Evaluation
