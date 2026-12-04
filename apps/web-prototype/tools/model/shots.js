@@ -10,6 +10,9 @@
 //   board-white.png, board-black.png   the default playing view
 //   lineup.png               all six pieces of both sides in a row
 // VIEWS=pieces,low,board,lineup picks a subset; TYPES and SIDES narrow the piece pictures.
+// TRIAL=<pack> shows the set from meshes/<pack>.txt (a trial build, `build.py tst ...`) instead
+// of its own pack, and LOOK='{"clearcoat":0,"b":{"env":1}}' gives it that meshLook: nothing in
+// the game's source needs editing to look at a trial.
 // Software GL in a headless browser is slow: the full run takes about four minutes.
 'use strict';
 const fs = require('fs');
@@ -34,7 +37,8 @@ const save = (name, url) => fs.writeFileSync(path.join(out, name), Buffer.from(u
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1800, height: 800 } });
   page.on('pageerror', (e) => console.error('page error', e.message));
-  await page.addInitScript(() => { window.__SHOT = true; });
+  const trial = process.env.TRIAL ? { [set]: Object.assign({ mesh: process.env.TRIAL }, process.env.LOOK ? { meshLook: JSON.parse(process.env.LOOK) } : {}) } : null;
+  await page.addInitScript((trial) => { window.__SHOT = true; if (trial) window.__TRIAL = trial; }, trial);
   await page.goto('http://127.0.0.1:' + server.address().port + '/chackmate.html', { waitUntil: 'commit', timeout: 0 });
   await page.waitForFunction(() => window.__view && window.__cam, null, { timeout: 300000 });
   await page.waitForTimeout(1500);
@@ -49,15 +53,23 @@ const save = (name, url) => fs.writeFileSync(path.join(out, name), Buffer.from(u
   }
   if (views.includes('lineup')) save('lineup.png', await page.evaluate((set) => window.__view.snapshot({ kind: 'pieces', set }, 1400, 800), set));
   if (views.includes('low') || views.includes('board')) {
-    await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+    // the page opens on its home screen, whose menus push the table's camera aside: everything
+    // but the stage is hidden, the table is given the whole window back (again after each
+    // change of view, which the home screen answers by setting its own room aside once more),
+    // and the picture is the board canvas's own, not a screenshot of the page
+    await page.addStyleTag({ content: 'body > *:not(#stage) { visibility: hidden !important; }' });
+    const whole = () => page.evaluate(() => window.__view.setInsets({}, true));
+    const grab = (name) => page.evaluate(() => document.getElementById('board').toDataURL('image/png')).then((u) => save(name, u));
     for (const side of ['white', 'black']) {
       await page.evaluate(([set, side]) => { const w = window.__view; w.setTheme({}, { set }); w.setView(side, undefined, true); }, [set, side]);
+      await whole();
       await page.waitForTimeout(3500);
-      if (views.includes('board')) await page.screenshot({ path: path.join(out, `board-${side}.png`) });
+      if (views.includes('board')) await grab(`board-${side}.png`);
       if (views.includes('low')) {
+        await whole();
         await page.evaluate(() => window.__view.setFocus({ pitch: 0.42, zoom: 0.42, lookY: 0.55, lookZ: 2.9 }, true));
         await page.waitForTimeout(3500);
-        await page.screenshot({ path: path.join(out, `low-${side}.png`) });
+        await grab(`low-${side}.png`);
       }
     }
   }
