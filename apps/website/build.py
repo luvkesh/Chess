@@ -339,6 +339,7 @@ def build(target):
     tpl = (here / 'src' / 'index.html').read_text()
     art = {k: v for k, v in art.items() if k in tpl or ("'%s-'" % k.rsplit('-', 1)[0]) in tpl}
     img = {p.stem: data_uri(p) for p in sorted((here / 'img').iterdir()) if p.suffix in ('.webp', '.jpg', '.png', '.svg')}
+    img['crest'] = data_uri(game / 'src' / 'crest.webp')  # one crest for game and website (packages/style/README.md)
     for e in eras:
         # stills: shown before the 3D table is ready, and instead of it where WebGL is missing
         assert e['id'] + '-hero' in img, 'missing img/%s-hero' % e['id']
