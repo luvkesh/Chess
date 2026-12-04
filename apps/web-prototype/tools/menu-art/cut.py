@@ -1,6 +1,6 @@
 """Cuts the menu icons out of the user's mock-up pictures (crops.py) onto a transparent ground.
 
-    python3 cut.py <folder with the reference pictures> [name ...]
+    python3 cut.py <folder with the reference pictures> [name ...]   (older halo cut; clean.py makes the masters now)
 
 The ground behind each icon is a smooth dark gradient: fit it from the crop's border, keep what
 differs from it (with a soft edge, so the mock-up's warm glow stays as a halo), fill enclosed
