@@ -2311,9 +2311,13 @@ function ChacklateScene(canvas, options) {
   const LOOK_ID = typeof CHACKLATE_LOOK_ID !== 'undefined' ? CHACKLATE_LOOK_ID : 'dev';
   const snapCache = new Map(), snapPending = new Map();
   let snapQueue = Promise.resolve(), snapDB = null;
+  // The sets a picture or the stage shows: its own, the set of a board's or a room's suite (as
+  // buildSpec picks it) and a vignette's.
+  const setsOf = (spec) => [spec.set || (spec.kind === 'board' ? (W.SUITES[W.suiteOf({ board: spec.board })] || {}).set || setId
+    : spec.kind === 'room' ? (W.SUITES[spec.room] || {}).set || setId : null)].concat((spec.items || []).map((it) => it.set));
   function snapshot(spec, w, h, wanted) {
     // pictures of a modelled set wait for its meshes, so a card never keeps the stand-in pieces
-    const sets = [spec.set].concat((spec.items || []).map((it) => it.set)).filter((x) => x && P.pending(x));
+    const sets = setsOf(spec).filter((x) => x && P.pending(x));
     if (sets.length) return Promise.all(sets.map((x) => P.ready(x))).then(() => snapshot(spec, w, h, wanted));
     const keyS = JSON.stringify([spec, w, h]);
     if (snapCache.has(keyS)) return Promise.resolve(snapCache.get(keyS));
@@ -2869,7 +2873,7 @@ function ChacklateScene(canvas, options) {
       size();
       // a modelled set whose pack is still on its way stands in coded pieces; once it is in, the
       // item is built again, seen from where the visitor left it
-      const waiting = [sp.set].concat((sp.items || []).map((it) => it.set)).filter((x) => x && P.pending(x));
+      const waiting = setsOf(sp).filter((x) => x && P.pending(x));
       if (waiting.length) {
         const was = built;
         Promise.all(waiting.map((x) => P.ready(x))).then(() => {
