@@ -2224,8 +2224,26 @@ function ChacklateScene(canvas, options) {
     cam.tZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.tZoom * Math.exp(Math.max(-120, Math.min(120, px)) * 0.0012)));
     requestRender();
   }, { passive: false });
-  // Safari's own pinch gesture would zoom the page under the table.
-  canvas.addEventListener('gesturestart', (e) => e.preventDefault());
+  // Safari's own pinch gesture would zoom the page under the table. A trackpad pinch on a Mac
+  // arrives only as these gesture events (Chrome and Firefox send it as ctrl+wheel), so Safari
+  // zooms the camera from them. On iPhones and iPads a pinch also sends two pointers, which
+  // zoom already, so there the gestures are only blocked.
+  let gScale = 0;
+  canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); gScale = pointers.size ? 0 : (e.scale || 1); });
+  canvas.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (!gScale || pointers.size || !e.scale) return;
+    zoomBy(gScale / e.scale); gScale = e.scale;
+  });
+  canvas.addEventListener('gestureend', (e) => { e.preventDefault(); gScale = 0; });
+  // the zoom buttons, + and - keys, and Safari's trackpad pinch: k < 1 comes closer
+  function zoomBy(k) {
+    if (fly.on) { flyZoom(k); return; }
+    if (fly.glide) return;
+    if (cam.intro && cam.intro.keys) endIntro(true);
+    cam.tZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.tZoom * k));
+    requestRender();
+  }
   // If the GPU drops the context (memory pressure, a driver reset, the tab in the background),
   // three.js rebuilds its state when the browser gives it back. What lived only in GPU memory
   // is drawn again here: the room's reflection map and the shadows. The table then steps
@@ -3054,6 +3072,10 @@ function ChacklateScene(canvas, options) {
     // the ones the table makes itself (a new game, the home screen).
     explore(on, instant) { if (on) return startFly() ? room.def.name : null; stopFly(!!instant); return null; },
     exploring: () => fly.on,
+    // The player's zoom: zoomBy(k) brings the camera closer (k < 1) or backs it off (k > 1);
+    // zoom() reports where it is, with the limits, so the buttons can grey out at either end.
+    zoomBy,
+    zoom: () => ({ now: cam.tZoom, min: ZOOM_MIN, max: ZOOM_MAX }),
     // Home-screen showcase: a low, slowly circling view across the board.
     setAttract(on, instant) {
       stopFly(true); if (on) dropMate();

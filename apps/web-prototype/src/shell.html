@@ -1839,6 +1839,24 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
 /* pages scroll clear of the face */
 body.paged .page { padding-bottom: 120px; }
 /* in games and lessons the face sits at the bottom right of the table, left of the side panel */
+/* Zoom + and -: a slim pill on the left edge of the table, below the top bar (applyInsets keeps
+   the board clear of it); on upright phones it sits in the row above the moves sheet, between
+   the status chip and Rooky. */
+.zoomctl { position: fixed; z-index: 7; left: var(--zoom-left, max(16px, var(--safe-l))); top: var(--zoom-top, 84px); display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 999px; }
+.zoomctl[hidden], body:not(.ingame) .zoomctl, body.exploring .zoomctl, body.cinematic .zoomctl, body.tossing .zoomctl, body.peeking .zoomctl, body.breaktime .zoomctl { display: none; }
+.zoomctl button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--gold-2); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s, opacity .2s; }
+.zoomctl button .ico { width: 20px; height: 20px; }
+.zoomctl button:disabled { opacity: 0.35; cursor: default; }
+.zoomctl button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 1px; }
+@media (hover: hover) { .zoomctl button:hover:not(:disabled) { background: rgba(232, 194, 122, 0.12); } }
+@media (max-width: 900px) and (orientation: portrait) {
+  .zoomctl { top: auto; left: auto; right: calc(var(--gd-right-ph, 10px) + 56px); bottom: calc(var(--sheet-top, calc(36vh + var(--safe-b) + 82px)) + 2px); flex-direction: row; padding: 2px; transition: opacity .2s; }
+  .zoomctl button { width: 34px; height: 34px; } .zoomctl button .ico { width: 18px; height: 18px; }
+  body.ingame:has(.guide.open, .guide.speaking) .zoomctl { opacity: 0; pointer-events: none; }   /* his bubble opens over this row; back when he is done */
+}
+@media (max-width: 900px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .zoomctl button { width: 36px; height: 36px; } .zoomctl { padding: 3px; }
+}
 body.ingame .guide { right: var(--gd-right, 16px); bottom: var(--gd-bottom, max(18px, var(--safe-b))); }
 body.ingame .gd-text { font-size: 15.5px; }
 body.ingame .guide.up { flex-direction: column; align-items: flex-end; }
@@ -2118,6 +2136,7 @@ body.flat #stage canvas { visibility: hidden; }
 <div id="screens"></div>
 <nav class="tabbar" id="tabbar" aria-label="Main" data-t-aria="common.mainNav"></nav>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="zoomctl glass" id="zoomctl" role="group" hidden></div>
 <aside class="guide" id="guide" hidden aria-live="polite" aria-label="Guide" data-t-aria="common.guideLabel"></aside>
 <div id="modals"></div>
 <div class="splash" id="splash"><div class="wordmark">CHACKMATE</div></div>
