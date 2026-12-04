@@ -2585,7 +2585,8 @@ function ChacklateScene(canvas, options) {
       });
       // in two staggered rows, so neighbours overlap from the front without touching: the king and
       // queen at the back in the middle, the pawns at the front at the ends (spread for wide figures)
-      const SLOT = [[-1.7, 0.5], [-1.25, -0.15], [-0.8, 0.45], [-0.35, -0.4], [0.35, -0.4], [0.8, 0.4], [1.25, -0.15], [1.7, 0.5]];
+      // (spec.slots places a shorter row, as the showroom's small thumbnails use)
+      const SLOT = spec.slots || [[-1.7, 0.5], [-1.25, -0.15], [-0.8, 0.45], [-0.35, -0.4], [0.35, -0.4], [0.8, 0.4], [1.25, -0.15], [1.7, 0.5]];
       const k = Math.min(1.35, Math.max(0.9, made.reduce((t, m) => t + m.w, 0) / made.length / 0.6));
       let reach = 0;
       made.forEach((m, i) => {
@@ -2607,13 +2608,34 @@ function ChacklateScene(canvas, options) {
       // rim near the bottom of the picture
       const tall = Math.max(...made.map((m) => m.ht));
       c2.fov = spec.fov || 30;
-      const tanV = Math.tan((c2.fov * Math.PI) / 360), tanH = tanV * (w / h), el = 0.22;
+      // (spec.fit: the narrowest width to height the picture is shown at, when a page crops it, as
+      // the website's stage does its 4:3 thumbnail to 50:43; every piece stays inside that crop)
+      const tanV = Math.tan((c2.fov * Math.PI) / 360), tanH = tanV * Math.min(w / h, spec.fit || Infinity), el = 0.22;
       look.set(0, tall * 0.4, 0);
       // far enough back that every piece, nearer ones looking bigger, stands inside the picture
       let D = (tall * 0.62) / (tanV * 0.92);
       made.forEach((m) => { D = Math.max(D, m.g.position.z + (Math.abs(m.g.position.x) + m.w / 2) / (tanH * 0.93)); });
       const dist = D / Math.cos(el);
       c2.position.set(0, look.y + dist * Math.sin(el), dist * Math.cos(el));
+      if (spec.centre) {
+        // (spec.centre: when the pieces and plinth leave room above them, the camera tilts so they
+        // sit in the middle of the picture, as the showroom's thumbnails show them)
+        c2.lookAt(look); c2.updateMatrixWorld(true); s2.updateMatrixWorld(true);
+        const p = new THREE.Vector3();
+        let hi = -Infinity, lo = Infinity;
+        s2.traverseVisible((o) => {
+          const pos = o.isMesh && o.geometry.attributes.position;
+          if (!pos) return;
+          const step = Math.max(1, Math.floor(pos.count / 3000));
+          for (let i = 0; i < pos.count; i += step) {
+            p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(c2.matrixWorldInverse);
+            const a = Math.atan2(p.y, -p.z);
+            if (a > hi) hi = a; if (a < lo) lo = a;
+          }
+        });
+        const tilt = (hi + lo) / 2, e = Math.atan2(look.y - c2.position.y, c2.position.z - look.z) + tilt;
+        if (hi - lo < (c2.fov * Math.PI) / 180 * 0.94) look.set(0, c2.position.y + Math.sin(e) * dist, c2.position.z - Math.cos(e) * dist);
+      }
       s2.background = null;
       // a set of reliefs only sways on the live stage, so a piece is never seen edge on
       if (made.some((m) => m.rel)) s2.userData.sway = 0.42;

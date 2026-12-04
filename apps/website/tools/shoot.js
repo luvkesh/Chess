@@ -76,8 +76,11 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
     console.log(e.id, 'done');
   }
   if (!only || only.includes('items')) {
-    // A thumbnail of every set, board and place for the Collect showroom: sets on the era's
-    // velvet (a warm brown for the rest), boards and places as the game's Collection shows them.
+    // A thumbnail of every set, board and place for the Collect showroom, drawn as its stage
+    // draws it (the page's spec()): a set in the stage's studio light on the era's velvet (a warm
+    // brown for the rest), here four of its pieces (both knights, the black queen and the white
+    // king) so they read at strip size; a board with its suite's pieces at full detail; a place.
+    // Drawn at twice the size and halved by to-webp.py, for clean edges.
     const catalog = require(path.join(root, 'packages/content/catalog.json'));
     const eraOf = {}; C.eras.forEach((e) => { eraOf[e.set] = e.id; });
     const CAT = { pieces: 'sets', board: 'boards', room: 'places' };
@@ -85,10 +88,12 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
       const cat = CAT[it.category]; if (!cat) continue;
       if (process.argv[3] && !process.argv[3].split(',').includes(it.id)) continue;
       const d = it.data, [felt, sheen] = FELT[eraOf[d.set]] || ['#3a2414', '#c8a47a'];
-      const spec = cat === 'sets' ? { kind: 'vignette', felt, sheen, items: [
-        { set: d.set, type: 'q', side: 'b', x: -0.66, z: -0.2, rot: 0.45 }, { set: d.set, type: 'k', side: 'w', x: 0.02, z: 0.04, rot: 0.1 }, { set: d.set, type: 'n', side: 'w', x: 0.68, z: 0.2, rot: -1.25 }] }
-        : cat === 'boards' ? { kind: 'board', board: d.board } : { kind: 'room', room: d.room };
-      const url = await page.evaluate(([spec]) => window.__view.snapshot(spec, 480, 360), [spec]);
+      // (fit: the stage shows the picture cropped to its own 50:43 until the live 3D starts;
+      // centre: the plinth whole, in the middle of the picture)
+      const spec = cat === 'sets' ? { kind: 'lineup', set: d.set, felt, sheen, fit: 50 / 43, centre: true,
+        order: [['n', 'b'], ['q', 'b'], ['k', 'w'], ['n', 'w']], slots: [[-1.0, 0.35], [-0.38, -0.3], [0.38, -0.3], [1.0, 0.35]] }
+        : cat === 'boards' ? { kind: 'board', board: d.board, detail: 'show' } : { kind: 'room', room: d.room };
+      const url = await page.evaluate(([spec]) => window.__view.snapshot(spec, 960, 720), [spec]);
       if (!url) { console.log('no picture for', it.id); continue; }
       fs.writeFileSync(path.join(out, `item-${cat}-${it.id.split('.')[1]}.png`), Buffer.from(url.split(',')[1], 'base64'));
       console.log(it.id, 'done');

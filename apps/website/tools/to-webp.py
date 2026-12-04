@@ -36,8 +36,9 @@ for png in sorted((here / 'out').glob('*.png')):
         print('crest')
         continue
     if png.stem.startswith('item-'):
-        # Collect showroom thumbnails: small, the rest of each piece is on the live 3D stage
-        im.resize((240, 180), Image.LANCZOS).save(img / (png.stem + '.webp'), quality=72, method=6)
+        # Collect showroom pictures: the strip's thumbnails (sharp on a 3x phone) and the stage's
+        # picture until its live 3D starts (or instead of it without WebGL); drawn at 960 x 720
+        im.resize((480, 360), Image.LANCZOS).save(img / (png.stem + '.webp'), quality=72, method=6)
         continue
     if png.stem.startswith('set-'):
         im = im.crop((70, 50, 570, 480))                     # the pedestal, without the empty margins
