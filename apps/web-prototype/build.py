@@ -147,12 +147,13 @@ parts.insert(0, "const CHACKLATE_BUILD = '%s';" % hashlib.sha1('\n'.join(parts).
 code = '\n'.join(parts)
 assert '</script' not in code.lower()
 
-fonts = (vendor / 'fonts.css').read_text()
-assert '</style' not in fonts.lower()
-
-menu = (src / 'menu.css').read_text()
-assert '</style' not in menu.lower()
-html = (src / 'shell.html').read_text().replace('/*FONTS*/', fonts).replace('/*MENU*/', menu).replace('/*SCRIPTS*/', code)
+# The styles, in cascade order: the fonts, the shared style guide's tokens and language rules
+# (packages/style, also used by the website), the game's own rules, the menu system, and last the
+# shared utility classes. Styles live in these files, never in the page or in style="" attributes.
+style = root / 'packages' / 'style'
+css = '\n'.join(f.read_text() for f in (vendor / 'fonts.css', style / 'tokens.css', style / 'i18n.css', src / 'game.css', src / 'menu.css', style / 'utilities.css'))
+assert '</style' not in css.lower()
+html = (src / 'shell.html').read_text().replace('/*CSS*/', css).replace('/*SCRIPTS*/', code)
 out = here / 'dist' / 'chackmate.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text(html)
