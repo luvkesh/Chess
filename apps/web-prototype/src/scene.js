@@ -2771,6 +2771,13 @@ function ChacklateScene(canvas, options) {
     return new Promise((res) => cv.toBlob((b) => res(b), 'image/webp', 0.92));
   }
 
+  // tooling (apps/website/tools/shoot-tabs.js) builds its own little scenes with the game's parts
+  // and draws them as the snapshots are drawn
+  if (window.__SHOT) window.__icon = (fn, w, h) => {
+    const built = fn({ THREE, K, P, W, renderer, buildSpec: (spec) => buildSpec(spec, w, h, (style) => W.environment(renderer, style)), envFor: (style) => W.environment(renderer, style) });
+    return drawSnapshot(built, w, h).then((b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }));
+  };
+
   // ------------------------------------------------------------------ live stage
   // The museum card's model: the same little scene as the card picture, drawn live by a
   // second, small renderer at up to 2x resolution and turning slowly. Dragging turns it, a
