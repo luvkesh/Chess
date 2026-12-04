@@ -34,8 +34,8 @@ for (const f of scripts) {
 
 // 3. Tokens are defined once. The design tokens in tokens.css may not be redefined elsewhere.
 const tokens = new Set([...read('packages/style/tokens.css').matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-// The website still sets these few its own way until the user picks one look for each (README).
-const PENDING = { 'apps/website/src/site.css': new Set(['--bg', '--faint', '--gold-3', '--line', '--r']) };
+// The page background is deliberately different on the website (the user's choice, README).
+const PENDING = { 'apps/website/src/site.css': new Set(['--bg']) };
 for (const f of ['apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css', 'apps/website/src/site.css']) {
   for (const m of read(f).matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:/g)) if (tokens.has(m[1]) && !(PENDING[f] && PENDING[f].has(m[1]))) fail(f + ' redefines the token ' + m[1] + ' (it lives in packages/style/tokens.css)');
 }

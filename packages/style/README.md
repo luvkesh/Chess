@@ -11,19 +11,20 @@ element that looks the same in two places is one rule, used in both. CI checks t
 | --- | --- |
 | `tokens.css` | Design tokens on `:root`: palette, gold gradients (`--gold-text`, `--gold-grad`, `--gold-ring`, `--edge`), type stacks, radius, shadows, motion, the 18px spacing rhythm and the menu surfaces from the reference pictures (`--m-*`). |
 | `i18n.css` | Language rules: no tracking or all caps in scripts without capitals, upright quotes where there is no true italic, more line height for vowel marks, right-to-left rows. |
+| `components.css` | Shared components, one definition each: the gold button (`.btn.gold`, `.btn.primary`, `.cta`) and the outline button (`.btn.line`, `.btn.outline`). Apps set only their size and place. |
 | `utilities.css` | Small layout helpers (`.row.mid`, `.row.start`, `.grow`, `.block`, `.hbox`, `.mt-9`, `.mt-18`, `.mt-27`, `.mb-9`, `.mb-18`, `.m-b9`, `.my-9`, `.fs-s`). Loaded last. |
 | `test/style.test.js` | The checks below. |
 
-Each build inlines them into its single page. The game: fonts, `tokens.css`, `i18n.css`,
+Each build inlines them into its single page. The game: fonts, `tokens.css`, `i18n.css`, `components.css`,
 `src/game.css`, `src/menu.css`, `utilities.css`. The website: fonts, `tokens.css`,
-`apps/website/src/site.css`.
+`components.css`, `apps/website/src/site.css`.
 
-### Where the website still differs (waiting for the user's pick)
-`site.css` keeps its own value for five tokens until one look is chosen for each: the page
-background `--bg`, `--faint` text, `--gold-3`, the hairline `--line` and the card radius `--r`
-(22px against the game's 18px). The gold button and the gold lettering gradient (`--gold-grad`
-on the website, `--m-cta` and `--gold-text` in the game) also differ. `test/style.test.js`
-lists them in `PENDING`; once chosen, the value moves to `tokens.css` and the line goes.
+### One look, chosen by the user (4 Dec 2026)
+Where the game and the website drew the same element differently, the user picked the website's
+look for all of them: the gold button and its outline partner (`components.css`), the gold
+lettering (`--gold-grad`), card corners (`--r`, 22px) and edge (`--line`), and small grey text
+(`--faint`). The page background stays separate on purpose: the game's room backdrop is `--bg`
+here; the website sets its own lighter `--bg` in `site.css` (the one override the CI check allows).
 
 ## Rules
 
@@ -52,7 +53,7 @@ lists them in `PENDING`; once chosen, the value moves to `tokens.css` and the li
 ## Spacing and shape
 
 - Rhythm: 9 / 18 / 27 / 36 px (`--u-half`, `--u`, `--u-2`). Paddings, gaps and margins use these.
-- Radius `--r` (18px) for cards and sheets; pills are fully round.
+- Radius `--r` (22px) for cards and sheets; pills are fully round.
 
 ## House rules that are part of the look
 

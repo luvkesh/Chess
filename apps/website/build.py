@@ -379,8 +379,8 @@ def build(target):
     keep = {coach['name'], coach['full'], 'Chackmate', 'Chacklate LLP'} | {o['name'] for o in opponents} | {e['coach']['name'] for e in eras} | \
         {it['name'] for items in collection.values() for it in items}
     keep |= {i['name'] for v in fx.values() for i in v}
-    # The styles: fonts, the shared style guide's tokens (packages/style), then the site's own sheet.
-    css = fonts + (here / 'vendor' / 'devanagari.css').read_text() + '\n' + (root / 'packages' / 'style' / 'tokens.css').read_text() + '\n' + (here / 'src' / 'site.css').read_text()
+    # The styles: fonts, the shared style guide's tokens and components (packages/style), then the site's own sheet.
+    css = fonts + (here / 'vendor' / 'devanagari.css').read_text() + '\n' + (root / 'packages' / 'style' / 'tokens.css').read_text() + '\n' + (root / 'packages' / 'style' / 'components.css').read_text() + '\n' + (here / 'src' / 'site.css').read_text()
     assert '</style' not in css.lower()
     page = page.replace('/*CSS*/', css)
     filled = fill(page, img, art, counts, coach, target)

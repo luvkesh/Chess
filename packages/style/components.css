@@ -1,0 +1,13 @@
+/* =====================================================================================
+   Chackmate style guide: shared components, one definition each for the game and the
+   website. Loaded after the tokens and before each app's own stylesheet; an app's own rules
+   only set size and placement for these, never their look.
+   ===================================================================================== */
+
+/* The gold button: "Play now", "Add to my collection", every main action. The website's
+   look, chosen by the user for both (4 Dec 2026). The menu's big .cta is the same button. */
+.btn.gold, .btn.primary, .cta { background: var(--gold-grad); color: var(--gold-ink); border: 1px solid var(--gold-rim); box-shadow: var(--gold-glow); font-family: var(--caps); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.btn.gold:hover:not(:disabled), .btn.primary:hover:not(:disabled), .cta:hover:not(:disabled) { box-shadow: var(--gold-glow-hi); }
+
+/* The outline button that sits beside a gold one (.line on the website, .outline in the game). */
+.btn.line, .btn.outline { border-color: var(--gold-3); color: var(--gold-2); background: rgba(20, 12, 9, 0.55); }
