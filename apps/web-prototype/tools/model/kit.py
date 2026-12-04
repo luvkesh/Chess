@@ -429,7 +429,10 @@ def paint_cell(ref, t, atlas, mr, look, half='right', glow=None, view=0):
     m[..., 1] = (br * (1 - gw) + gr * gw) * 255
     m[..., 0] = (bm * (1 - gw) + gm * gw) * 255
     gem = idm == 2
-    m[gem, 1], m[gem, 0] = er * 255, em * 255   # BGR: R=0 (unused), G rough, B metal
+    m[gem, 1], m[gem, 0] = er * 255, em * 255   # BGR: G rough, B metal
+    # metalness goes to blue, where three.js reads it, and stays in red too, where the build's
+    # wear step and the glass sets' finishing step look for it (red alone drew no metal at all)
+    m[..., 2] = m[..., 0]
     m = m.clip(0, 255).astype(np.uint8)
     mr[cy:cy + CH, cx:cx + CW] = m[..., ::-1]
     if glow is not None:
@@ -752,6 +755,20 @@ def mesh_arrays(ob, ratio=1.0):
     # Blender (x, y, z) -> game (x, z, -y)
     P = np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     N = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1)
+    # a corner of a face with no area (decimation leaves a few) has no normal: lit, it is NaN in
+    # the game, and the bloom spreads one NaN pixel into a black block across the screen. Such
+    # corners take the normal of the faces around them, or point straight up
+    bad = np.linalg.norm(N, axis=1) < 1e-6
+    if bad.any():
+        t = idx.reshape(-1, 3)
+        fn = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
+        acc = np.zeros_like(N)
+        for k in range(3):
+            np.add.at(acc, t[:, k], fn)
+        al = np.linalg.norm(acc, axis=1)
+        fix = bad & (al > 1e-12)
+        N[fix] = acc[fix] / al[fix, None]
+        N[bad & ~fix] = (0.0, 1.0, 0.0)
     if src is not ob:
         bpy.data.objects.remove(src, do_unlink=True)
     return P, N, U, idx
