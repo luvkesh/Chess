@@ -2,91 +2,83 @@
  "lang": "fr",
  "lines": {
   "hero": {
-   "text": "Coucou, coucou ! Je suis Rooky, ton coach d'échecs, et je suis trop content que tu sois là ! Bienvenue dans Chackmate, où les échecs voyagent à travers les âges. Des pyramides, des palais, des dragons et des énigmes t'attendent. Fais défiler la page, et partons à l'aventure !",
+   "text": "Bienvenue sur Chackmate. Je suis Rooky, ton coach d'échecs. Ensemble, nous traverserons les grandes époques des échecs, de l'Égypte ancienne au New York d'aujourd'hui. Fais défiler la page, et je te fais visiter.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Coucou, coucou !"
+     "text": "Bienvenue sur Chackmate."
     },
     {
-     "t": 1.39,
-     "text": "Je suis Rooky, ton coach d'échecs, et je suis trop content que tu sois là !"
+     "t": 1.49,
+     "text": "Je suis Rooky, ton coach d'échecs."
     },
     {
-     "t": 5.51,
-     "text": "Bienvenue dans Chackmate, où les échecs voyagent à travers les âges."
+     "t": 3.36,
+     "text": "Ensemble, nous traverserons les grandes époques des échecs, de l'Égypte ancienne au New York d'aujourd'hui."
     },
     {
-     "t": 9.39,
-     "text": "Des pyramides, des palais, des dragons et des énigmes t'attendent."
-    },
-    {
-     "t": 12.93,
-     "text": "Fais défiler la page, et partons à l'aventure !"
+     "t": 9.2,
+     "text": "Fais défiler la page, et je te fais visiter."
     }
    ]
   },
   "learn": {
-   "text": "Oh, regarde, une vraie partie ! Chaque fois que tu joues, je te dis pourquoi, en une petite phrase. C'est comme avoir un coach juste à côté de toi !",
+   "text": "Voici une vraie partie. Je joue l'ouverture et j'explique chaque coup. Ensuite, tu prends les Blancs, et après chacun de tes coups, je te dis ce qu'il fait et pourquoi.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Oh, regarde, une vraie partie !"
+     "text": "Voici une vraie partie."
     },
     {
-     "t": 1.86,
-     "text": "Chaque fois que tu joues, je te dis pourquoi, en une petite phrase."
+     "t": 1.36,
+     "text": "Je joue l'ouverture et j'explique chaque coup."
     },
     {
-     "t": 5.32,
-     "text": "C'est comme avoir un coach juste à côté de toi !"
+     "t": 3.46,
+     "text": "Ensuite, tu prends les Blancs, et après chacun de tes coups, je te dis ce qu'il fait et pourquoi."
     }
    ]
   },
   "wonders": {
-   "text": "Et maintenant, le meilleur moment ! Neuf mondes, des Pyramides à New York, chacun avec son histoire, sa musique et son champion. Choisis-en un, puis joue quelques coups sur place !",
+   "text": "Maintenant, partons en voyage. Neuf mondes, des Pyramides à New York, chacun avec son histoire, sa musique et son champion. Choisis-en un, puis joue quelques coups sur place.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Et maintenant, le meilleur moment !"
+     "text": "Maintenant, partons en voyage."
     },
     {
      "t": 1.75,
      "text": "Neuf mondes, des Pyramides à New York, chacun avec son histoire, sa musique et son champion."
     },
     {
-     "t": 7.22,
-     "text": "Choisis-en un, puis joue quelques coups sur place !"
+     "t": 7.03,
+     "text": "Choisis-en un, puis joue quelques coups sur place."
     }
    ]
   },
   "collect": {
-   "text": "Chaque jeu d'échecs a sa propre histoire ! Gagne-les, collectionne-les et essaie-les sur ta table. Rien n'est laissé au hasard, et personne ne peut acheter une armée plus forte. À la loyale !",
+   "text": "Chaque jeu d'échecs a sa propre histoire. Gagne-les, collectionne-les et essaie-les sur ta table. Rien n'est laissé au hasard, et personne ne peut acheter une armée plus forte.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Chaque jeu d'échecs a sa propre histoire !"
+     "text": "Chaque jeu d'échecs a sa propre histoire."
     },
     {
-     "t": 2.3,
+     "t": 2.12,
      "text": "Gagne-les, collectionne-les et essaie-les sur ta table."
     },
     {
-     "t": 5.05,
+     "t": 4.68,
      "text": "Rien n'est laissé au hasard, et personne ne peut acheter une armée plus forte."
-    },
-    {
-     "t": 9.12,
-     "text": "À la loyale !"
     }
    ]
   },
   "ages": {
-   "text": "Alors, contre qui veux-tu jouer ? Voici mes amis ! Truffle la lapine est toute douce avec les débutants, et Ember le dragon joue à pleine puissance. Touche chacun pour voir ce qu'il dit !",
+   "text": "Alors, contre qui veux-tu jouer ? Truffle la lapine est douce avec les débutants, et Ember le dragon joue à pleine puissance. Touche chacun pour voir ce qu'il dit.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
@@ -94,16 +86,12 @@
      "text": "Alors, contre qui veux-tu jouer ?"
     },
     {
-     "t": 1.77,
-     "text": "Voici mes amis !"
+     "t": 1.59,
+     "text": "Truffle la lapine est douce avec les débutants, et Ember le dragon joue à pleine puissance."
     },
     {
-     "t": 3.12,
-     "text": "Truffle la lapine est toute douce avec les débutants, et Ember le dragon joue à pleine puissance."
-    },
-    {
-     "t": 8.35,
-     "text": "Touche chacun pour voir ce qu'il dit !"
+     "t": 6.33,
+     "text": "Touche chacun pour voir ce qu'il dit."
     }
    ]
   },
@@ -2564,59 +2552,55 @@
    ]
   },
   "train": {
-   "text": "C'est l'heure de s'entraîner ! Commence par l'entraîneur trois cent soixante, un tour qui mélange tout, ou choisis une compétence à la fois. Touche une carte, et un vrai exercice s'ouvre sur la table !",
+   "text": "C'est l'heure de s'entraîner. Commence par l'entraîneur trois cent soixante, un tour qui mélange tout, ou choisis une compétence à la fois. Touche une carte, et un vrai exercice s'ouvre sur la table.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "C'est l'heure de s'entraîner !"
+     "text": "C'est l'heure de s'entraîner."
     },
     {
-     "t": 1.59,
+     "t": 1.37,
      "text": "Commence par l'entraîneur trois cent soixante, un tour qui mélange tout, ou choisis une compétence à la fois."
     },
     {
-     "t": 7.64,
-     "text": "Touche une carte, et un vrai exercice s'ouvre sur la table !"
+     "t": 7.24,
+     "text": "Touche une carte, et un vrai exercice s'ouvre sur la table."
     }
    ]
   },
   "mates": {
-   "text": "C'est l'heure des énigmes ! Trouve le mat en un coup, ou choisis une astuce : fourchettes, clouages, enfilades et plus encore. Bloqué ? Demande-moi un indice !",
+   "text": "Maintenant, essaie un problème. Trouve le mat en un coup, ou choisis une astuce : fourchettes, clouages, enfilades et plus encore. Si tu bloques, demande-moi un indice.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "C'est l'heure des énigmes !"
+     "text": "Maintenant, essaie un problème."
     },
     {
-     "t": 1.54,
+     "t": 1.58,
      "text": "Trouve le mat en un coup, ou choisis une astuce : fourchettes, clouages, enfilades et plus encore."
     },
     {
-     "t": 6.86,
-     "text": "Bloqué ?"
-    },
-    {
-     "t": 7.93,
-     "text": "Demande-moi un indice !"
+     "t": 6.72,
+     "text": "Si tu bloques, demande-moi un indice."
     }
    ]
   },
   "progress": {
-   "text": "Et regarde comme tu progresses ! Choisis une compétence et regarde le graphique changer. Ces chiffres ne sont qu'un exemple, les tiens viendront de tes propres parties.",
+   "text": "Voici comment tes progrès sont suivis. Choisis une compétence et regarde le graphique changer. Ces chiffres ne sont qu'un exemple, les tiens viendront de tes propres parties.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Et regarde comme tu progresses !"
+     "text": "Voici comment tes progrès sont suivis."
     },
     {
-     "t": 1.9,
+     "t": 1.97,
      "text": "Choisis une compétence et regarde le graphique changer."
     },
     {
-     "t": 4.93,
+     "t": 4.82,
      "text": "Ces chiffres ne sont qu'un exemple, les tiens viendront de tes propres parties."
     }
    ]
@@ -2896,125 +2880,125 @@
    ]
   },
   "details": {
-   "text": "Et maintenant, les petits détails ! Touche chacun d'eux, et je te raconte tout.",
+   "text": "Et maintenant, la touche finale. Touche chacun d'eux, et je te raconte tout.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Et maintenant, les petits détails !"
+     "text": "Et maintenant, la touche finale."
     },
     {
-     "t": 1.95,
+     "t": 1.61,
      "text": "Touche chacun d'eux, et je te raconte tout."
     }
    ]
   },
   "fx-capture": {
-   "text": "Effets de prise ! Chaque fois que tu prends une pièce, tu as droit à un petit spectacle. Le chocolat fond, la glace éclate et les étincelles volent !",
+   "text": "Effets de prise. Chaque fois que tu prends une pièce, tu as droit à un petit spectacle. Le chocolat fond, la glace éclate et les étincelles volent.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Effets de prise !"
+     "text": "Effets de prise."
     },
     {
-     "t": 1.36,
+     "t": 1.15,
      "text": "Chaque fois que tu prends une pièce, tu as droit à un petit spectacle."
     },
     {
-     "t": 5.04,
-     "text": "Le chocolat fond, la glace éclate et les étincelles volent !"
+     "t": 4.64,
+     "text": "Le chocolat fond, la glace éclate et les étincelles volent."
     }
    ]
   },
   "fx-victory": {
-   "text": "Effets de victoire ! Quand tu gagnes, tout l'échiquier fait la fête avec toi. Feux d'artifice ou éclairs, à toi de choisir !",
+   "text": "Effets de victoire. Quand tu gagnes, tout l'échiquier fait la fête avec toi. Feux d'artifice ou éclairs, à toi de choisir.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Effets de victoire !"
+     "text": "Effets de victoire."
     },
     {
-     "t": 1.42,
+     "t": 1.24,
      "text": "Quand tu gagnes, tout l'échiquier fait la fête avec toi."
     },
     {
-     "t": 4.33,
-     "text": "Feux d'artifice ou éclairs, à toi de choisir !"
+     "t": 3.98,
+     "text": "Feux d'artifice ou éclairs, à toi de choisir."
     }
    ]
   },
   "fx-trail": {
-   "text": "Traînées de coups ! Chaque pièce laisse une douce traînée de lumière en se déplaçant. Le roi et la dame ont les plus belles.",
+   "text": "Traînées de coups. Chaque pièce laisse une douce traînée de lumière en se déplaçant. Le roi et la dame ont les plus belles.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Traînées de coups !"
+     "text": "Traînées de coups."
     },
     {
-     "t": 1.29,
+     "t": 1.08,
      "text": "Chaque pièce laisse une douce traînée de lumière en se déplaçant."
     },
     {
-     "t": 4.61,
+     "t": 4.22,
      "text": "Le roi et la dame ont les plus belles."
     }
    ]
   },
   "fx-clock": {
-   "text": "Styles d'horloge ! Habille ta pendule de jeu, du verre glacé au rouge rubis.",
+   "text": "Styles d'horloge. Habille ta pendule de jeu, du verre glacé au rouge rubis.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Styles d'horloge !"
+     "text": "Styles d'horloge."
     },
     {
-     "t": 1.43,
+     "t": 1.24,
      "text": "Habille ta pendule de jeu, du verre glacé au rouge rubis."
     }
    ]
   },
   "fx-avatar": {
-   "text": "Avatars ! Choisis un visage pour ta carte de joueur. Quel ami te ressemble le plus ?",
+   "text": "Avatars. Choisis un visage pour ta carte de joueur. Quel ami te ressemble le plus ?",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Avatars !"
+     "text": "Avatars."
     },
     {
-     "t": 1.16,
+     "t": 0.95,
      "text": "Choisis un visage pour ta carte de joueur."
     },
     {
-     "t": 3.61,
+     "t": 3.23,
      "text": "Quel ami te ressemble le plus ?"
     }
    ]
   },
   "fx-frame": {
-   "text": "Cadres ! Mets un anneau brillant autour de ton avatar. Il y en a tant à collectionner !",
+   "text": "Cadres. Mets un anneau brillant autour de ton avatar. Il y en a bien d'autres à collectionner.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Cadres !"
+     "text": "Cadres."
     },
     {
-     "t": 1.0,
+     "t": 0.85,
      "text": "Mets un anneau brillant autour de ton avatar."
     },
     {
-     "t": 3.62,
-     "text": "Il y en a tant à collectionner !"
+     "t": 3.29,
+     "text": "Il y en a bien d'autres à collectionner."
     }
    ]
   },
   "earn": {
-   "text": "Et comment obtenir tout cela ? En jouant ! Gagne des parties, termine des campagnes, résous le défi du jour et grimpe dans le pass de saison. Rien de ce que tu collectionnes ne te rend plus fort, alors chaque partie reste juste.",
+   "text": "Et comment obtenir tout cela ? Gagne des parties, termine des campagnes, résous le défi du jour et grimpe dans le pass de saison. Rien de ce que tu collectionnes ne te rend plus fort, alors chaque partie reste juste.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
@@ -3022,55 +3006,51 @@
      "text": "Et comment obtenir tout cela ?"
     },
     {
-     "t": 1.77,
-     "text": "En jouant !"
-    },
-    {
-     "t": 2.9,
+     "t": 1.59,
      "text": "Gagne des parties, termine des campagnes, résous le défi du jour et grimpe dans le pass de saison."
     },
     {
-     "t": 8.33,
+     "t": 6.84,
      "text": "Rien de ce que tu collectionnes ne te rend plus fort, alors chaque partie reste juste."
     }
    ]
   },
   "pricing": {
-   "text": "Bonne nouvelle, on commence Chackmate gratuitement ! Les formules sont juste ici, sur la page. Et rien de ce que tu achètes ne te rend plus fort.",
+   "text": "Chackmate se commence gratuitement. Les formules sont juste ici, sur la page. Et rien de ce que tu achètes ne te rend plus fort.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Bonne nouvelle, on commence Chackmate gratuitement !"
+     "text": "Chackmate se commence gratuitement."
     },
     {
-     "t": 2.84,
+     "t": 1.92,
      "text": "Les formules sont juste ici, sur la page."
     },
     {
-     "t": 5.3,
+     "t": 4.2,
      "text": "Et rien de ce que tu achètes ne te rend plus fort."
     }
    ]
   },
   "about": {
-   "text": "Et voici le studio qui m'a créé ! Ils créent des mondes où jouer, apprendre et grandir, et ils ont d'autres jeux aussi. Envie de dire bonjour ? Leurs coordonnées sont juste ici.",
+   "text": "Voici le studio qui a créé Chackmate. Ils créent des mondes où jouer, apprendre et grandir, et ils ont d'autres jeux aussi. Envie de dire bonjour ? Leurs coordonnées sont juste ici.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
      "t": 0.0,
-     "text": "Et voici le studio qui m'a créé !"
+     "text": "Voici le studio qui a créé Chackmate."
     },
     {
-     "t": 1.95,
+     "t": 2.05,
      "text": "Ils créent des mondes où jouer, apprendre et grandir, et ils ont d'autres jeux aussi."
     },
     {
-     "t": 6.29,
+     "t": 6.21,
      "text": "Envie de dire bonjour ?"
     },
     {
-     "t": 7.93,
+     "t": 7.66,
      "text": "Leurs coordonnées sont juste ici."
     }
    ]
