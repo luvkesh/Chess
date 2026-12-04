@@ -1,4 +1,4 @@
-"""Forest Guardians, sculpted (trial; build as: build.py tst forest=forest_sculpt): white elves
+"""Forest Guardians, sculpted (build as: build.py forest1 forest=forest_sculpt): white elves
 in ivory, green and gold against the black forest's treants, dryads and goblins in bark, moss
 and bronze. Each piece is a true 3D shape made from its own hero picture
 (pics/forest/<side>-<type>.jpg, cut from the user's board pictures of 2026-11-12: 1c104eea
@@ -7,8 +7,9 @@ import hero
 
 SCULPT = True
 SIDED = set('kqbnrp')
-# the knights' pictures show them side on, heads to the picture's right: turned to look down the file
-TURN = {'n': -90}
+# every piece stands as its picture shows it: the set faces the viewer in the game (face: 'viewer'
+# in src/pieces3d.js), so the knights show their flanks, heads to the right, as on the owner's board
+TURN = {}
 # the pictures are the pieces' colours as they are: no gold tone is laid over them. The white
 # army is glazed ivory, the black one bark and moss, which do not shine; gold leaf and gems do.
 LOOK = {

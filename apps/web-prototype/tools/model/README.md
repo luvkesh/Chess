@@ -208,7 +208,7 @@ cd apps/web-prototype
 ~/.cache/chackmate/pv/bin/python tools/model/tsg.py           # makes them: about 10 minutes a piece on 4 cores
 SCULPT_PLAIN=1 /opt/bv/bin/python tools/model/build.py tst navy=navy_sculpt    # fronts only, about 4 minutes a side
 python3 build.py
-VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' node tools/model/shots.js navy /tmp/shots/navy-3d
+VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node tools/model/shots.js navy /tmp/shots/navy-3d
 ```
 
 - **The module**: `SCULPT = True`, `SIDED`, `refs()` returning `hero.refs(hero.pics('<set>'))`,
@@ -232,11 +232,17 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' node tools/model/shots.js navy
   kept it in red only, so their metal renders as metalness 0 until they are rebuilt; a rebuild
   shows gold, brass and chrome as metal, at the strength the set's `meshLook.metal` gives
   (0.3 when it gives none), so look at a rebuilt set again before it ships.
-- **Backs and sides**: a player sees their own army from behind, so the back matters as much
-  as the front. Without `SCULPT_PLAIN` the build queues a clay render of each piece's back
+- **Facing**: give the set `face: 'viewer'` in `src/pieces3d.js`. Both armies then face
+  whoever is looking, as the owner's reference boards show them, and turn round when the board
+  is turned, so players see the fronts, which are painted straight from the hero pictures.
+  Leave `TURN` empty so each piece stands as its picture shows it (Forest's knights show their
+  flanks, as on the owner's board). `SET='{"face":"viewer"}'` tries it in `shots.js`.
+- **Backs and sides**: with `face: 'viewer'` the backs are seen only when someone turns the
+  camera right round, and the sides at an angle; fronts first. Without `SCULPT_PLAIN` the build queues a clay render of each piece's back
   (then, in a second round, its sides) under `~/.cache/chackmate-views/todo`, stops, and
   `picture/i2i.py ~/.cache/chackmate-views/todo/jobs.tsv ~/.cache/chackmate-views` draws them.
-  This part is still being tuned on Forest; build fronts first and judge those.
+  Strength 0.55 keeps each back true to its shape; 0.8 redesigns it (a different collar,
+  ghost outlines) and the paint no longer fits the solid. Build fronts first and judge those.
 
 ## Sets, packs and who has them
 
