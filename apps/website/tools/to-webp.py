@@ -26,7 +26,8 @@ def crest(knight):
     mask = Image.new('L', (S * 4, S * 4), 0)
     ImageDraw.Draw(mask).ellipse((0, 0, S * 4 - 1, S * 4 - 1), fill=255)
     disc.putalpha(mask.resize((S, S), Image.LANCZOS))
-    disc.save(img / 'crest.webp', quality=90, method=6)
+    # the one crest, shared with the game (its build inlines it too)
+    disc.save(here.parent.parent / 'web-prototype' / 'src' / 'crest.webp', quality=90, method=6)
 
 
 for png in sorted((here / 'out').glob('*.png')):

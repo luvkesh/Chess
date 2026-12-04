@@ -27,6 +27,8 @@ jobs:
         run: node packages/chess-core/test/mentor.test.js
       - name: Content tests (lessons, puzzles, catalog)
         run: node packages/content/test/content.test.js
+      - name: One style guide (no page styles, tokens once, no duplicate files)
+        run: node packages/style/test/style.test.js
 
   web:
     name: Web game (progress, voice, build)
