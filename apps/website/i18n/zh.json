@@ -1019,8 +1019,6 @@
  "Build Skills": "提升技能",
  "Build Your Perfect": "打造你的完美",
  "Build a complete chess mindset, from openings to endgames, tactics to strategy.": "建立完整的国际象棋思维，从开局到残局，从战术到战略。",
- "Buy Lifetime": "购买终身版",
- "Buy Premium": "购买高级版",
  "Can you checkmate in a single move?": "你能一步将杀吗？",
  "Caw! I'm Onyx. I calculate every move. Do you?": "呱！我是 Onyx。我每一步都算清楚。你呢？",
  "Chart": "图表",
@@ -1287,5 +1285,8 @@
  "Chess in the Sky": "云端的棋局",
  "Electric piano": "电钢琴",
  "a month": "每月",
- "Accordion": "手风琴"
+ "Accordion": "手风琴",
+ "See Premium in the game": "在游戏里看看高级版",
+ "See Lifetime in the game": "在游戏里看看终身版",
+ "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "这些是计划中的上线价格。购买在上线时开放，所以现在不能购买，也不会扣费。"
 }

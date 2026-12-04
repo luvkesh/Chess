@@ -1019,8 +1019,6 @@
  "Build Skills": "Développe tes compétences",
  "Build Your Perfect": "Crée ta",
  "Build a complete chess mindset, from openings to endgames, tactics to strategy.": "Construis un esprit d'échecs complet, des ouvertures aux finales, de la tactique à la stratégie.",
- "Buy Lifetime": "Acheter À vie",
- "Buy Premium": "Acheter Premium",
  "Can you checkmate in a single move?": "Peux-tu mater en un seul coup ?",
  "Caw! I'm Onyx. I calculate every move. Do you?": "Croa ! Je suis Onyx. Je calcule chaque coup. Et toi ?",
  "Chart": "Graphique",
@@ -1287,5 +1285,8 @@
  "Chess in the Sky": "Les échecs dans le ciel",
  "Electric piano": "Piano électrique",
  "a month": "par mois",
- "Accordion": "Accordéon"
+ "Accordion": "Accordéon",
+ "See Premium in the game": "Voir Premium dans le jeu",
+ "See Lifetime in the game": "Voir Lifetime dans le jeu",
+ "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "Ce sont les prix prévus pour le lancement. Les achats ouvriront au lancement : rien ne peut encore être acheté ni débité."
 }
