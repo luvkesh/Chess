@@ -284,6 +284,11 @@ console.log('three-check ok');
   assert.strictEqual(E.uci(p.parseMove('B1b2', L)), 'c1b2', 'B1b2 is the c1 bishop');
   assert.strictEqual(E.uci(p.parseMove('B3b2', L)), 'c3b2', 'B3b2 is the c3 bishop');
   assert.strictEqual(E.uci(p.parseMove('b1b2', L)), 'b1b2', 'lower-case UCI still works');
+  // Typed notes and short promotions: "exd6 e.p." is en passant, "a7a8" / "a8" promote to a queen.
+  const ep = new E.Pos(); ep.load('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1');
+  for (const t of ['exd6 e.p.', 'exd6ep', 'exd6 e.p.+', 'exd6']) assert.strictEqual(E.uci(ep.parseMove(t)), 'e5d6', t);
+  const pr = new E.Pos(); pr.load('1n2k3/P7/8/8/8/8/8/4K3 w - - 0 1');
+  for (const [t, u] of [['a7a8', 'a7a8q'], ['a8', 'a7a8q'], ['axb8', 'a7b8q'], ['a8=N', 'a7a8n'], ['a7a8n', 'a7a8n']]) assert.strictEqual(E.uci(pr.parseMove(t)), u, t);
   // Every legal move's SAN reads back as that move, in a few hundred random positions of each variation.
   let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   for (const start of [E.START_FEN, E.VARIANTS.chaturanga.start, E.chess960Fen(77), E.VARIANTS.threecheck.start]) {

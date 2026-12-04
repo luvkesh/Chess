@@ -42,7 +42,11 @@ header.top .wrap { max-width: 1560px; }
 .skip:focus { top: 8px; }
 
 /* ---------- the live 3D world behind the page ---------- */
-#world { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #0c0806; }
+/* The table keeps one height, the tallest the window gets: on phones the toolbars slide away while scrolling,
+   and a canvas that followed them would be redrawn blank on every slide (a blink). */
+#world { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; overflow: hidden; background: #0c0806; }
+/* phones and upright tablets: over the puzzles the table scrolls with the page, so the board stays in its place among the cards */
+#world.flow { position: absolute; }
 #world .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s ease; }
 #world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s ease; }
 #world.live canvas { opacity: 1; }
@@ -225,7 +229,7 @@ html.nonlatin .wordmark::after { margin-left: 0; }
 .ringwrap dl div { display: flex; align-items: baseline; gap: 10px; }
 .ringwrap dt { color: var(--muted); font-size: 15px; min-width: 60px; }
 .ringwrap dd { margin: 0; font: 600 24px/1 var(--caps); font-variant-numeric: lining-nums; }
-#g-w { color: #7fe3c4; } #g-d { color: var(--muted); } #g-l { color: #ffb0a0; }
+#g-w, #g-d, #g-l { color: #fff; }
 .skills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--u); margin-top: var(--u); }
 .skills .dhead h4 { font-size: 17px; overflow-wrap: anywhere; hyphens: auto; }
 
@@ -438,6 +442,8 @@ html[dir="rtl"] .strip-arrow svg, html[dir="rtl"] .chev { transform: scaleX(-1);
   .house { grid-template-columns: 1fr; gap: 36px; }
   .house-contact { padding: 28px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }
+/* tablets: the contact column gets room for a whole address on one line */
+@media (min-width: 761px) and (max-width: 1100px) { .house { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; } }
 .gate { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); color: var(--ink); padding: 26px; width: min(380px, calc(100vw - 32px)); }
 .gate::backdrop { background: rgba(8, 5, 4, 0.72); }
 .gate h3 { margin: 0 0 10px; font: 600 28px/1.1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--gold-2); }
@@ -799,9 +805,11 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 
 /* ---------- v2: train ---------- */
 .sub.wide { max-width: 900px; }
-.t360 { display: flex; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 44px); margin: 30px auto 0; padding: 0 0 26px; max-width: 980px; position: relative; }
+.t360 { --face: 150px; display: flex; align-items: center; justify-content: center; gap: clamp(18px, 2.6vw, 40px); margin: 30px auto 0; padding: 0 0 28px; max-width: 1000px; position: relative; }
 .t360::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--gold) 20%, #ffd98a 50%, var(--gold) 80%, transparent); box-shadow: 0 0 18px rgba(240, 170, 70, 0.55); }
-.t360-face { position: relative; flex: none; width: 150px; height: 150px; border-radius: 50%; padding: 4px; background: var(--ring); box-shadow: 0 0 44px rgba(240, 150, 50, 0.45), 0 14px 30px rgba(0, 0, 0, 0.5); }
+/* Rooky's medal and the 360° Trainer badge are one emblem; the two promises sit beside it as a pair */
+.t360-mark { flex: none; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 1.2vw, 16px); }
+.t360-face { position: relative; flex: none; width: var(--face); height: var(--face); border-radius: 50%; padding: 4px; background: var(--ring); box-shadow: 0 0 44px rgba(240, 150, 50, 0.45), 0 14px 30px rgba(0, 0, 0, 0.5); }
 .t360-face img { width: 100%; height: 100%; border-radius: 50%; }
 .t360-face i { position: absolute; inset: 18% -14% 4%; border: 3px solid transparent; border-radius: 50%; border-top-color: transparent; border-bottom-color: #ffd98a; border-left-color: rgba(255, 217, 138, 0.7); transform: rotate(-14deg); filter: drop-shadow(0 0 6px rgba(255, 190, 90, 0.9)); pointer-events: none; }
 .t360-badge { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0 34px 6px; border: 0; background: none; cursor: pointer; position: relative; transition: transform .2s; }
@@ -810,9 +818,13 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .t360-badge::before, .t360-badge::after { content: ''; position: absolute; bottom: 0; width: 30px; height: 62px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 62' fill='%23e8b85a'%3E%3Cpath d='M26 60C12 52 4 38 6 20c1 14 8 28 22 38z'/%3E%3Cellipse cx='7' cy='14' rx='3.2' ry='7' transform='rotate(-8 7 14)'/%3E%3Cellipse cx='4.5' cy='27' rx='3.2' ry='7' transform='rotate(-28 4.5 27)'/%3E%3Cellipse cx='6.5' cy='39' rx='3.2' ry='7' transform='rotate(-48 6.5 39)'/%3E%3Cellipse cx='13' cy='49' rx='3.2' ry='7' transform='rotate(-66 13 49)'/%3E%3C/svg%3E"); }
 .t360-badge::before { left: 0; } .t360-badge::after { right: 0; transform: scaleX(-1); }
 @media (hover: hover) { .t360-badge:hover { transform: translateY(-2px); } }
-.t360 p { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; max-width: 190px; text-align: center; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; color: var(--ink); text-wrap: balance; }
-.t360 p svg { width: 46px; height: 46px; color: var(--gold); }
-.t360 p { padding-inline-start: clamp(18px, 3vw, 44px); border-inline-start: 1px solid var(--line); }
+.t360-pair { flex: none; min-width: 0; display: grid; grid-template-columns: repeat(2, auto); margin: 0; padding: 0; list-style: none; }
+.t360-pair li { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 6px clamp(14px, 2.2vw, 32px); text-align: center; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; color: var(--ink); text-wrap: balance; border-inline-start: 1px solid transparent; border-image: linear-gradient(180deg, transparent, rgba(232, 192, 112, 0.62) 22%, rgba(232, 192, 112, 0.62) 78%, transparent) 1; }
+.t360-pair span { max-width: 9.6em; }
+:root[lang="en"] .t360-pair span { max-width: 7.4em; }   /* the English promises fall into three even lines, as in the mock-up */
+.t360-ic { display: block; flex: none; width: clamp(52px, 4.6vw, 66px); height: auto; aspect-ratio: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 14px rgba(255, 170, 60, 0.28)); }
+/* side by side, the medal's swoosh reaches out on the left: balance it on the right so the whole reads centred */
+@media (min-width: 761px) { .t360-mark { margin-inline-start: clamp(0px, 1.4vw, 20px); } .t360-pair li:last-child { padding-inline-end: 0; } }
 .minirule { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 34px 0 26px; font: 600 clamp(13px, 1.2vw, 17px)/1.2 var(--caps); letter-spacing: 0.34em; text-transform: uppercase; color: var(--gold); text-align: center; }
 .minirule::before, .minirule::after { content: ''; flex: 0 1 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .minirule::after { background: linear-gradient(90deg, var(--gold), transparent); }
@@ -834,11 +846,15 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 0; background: rgba(255, 235, 215, 0.3); cursor: pointer; position: relative; transition: background .3s, box-shadow .3s; }
 .dots button::after { content: ''; position: absolute; inset: -12px; }
 .dots button[aria-selected="true"] { background: var(--gold); box-shadow: 0 0 0 3px #1a110e, 0 0 0 5px var(--gold), 0 0 14px rgba(240, 170, 70, 0.7); }
-@media (max-width: 1100px) { .mods-track { --per: 3; } .t360 { flex-wrap: wrap; } }
+@media (max-width: 1100px) { .mods-track { --per: 3; } .t360 { --face: 116px; } .t360-badge b { font-size: 50px; } .t360-badge span { font-size: 21px; } }
 @media (max-width: 760px) {
   .mods-track { --per: 1.6; --gap: 12px; } .mods { gap: 0; } .mods .strip-arrow { display: none; }
   .mods-view { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
-  .t360 { gap: 14px 18px; } .t360-face { width: 96px; height: 96px; } .t360 p { flex: 1 1 40%; padding-inline-start: 0; border: 0; }
+  .t360 { --face: 100px; flex-direction: column; gap: 22px; margin-top: 24px; padding-bottom: 24px; }
+  .t360-badge { padding: 0 25px 4px; } .t360-badge b { font-size: 46px; } .t360-badge span { padding: 5px 18px 7px; font-size: 19px; }
+  .t360-badge::before, .t360-badge::after { width: 22px; height: 46px; }
+  .t360-pair { width: 100%; max-width: 440px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .t360-pair li { padding: 2px 12px; font-size: 15px; } .t360-pair li:first-child { border-inline-start-width: 0; }
+  .t360-ic { width: 54px; }
   .mod { padding: 10px 12px 20px; border-radius: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .mods-view { scroll-behavior: auto; } .mod, .t360-badge { transition: none; } }
@@ -908,9 +924,18 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .pg-copy .sub { font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: var(--ink); }
 .pg-note { display: flex; gap: 10px; margin: 26px 0 0; font: italic 400 clamp(14px, 1.1vw, 16.500px)/1.4 var(--sans); color: #eadccd; }
 .pg-knight { width: auto; height: min(330px, 34vh); margin: 34px 0 0; filter: drop-shadow(0 0 40px rgba(240, 150, 50, 0.35)) drop-shadow(0 20px 20px rgba(0, 0, 0, 0.6)); }
-.dash2 { position: relative; padding: clamp(18px, 2vw, 30px); border-radius: 34px; background: linear-gradient(180deg, rgba(52, 30, 16, 0.86), rgba(28, 16, 10, 0.94)) padding-box, linear-gradient(180deg, rgba(255, 190, 110, 0.95), rgba(185, 110, 40, 0.5) 40%, rgba(255, 180, 100, 0.9)) border-box; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45), 0 0 46px rgba(240, 140, 50, 0.16); }
-.sample2 { position: absolute; top: -34px; inset-inline-end: 22px; display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border-radius: 18px 18px 0 0; border: 1px solid rgba(255, 190, 110, 0.85); border-bottom: 0; background: #2a180e; font: 500 15.500px/1 var(--sans); color: var(--ink); cursor: help; }
-.sample2 svg { width: 20px; height: 20px; color: #eadccd; }
+.dash2 { --rise: 30px; position: relative; isolation: isolate; container-type: inline-size; margin-top: var(--rise); padding: clamp(18px, 2vw, 30px); border-radius: 34px; background: linear-gradient(180deg, rgba(52, 30, 16, 0.86), rgba(28, 16, 10, 0.94)) padding-box, linear-gradient(180deg, rgba(255, 190, 110, 0.95), rgba(185, 110, 40, 0.5) 40%, rgba(255, 180, 100, 0.9)) border-box; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45), 0 0 46px rgba(240, 140, 50, 0.16); }
+/* The card's outline rises into a tab at its top corner, as in the mock-up: one continuous gold edge,
+   drawn as an SVG behind the card's content once the page runs (before that the card keeps its CSS edge).
+   The Sample Data pill sits in the tab. */
+.dash2.framed { background: none; }
+.dash2-frame { position: absolute; z-index: -1; left: -1px; top: calc(-1px - var(--rise)); width: calc(100% + 2px); height: calc(100% + 2px + var(--rise)); overflow: visible; pointer-events: none; }
+.dash2-frame .g { fill: none; stroke: rgba(255, 165, 70, 0.5); stroke-width: 3; filter: url(#df-blur); }
+.dash2-frame .f { fill: url(#df-fill); }
+.dash2-frame .l { fill: none; stroke: url(#df-line); stroke-width: 1.2; }
+.sample2 { position: absolute; z-index: 1; top: calc(8px - var(--rise)); inset-inline-end: 40px; display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px; border-radius: 999px; background: rgba(10, 6, 3, 0.36); box-shadow: inset 0 0 0 1px rgba(255, 200, 130, 0.18), inset 0 1px 0 rgba(255, 235, 200, 0.06); font: 500 15px/1 var(--sans); color: var(--ink); white-space: nowrap; cursor: help; }
+.sample2 svg { flex: none; width: 19px; height: 19px; color: #eadccd; }
+.sample2:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .dash2-top { display: flex; align-items: center; gap: 12px 26px; flex-wrap: wrap; }
 .metric { position: relative; flex: none; }
 .metric-btn { display: inline-flex; align-items: center; gap: 14px; min-height: 50px; min-width: 276px; padding: 0 20px 0 22px; border-radius: 999px; border: 1px solid #ffe2a6; background: linear-gradient(180deg, #ffd27a, #e79a28); color: #2a1608; font: 600 clamp(17px, 1.4vw, 20px)/1 var(--sans); cursor: pointer; box-shadow: 0 8px 24px rgba(232, 150, 50, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
@@ -929,6 +954,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .metric-list li.act { background: rgba(232, 192, 112, 0.14); }
 .bench { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 26px; margin: 0; padding-inline-start: 24px; border-inline-start: 1px solid var(--line); font-size: clamp(14px, 1.15vw, 16.500px); color: var(--ink); font-variant-numeric: lining-nums; }
 .bench b { font-weight: 600; }
+@container (max-width: 1000px) { .bench { flex-basis: 100%; padding-inline-start: 0; border: 0; } }
 .bench span::before { content: ''; display: inline-block; width: 38px; margin-inline-end: 14px; vertical-align: middle; border-top: 2px dashed #b9d24a; }
 .bench .strong::before { border-color: #3aa7d9; } .bench .solid-l::before { border-color: #f1e4d2; }
 .dash2-row { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
@@ -949,20 +975,20 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .win dl { margin: 0; display: grid; gap: 4px; width: min(100%, 210px); }
 .win dl div { display: flex; align-items: center; justify-content: space-between; }
 .win dt { display: flex; align-items: center; gap: 12px; font-size: 17px; }
-.win dt i { width: 20px; height: 20px; border-radius: 50%; background: #2f8a3c; position: relative; flex: none; }
+.win dt i { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(180deg, #5d8d55, #3b6c40 45%, #1d4c29); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); position: relative; flex: none; }
 .win dt i.w::after { content: ''; position: absolute; left: 5px; top: 5.500px; width: 9px; height: 4.500px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
-.win dt i.d { background: #9a958c; } .win dt i.d::after { content: ''; position: absolute; left: 5px; right: 5px; top: 9px; height: 2px; background: #fff; }
-.win dt i.l { background: #d23a2a; } .win dt i.l::before, .win dt i.l::after { content: ''; position: absolute; left: 5px; right: 5px; top: 9px; height: 2px; background: #fff; transform: rotate(45deg); } .win dt i.l::after { transform: rotate(-45deg); }
+.win dt i.d { background: linear-gradient(180deg, #c3b9ad, #9c9287 45%, #6d665f); } .win dt i.d::after { content: ''; position: absolute; left: 5px; right: 5px; top: 9px; height: 2px; background: #fff; }
+.win dt i.l { background: linear-gradient(180deg, #dd5634, #bf3419 45%, #a01b05); } .win dt i.l::before, .win dt i.l::after { content: ''; position: absolute; left: 5px; right: 5px; top: 9px; height: 2px; background: #fff; transform: rotate(45deg); } .win dt i.l::after { transform: rotate(-45deg); }
 .win dd { margin: 0; font: 600 23px/1.2 var(--sans); font-variant-numeric: lining-nums tabular-nums; }
 .stats3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; }
-.stats3 > div { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 4px 10px; min-width: 0; }
+.stats3 > div { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 8px; min-width: 0; }
 .stats3 > div + div { border-inline-start: 1px solid var(--line); }
-.stats3 .ic3d { width: clamp(56px, 6vw, 84px); height: auto; aspect-ratio: 1; }
+.stats3 .ic3d { width: clamp(54px, 5.2vw, 74px); height: auto; aspect-ratio: 1; }
 .stats3 span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .stats3 b { font: 600 clamp(17px, 1.5vw, 22px)/1.1 var(--sans); }
-.stats3 em { display: flex; align-items: center; gap: 14px; font-style: normal; flex-wrap: wrap; }
-.stats3 em i { font: 600 clamp(34px, 3.2vw, 46px)/1 var(--sans); font-style: normal; font-variant-numeric: lining-nums; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.stats3 small { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid #3f7a35; background: #173016; color: #eaf6dc; font: 500 15px/1 var(--sans); font-variant-numeric: lining-nums; }
+.stats3 em { display: flex; align-items: center; gap: 6px 10px; font-style: normal; flex-wrap: wrap; }
+.stats3 em i { font: 600 clamp(34px, 3vw, 44px)/1 var(--sans); font-style: normal; font-variant-numeric: lining-nums; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stats3 small { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid transparent; background: linear-gradient(180deg, #1c2604, #2f3007) padding-box, linear-gradient(180deg, #8a8e6c, #5c4a0c) border-box; color: #fff; font: 500 14.500px/1 var(--sans); font-variant-numeric: lining-nums; }
 .stats3 small::before { content: '↑'; }
 .pg-strip { grid-column: 1 / -1; list-style: none; margin: 30px 0 0; padding: 26px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; }
 .pg-strip::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold) 20%, #ffd98a 50%, var(--gold) 80%, transparent); box-shadow: 0 0 18px rgba(240, 170, 70, 0.5); }
@@ -971,18 +997,22 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .pg-strip .ic3d { width: clamp(46px, 5vw, 70px); height: auto; aspect-ratio: 1; }
 @media (max-width: 1100px) { .pg { grid-template-columns: 1fr; } .pg-copy { align-items: center; text-align: center; } .pg-knight { display: none; } .pg-note { margin-bottom: 30px; } .pg-copy .sub { margin-inline: auto; } }
 @media (max-width: 760px) {
-  .dash2 { padding: 14px 12px; border-radius: 22px; } .sample2 { height: 38px; top: -30px; font-size: 13.500px; padding: 0 12px; }
+  .dash2 { --rise: 28px; padding: 14px 12px; border-radius: 22px; } .sample2 { top: calc(7px - var(--rise)); inset-inline-end: 30px; height: 30px; gap: 7px; padding: 0 11px; font-size: 13.500px; } .sample2 svg { width: 17px; height: 17px; }
   .metric, .metric-btn { width: 100%; min-width: 0; } .bench { border: 0; padding: 0; gap: 4px 16px; } .bench span::before { width: 22px; margin-inline-end: 8px; }
   .dash2-row { grid-template-columns: 1fr; } .win { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 18px; } .win h4 { flex-basis: 100%; } .win svg { width: 124px; }
-  .stats3 { grid-template-columns: 1fr; gap: 10px; } .stats3 > div { justify-content: flex-start; } .stats3 > div + div { border: 0; }
-  .pg-strip { grid-template-columns: 1fr; gap: 14px; } .pg-strip li { justify-content: flex-start; gap: 16px; } .pg-strip li + li { border: 0; }
+  /* phones: the three figures and the three promises each stay one centred row of three */
+  .stats3 { margin-top: 14px; } .stats3 > div { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 2px 4px; text-align: center; }
+  .stats3 .ic3d { width: 50px; } .stats3 span { align-items: center; gap: 5px; } .stats3 b { order: 2; font-size: 14.500px; }
+  .stats3 em { flex-direction: column; gap: 6px; } .stats3 em i { font-size: 30px; } .stats3 small { gap: 3px; padding: 4px 8px; font-size: 12.500px; }
+  .pg-strip { margin-top: 26px; padding-top: 22px; } .pg-strip li { flex-direction: column; justify-content: flex-start; gap: 8px; padding: 0 6px; font-size: 15px; line-height: 1.2; text-wrap: balance; }
+  .pg-strip .ic3d { width: 48px; } .pg-strip li span { max-width: 6.2em; }
   .chart2 text { font-size: 19px; }
 }
 /* ---------- v2: friends ---------- */
 .sub.ital { font: italic 500 clamp(18px, 1.6vw, 24px)/1.3 var(--serif); color: #f1e4d2; }
 .ladder2 { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 44px); margin: 30px auto 0; max-width: 1060px; }
 .ladder2 .end { display: inline-flex; align-items: center; gap: 14px; font: italic 700 clamp(24px, 2.6vw, 40px)/1 var(--serif); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; white-space: nowrap; }
-.ladder2 .end svg { width: clamp(26px, 2.6vw, 38px); height: auto; color: var(--gold); flex: none; }
+.ladder2 .end img { width: auto; height: clamp(40px, 3.4vw, 54px); flex: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
 .ladder2 .track { flex: 1; display: flex; align-items: center; justify-content: space-between; position: relative; height: 12px; min-width: 120px; padding: 0 5%; }
 .ladder2 .track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, rgba(232, 192, 112, 0.8) 12%, rgba(232, 192, 112, 0.8) 88%, transparent); }
 .ladder2 .track i { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #8a7a6c; transition: background .35s, box-shadow .35s; }
@@ -1009,6 +1039,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .fr-pose { display: flex; justify-content: flex-end; align-items: flex-end; height: clamp(250px, 30vw, 340px); }
 .fr-pose img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)); }
 .fr-pose img.swap { animation: fr-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+.fr-pose.wait img { opacity: 0; }
 @keyframes fr-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
 @media (prefers-reduced-motion: no-preference) { .fr-pose { animation: fr-breathe 4.600s ease-in-out infinite; transform-origin: 50% 100%; } .fr-pose.b { animation-duration: 5.400s; animation-name: fr-sway; } .fr-pose.c { animation-duration: 3.800s; } }
 @keyframes fr-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.014) translateY(-1px); } }
@@ -1066,36 +1097,92 @@ main > section.play { pointer-events: none; } .play .hit { pointer-events: auto;
 h2 { font-weight: 700; }
 @media (max-width: 1100px) { .pz-board { height: auto; } .pz-space { min-height: 56vh; } .pz-bar { grid-template-columns: 1fr; } .pz-bar .pz-btns .btn { flex: 1 1 0; } }
 @media (max-width: 760px) { .pz-space { min-height: 50vh; } .pz-bar .pz-btns .btn { padding: 0 8px; } }
+/* phones and tablets (one column): the puzzle reads from the top: what to find, then the board, then Rooky and
+   the buttons; the themes come last. The table under the board scrolls with the page (see setFlow). */
+@media (max-width: 1100px) {
+  .pz-grid { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .pz-board, .pz-side { display: contents; }
+  .pz-card { order: 1; } .pz-space { order: 2; flex: none; } .pz-bar { order: 3; } .pz-how { order: 4; align-self: center; }
+  .pz-pick { order: 5; margin-top: 12px; } .pz-themes { order: 6; } #pz-dots { order: 7; }
+}
+/* phones: the board as wide as the screen */
+@media (max-width: 760px) {
+  #mates { padding: 72px 0 34px; }
+  .pz-grid { gap: 12px; margin-top: 18px; }
+  .pz-card { align-items: center; padding: 14px 16px; gap: 14px; }
+  .pz-card .ic3d { width: 58px; height: 58px; margin: 0; }
+  .pz-card h3 { font-size: 30px; } .pz-card b { margin-top: 2px; font-size: 18px; } .pz-card p { margin-top: 2px; font-size: 16.5px; }
+  .pz-space { height: min(108vw, 60svh); min-height: 0; margin: 0 -16px; }
+}
 /* ---------- v3: worlds ---------- */
-#worlds { min-height: 100vh; display: flex; flex-direction: column; padding: 92px 0 26px; }
+/* One screen, as the reference has it: the title, the live table in its world, the world's name on
+   its laurels and the strip of worlds right under it, so choosing a world shows the change without
+   scrolling, on a phone too. The world's story and the champion to beat sit in a slim plate below. */
+#worlds { display: block; padding: 0 0 72px; }
+.w-show { min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; padding: 90px 0 18px; }
+.w-head { width: 100%; flex: none; }
 .w-head h2 { font-size: clamp(34px, 3.8vw, 58px); font-style: italic; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); } .w-head .sub { font: 500 clamp(17px, 1.5vw, 22px)/1.3 var(--serif); color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); margin-top: 4px; }
 .w-head .chapter { margin-bottom: 6px; }
-.w-mid { flex: 1; width: 100%; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr) minmax(0, 340px); gap: 20px; align-items: center; min-height: 240px; }
-.w-card { padding: 18px 22px 20px; border-radius: 22px; }
-.w-card small { display: block; font: 600 12px/1.3 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
-.w-card h3 { margin: 6px 0 0; font: 600 clamp(22px, 2vw, 30px)/1.12 var(--serif); letter-spacing: 0; text-transform: none; }
-.w-card p { margin: 10px 0 0; font-size: 15.5px; line-height: 1.5; color: #f1e4d2; }
-.w-room { display: flex; align-items: center; gap: 10px; color: var(--gold-2); } .w-room svg { width: 20px; height: 20px; flex: none; }
-.w-who { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .w-who .crest { width: 72px; height: 72px; flex: none; } .w-who h3 { margin: 0; }
-.w-champ .prize { margin-top: 12px; }
-.w-access { display: inline-block; margin-top: 10px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--gold-3); font: 600 12.5px/1.4 var(--sans); color: var(--gold-2); }
-.w-tools { align-self: end; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 6px; }
-.w-say { margin: 0; padding: 8px 16px; border-radius: 14px; font-size: 15px; max-width: 420px; text-align: center; } .w-say[hidden], .w-tools [hidden] { display: none; }
-.w-foot { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; } .w-head { width: 100%; }
-.w-name { position: relative; margin-bottom: 10px; padding: 8px 54px; border-radius: 999px; border: 2px solid #e7a63a; background: rgba(24, 14, 9, 0.82); box-shadow: 0 0 26px rgba(240, 160, 60, 0.35); font: 600 clamp(22px, 2.2vw, 32px)/1.2 var(--serif); }
+.w-head::before { content: ''; position: absolute; inset: -26px 0 -30px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 46% 62% at 50% 56%, rgba(14, 9, 6, 0.5), rgba(14, 9, 6, 0.26) 52%, rgba(14, 9, 6, 0) 76%); }   /* keeps the title clear on a bright world */
+/* the clear window the table is fitted into (insetsFor) */
+.w-stage { flex: 1 1 auto; width: 100%; min-height: 200px; }
+.w-step { position: absolute; top: var(--aim, 50%); z-index: 1; width: 54px; height: 54px; margin-top: -27px; border: 2px solid var(--gold); background: rgba(20, 12, 10, 0.6); box-shadow: 0 0 18px rgba(240, 170, 70, 0.35), 0 8px 24px rgba(0, 0, 0, 0.5); transition: background .2s, box-shadow .2s; }
+.w-step svg { width: 24px; height: 24px; }
+.w-step:hover { background: rgba(40, 24, 12, 0.8); box-shadow: 0 0 26px rgba(240, 170, 70, 0.55), 0 8px 24px rgba(0, 0, 0, 0.5); }
+#w-back { inset-inline-start: 36px; } #w-fwd { inset-inline-end: 36px; }
+.w-tools { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 12px; }
+.w-say { margin: 0; padding: 8px 18px; border-radius: 14px; font-size: 15px; line-height: 1.4; max-width: 460px; min-height: 2.8em; box-sizing: content-box; display: grid; place-items: center; text-align: center; } .w-say[hidden], .w-tools [hidden] { display: none; }
+.w-foot { flex: none; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.w-era { display: flex; align-items: center; justify-content: center; max-width: 100%; margin-bottom: 8px; }
+.w-era .laurel { flex: none; width: 26px; height: 62px; color: #f0bf5a; filter: drop-shadow(0 0 6px rgba(240, 170, 70, 0.45)); }
+.w-era .laurel:first-child { margin-inline-end: -9px; } .w-era .laurel:last-child { margin-inline-start: -9px; transform: scaleX(-1); }
+html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="rtl"] .w-era .laurel:last-child { transform: none; }
+.w-name { position: relative; z-index: 1; min-width: min(250px, 56vw); box-sizing: border-box; padding: 7px 46px; border-radius: 999px; border: 2px solid #eab456; background: linear-gradient(180deg, rgba(40, 24, 13, 0.95), rgba(20, 12, 8, 0.95)); box-shadow: inset 0 0 0 3px rgba(20, 12, 8, 0.9), inset 0 0 0 4px rgba(232, 192, 112, 0.4), 0 0 26px rgba(240, 160, 60, 0.38), 0 10px 28px rgba(0, 0, 0, 0.5); font: 600 clamp(22px, 2.1vw, 31px)/1.2 var(--serif); text-align: center; text-wrap: balance; }
 .w-car { width: 100%; min-width: 0; }
 .w-car .mods-track { --per: 5; --gap: 14px; }
 .w-car .mods-track > button { flex: 0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)); min-width: 0; scroll-snap-align: start; position: relative; display: flex; flex-direction: column; align-items: center; padding: 6px 4px 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.w-car .strip-arrow { margin-bottom: 14px; }   /* level with the pictures, not with picture and name */
 .isle { position: relative; display: block; width: 100%; aspect-ratio: 16 / 8.2; border-radius: 50% / 46%; overflow: hidden; border: 2px solid rgba(232, 192, 112, 0.55); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); transition: transform .3s, box-shadow .3s, border-color .3s; }
 .isle img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.w-car button b { margin-top: -16px; position: relative; padding: 5px 18px; border-radius: 999px; border: 1.5px solid #e7a63a; background: #1b100a; font: 600 clamp(14px, 1.3vw, 19px)/1.2 var(--serif); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.w-car button b { margin-top: -16px; position: relative; max-width: 100%; padding: 5px 18px; border-radius: 999px; border: 1.5px solid #e7a63a; background: #1b100a; font: 600 clamp(14px, 1.3vw, 19px)/1.15 var(--serif); text-align: center; text-wrap: balance; }   /* a long name takes two lines, never an ellipsis */
 .w-car button .lock { position: absolute; top: 10px; inset-inline-end: 12%; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: rgba(18, 12, 10, 0.85); color: var(--gold-2); border: 1px solid var(--gold-3); }
 .w-car button[aria-pressed="true"] .isle { border-color: #ffd98a; box-shadow: 0 0 0 2px #ffd98a, 0 0 34px rgba(255, 190, 90, 0.6); transform: translateY(-4px); }
 .w-car button[aria-pressed="true"] b { color: var(--gold-2); box-shadow: 0 0 16px rgba(240, 160, 60, 0.5); }
+.w-car button:focus-visible { outline: none; } .w-car button:focus-visible .isle { outline: 2px solid var(--gold-2); outline-offset: 3px; }
 @media (hover: hover) { .w-car button:hover .isle { transform: translateY(-4px); } }
-#wdots { margin-top: 14px; }
-@media (max-width: 1100px) { .w-mid { grid-template-columns: 1fr 1fr; } .w-tools { grid-column: 1 / -1; grid-row: 1; min-height: 46vh; justify-content: flex-end; } .w-car .mods-track { --per: 4; } }
-@media (max-width: 760px) { #worlds { padding-top: 80px; } .w-mid { grid-template-columns: 1fr; gap: 12px; } .w-tools { min-height: 46vh; } .w-car .mods-track { --per: 2.4; } .w-card { padding: 14px 16px; } }
+#wdots { margin-top: 12px; }
+/* the plate under the strip: the world's story beside the champion who waits there */
+.w-info { margin-top: 10px; }
+.w-plate { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); max-width: 1120px; margin: 0 auto; }
+.w-story, .w-champ { min-width: 0; padding: 22px 30px 24px; }
+.w-champ { border-inline-start: 1px solid var(--line); }
+.w-plate small { display: block; font: 600 12px/1.4 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.w-plate h3 { margin: 6px 0 0; font: 600 clamp(22px, 2vw, 28px)/1.15 var(--serif); letter-spacing: 0; text-transform: none; }
+.w-plate p { margin: 10px 0 0; font-size: 15.5px; line-height: 1.5; color: #f1e4d2; }
+.w-when .nw { white-space: nowrap; }
+.w-room { display: flex; align-items: center; gap: 10px; color: var(--gold-2); } .w-room svg { width: 20px; height: 20px; flex: none; }
+.w-who { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .w-who .crest { width: 60px; height: 60px; flex: none; } .w-who > div { min-width: 0; } .w-who h3 { margin: 0; }
+.w-access { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--gold-3); font: 600 12.5px/1.4 var(--sans); color: var(--gold-2); }
+.w-champ .prize { margin-top: 14px; max-width: 100%; }
+#worlds.seated .w-step { display: none; }
+@media (max-width: 1100px) { .w-car .mods-track { --per: 4; } #w-back { inset-inline-start: 16px; } #w-fwd { inset-inline-end: 16px; } }
+@media (max-width: 760px) {
+  .w-show { padding: 80px 0 10px; }
+  .w-head h2 { font-size: 32px; line-height: 1.08; } .w-head .sub { font-size: 16px; line-height: 1.3; margin-top: 6px; }
+  .w-stage { min-height: 150px; }
+  .w-step { display: grid; width: 42px; height: 42px; margin-top: -21px; border-width: 1.5px; } .w-step svg { width: 18px; height: 18px; }
+  #w-back { inset-inline-start: 6px; } #w-fwd { inset-inline-end: 6px; }
+  .w-tools { padding-bottom: 8px; } .w-say { font-size: 14.5px; max-width: 100%; }
+  .w-era .laurel { width: 21px; height: 50px; } .w-era .laurel:first-child { margin-inline-end: -7px; } .w-era .laurel:last-child { margin-inline-start: -7px; }
+  .w-name { padding: 6px 30px; font-size: 23px; }
+  .w-car .mods-track { --per: 2.4; } .w-car button b { padding: 5px 12px; }
+  .w-plate { grid-template-columns: minmax(0, 1fr); }
+  .w-story, .w-champ { padding: 16px 18px 18px; }
+  .w-champ { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .w-who .crest { width: 52px; height: 52px; }
+  #worlds.seated .w-head, #worlds.seated .w-car, #worlds.seated #wdots { display: none; }   /* the board takes the screen while you play */
+}
+@media (prefers-reduced-motion: reduce) { .isle, .w-step { transition: none; } }
 /* ---------- v3: collect ---------- */
 .stage-tools { position: absolute; z-index: 3; top: 14px; inset-inline-end: 14px; display: flex; flex-direction: column; gap: 10px; }
 .stage-tools button, .fx-ctl button { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--gold); background: rgba(20, 12, 10, 0.72); color: var(--gold-2); cursor: pointer; transition: transform .2s, background .2s; }
@@ -1139,39 +1226,73 @@ h2 { font-weight: 700; }
 .closing h2 { font-size: clamp(44px, 5.4vw, 84px); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7); }
 .close-four { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 0; margin: 10px 0 0; font-size: clamp(18px, 1.9vw, 28px); color: #fff; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }
 .close-four span + span::before { content: '•'; margin: 0 18px; color: var(--gold); }
-.studio-h { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: clamp(34px, 3.6vw, 56px); } .studio-h img { height: 1.5em; width: auto; }
+.studio-h { display: flex; align-items: center; gap: .3em; font-size: clamp(29px, 3.6vw, 56px); } .studio-h span { min-width: 0; }
+/* the studio's 3D tile, cut from its brand art (a bitten chocolate square with a play mark) */
+.studio-h img { flex: none; height: 1.42em; width: auto; filter: drop-shadow(0 .12em .2em rgba(0, 0, 0, 0.55)); }
 .studio-three { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 0; margin: 10px 0 0; padding: 0; font-size: clamp(15px, 1.3vw, 19px); }
 .studio-three li { display: flex; align-items: center; gap: 12px; padding-inline-end: 26px; } .studio-three li + li { padding-inline-start: 26px; border-inline-start: 1px solid var(--line); }
 .studio-three svg { width: 34px; height: 34px; color: var(--gold); }
 .more-games { display: grid; grid-template-columns: 1fr 1fr; gap: var(--u); }
-.game-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 300px; padding: 30px 20px; border-radius: 26px; border: 1px solid rgba(255, 210, 140, 0.7); text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
-.game-card.nibb { background: radial-gradient(120% 90% at 30% 0%, #6ab8e8, #3f8a4a 60%, #24512c); } .game-card.jong { background: radial-gradient(120% 90% at 70% 0%, #2c5a4e, #16302a 60%, #0e1e1a); }
-.game-card img { width: min(380px, 80%); height: auto; max-height: 150px; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45)); }
-.game-card p { margin: 0; font: 500 clamp(17px, 1.6vw, 22px)/1.3 var(--sans); letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
-.game-card .btn { min-width: 250px; } .game-card .btn svg { width: 18px; height: 18px; } .btn.soon { opacity: .85; cursor: default; }
-@media (max-width: 760px) { .more-games { grid-template-columns: 1fr; } .studio-three li + li { border: 0; padding-inline-start: 0; } }
-footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background: #2a130a; overflow: hidden; display: block; }
-.drip { position: absolute; inset: 0 0 auto; width: 100%; height: 150px; display: block; }
-@media (prefers-reduced-motion: no-preference) { .drop { animation: drip 19s ease-in infinite; transform-box: fill-box; transform-origin: 50% 0; } .drop.d2 { animation-delay: -7s; animation-duration: 23s; } .drop.d3 { animation-delay: -13s; animation-duration: 27s; } }
-@keyframes drip { 0%, 82% { transform: scaleY(1); } 92% { transform: scaleY(1.9); } 100% { transform: scaleY(1); } }
-.foot-grid { display: grid; grid-template-columns: 1.5fr .8fr .8fr .8fr 1.4fr; gap: 30px clamp(18px, 3vw, 48px); align-items: start; }
-.foot-brand img { width: min(360px, 100%); height: auto; } .foot-brand p { display: flex; flex-wrap: wrap; margin: 14px 0 0; font: italic 500 clamp(16px, 1.4vw, 21px)/1.3 var(--serif); color: #f1e4d2; }
+/* each game: a short clip of the real game, its logo small in a corner, one line on what you do there */
+.game-card { display: flex; flex-direction: column; border-radius: 26px; border: 1px solid rgba(255, 210, 140, 0.7); overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+.game-card.nibb { background: linear-gradient(180deg, #1f3b25, #11220f); } .game-card.jong { background: linear-gradient(180deg, #17352d, #0b1b17); }
+.gc-media { position: relative; aspect-ratio: 16 / 10; background: #0d0806; overflow: hidden; }
+.gc-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.gc-media::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(8, 5, 3, 0.5), transparent 34%), linear-gradient(0deg, rgba(8, 5, 3, 0.45), transparent 22%); }
+.gc-logo { position: absolute; z-index: 1; top: 12px; inset-inline-start: 12px; width: auto; max-width: 48%; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6)); }
+.nibb .gc-logo { height: clamp(38px, 4.2vw, 56px); } .jong .gc-logo { height: clamp(46px, 5vw, 68px); }
+.gc-info { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 16px 20px 18px; }
+.gc-info p { margin: 0; flex: 1 1 auto; font: 500 clamp(15px, 1.2vw, 17px)/1.45 var(--sans); color: #f6ece2; }
+.gc-info .btn { flex: none; min-height: 46px; padding: 0 22px; } .gc-info .btn svg { width: 18px; height: 18px; }
+@media (max-width: 1100px) { .gc-info { flex-direction: column; align-items: flex-start; } }
+/* where the three may wrap, they sit apart by a gap, with no rule left at the start of a line */
+@media (max-width: 1100px) { .studio-three { gap: 12px 28px; } .studio-three li, .studio-three li + li { padding: 0; border: 0; } }
+@media (max-width: 760px) { .more-games { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { #about .minirule { letter-spacing: 0.18em; gap: 12px; } #about .minirule span { flex-shrink: 0; max-width: 100%; } }
+@media (max-width: 520px) { .gc-info { align-items: stretch; text-align: center; padding: 14px 16px 16px; } .gc-info .btn { width: 100%; } }
+/* the footer's ground is the brand art's own, so its band of molten chocolate (img/brand-drip, cut from
+   the art) runs straight into it; the band keeps its size on phones and is cropped at the sides instead */
+footer.foot { --band: calc(max(100vw, 1100px) * 0.082); position: relative; z-index: 1; padding: calc(var(--band) + 34px) 0 34px; background: radial-gradient(60% 45% at 50% 40%, rgba(110, 46, 16, 0.18), transparent 70%), #2a1006; overflow: hidden; display: block; }
+.drip { position: absolute; top: 0; left: 50%; width: max(100%, 1100px); transform: translateX(-50%); pointer-events: none; }
+.drip-band { display: block; width: 100%; height: auto; }
+/* a drop now and then leaves two of the drips: a copy of the drip's own tip that falls and fades */
+.drip-drop { position: absolute; width: 1.367%; height: auto; opacity: 0; transform-origin: 50% 0; }
+.drip-drop.a { left: 42.333%; top: 59.35%; } .drip-drop.b { left: 64.933%; top: 34.553%; }
+@media (prefers-reduced-motion: no-preference) { .drip-drop { opacity: 1; animation: drip-fall 9s cubic-bezier(.55, 0, .9, .45) infinite; } .drip-drop.b { animation-duration: 13s; animation-delay: -4s; } }
+@keyframes drip-fall { 0%, 74% { transform: translateY(0) scale(1); opacity: 1; } 82% { transform: translateY(16%) scale(.94, 1.14); opacity: 1; } 94% { transform: translateY(250%) scale(.86, 1.04); opacity: .85; } 97% { transform: translateY(300%) scale(.8); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 0; } }
+@media (min-width: 1440px) { footer.foot .wrap { max-width: min(1400px, calc(100vw - 232px)); } }
+.foot-grid { display: grid; grid-template-columns: max-content repeat(3, minmax(0, 1fr)) minmax(270px, 1.7fr); gap: 30px clamp(16px, 1.9vw, 30px); align-items: start; }
+/* the studio's lockup as in its brand art: the 3D tile, CHACKLATE and DIGITAL EXPERIENCES between rules */
+.brand-lock { display: flex; align-items: center; gap: clamp(12px, 1.1vw, 16px); width: max-content; max-width: 100%; direction: ltr; }
+.brand-lock img { flex: none; width: clamp(64px, 5.4vw, 80px); height: auto; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)); }
+.bl-words { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.bl-words b { font: 700 clamp(27px, 2.15vw, 31px)/1 var(--caps); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; background: linear-gradient(180deg, #ffffff 10%, #f1e6da 55%, #c9b6a2); -webkit-background-clip: text; background-clip: text; color: transparent; padding-top: .08em; }
+.bl-words sup { font: 600 .3em/1 var(--sans); vertical-align: top; position: relative; top: -.1em; margin-inline-start: .12em; }
+.bl-words small { display: flex; align-items: center; gap: .6em; font: 500 clamp(10.5px, .82vw, 11.5px)/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; white-space: nowrap; color: var(--gold); }
+.bl-words small::before, .bl-words small::after { content: ''; width: 1.5em; height: 1px; background: currentColor; }
+/* the lockup is the logo, so it keeps its capitals and spacing in every language */
+html.nonlatin .bl-words b { text-transform: uppercase !important; letter-spacing: 0.02em !important; }
+html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spacing: 0.24em !important; }
+.foot-brand p { display: flex; flex-wrap: wrap; margin: 18px 0 0; font: italic 500 clamp(16px, 1.25vw, 19px)/1.3 var(--serif); color: #f1e4d2; }
 .foot-brand p span + span::before { content: '·'; margin: 0 12px; color: var(--gold); vertical-align: middle; font-style: normal; }
-.foot nav { display: flex; flex-direction: column; gap: 12px; padding-inline-start: clamp(14px, 2vw, 34px); border-inline-start: 1px solid rgba(232, 160, 80, 0.4); }
+.foot nav { display: flex; flex-direction: column; gap: 12px; padding-inline-start: clamp(14px, 1.6vw, 24px); border-inline-start: 1px solid rgba(232, 160, 80, 0.4); }
 .foot h4 { margin: 0 0 8px; font: 600 15px/1.2 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
-.foot nav a, .foot nav .off { font-size: clamp(16px, 1.4vw, 20px); color: #f6ece2; text-decoration: none; } .foot nav .off { opacity: .55; } .foot nav a:hover { color: var(--gold-2); }
+.foot nav a { font-size: clamp(16px, 1.25vw, 19px); color: #f6ece2; text-decoration: none; white-space: nowrap; } .foot nav a:hover { color: var(--gold-2); }
 .foot-news h4 { font: italic 600 clamp(24px, 2.4vw, 34px)/1.15 var(--serif); letter-spacing: 0; text-transform: none; color: var(--gold-2); } .foot-news h4 em { display: block; }
 .foot-news p { margin: 0 0 14px; color: #f1e4d2; font-size: 16px; }
-#news { display: flex; border-radius: 999px; border: 1px solid var(--gold); background: rgba(20, 10, 6, 0.6); overflow: hidden; max-width: 420px; }
+#news { display: flex; border-radius: 999px; border: 1px solid var(--gold); background: rgba(20, 10, 6, 0.6); overflow: hidden; max-width: 420px; margin: 0 0 16px; }
 #news input { flex: 1; min-width: 0; padding: 0 20px; height: 52px; border: 0; background: none; color: var(--ink); font: italic 400 16px var(--sans); outline: none; }
 #news button { flex: none; width: 64px; border: 0; border-radius: 999px; background: var(--gold-grad); color: #2a1608; cursor: pointer; display: grid; place-items: center; } #news button svg { width: 24px; height: 24px; }
 #news:focus-within { box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.5); }
-.social { display: flex; flex-wrap: wrap; gap: 12px; } .social a { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 14px; border-radius: 12px; font: 500 15px/1 var(--sans); text-decoration: none; border: 1px solid var(--gold); color: var(--gold-2); } .social svg { width: 24px; height: 24px; }
+/* the two Instagram handles share the email field's width: side by side, or one above the other when narrow */
+.foot-news .social { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 10px; max-width: 420px; margin: 0; } .social a { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 10px; border-radius: 12px; font: 500 14px/1 var(--sans); text-decoration: none; white-space: nowrap; border: 1px solid var(--gold); color: var(--gold-2); background: rgba(20, 10, 6, 0.35); } .social a:hover, .social a:focus-visible { border-color: var(--gold-2); color: #fff3c4; } .social svg { flex: none; width: 20px; height: 20px; }
 .foot-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 30px; margin-top: 44px; padding-top: 34px; position: relative; }
 .foot-rule { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, #e7a63a 30%, #e7a63a 70%, transparent); }
-.foot-rule img { position: absolute; left: 50%; top: -22px; width: 44px; height: 44px; margin-left: -22px; padding: 0 4px; background: #2a130a; object-fit: contain; }
+/* the line glows warmest where it meets the king, as in the reference */
+.foot-rule::before { content: ''; position: absolute; left: 12%; right: 12%; top: -4px; height: 9px; background: radial-gradient(50% 50% at 50% 50%, rgba(246, 184, 84, 0.38), transparent); }
+.foot-rule img { position: absolute; left: 50%; top: -22px; width: 44px; height: 44px; margin-left: -22px; padding: 0 4px; background: #2a1006; object-fit: contain; }
 @media (max-width: 1100px) { .foot-grid { grid-template-columns: 1fr 1fr 1fr; } .foot-brand, .foot-news { grid-column: 1 / -1; } }
-@media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot nav { padding: 0; border: 0; } footer.foot { padding-top: 120px; } }
+@media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot nav { padding: 0; border: 0; } }
 </style>
 </head>
 <body>
@@ -1248,10 +1369,14 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     <p class="sub wide">Build a complete chess mindset, from openings to endgames, tactics to strategy.</p>
   </div>
   <div class="t360 reveal">
-    <span class="t360-face"><img src="@@ART:coach@@" alt="" width="150" height="150"><i aria-hidden="true"></i></span>
-    <button type="button" class="t360-badge" id="t360" data-mod="360" data-tip="Try a 360° Trainer position on the board"><b data-no-i18n>360°</b><span>Trainer</span></button>
-    <p><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="22" cy="26" r="16"/><circle cx="22" cy="26" r="9"/><circle cx="22" cy="26" r="2.5" fill="currentColor"/><path d="M22 26L40 8M34 6v8h8"/></svg><span>A complete workout for your chess skills</span></p>
-    <p><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6l18 9-18 9-18-9z"/><path d="M6 24l18 9 18-9M6 33l18 9 18-9"/></svg><span>Practice, learn and improve across key areas</span></p>
+    <div class="t360-mark">
+      <span class="t360-face"><img src="@@ART:coach@@" alt="" width="150" height="150"><i aria-hidden="true"></i></span>
+      <button type="button" class="t360-badge" id="t360" data-mod="360" data-tip="Try a 360° Trainer position on the board"><b data-no-i18n>360°</b><span>Trainer</span></button>
+    </div>
+    <ul class="t360-pair">
+      <li><img class="t360-ic" src="@@IMG:ic-t360-workout@@" alt="" width="66" height="66"><span>A complete workout for your chess skills</span></li>
+      <li><img class="t360-ic" src="@@IMG:ic-t360-areas@@" alt="" width="66" height="66"><span>Practice, learn and improve across key areas</span></li>
+    </ul>
   </div>
   <div class="minirule reveal"><span>Explore training modules</span></div>
   <div class="mods reveal">
@@ -1345,9 +1470,9 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     </div>
   </div>
   <ul class="pg-strip reveal">
-    <li><img class="ic3d" src="@@IMG:ic-pg-track@@" alt="" width="70" height="70">Track Progress</li>
-    <li><img class="ic3d" src="@@IMG:ic-pg-build@@" alt="" width="70" height="70">Build Skills</li>
-    <li><img class="ic3d" src="@@IMG:ic-pg-gain@@" alt="" width="70" height="70">Gain Confidence</li>
+    <li><img class="ic3d" src="@@IMG:ic-pg-track@@" alt="" width="70" height="70"><span>Track Progress</span></li>
+    <li><img class="ic3d" src="@@IMG:ic-pg-build@@" alt="" width="70" height="70"><span>Build Skills</span></li>
+    <li><img class="ic3d" src="@@IMG:ic-pg-gain@@" alt="" width="70" height="70"><span>Gain Confidence</span></li>
   </ul>
 </div></section>
 
@@ -1357,7 +1482,7 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     <h2>From first move <em>to full strength.</em></h2>
     <p class="sub wide ital">Eight unique companions, each with increasing difficulty, challenge and strength.</p>
   </div>
-  <div class="ladder2 reveal" aria-hidden="true"><span class="end"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6.500" r="3.800"/><path d="M7.800 12.500h8.400l1.800 7.500H6z"/><path d="M4.500 20h15v2.500h-15z"/></svg>Beginner</span><span class="track" id="fr-track"></span><span class="end"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.500 8l4 4 4.500-7 4.500 7 4-4-1.800 10H5.300z"/><path d="M5.500 20.500h13v1.500h-13z"/></svg>Full strength</span></div>
+  <div class="ladder2 reveal" aria-hidden="true"><span class="end"><img src="@@IMG:ic-lv-pawn@@" alt="" width="56" height="80">Beginner</span><span class="track" id="fr-track"></span><span class="end"><img src="@@IMG:ic-lv-crown@@" alt="" width="106" height="80">Full strength</span></div>
   <p class="fr-note reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.1"/></svg><span>Ratings are game difficulty ranges (not official FIDE ratings).</span></p>
   <div class="mods fr-car reveal">
     <button type="button" class="strip-arrow" id="fprev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -1371,39 +1496,46 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
 </div></section>
 
 <section id="worlds" class="see play" data-mode="wonders" data-guide="wonders">
-  <div class="wrap center w-head hit">
-    <div class="chapter"><b data-no-i18n>V</b><span>Travel the world</span></div>
-    <h2>Chess Across <em>Time and Worlds</em></h2>
-    <p class="sub wide">Play in stunning locations, each with its own story, style and atmosphere.</p>
-  </div>
-  <div class="wrap w-mid">
-    <aside class="w-card glass hit" aria-live="polite">
-      <small id="w-when"></small>
-      <h3 id="w-title"></h3>
-      <p id="w-tale"></p>
-      <p class="w-room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span id="w-music"></span></p>
-    </aside>
-    <div class="w-tools hit">
+  <div class="w-show">
+    <div class="wrap center w-head hit">
+      <div class="chapter"><b data-no-i18n>V</b><span>Travel the world</span></div>
+      <h2>Chess Across <em>Time &amp; Worlds</em></h2>
+      <p class="sub wide">Play in stunning locations, each with its own story, style and atmosphere.</p>
+    </div>
+    <div class="wrap w-stage" id="w-stage">
+      <button type="button" class="strip-arrow w-step hit" id="w-back" aria-label="Previous world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button type="button" class="strip-arrow w-step hit" id="w-fwd" aria-label="Next world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="wrap w-tools hit">
+      <p class="w-say glass" id="w-say" hidden></p>
       <button type="button" class="btn small gold" id="w-play">Play a few moves here</button>
       <button type="button" class="btn small" id="w-look" hidden>Look around</button>
-      <p class="w-say glass" id="w-say" hidden></p>
     </div>
-    <aside class="w-card glass hit w-champ" aria-live="polite">
-      <small>Player to Beat</small>
-      <div class="w-who"><span class="crest"><img id="pcoach" src="" alt="" width="72" height="72"></span><h3 id="pwho" data-no-i18n></h3></div>
-      <p id="w-hello"></p>
-      <button type="button" class="prize" id="pprize" data-tip="See this set in the Collect showroom"></button>
-      <span class="w-access" id="w-access"></span>
-    </aside>
+    <div class="wrap w-foot hit">
+      <div class="w-era"><svg class="laurel" viewBox="0 -7 28 67" fill="currentColor" aria-hidden="true"><path d="M24.1,59.1 L22.1,57.3 L20.3,55.5 L18.6,53.6 L17.1,51.7 L15.7,49.7 L14.5,47.7 L13.4,45.6 L12.4,43.4 L11.6,41.2 L11.0,39.0 L10.5,36.7 L10.1,34.4 L9.9,32.0 L9.8,29.6 L9.9,27.1 L10.1,24.6 L10.4,22.0 L10.9,19.4 L11.5,16.8 L12.3,14.1 L13.2,11.4 L14.2,8.6 L15.4,5.7 L16.7,2.9 L17.3,3.1 L16.1,6.0 L15.0,8.9 L14.1,11.7 L13.3,14.4 L12.6,17.1 L12.1,19.7 L11.7,22.2 L11.5,24.7 L11.4,27.2 L11.4,29.5 L11.6,31.9 L11.9,34.1 L12.3,36.3 L12.9,38.5 L13.6,40.5 L14.4,42.6 L15.4,44.5 L16.5,46.5 L17.7,48.3 L19.1,50.1 L20.6,51.9 L22.3,53.6 L24.0,55.3 L25.9,56.9ZM18.3,51.2 Q12.2,54.3 6.4,50.6 Q12.5,47.4 18.3,51.2ZM14.0,44.2 Q7.5,45.8 2.9,41.0 Q9.3,39.4 14.0,44.2ZM14.0,44.2 Q12.9,39.4 16.5,36.3 Q17.6,41.0 14.0,44.2ZM11.4,36.4 Q5.0,36.5 1.8,31.0 Q8.1,30.9 11.4,36.4ZM11.4,36.4 Q11.4,31.8 15.5,29.6 Q15.5,34.3 11.4,36.4ZM10.6,28.0 Q4.6,26.7 2.7,20.9 Q8.7,22.2 10.6,28.0ZM10.6,28.0 Q11.6,23.7 15.9,22.5 Q14.9,26.8 10.6,28.0ZM11.6,18.9 Q6.2,16.7 5.5,10.9 Q10.9,13.1 11.6,18.9ZM11.6,18.9 Q13.3,15.0 17.6,14.7 Q15.9,18.6 11.6,18.9ZM14.2,9.8 Q9.4,7.0 9.5,1.4 Q14.3,4.3 14.2,9.8ZM14.2,9.8 Q16.3,6.4 20.4,6.6 Q18.3,10.1 14.2,9.8ZM17.0,3.0 Q16.3,-2.5 20.9,-5.6 Q21.6,-0.1 17.0,3.0Z"/></svg><div class="w-name"><span id="w-name"></span></div><svg class="laurel" viewBox="0 -7 28 67" fill="currentColor" aria-hidden="true"><path d="M24.1,59.1 L22.1,57.3 L20.3,55.5 L18.6,53.6 L17.1,51.7 L15.7,49.7 L14.5,47.7 L13.4,45.6 L12.4,43.4 L11.6,41.2 L11.0,39.0 L10.5,36.7 L10.1,34.4 L9.9,32.0 L9.8,29.6 L9.9,27.1 L10.1,24.6 L10.4,22.0 L10.9,19.4 L11.5,16.8 L12.3,14.1 L13.2,11.4 L14.2,8.6 L15.4,5.7 L16.7,2.9 L17.3,3.1 L16.1,6.0 L15.0,8.9 L14.1,11.7 L13.3,14.4 L12.6,17.1 L12.1,19.7 L11.7,22.2 L11.5,24.7 L11.4,27.2 L11.4,29.5 L11.6,31.9 L11.9,34.1 L12.3,36.3 L12.9,38.5 L13.6,40.5 L14.4,42.6 L15.4,44.5 L16.5,46.5 L17.7,48.3 L19.1,50.1 L20.6,51.9 L22.3,53.6 L24.0,55.3 L25.9,56.9ZM18.3,51.2 Q12.2,54.3 6.4,50.6 Q12.5,47.4 18.3,51.2ZM14.0,44.2 Q7.5,45.8 2.9,41.0 Q9.3,39.4 14.0,44.2ZM14.0,44.2 Q12.9,39.4 16.5,36.3 Q17.6,41.0 14.0,44.2ZM11.4,36.4 Q5.0,36.5 1.8,31.0 Q8.1,30.9 11.4,36.4ZM11.4,36.4 Q11.4,31.8 15.5,29.6 Q15.5,34.3 11.4,36.4ZM10.6,28.0 Q4.6,26.7 2.7,20.9 Q8.7,22.2 10.6,28.0ZM10.6,28.0 Q11.6,23.7 15.9,22.5 Q14.9,26.8 10.6,28.0ZM11.6,18.9 Q6.2,16.7 5.5,10.9 Q10.9,13.1 11.6,18.9ZM11.6,18.9 Q13.3,15.0 17.6,14.7 Q15.9,18.6 11.6,18.9ZM14.2,9.8 Q9.4,7.0 9.5,1.4 Q14.3,4.3 14.2,9.8ZM14.2,9.8 Q16.3,6.4 20.4,6.6 Q18.3,10.1 14.2,9.8ZM17.0,3.0 Q16.3,-2.5 20.9,-5.6 Q21.6,-0.1 17.0,3.0Z"/></svg></div>
+      <div class="mods w-car">
+        <button type="button" class="strip-arrow" id="wprev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="mods-view" id="w-view"><div class="mods-track" id="places" role="group" aria-label="Choose a world"></div></div>
+        <button type="button" class="strip-arrow" id="wnext" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="dots" id="wdots" role="tablist" aria-label="Worlds"></div>
+    </div>
   </div>
-  <div class="wrap w-foot hit">
-    <div class="w-name"><span id="w-name"></span></div>
-    <div class="mods w-car">
-      <button type="button" class="strip-arrow" id="wprev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <div class="mods-view" id="w-view"><div class="mods-track" id="places" role="group" aria-label="Choose a world"></div></div>
-      <button type="button" class="strip-arrow" id="wnext" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="wrap w-info hit">
+    <div class="w-plate glass">
+      <div class="w-story" aria-live="polite">
+        <small class="w-when" id="w-when"></small>
+        <h3 id="w-title"></h3>
+        <p id="w-tale"></p>
+        <p class="w-room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span id="w-music"></span></p>
+      </div>
+      <div class="w-champ" aria-live="polite">
+        <small>Player to Beat</small>
+        <div class="w-who"><span class="crest"><img id="pcoach" src="" alt="" width="72" height="72"></span><div><h3 id="pwho" data-no-i18n></h3><span class="w-access" id="w-access"></span></div></div>
+        <p id="w-hello"></p>
+        <button type="button" class="prize" id="pprize" data-tip="See this set in the Collect showroom"></button>
+      </div>
     </div>
-    <div class="dots" id="wdots" role="tablist" aria-label="Worlds"></div>
   </div>
 </section>
 
@@ -1522,7 +1654,7 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   <div class="house reveal">
     <div class="house-story">
       <div class="eyebrow left">The studio</div>
-      <h2 class="studio-h"><img src="@@IMG:chacklate-logo@@" alt="" width="965" height="240"><span>Chacklate Experiences</span></h2>
+      <h2 class="studio-h"><img src="@@IMG:brand-tile-studio@@" alt="" width="256" height="242"><span>Chacklate Experiences</span></h2>
       <p class="sub">A digital experiences studio crafting worlds to play, learn and grow in.</p>
       <ul class="studio-three">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a5 5 0 0 1 5 5v2a3 3 0 0 1-5.6 1.500L15.500 15h-7l-.9 1.500A3 3 0 0 1 2 15v-2a5 5 0 0 1 5-5z"/><path d="M7 11v3M5.500 12.500h3M16 11.500h.1M18 13.500h.1"/></svg>Original Games</li>
@@ -1540,8 +1672,14 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   </div>
   <div class="minirule reveal"><span>More games by Chacklate</span></div>
   <div class="more-games">
-    <div class="game-card nibb reveal"><img src="@@NIBBLAND@@" alt="Nibbland" width="420" height="200" loading="lazy"><p>Adopt Tiny Pets</p><span class="btn gold soon">Coming soon</span></div>
-    <div class="game-card jong reveal"><img src="@@JONGCLUB@@" alt="JongClub" width="420" height="120" loading="lazy"><p>A Private Mahjong Club in 3D</p><a class="btn gold" href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener">Visit JongClub<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+    <article class="game-card nibb reveal">
+      <div class="gc-media"><video class="gc-vid" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" poster="@@FX@@game-nibbland.jpg" data-src="@@FX@@game-nibbland.mp4"></video><img class="gc-logo" src="@@NIBBLAND@@" alt="Nibbland" width="840" height="293" loading="lazy"></div>
+      <div class="gc-info"><p>Adopt your Nibb, explore magical places and play 50+ mini-games.</p><a class="btn gold" href="https://claude.ai/artifact/GF6pcgugBc7EvathLgDhWG" target="_blank" rel="noopener">Visit Nibbland<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+    </article>
+    <article class="game-card jong reveal">
+      <div class="gc-media"><video class="gc-vid" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" poster="@@FX@@game-jongclub.jpg" data-src="@@FX@@game-jongclub.mp4"></video><img class="gc-logo" src="@@IMG:brand-jongclub@@" alt="JongClub" width="520" height="252" loading="lazy"></div>
+      <div class="gc-info"><p>Learn, play and master Mahjong in 3D, guided by a personal AI teacher.</p><a class="btn gold" href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener">Visit JongClub<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+    </article>
   </div>
 </div></section>
 </main>
@@ -1565,12 +1703,10 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
 </div>
 
 <footer class="foot">
-  <svg class="drip" viewBox="0 0 2000 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="choc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a0c"/><stop offset=".55" stop-color="#8a4a22"/><stop offset=".8" stop-color="#c47a3c"/><stop offset="1" stop-color="#6a3216"/></linearGradient></defs>
-    <path fill="url(#choc)" d="M0 0h2000v52c-90 30-170 34-260 10-80-22-130-30-200-8-60 20-110 60-200 46-70-10-120-52-210-50-80 2-130 44-220 52-90 8-150-30-240-36-80-6-130 30-210 38-90 8-160-26-240-30-80-4-130 20-220 14V0z"/>
-    <g fill="#8a4a22"><path class="drop d1" d="M142 96c8 0 14 10 14 26a14 14 0 0 1-28 0c0-16 6-26 14-26z"/><path class="drop d2" d="M862 78c7 0 12 9 12 22a12 12 0 0 1-24 0c0-13 5-22 12-22z"/><path class="drop d3" d="M1314 40c7 0 12 9 12 22a12 12 0 0 1-24 0c0-13 5-22 12-22z"/></g></svg>
+  <div class="drip" aria-hidden="true"><img class="drip-band" src="@@IMG:brand-drip@@" alt="" width="3000" height="246"><img class="drip-drop a" src="@@IMG:drip-drop-a@@" alt="" width="41" height="33"><img class="drip-drop b" src="@@IMG:drip-drop-b@@" alt="" width="41" height="33"></div>
   <div class="wrap foot-grid">
-    <div class="foot-brand"><img class="studio" src="@@IMG:chacklate-logo@@" alt="Chacklate Experiences" width="965" height="240"><p><span>Games</span><span>Worlds</span><span>Interactive Experiences</span></p></div>
-    <nav aria-label="Explore"><h4>Explore</h4><span class="off" data-no-i18n>Nibbland</span><a href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener" data-no-i18n>JongClub</a><a href="#main" data-no-i18n>Chackmate</a><a href="mailto:bite@chacklate.com?subject=Your%20brand">Your Brand</a></nav>
+    <div class="foot-brand"><div class="brand-lock" role="img" aria-label="Chacklate Digital Experiences" data-no-i18n><img src="@@IMG:brand-tile@@" alt="" width="288" height="285"><span class="bl-words" aria-hidden="true"><b>Chacklate<sup>®</sup></b><small>Digital Experiences</small></span></div><p><span>Games</span><span>Worlds</span><span>Interactive Experiences</span></p></div>
+    <nav aria-label="Explore"><h4>Explore</h4><a href="https://claude.ai/artifact/GF6pcgugBc7EvathLgDhWG" target="_blank" rel="noopener" data-no-i18n>Nibbland</a><a href="https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g" target="_blank" rel="noopener" data-no-i18n>JongClub</a><a href="#main" data-no-i18n>Chackmate</a><a href="mailto:bite@chacklate.com?subject=Your%20brand">Your Brand</a></nav>
     <nav aria-label="Company"><h4>Company</h4><a href="#about">About Us</a><a href="#contact">Contact</a><a href="#pricing">Pricing</a></nav>
     <nav aria-label="Legal"><h4>More</h4><a href="@@PLAY@@" target="_top">Play</a><a href="@@PRIVACY@@" target="_top">Privacy Policy</a><a href="@@TERMS@@" target="_top">Terms of Use</a></nav>
     <div class="foot-news"><h4>A Little More Magic <em>in Your Inbox</em></h4><p>New games, new worlds, and delightful surprises. No spam, just play.</p>
@@ -1632,7 +1768,9 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
       world.appendChild(cv);
       // built straight away in the opening era's look, so no other room is built first
       var e0 = eraById[HERO];
-      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id } }, tableHooks));
+      // smoothOrbit: the turning room is drawn on every display frame one level further down than in
+      // the game (phones start there), so the hero's slow turn doesn't step
+      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true }, tableHooks));
       if (!view) world.removeChild(cv);
     }
   } catch (err) { view = null; }
@@ -1642,6 +1780,25 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     world.addEventListener('wheel', function (e) { e.stopPropagation(); }, { capture: true, passive: true });
     view.setAnimations(!reduce);
     view.setBoard(startPieces(), null);
+    // On a touch screen a finger dragged over the table scrolls the page, except when it lands on a
+    // piece the visitor may move: then it carries the piece, and the page stays still.
+    if (window.THREE) {
+      var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitAt = new THREE.Vector3();
+      var squareAt = function (x, y, h) {
+        var r = cv.getBoundingClientRect();
+        ndc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
+        ray.setFromCamera(ndc, view.three.camera); plane.constant = -h;
+        if (!ray.ray.intersectPlane(plane, hitAt)) return -1;
+        var f = Math.floor(hitAt.x + 4), k = Math.floor(4 - hitAt.z);
+        return f >= 0 && f < 8 && k >= 0 && k < 8 ? k * 8 + f : -1;
+      };
+      cv.addEventListener('touchstart', function (e) {
+        if (!active || e.touches.length !== 1 || (mode !== 'mates' && mode !== 'learn')) return;
+        var t = e.touches[0];
+        // a piece stands up from its square, so a finger on its head is over the square behind it
+        for (var h = 0; h <= 0.9; h += 0.3) { var sq = squareAt(t.clientX, t.clientY, h); if (sq >= 0 && active.can(sq)) { e.preventDefault(); return; } }
+      }, { passive: false });
+    }
     var shown = false;
     var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); }, 350); } };
     // the poster stays until the table's shaders are compiled and its first frame is drawn
@@ -1678,17 +1835,20 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     } else build();
   }
   // Between scrolls, the places not yet seen are got ready one at a time: their textures
-  // painted and pieces sculpted, so choosing one later only has to put it on the table. Never
-  // during the coach's lesson, whose moves would stutter.
-  var prepared = {}, prepT = 0, scrolledAt = 0;
+  // painted and pieces sculpted, so choosing one later only has to put it on the table. Only
+  // while a solid section hides the table: each one holds the page up for a moment, which
+  // showed as the hero's turning room catching every second or two. Phones skip it: they have
+  // little memory to spare, and build a place when it is chosen.
+  var prepared = {}, prepT = 0, scrolledAt = 0, resting = false;
+  var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), smallTouch = coarse && Math.min(screen.width, screen.height) < 600;
   function prepareNext() {
     clearTimeout(prepT);
-    if (!view || !view.prepare) return;
+    if (!view || !view.prepare || smallTouch) return;
     var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || HERO), next = null;
     for (var k = 1; k <= ids.length && !next; k++) { var e = D.eras[(at + k) % ids.length]; if (!prepared[e.id]) next = e; }
     if (!next) return;
     var go = function () {
-      if (Date.now() - scrolledAt < 900 || mode === 'learn' || mode === 'mates' || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
+      if (!resting || Date.now() - scrolledAt < 900 || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
       prepared[next.id] = true;
       view.prepare({ room: next.room.id, board: next.board, set: next.set.id });
       prepT = setTimeout(prepareNext, 1200);
@@ -1696,8 +1856,27 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     prepT = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else go(); }, 300);
   }
   addEventListener('scroll', function () { scrolledAt = Date.now(); }, { passive: true });
+  // Where the puzzle is one column (phones, tablets upright) it is taller than the screen, so its
+  // table scrolls with the page (#world.flow): pinned to the document with the board's space in its
+  // middle, the board can never slide over the cards around it.
+  var flowOn = false;
+  function flowTop() { var sp = $('pz-space').getBoundingClientRect(); return Math.round(window.pageYOffset + sp.top + sp.height / 2 - world.clientHeight / 2); }
+  function setFlow(on) {
+    if (on === flowOn && !on) return;
+    flowOn = on;
+    world.classList.toggle('flow', on);
+    world.style.top = on ? flowTop() + 'px' : '';
+  }
+  // the board's space moves when anything above it changes height (pictures arriving, a longer
+  // puzzle title): the table follows it
+  if ('ResizeObserver' in window) new ResizeObserver(function () { if (flowOn) { world.style.top = flowTop() + 'px'; if (view) view.setInsets(insetsFor('mates'), true); } }).observe(document.body);
   function insetsFor(mode) {
-    var W = window.innerWidth, H = window.innerHeight, phone = W <= 760, rtl = document.documentElement.dir === 'rtl';
+    // the table's own height, which stays the same while a phone's toolbars slide in and out
+    var W = window.innerWidth, H = world.clientHeight || window.innerHeight, phone = W <= 760, rtl = document.documentElement.dir === 'rtl';
+    if (mode === 'mates' && flowOn) {
+      var wr = world.getBoundingClientRect(), sb = $('pz-space').getBoundingClientRect();
+      return { top: sb.top - wr.top, bottom: Math.max(0, wr.bottom - sb.bottom), left: Math.max(8, sb.left - wr.left), right: Math.max(8, wr.right - sb.right) };
+    }
     // the puzzle table fills the space its section leaves for it, beside the puzzle card
     if (mode === 'mates') {
       var bx = $('pz-space').getBoundingClientRect(), sx = $('mates').getBoundingClientRect(), top = bx.top - sx.top + 10;
@@ -1705,9 +1884,18 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     }
     // the coach's table sits beside the card: on the right, or on the left when the page reads right to left
     if (mode === 'learn') return phone ? { top: 80, bottom: H * 0.5, left: 8, right: 8 } : rtl ? { top: 90, bottom: 60, left: 40, right: W * 0.5 } : { top: 90, bottom: 60, left: W * 0.5, right: 40 };
+    // worlds: the table fills the clear window between the title and the world's name (#w-stage), as it
+    // lies on screen once the section is at the top of the screen, clear of the arrows at its sides. A
+    // tall window (a portrait screen) holds the showcase table low, on the world's name, with the place
+    // above it; the arrows ride level with the table (--aim). Seated, the board takes the whole window.
+    if (mode === 'wonders') {
+      var stage = $('w-stage'), sec = $('worlds').getBoundingClientRect(), st = stage.getBoundingClientRect(), side = phone ? 6 : W > 1100 ? st.left + 100 : 80;
+      var y0 = st.top - sec.top, y1 = st.bottom - sec.top, top = phone || $('worlds').classList.contains('seated') ? y0 : Math.max(y0, y1 - (W - 2 * side) * 0.42);
+      stage.style.setProperty('--aim', Math.round((top + y1) / 2 - y0) + 'px');
+      return { top: top, bottom: Math.max(0, H - y1), left: side, right: side };
+    }
     // phones: the camera comes in close (see setMode), past the benches, so the wonder fills the window
     if (phone) return { top: H * 0.36 };
-    if (mode === 'wonders') return { top: H * 0.34, bottom: 230, left: W * 0.2, right: W * 0.2 };
     return { top: H * 0.62, left: W * 0.14, right: W * 0.14 };
   }
   var mode = null;
@@ -1717,8 +1905,10 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     Lesson.stop(); Pz.stop(); Closing.stop();
     var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl';
     // A board that is read closely draws at full detail and up to twice the screen's resolution,
-    // as the game does when an item is tried on the table.
-    if (view.setFullDetail) view.setFullDetail(play);
+    // as the game does when an item is tried on the table. Not on touch screens: there the switch
+    // rebuilt the picture at a new resolution, which blinked, and full detail made a phone stutter.
+    if (view.setFullDetail && !coarse) view.setFullDetail(play);
+    setFlow(m === 'mates' && window.innerWidth <= 1100);
     if (play) {
       place(HERO);
       view.setInsets(insetsFor(m));
@@ -1730,13 +1920,20 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
       view.setHighlights({}); view.setArrows([]);
       view.setInsets(insetsFor(m));
       view.setAttract(true);
-      if (phone) view.setFocus({ zoom: 0.6 });
+      // phones come in close on the hero and the closing room; the worlds window shows the whole board
+      if (phone && m !== 'wonders') view.setFocus({ zoom: 0.6 });
       if (m === 'close') Closing.start();
     }
     var side = (m === 'mates') !== rtl ? '270deg' : '90deg';
-    world.style.setProperty('--shade', play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.7), transparent 26%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.7) 0%, transparent 35%, transparent 65%, rgba(18,12,10,.8) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)');
+    world.style.setProperty('--shade', flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.7), transparent 26%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.7) 0%, transparent 35%, transparent 65%, rgba(18,12,10,.8) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)');
   }
-  window.addEventListener('resize', function () { if (view && mode) view.setInsets(insetsFor(mode), true); });
+  var fitW = window.innerWidth, fitH = world.clientHeight;
+  window.addEventListener('resize', function () {
+    if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH)) return;
+    fitW = window.innerWidth; fitH = world.clientHeight;
+    if (flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
+    view.setInsets(insetsFor(mode), true);
+  });
 
   // ---------------------------------------------------------------- the engine, the coach and a board to play on
   // The game's own engine and coach run on the page: every move a visitor tries is checked for
@@ -1934,6 +2131,7 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   // and taken back. Hint goes in three steps, as in the game: the idea, the piece, the move.
   var Pz = (function () {
     var P = D.play, board = Board($('pz-flat')), run = 0, timer = 0, clock = 0;
+    if (coarse) $('pz-howto').textContent = 'Tap a piece, then a highlighted square to make a move.';
     var THEME = {
       mate: { name: 'Mate in 1', ask: 'Can you checkmate in a single move?' },
       fork: { name: 'Forks', ask: 'Attack two pieces at once.', why: 'That is a fork: one piece attacks two at once, and only one can be saved.' },
@@ -2221,12 +2419,43 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     });
     pick(0, true);
     // the win-rate ring: three arcs that draw themselves in on first sight
-    var games = [31, 4, 17], tot = 52, C = 2 * Math.PI * 44, COL = ['#2fa35a', '#b9b2aa', '#d2443a'];
-    $('ring').innerHTML = '<circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255,235,215,.08)" stroke-width="15"/>' + COL.map(function (c) { return '<circle class="arc" cx="60" cy="60" r="44" fill="none" stroke="' + c + '" stroke-width="15" transform="rotate(-90 60 60)"/>'; }).join('') +
+    // in the mock-up's colours: dark enamel lit from above, forest green, warm grey and deep red. The arcs
+    // are turned a quarter back, so each gradient runs from their own right (the top on screen) to their left.
+    var games = [31, 4, 17], tot = 52, C = 2 * Math.PI * 44, COL = [
+      [[0, '#3f7b45'], [0.17, '#255a33'], [0.45, '#184a27'], [0.75, '#11401f'], [1, '#235a2f']],
+      [[0, '#c4beb9'], [0.6, '#aca6a2'], [0.95, '#7c716e']],
+      [[0, '#8e2721'], [0.1, '#942821'], [0.35, '#88241e'], [0.55, '#6e1c17'], [1, '#5a1511']]];
+    $('ring').innerHTML = '<defs>' + COL.map(function (st, i) { return '<linearGradient id="rg' + i + '" x1="1" y1="0" x2="0" y2="0">' + st.map(function (o) { return '<stop offset="' + o[0] + '" stop-color="' + o[1] + '"/>'; }).join('') + '</linearGradient>'; }).join('') + '</defs>' +
+      '<circle cx="60" cy="60" r="36.5" fill="rgba(8,5,3,.45)"/><circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255,235,215,.08)" stroke-width="15"/>' + COL.map(function (c, i) { return '<circle class="arc" cx="60" cy="60" r="44" fill="none" stroke="url(#rg' + i + ')" stroke-width="15" transform="rotate(-90 60 60)"/>'; }).join('') +
       '<text x="60" y="62" text-anchor="middle" class="pct">' + Math.round(100 * games[0] / tot) + '%</text><text x="60" y="80" text-anchor="middle" class="won">Won</text>';
     var arcs = [].slice.call($('ring').querySelectorAll('.arc'));
     function ringDraw(k) { var at = 0; arcs.forEach(function (a, i) { var len = C * games[i] / tot * k; a.setAttribute('stroke-dasharray', Math.max(0, len - 2.5) + ' ' + C); a.setAttribute('stroke-dashoffset', -at); at += len; }); }
     ringDraw(reduce ? 1 : 0);
+    // The card's edge rising into the Sample Data tab (.dash2-frame): measured from the card and the pill,
+    // so it follows every width and language and mirrors itself for right-to-left.
+    var tab = dash.querySelector('.sample2'), frame = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    frame.setAttribute('class', 'dash2-frame'); frame.setAttribute('aria-hidden', 'true');
+    frame.innerHTML = '<defs><linearGradient id="df-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#341e10" stop-opacity=".86"/><stop offset="1" stop-color="#1c100a" stop-opacity=".94"/></linearGradient>' +
+      '<linearGradient id="df-line" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbe6e" stop-opacity=".95"/><stop offset=".4" stop-color="#b96e28" stop-opacity=".5"/><stop offset="1" stop-color="#ffb464" stop-opacity=".9"/></linearGradient>' +
+      '<filter id="df-blur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="3"/></filter></defs><path class="g"/><path class="f"/><path class="l"/>';
+    dash.insertBefore(frame, dash.firstChild);
+    function edge() {
+      var W = dash.offsetWidth, H = dash.offsetHeight, tw = tab.offsetWidth;
+      if (!W || !tw) return;
+      var cs = getComputedStyle(dash), T = parseFloat(cs.getPropertyValue('--rise')) || 30, R = parseFloat(cs.borderTopLeftRadius) || 30;
+      // tab corners r, shoulders sh, pill to tab side pad; the card's top corners shrink where a shoulder meets them
+      var r = 15, sh = 10, pad = 12, L = 0.5, X = W - 0.5, Y = T + 0.5, B = T + H - 0.5, top = 0.5;
+      var a = Math.max(L + sh, tab.offsetLeft + 1 - pad), b = Math.min(X - sh, tab.offsetLeft + 1 + tw + pad);
+      var RL = Math.min(R, a - sh - L), RR = Math.min(R, X - b - sh), A = function (q, x, y, f) { return ' A' + q + ' ' + q + ' 0 0 ' + f + ' ' + x + ' ' + y; };
+      var d = 'M' + L + ' ' + (Y + RL) + A(RL, L + RL, Y, 1) + ' L' + (a - sh) + ' ' + Y + A(sh, a, Y - sh, 0) + ' L' + a + ' ' + (top + r) + A(r, a + r, top, 1) +
+        ' L' + (b - r) + ' ' + top + A(r, b, top + r, 1) + ' L' + b + ' ' + (Y - sh) + A(sh, b + sh, Y, 0) + ' L' + (X - RR) + ' ' + Y + A(RR, X, Y + RR, 1) +
+        ' L' + X + ' ' + (B - R) + A(R, X - R, B, 1) + ' L' + (L + R) + ' ' + B + A(R, L, B - R, 1) + 'Z';
+      frame.setAttribute('viewBox', '0 0 ' + W + ' ' + (H + T));
+      [].forEach.call(frame.querySelectorAll('path'), function (p) { p.setAttribute('d', d); });
+      dash.classList.add('framed');
+    }
+    edge();
+    if ('ResizeObserver' in window) { var ro = new ResizeObserver(edge); ro.observe(dash); ro.observe(tab); } else window.addEventListener('resize', edge);
     function reveal() {
       if (shown) return; shown = true; dash.classList.add('drawn');
       if (reduce) return;
@@ -2240,11 +2469,17 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   // Which clear section is on screen decides what the table shows; when none is, it rests.
   var seen = new Map();
   var clear = [].slice.call(document.querySelectorAll('[data-mode]'));
+  var shownSec = null;
   function pick() {
     var best = null, bestR = 0;
     clear.forEach(function (s) { var r = seen.get(s) || 0; if (r > bestR) { bestR = r; best = s; } });
+    // Two clear sections meeting on screen: the one showing keeps the table until the other has
+    // clearly more of the screen, so scrolling slowly over the seam doesn't flip the table back and forth.
+    var held = shownSec && seen.get(shownSec) || 0;
+    if (best && held && best !== shownSec && bestR - held < window.innerHeight * 0.12) best = shownSec;
+    resting = !best;
     if (view) view.setPaused(!best);
-    if (best) setMode(best.dataset.mode);
+    if (best) { shownSec = best; setMode(best.dataset.mode); }
   }
   if ('IntersectionObserver' in window) {
     var th = []; for (var i = 0; i <= 20; i++) th.push(i / 20);
@@ -2272,17 +2507,20 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     places.appendChild(b);
   });
   var World = (function () {
-    var board = Board(null), on = false, run = 0, timer = 0, playBtn = $('w-play'), lookBtn = $('w-look'), sayEl = $('w-say');
+    var board = Board(null), on = false, run = 0, timer = 0, sec = $('worlds'), playBtn = $('w-play'), lookBtn = $('w-look'), sayEl = $('w-say');
     if (!view) { playBtn.hidden = true; }
     function say(parts) { sayEl.hidden = false; words(sayEl, parts); }
     function sit() {
       run++; clearTimeout(timer); on = true; active = board; playBtn.hidden = true; lookBtn.hidden = false;
-      // the board sits in the clear space: between the two cards on a wide screen, above the buttons on a narrow one
-      var sec = $('worlds').getBoundingClientRect(), mid = $('worlds').querySelector('.w-mid').getBoundingClientRect(), tools = $('worlds').querySelector('.w-tools').getBoundingClientRect();
-      if (innerWidth > 1100) view.setInsets({ top: mid.top - sec.top, bottom: 250, left: 380, right: 380 });
-      else view.setInsets({ top: Math.max(80, mid.top - sec.top), bottom: Math.max(0, innerHeight - (tools.bottom - sec.top)) + 110, left: 8, right: 8 });
-      board.show(new E.Game(), 1); board.locked = false;
+      // the board sits in the clear window above the coach's line (on a phone the strip of worlds steps
+      // aside while you play, so the window grows); the section comes to the top of the screen, where
+      // the window is measured from
+      sec.classList.add('seated');
       say(['You are White. Make your first move.']);
+      var top = sec.getBoundingClientRect().top;
+      if (Math.abs(top) > 4) scrollTo({ top: scrollY + top, behavior: reduce ? 'auto' : 'smooth' });
+      view.setInsets(insetsFor('wonders'));
+      board.show(new E.Game(), 1); board.locked = false;
       var mine = run;
       board.onPlay = function (m, placed) {
         board.locked = true;
@@ -2299,7 +2537,7 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
       };
     }
     function look() {
-      run++; clearTimeout(timer); on = false; if (active === board) active = null; playBtn.hidden = !view; lookBtn.hidden = true; sayEl.hidden = true;
+      run++; clearTimeout(timer); on = false; if (active === board) active = null; playBtn.hidden = !view; lookBtn.hidden = true; sayEl.hidden = true; sec.classList.remove('seated');
       if (view && mode === 'wonders') { view.setHighlights({}); view.setArrows([]); view.setBoard(startPieces(), null); view.setInsets(insetsFor('wonders')); view.setAttract(true); }
     }
     playBtn.addEventListener('click', sit); lookBtn.addEventListener('click', look);
@@ -2311,7 +2549,9 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     [].forEach.call(places.children, function (b, j) { b.setAttribute('aria-pressed', j === k ? 'true' : 'false'); });
     if (worldCar && user) worldCar.show(k);
     $('w-name').textContent = e.name;
-    $('w-when').textContent = e.landmark + ' · ' + e.when;
+    var when = $('w-when'), date = document.createElement('span');
+    date.className = 'nw'; date.textContent = e.when;
+    when.textContent = e.landmark + ' · '; when.appendChild(date);
     $('w-title').textContent = e.title;
     $('w-tale').textContent = e.tale;
     words($('w-music'), ['Music:', e.music]);
@@ -2327,6 +2567,10 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   }
   choose(HERO, false);
   worldCar = carousel($('w-view'), places, $('wprev'), $('wnext'), $('wdots'));
+  // the arrows beside the table step through the worlds, round and round
+  function step(d) { var ids = D.eras.map(function (x) { return x.id; }); choose(ids[(ids.indexOf(wonder) + d + ids.length) % ids.length], true); }
+  $('w-back').addEventListener('click', function () { step(-1); });
+  $('w-fwd').addEventListener('click', function () { step(1); });
   // the prize leads to that set in the Collect showroom
   $('pprize').addEventListener('click', function () {
     var id = eraById[wonder].set.id, i = 0;
@@ -2647,9 +2891,9 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
   })();
 
   // ---------------------------------------------------------------- friends
-  // Eight friends in one row, four in view at a time. The eight dots on the ladder light for the
-  // four in view; picking a friend brings them forward with their own greeting (their words are
-  // the game's: campaign.json) and how they really play (the engine level behind each one).
+  // Eight friends in one row, four in view at a time. The ladder's dot lights for the friend
+  // picked, who comes forward with their own greeting (their words are the game's:
+  // campaign.json) and how they really play (the engine level behind each one).
   (function () {
     var POSE = { truffle: '@@IMG:ic-pose-truffle@@', bramble: '@@IMG:ic-pose-bramble@@', zippy: '@@IMG:ic-pose-zippy@@', shelly: '@@IMG:ic-pose-shelly@@', rocco: '@@IMG:ic-pose-rocco@@', ivy: '@@IMG:ic-pose-ivy@@', onyx: '@@IMG:ic-pose-onyx@@', ember: '@@IMG:ic-pose-ember@@' };
     var BARS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14h3v6H4zM10.500 9h3v11h-3zM17 4h3v16h-3z"/></svg>';
@@ -2662,18 +2906,40 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
       row.appendChild(b);
       track.appendChild(document.createElement('i'));
     });
+    // Every pose is fetched and decoded as the section comes near. A pose went up only when the
+    // phone had fetched it, seconds after the card and greeting had changed, so the friend below
+    // didn't match the one picked above. Now the old pose goes at once and the new one comes in
+    // the moment it is ready (straight away once they are all fetched).
+    var poses = {}, shownPose = 0;
+    function poseOf(id) {
+      var im = poses[id];
+      if (!im) {
+        im = poses[id] = new Image(); im.width = 430; im.height = 460; im.alt = ''; im.src = POSE[id];
+        im.ready = (im.decode ? im.decode() : new Promise(function (res) { if (im.complete) res(); else im.onload = im.onerror = res; })).catch(function () {});
+      }
+      return im;
+    }
+    var warm = function () { O.forEach(function (o) { poseOf(o.id); }); };
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); warm(); } }, { rootMargin: '1500px 0px' });
+      near.observe($('friends'));
+    } else warm();
     function pick(k) {
       if (k === sel) return;
-      sel = k; var o = O[k];
+      sel = k; var o = O[k], mine = ++shownPose, im = poseOf(o.id);
       [].forEach.call(row.children, function (b, j) { b.setAttribute('aria-selected', String(j === k)); b.tabIndex = j === k ? 0 : -1; });
-      pose.classList.remove('swap'); void pose.offsetWidth;
-      pose.src = POSE[o.id]; pose.alt = o.name; pose.classList.add('swap');
-      poseBox.className = 'fr-pose ' + ['', 'b', 'c'][k % 3];
+      [].forEach.call(track.children, function (d, j) { d.classList.toggle('on', j === k); });
       $('fr-line').textContent = '“' + o.hello + '”';
       words($('fr-plays'), [{ raw: o.name }, '·', o.plays]);
+      poseBox.classList.add('wait');
+      im.ready.then(function () {
+        if (mine !== shownPose) return;
+        im.alt = o.name; im.className = 'swap';
+        if (pose !== im) { poseBox.replaceChild(im, pose); pose = im; } else { im.className = ''; void im.offsetWidth; im.className = 'swap'; }
+        poseBox.className = 'fr-pose ' + ['', 'b', 'c'][k % 3];
+      });
     }
     var car = carousel($('fr-view'), row, $('fprev'), $('fnext'), null, function (first, per) {
-      [].forEach.call(track.children, function (d, j) { d.classList.toggle('on', j >= first && j < first + per); });
       if (sel < first || sel >= first + per) pick(first);
     });
     row.addEventListener('keydown', function (e) {
@@ -3352,6 +3618,22 @@ footer.foot { position: relative; z-index: 1; padding: 150px 0 34px; background:
     var guess = (navigator.language || 'en').slice(0, 2).toLowerCase();
     set(saved || (D.i18n[guess] ? guess : 'en'), false);
     if (window.__SHOT) window.__lang = { set: set, missing: missing };
+  })();
+
+  // More games: each card's clip loads when the card comes near and plays while it is on screen.
+  // With reduced motion the poster stays; a tap on the picture plays the clip once.
+  (function () {
+    var vids = [].slice.call(document.querySelectorAll('.gc-vid'));
+    function load(v) { if (!v.getAttribute('src')) v.src = v.getAttribute('data-src'); }
+    function go(v) { load(v); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    vids.forEach(function (v) {
+      v.parentNode.addEventListener('click', function () { if (!reduce) return; v.loop = false; v.currentTime = 0; go(v); });
+    });
+    if (reduce) return;
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) go(en.target); else if (!en.target.paused) en.target.pause(); }); }, { threshold: 0.2 });
+      vids.forEach(function (v) { io.observe(v); });
+    } else vids.forEach(go);
   })();
 
 })();

@@ -86,7 +86,7 @@ const ChackmateCourse = function (D) {
       '<footer><div class="dots" id="ph-dots"></div><div class="grow"></div><button class="btn" id="ph-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ph-next">' + t('common.next') + '</button></footer></aside>');
     const later = (fn, ms) => { const id = setTimeout(() => { if (D.state.screen === 'lesson') fn(); }, ms); S.timers.push(id); return id; };
     const stopTimers = () => { S.timers.forEach(clearTimeout); S.timers = []; };
-    $('ph-back').onclick = () => { AU.play('tap'); D.go(part ? 'lesson' : 'learn', part ? { id: L.id } : undefined); };
+    $('ph-back').onclick = () => { AU.play('tap'); D.goBack(() => D.go(part ? 'lesson' : 'learn', part ? { id: L.id } : undefined)); };
     $('ph-set').onclick = () => D.settingsModal();
     D.voiceIcon($('ph-voice'), D.COACH.name);
     $('ph-voice').onclick = () => { AU.unlock(); D.setVoice(!D.state.settings.narration, true); if (D.state.settings.narration) speak(S.said); };
