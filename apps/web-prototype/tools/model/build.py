@@ -129,7 +129,7 @@ def build_set(sid):
         # metal, where they catch the light), drawn at the map's own size so they stay sharp
         lk = mod.LOOK[s] if s in mod.LOOK else mod.LOOK
         wr = kit.wear(half.shape[0], half.shape[1], hash((sid, s)) & 0xffff, lk.get('wear', 1.0))
-        metal = half[..., 0 if normal else 2] / 255     # (sculpted sets keep metalness in blue, where three.js reads it)
+        metal = half[..., 0] / 255     # metalness is in blue, where three.js reads it
         half[..., 1] = np.clip(half[..., 1] + 255 * wr * (0.1 + 0.16 * metal), 0, 255)
         out[s] = {'albedo': webp(atlas[s], 88 if normal else 84), 'mr': webp(half.astype(np.uint8), 80),
                   'glow': webp(cv2.resize(glow[s], hw, interpolation=cv2.INTER_AREA), 75)}
