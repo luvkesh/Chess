@@ -7,13 +7,25 @@ import hero
 
 SCULPT = True
 SIDED = set('kqbnrp')
+# the kings' capes flare past their plinths, as in the owner's pictures: they may reach a little
+# past the square's edge (build.py's rule is 0.94), where the pieces beside them are slimmer, so
+# the set stands about as big on the board as the live sets. tools/model/room.py measures it:
+# the closest two pieces that can meet (a black druid's hem beside the white king's cape) fill
+# 0.97 of the gap between their squares, as the live set's closest did.
+SQUARE = 1.02
+# the black pawn's first shape (seed 42) came out in shreds, hundreds of loose shards; seed 7 is
+# whole. The black queen and rook come out as thin skins full of holes from every start tried
+# (42, 7, 1234): sculpt.mend makes them solid, and seed 7's are the ones judged and shipped
+SEEDS = {'bq': 7, 'br': 7, 'bp': 7}
 # every piece stands as its picture shows it: the set faces the viewer in the game (face: 'viewer'
 # in src/pieces3d.js), so the knights show their flanks, heads to the right, as on the owner's board
 TURN = {}
-# the pictures are the pieces' colours as they are: no gold tone is laid over them. The white
-# army is glazed ivory, the black one bark and moss, which do not shine; gold leaf and gems do.
+# the pictures are the pieces' colours as they are: no gold tone is laid over them, only a touch
+# of blue on the white army (wb, blue green red) and a little more of its own light (emit), so
+# the game's warm room keeps ivory ivory. The white army is glazed ivory, the black one bark and
+# moss, which do not shine; gold leaf and gems do.
 LOOK = {
-    'w': {'body': (0.42, 0.0), 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.3,
+    'w': {'wb': (1.05, 1.0, 0.96), 'body': (0.42, 0.0), 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.36,
           'classify': {'gold_sat': 0.6, 'gold_val': 0.55}},
     'b': {'body': (0.8, 0.0), 'gold': 'bronze', 'gem': 'gem', 'gold_tone': None, 'emit': 0.3,
           'classify': {'gold_sat': 0.72, 'gold_val': 0.62}},

@@ -28,10 +28,12 @@ import pack as packer  # noqa: E402
 # every piece must stand inside its square (1.0 wide, kept a little in from the edge) and the
 # heights must read at a glance: king tallest, queen next, the rest below. A piece that breaks
 # either rule is scaled down evenly at build time, so the game never has to shrink it.
+# A set may widen the square (SQUARE in its module) when its widest parts are a cape's or a
+# gown's hem that its neighbours, slimmer there, leave room for.
 SQUARE, STEP = 0.94, 0.96
 
 
-def fit(ob, t, tall, pre=1.0, dry=False):
+def fit(ob, t, tall, pre=1.0, dry=False, square=SQUARE):
     """scale ob (about its foot) to the square and height rules; tall holds the king's and
     queen's heights already fitted for this side"""
     from mathutils import Matrix
@@ -39,9 +41,9 @@ def fit(ob, t, tall, pre=1.0, dry=False):
     w = max(np.ptp(vs[:, 0]), np.ptp(vs[:, 1]))
     h = vs[:, 2].max() - min(0.0, vs[:, 2].min())
     if dry:
-        return min(1.0, SQUARE / w)
+        return min(1.0, square / w)
     w, h = w * pre, h * pre
-    sc = min(1.0, SQUARE / w)
+    sc = min(1.0, square / w)
     if t == 'q' and 'k' in tall:
         sc = min(sc, tall['k'] * STEP / h)
     elif t not in ('k', 'q') and 'q' in tall:
@@ -108,9 +110,10 @@ def build_set(sid):
         refs, built, atlas, mr, glow, objs, geoms, tall = painted(mod)
     # one even scale for the whole set first, so the king and queen fit their squares and the
     # set keeps its picture's proportions; then each piece's own square and height order
-    whole = min(fit(ob, t, {}, dry=True) for t, s, sd, ob in built if t in ('k', 'q'))
+    square = getattr(mod, 'SQUARE', SQUARE)
+    whole = min(fit(ob, t, {}, dry=True, square=square) for t, s, sd, ob in built if t in ('k', 'q'))
     for t, s, sided, ob in built:
-        sc = fit(ob, t, tall[s], pre=whole)
+        sc = fit(ob, t, tall[s], pre=whole, square=square)
         if not sided:
             tall['b'][t] = tall['w'][t]
         if sc < 0.999:

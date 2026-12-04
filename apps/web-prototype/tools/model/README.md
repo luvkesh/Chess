@@ -223,7 +223,22 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   branches (each brings their packs).
 - **Look**: the first trial came out dark and wet. Lumpy true shapes under a clearcoat mirror
   the room. Use `clearcoat: 0` in the set's `meshLook`, body roughness about 0.8, `emit` 0.3
-  and no `gold_tone` in `LOOK` (see `forest_sculpt.py`).
+  and no `gold_tone` in `LOOK` (see `forest_sculpt.py`). The game's room is warm: an ivory or
+  white army wants a touch of blue (`'wb': (1.05, 1.0, 0.96)`, blue green red) and `emit`
+  about 0.36 to keep its reference's hue (Forest's white measured 2 to 4 points too yellow in
+  Lab b* without it). `meshLook.metal` 0.6 against 0.3 changed nothing worth seeing.
+- **Level**: TripoSG now and then tips a plinth towards the viewer (Forest's white king stood
+  on his front rim and the tip of his sword, his base sloped 14 degrees). `sculpt.level` finds
+  the plane under the base and shears the lower part of the solid flat, fading out by
+  mid-height so the figure stays upright, and cuts anything poking below; the build says
+  "base sloped N degrees: stood level". Bases within 3 degrees are left alone.
+- **Size**: build.py fits every piece inside 0.94 of its square, and a king whose cape flares
+  past his plinth then shrinks the whole set (Forest came out a fifth smaller than the live
+  set). A module may set `SQUARE` (Forest: 1.02); then run
+  `/opt/bv/bin/python tools/model/room.py <pack> <set>`, which stands every two pieces that can
+  meet side by side, either army, and prints how much of the gap they fill. Keep the worst at
+  0.97 or under (the live Forest set's was 0.97, Navy's 0.83); at 1.06 Forest's white king and
+  a black druid touched.
 - **Paint**: a side's atlas is 4096 x 2048. Surface the front picture shows is laid out at
   full scale and the rest finer or coarser by what can be seen of it, so the front lands at
   about 0.85 of the picture's own resolution. A soft picture gives a soft piece: the hero
