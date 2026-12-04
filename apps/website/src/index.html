@@ -42,7 +42,11 @@ header.top .wrap { max-width: 1560px; }
 .skip:focus { top: 8px; }
 
 /* ---------- the live 3D world behind the page ---------- */
-#world { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #0c0806; }
+/* The table keeps one height, the tallest the window gets: on phones the toolbars slide away while scrolling,
+   and a canvas that followed them would be redrawn blank on every slide (a blink). */
+#world { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; overflow: hidden; background: #0c0806; }
+/* phones and upright tablets: over the puzzles the table scrolls with the page, so the board stays in its place among the cards */
+#world.flow { position: absolute; }
 #world .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s ease; }
 #world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s ease; }
 #world.live canvas { opacity: 1; }
@@ -1001,7 +1005,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .sub.ital { font: italic 500 clamp(18px, 1.6vw, 24px)/1.3 var(--serif); color: #f1e4d2; }
 .ladder2 { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 44px); margin: 30px auto 0; max-width: 1060px; }
 .ladder2 .end { display: inline-flex; align-items: center; gap: 14px; font: italic 700 clamp(24px, 2.6vw, 40px)/1 var(--serif); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; white-space: nowrap; }
-.ladder2 .end svg { width: clamp(26px, 2.6vw, 38px); height: auto; color: var(--gold); flex: none; }
+.ladder2 .end img { width: auto; height: clamp(40px, 3.4vw, 54px); flex: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
 .ladder2 .track { flex: 1; display: flex; align-items: center; justify-content: space-between; position: relative; height: 12px; min-width: 120px; padding: 0 5%; }
 .ladder2 .track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, rgba(232, 192, 112, 0.8) 12%, rgba(232, 192, 112, 0.8) 88%, transparent); }
 .ladder2 .track i { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #8a7a6c; transition: background .35s, box-shadow .35s; }
@@ -1028,6 +1032,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
 .fr-pose { display: flex; justify-content: flex-end; align-items: flex-end; height: clamp(250px, 30vw, 340px); }
 .fr-pose img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)); }
 .fr-pose img.swap { animation: fr-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+.fr-pose.wait img { opacity: 0; }
 @keyframes fr-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
 @media (prefers-reduced-motion: no-preference) { .fr-pose { animation: fr-breathe 4.600s ease-in-out infinite; transform-origin: 50% 100%; } .fr-pose.b { animation-duration: 5.400s; animation-name: fr-sway; } .fr-pose.c { animation-duration: 3.800s; } }
 @keyframes fr-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.014) translateY(-1px); } }
@@ -1085,6 +1090,23 @@ main > section.play { pointer-events: none; } .play .hit { pointer-events: auto;
 h2 { font-weight: 700; }
 @media (max-width: 1100px) { .pz-board { height: auto; } .pz-space { min-height: 56vh; } .pz-bar { grid-template-columns: 1fr; } .pz-bar .pz-btns .btn { flex: 1 1 0; } }
 @media (max-width: 760px) { .pz-space { min-height: 50vh; } .pz-bar .pz-btns .btn { padding: 0 8px; } }
+/* phones and tablets (one column): the puzzle reads from the top: what to find, then the board, then Rooky and
+   the buttons; the themes come last. The table under the board scrolls with the page (see setFlow). */
+@media (max-width: 1100px) {
+  .pz-grid { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .pz-board, .pz-side { display: contents; }
+  .pz-card { order: 1; } .pz-space { order: 2; flex: none; } .pz-bar { order: 3; } .pz-how { order: 4; align-self: center; }
+  .pz-pick { order: 5; margin-top: 12px; } .pz-themes { order: 6; } #pz-dots { order: 7; }
+}
+/* phones: the board as wide as the screen */
+@media (max-width: 760px) {
+  #mates { padding: 72px 0 34px; }
+  .pz-grid { gap: 12px; margin-top: 18px; }
+  .pz-card { align-items: center; padding: 14px 16px; gap: 14px; }
+  .pz-card .ic3d { width: 58px; height: 58px; margin: 0; }
+  .pz-card h3 { font-size: 30px; } .pz-card b { margin-top: 2px; font-size: 18px; } .pz-card p { margin-top: 2px; font-size: 16.5px; }
+  .pz-space { height: min(108vw, 60svh); min-height: 0; margin: 0 -16px; }
+}
 /* ---------- v3: worlds ---------- */
 #worlds { min-height: 100vh; display: flex; flex-direction: column; padding: 92px 0 26px; }
 .w-head h2 { font-size: clamp(34px, 3.8vw, 58px); font-style: italic; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); } .w-head .sub { font: 500 clamp(17px, 1.5vw, 22px)/1.3 var(--serif); color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); margin-top: 4px; }
@@ -1418,7 +1440,7 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     <h2>From first move <em>to full strength.</em></h2>
     <p class="sub wide ital">Eight unique companions, each with increasing difficulty, challenge and strength.</p>
   </div>
-  <div class="ladder2 reveal" aria-hidden="true"><span class="end"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6.500" r="3.800"/><path d="M7.800 12.500h8.400l1.800 7.500H6z"/><path d="M4.500 20h15v2.500h-15z"/></svg>Beginner</span><span class="track" id="fr-track"></span><span class="end"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.500 8l4 4 4.500-7 4.500 7 4-4-1.800 10H5.300z"/><path d="M5.500 20.500h13v1.500h-13z"/></svg>Full strength</span></div>
+  <div class="ladder2 reveal" aria-hidden="true"><span class="end"><img src="@@IMG:ic-lv-pawn@@" alt="" width="56" height="80">Beginner</span><span class="track" id="fr-track"></span><span class="end"><img src="@@IMG:ic-lv-crown@@" alt="" width="106" height="80">Full strength</span></div>
   <p class="fr-note reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.1"/></svg><span>Ratings are game difficulty ranges (not official FIDE ratings).</span></p>
   <div class="mods fr-car reveal">
     <button type="button" class="strip-arrow" id="fprev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -1698,7 +1720,9 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
       world.appendChild(cv);
       // built straight away in the opening era's look, so no other room is built first
       var e0 = eraById[HERO];
-      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id } }, tableHooks));
+      // smoothOrbit: the turning room is drawn on every display frame one level further down than in
+      // the game (phones start there), so the hero's slow turn doesn't step
+      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true }, tableHooks));
       if (!view) world.removeChild(cv);
     }
   } catch (err) { view = null; }
@@ -1708,6 +1732,25 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     world.addEventListener('wheel', function (e) { e.stopPropagation(); }, { capture: true, passive: true });
     view.setAnimations(!reduce);
     view.setBoard(startPieces(), null);
+    // On a touch screen a finger dragged over the table scrolls the page, except when it lands on a
+    // piece the visitor may move: then it carries the piece, and the page stays still.
+    if (window.THREE) {
+      var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitAt = new THREE.Vector3();
+      var squareAt = function (x, y, h) {
+        var r = cv.getBoundingClientRect();
+        ndc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
+        ray.setFromCamera(ndc, view.three.camera); plane.constant = -h;
+        if (!ray.ray.intersectPlane(plane, hitAt)) return -1;
+        var f = Math.floor(hitAt.x + 4), k = Math.floor(4 - hitAt.z);
+        return f >= 0 && f < 8 && k >= 0 && k < 8 ? k * 8 + f : -1;
+      };
+      cv.addEventListener('touchstart', function (e) {
+        if (!active || e.touches.length !== 1 || (mode !== 'mates' && mode !== 'learn')) return;
+        var t = e.touches[0];
+        // a piece stands up from its square, so a finger on its head is over the square behind it
+        for (var h = 0; h <= 0.9; h += 0.3) { var sq = squareAt(t.clientX, t.clientY, h); if (sq >= 0 && active.can(sq)) { e.preventDefault(); return; } }
+      }, { passive: false });
+    }
     var shown = false;
     var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); }, 350); } };
     // the poster stays until the table's shaders are compiled and its first frame is drawn
@@ -1744,17 +1787,20 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     } else build();
   }
   // Between scrolls, the places not yet seen are got ready one at a time: their textures
-  // painted and pieces sculpted, so choosing one later only has to put it on the table. Never
-  // during the coach's lesson, whose moves would stutter.
-  var prepared = {}, prepT = 0, scrolledAt = 0;
+  // painted and pieces sculpted, so choosing one later only has to put it on the table. Only
+  // while a solid section hides the table: each one holds the page up for a moment, which
+  // showed as the hero's turning room catching every second or two. Phones skip it: they have
+  // little memory to spare, and build a place when it is chosen.
+  var prepared = {}, prepT = 0, scrolledAt = 0, resting = false;
+  var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), smallTouch = coarse && Math.min(screen.width, screen.height) < 600;
   function prepareNext() {
     clearTimeout(prepT);
-    if (!view || !view.prepare) return;
+    if (!view || !view.prepare || smallTouch) return;
     var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || HERO), next = null;
     for (var k = 1; k <= ids.length && !next; k++) { var e = D.eras[(at + k) % ids.length]; if (!prepared[e.id]) next = e; }
     if (!next) return;
     var go = function () {
-      if (Date.now() - scrolledAt < 900 || mode === 'learn' || mode === 'mates' || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
+      if (!resting || Date.now() - scrolledAt < 900 || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
       prepared[next.id] = true;
       view.prepare({ room: next.room.id, board: next.board, set: next.set.id });
       prepT = setTimeout(prepareNext, 1200);
@@ -1762,8 +1808,27 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     prepT = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else go(); }, 300);
   }
   addEventListener('scroll', function () { scrolledAt = Date.now(); }, { passive: true });
+  // Where the puzzle is one column (phones, tablets upright) it is taller than the screen, so its
+  // table scrolls with the page (#world.flow): pinned to the document with the board's space in its
+  // middle, the board can never slide over the cards around it.
+  var flowOn = false;
+  function flowTop() { var sp = $('pz-space').getBoundingClientRect(); return Math.round(window.pageYOffset + sp.top + sp.height / 2 - world.clientHeight / 2); }
+  function setFlow(on) {
+    if (on === flowOn && !on) return;
+    flowOn = on;
+    world.classList.toggle('flow', on);
+    world.style.top = on ? flowTop() + 'px' : '';
+  }
+  // the board's space moves when anything above it changes height (pictures arriving, a longer
+  // puzzle title): the table follows it
+  if ('ResizeObserver' in window) new ResizeObserver(function () { if (flowOn) { world.style.top = flowTop() + 'px'; if (view) view.setInsets(insetsFor('mates'), true); } }).observe(document.body);
   function insetsFor(mode) {
-    var W = window.innerWidth, H = window.innerHeight, phone = W <= 760, rtl = document.documentElement.dir === 'rtl';
+    // the table's own height, which stays the same while a phone's toolbars slide in and out
+    var W = window.innerWidth, H = world.clientHeight || window.innerHeight, phone = W <= 760, rtl = document.documentElement.dir === 'rtl';
+    if (mode === 'mates' && flowOn) {
+      var wr = world.getBoundingClientRect(), sb = $('pz-space').getBoundingClientRect();
+      return { top: sb.top - wr.top, bottom: Math.max(0, wr.bottom - sb.bottom), left: Math.max(8, sb.left - wr.left), right: Math.max(8, wr.right - sb.right) };
+    }
     // the puzzle table fills the space its section leaves for it, beside the puzzle card
     if (mode === 'mates') {
       var bx = $('pz-space').getBoundingClientRect(), sx = $('mates').getBoundingClientRect(), top = bx.top - sx.top + 10;
@@ -1783,8 +1848,10 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
     Lesson.stop(); Pz.stop(); Closing.stop();
     var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl';
     // A board that is read closely draws at full detail and up to twice the screen's resolution,
-    // as the game does when an item is tried on the table.
-    if (view.setFullDetail) view.setFullDetail(play);
+    // as the game does when an item is tried on the table. Not on touch screens: there the switch
+    // rebuilt the picture at a new resolution, which blinked, and full detail made a phone stutter.
+    if (view.setFullDetail && !coarse) view.setFullDetail(play);
+    setFlow(m === 'mates' && window.innerWidth <= 1100);
     if (play) {
       place(HERO);
       view.setInsets(insetsFor(m));
@@ -1800,9 +1867,15 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
       if (m === 'close') Closing.start();
     }
     var side = (m === 'mates') !== rtl ? '270deg' : '90deg';
-    world.style.setProperty('--shade', play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.7), transparent 26%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.7) 0%, transparent 35%, transparent 65%, rgba(18,12,10,.8) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)');
+    world.style.setProperty('--shade', flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.7), transparent 26%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.7) 0%, transparent 35%, transparent 65%, rgba(18,12,10,.8) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)');
   }
-  window.addEventListener('resize', function () { if (view && mode) view.setInsets(insetsFor(mode), true); });
+  var fitW = window.innerWidth, fitH = world.clientHeight;
+  window.addEventListener('resize', function () {
+    if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH)) return;
+    fitW = window.innerWidth; fitH = world.clientHeight;
+    if (flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
+    view.setInsets(insetsFor(mode), true);
+  });
 
   // ---------------------------------------------------------------- the engine, the coach and a board to play on
   // The game's own engine and coach run on the page: every move a visitor tries is checked for
@@ -2000,6 +2073,7 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
   // and taken back. Hint goes in three steps, as in the game: the idea, the piece, the move.
   var Pz = (function () {
     var P = D.play, board = Board($('pz-flat')), run = 0, timer = 0, clock = 0;
+    if (coarse) $('pz-howto').textContent = 'Tap a piece, then a highlighted square to make a move.';
     var THEME = {
       mate: { name: 'Mate in 1', ask: 'Can you checkmate in a single move?' },
       fork: { name: 'Forks', ask: 'Attack two pieces at once.', why: 'That is a fork: one piece attacks two at once, and only one can be saved.' },
@@ -2337,11 +2411,17 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
   // Which clear section is on screen decides what the table shows; when none is, it rests.
   var seen = new Map();
   var clear = [].slice.call(document.querySelectorAll('[data-mode]'));
+  var shownSec = null;
   function pick() {
     var best = null, bestR = 0;
     clear.forEach(function (s) { var r = seen.get(s) || 0; if (r > bestR) { bestR = r; best = s; } });
+    // Two clear sections meeting on screen: the one showing keeps the table until the other has
+    // clearly more of the screen, so scrolling slowly over the seam doesn't flip the table back and forth.
+    var held = shownSec && seen.get(shownSec) || 0;
+    if (best && held && best !== shownSec && bestR - held < window.innerHeight * 0.12) best = shownSec;
+    resting = !best;
     if (view) view.setPaused(!best);
-    if (best) setMode(best.dataset.mode);
+    if (best) { shownSec = best; setMode(best.dataset.mode); }
   }
   if ('IntersectionObserver' in window) {
     var th = []; for (var i = 0; i <= 20; i++) th.push(i / 20);
@@ -2738,9 +2818,9 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
   })();
 
   // ---------------------------------------------------------------- friends
-  // Eight friends in one row, four in view at a time. The eight dots on the ladder light for the
-  // four in view; picking a friend brings them forward with their own greeting (their words are
-  // the game's: campaign.json) and how they really play (the engine level behind each one).
+  // Eight friends in one row, four in view at a time. The ladder's dot lights for the friend
+  // picked, who comes forward with their own greeting (their words are the game's:
+  // campaign.json) and how they really play (the engine level behind each one).
   (function () {
     var POSE = { truffle: '@@IMG:ic-pose-truffle@@', bramble: '@@IMG:ic-pose-bramble@@', zippy: '@@IMG:ic-pose-zippy@@', shelly: '@@IMG:ic-pose-shelly@@', rocco: '@@IMG:ic-pose-rocco@@', ivy: '@@IMG:ic-pose-ivy@@', onyx: '@@IMG:ic-pose-onyx@@', ember: '@@IMG:ic-pose-ember@@' };
     var BARS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14h3v6H4zM10.500 9h3v11h-3zM17 4h3v16h-3z"/></svg>';
@@ -2753,18 +2833,40 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
       row.appendChild(b);
       track.appendChild(document.createElement('i'));
     });
+    // Every pose is fetched and decoded as the section comes near. A pose went up only when the
+    // phone had fetched it, seconds after the card and greeting had changed, so the friend below
+    // didn't match the one picked above. Now the old pose goes at once and the new one comes in
+    // the moment it is ready (straight away once they are all fetched).
+    var poses = {}, shownPose = 0;
+    function poseOf(id) {
+      var im = poses[id];
+      if (!im) {
+        im = poses[id] = new Image(); im.width = 430; im.height = 460; im.alt = ''; im.src = POSE[id];
+        im.ready = (im.decode ? im.decode() : new Promise(function (res) { if (im.complete) res(); else im.onload = im.onerror = res; })).catch(function () {});
+      }
+      return im;
+    }
+    var warm = function () { O.forEach(function (o) { poseOf(o.id); }); };
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); warm(); } }, { rootMargin: '1500px 0px' });
+      near.observe($('friends'));
+    } else warm();
     function pick(k) {
       if (k === sel) return;
-      sel = k; var o = O[k];
+      sel = k; var o = O[k], mine = ++shownPose, im = poseOf(o.id);
       [].forEach.call(row.children, function (b, j) { b.setAttribute('aria-selected', String(j === k)); b.tabIndex = j === k ? 0 : -1; });
-      pose.classList.remove('swap'); void pose.offsetWidth;
-      pose.src = POSE[o.id]; pose.alt = o.name; pose.classList.add('swap');
-      poseBox.className = 'fr-pose ' + ['', 'b', 'c'][k % 3];
+      [].forEach.call(track.children, function (d, j) { d.classList.toggle('on', j === k); });
       $('fr-line').textContent = '“' + o.hello + '”';
       words($('fr-plays'), [{ raw: o.name }, '·', o.plays]);
+      poseBox.classList.add('wait');
+      im.ready.then(function () {
+        if (mine !== shownPose) return;
+        im.alt = o.name; im.className = 'swap';
+        if (pose !== im) { poseBox.replaceChild(im, pose); pose = im; } else { im.className = ''; void im.offsetWidth; im.className = 'swap'; }
+        poseBox.className = 'fr-pose ' + ['', 'b', 'c'][k % 3];
+      });
     }
     var car = carousel($('fr-view'), row, $('fprev'), $('fnext'), null, function (first, per) {
-      [].forEach.call(track.children, function (d, j) { d.classList.toggle('on', j >= first && j < first + per); });
       if (sel < first || sel >= first + per) pick(first);
     });
     row.addEventListener('keydown', function (e) {

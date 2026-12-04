@@ -1854,7 +1854,7 @@ function ChacklateScene(canvas, options) {
   window.addEventListener('blur', () => fly.keys.clear());
 
   // ------------------------------------------------------------------ animation loop
-  let raf = 0, lastFrame = 0, ambientTimer = 0, paused = false, glLost = false, shadowAt = 0;
+  let raf = 0, lastFrame = 0, calmDue = 0, renderWanted = false, paused = false, glLost = false, shadowAt = 0;
   function step(now) {
     const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
     lastFrame = now;
@@ -1868,8 +1868,9 @@ function ChacklateScene(canvas, options) {
       if (attract && !window.__SHOT && !paused) {
         cam.tYaw += dt * 0.06; cam.yaw += dt * 0.06;
         // A turning camera moves every pixel, so on full detail it turns on every display
-        // frame: at the calm 30 fps timer the whole room visibly stepped round on a fast screen.
-        if (lvl() === 0) busy = true;
+        // frame: at the calm 30 fps the whole room visibly stepped round on a fast screen. A page
+        // that shows the room off (the website) asks for that one level further down too.
+        if (lvl() === 0 || (opts.smoothOrbit && lvl() <= 1)) busy = true;
       }
       for (const k of ['yaw', 'pitch', 'zoom', 'lookY', 'lookZ', 'panX', 'panZ']) {
         const t = 't' + k[0].toUpperCase() + k.slice(1);
@@ -1986,6 +1987,18 @@ function ChacklateScene(canvas, options) {
   const ambientMs = () => (lvl() >= 3 ? 50 : 33);
   function frame(now) {
     raf = 0;
+    // A calm frame waits out its gap on the display's own frames, so the slow orbit and the
+    // flames move in even steps: a timer fired between display frames, and every other step came
+    // a frame late, which showed as a stutter in the turning room.
+    if (calmDue) {
+      if (!renderWanted) {
+        if (paused || document.hidden || glLost || !ambient()) { calmDue = 0; return; }
+        if (now < calmDue - 4) { raf = requestAnimationFrame(frame); return; }
+        reqAt = now;
+      }
+      calmDue = 0;
+    }
+    renderWanted = false;
     if (glLost || compileFirst()) return;   // asked for again once the shaders are ready
     const t0 = performance.now();
     const busy = step(now);
@@ -1994,15 +2007,16 @@ function ChacklateScene(canvas, options) {
     if (!drawnOnce) { drawnOnce = true; readyWaits.splice(0).forEach((r) => r()); }
     govern(t0 - reqAt, performance.now() - t0);
     if (busy) requestRender();
-    else if (ambient() && !ambientTimer && !document.hidden) {
-      // Candle flicker, dust in the light and the idle orbit run on a calm timer.
-      ambientTimer = setTimeout(() => { ambientTimer = 0; requestRender(); }, ambientMs());
+    else if (ambient() && !document.hidden && !raf) {
+      // Candle flicker, dust in the light and the idle orbit run at a calm rate.
+      calmDue = now + ambientMs();
+      raf = requestAnimationFrame(frame);
     }
   }
   let reqAt = 0;
   // frames drawn and the time spent drawing them, for the frame-rate readout in developer mode
   const stats = { frames: 0, drawMs: 0 };
-  function requestRender() { if (!raf && !glLost) { reqAt = performance.now(); raf = requestAnimationFrame(frame); } }
+  function requestRender() { renderWanted = true; if (!raf && !glLost) { reqAt = performance.now(); raf = requestAnimationFrame(frame); } }
   // Watches what each frame costs: how long the browser held it back after it was asked for
   // (that grows when the GPU falls behind) plus the time spent drawing it. When the average
   // stays more than ~22 ms over one display frame for 40 frames, the performance level steps
@@ -2221,7 +2235,7 @@ function ChacklateScene(canvas, options) {
     glLost = true;
     compiling = null; warm();   // compiled again for the new context
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (ambientTimer) { clearTimeout(ambientTimer); ambientTimer = 0; }
+    calmDue = 0; renderWanted = false;
     // let go of what belonged to the old context now, while deleting it is still a no-op
     W.resetEnvironments(renderer);
     if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
