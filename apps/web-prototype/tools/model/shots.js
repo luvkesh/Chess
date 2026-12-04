@@ -11,8 +11,8 @@
 //   lineup.png               all six pieces of both sides in a row
 // VIEWS=pieces,low,board,lineup picks a subset; TYPES and SIDES narrow the piece pictures.
 // TRIAL=<pack> shows the set from meshes/<pack>.txt (a trial build, `build.py tst ...`) instead
-// of its own pack, and LOOK='{"clearcoat":0,"b":{"env":1}}' gives it that meshLook: nothing in
-// the game's source needs editing to look at a trial.
+// of its own pack, and LOOK='{"clearcoat":0,"b":{"env":1}}' gives it that meshLook; SET='{"face":"viewer"}'
+// sets any other key of the set's entry: nothing in the game's source needs editing to look at a trial.
 // Software GL in a headless browser is slow: the full run takes about four minutes.
 'use strict';
 const fs = require('fs');
@@ -37,7 +37,8 @@ const save = (name, url) => fs.writeFileSync(path.join(out, name), Buffer.from(u
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1800, height: 800 } });
   page.on('pageerror', (e) => console.error('page error', e.message));
-  const trial = process.env.TRIAL ? { [set]: Object.assign({ mesh: process.env.TRIAL }, process.env.LOOK ? { meshLook: JSON.parse(process.env.LOOK) } : {}) } : null;
+  const keys = Object.assign(process.env.TRIAL ? { mesh: process.env.TRIAL } : {}, process.env.LOOK ? { meshLook: JSON.parse(process.env.LOOK) } : {}, process.env.SET ? JSON.parse(process.env.SET) : {});
+  const trial = Object.keys(keys).length ? { [set]: keys } : null;
   await page.addInitScript((trial) => { window.__SHOT = true; if (trial) window.__TRIAL = trial; }, trial);
   await page.goto('http://127.0.0.1:' + server.address().port + '/chackmate.html', { waitUntil: 'commit', timeout: 0 });
   await page.waitForFunction(() => window.__view && window.__cam, null, { timeout: 300000 });
