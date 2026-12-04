@@ -106,6 +106,8 @@
     app: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/>',
     infinity: '<path d="M12 12c-2-2.7-3.9-4-5.7-4a4 4 0 0 0 0 8c1.8 0 3.7-1.3 5.7-4zm0 0c2 2.7 3.9 4 5.7 4a4 4 0 0 0 0-8c-1.8 0-3.7 1.3-5.7 4z"/>',
     hourglass: '<path d="M6 2h12M6 22h12M7 2c0 5 5 6.5 5 10s-5 5-5 10M17 2c0 5-5 6.5-5 10s5 5 5 10"/><path d="M9.5 19h5"/>',
+    zoomIn: '<path d="M12 5v14M5 12h14"/>',
+    zoomOut: '<path d="M5 12h14"/>',
     sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/>',
   };
   // The options of a question in a fresh order each time, so the right answer is never always in the same place.
@@ -577,7 +579,7 @@
     const noop = () => {};
     let sets = null;
     return { setBoard: noop, setHighlights: noop, setArrows: noop, setTheme: noop, setRoom: noop, setFx: noop, setCaptureEffects: noop, setElements: noop, playElement: noop, storming: () => false, calm: noop, setQuality: noop, setAnimations: noop,
-      setAttract: noop, setInsets: noop, setView: noop, setPaused: noop, intro(done) { if (done) done(); return 0; }, skipIntro: noop, celebrate: noop, setClock: noop, showcase: noop, setFullDetail: noop, setFocus: noop, setAlt: noop, stage: () => null, cancelDrag: noop, requestRender: noop, resize: noop,
+      zoomBy: noop, zoom: () => null, setAttract: noop, setInsets: noop, setView: noop, setPaused: noop, intro(done) { if (done) done(); return 0; }, skipIntro: noop, celebrate: noop, setClock: noop, showcase: noop, setFullDetail: noop, setFocus: noop, setAlt: noop, stage: () => null, cancelDrag: noop, requestRender: noop, resize: noop,
       animateMove(info, done) { done(); }, snapshot: () => Promise.resolve(null), boards: () => ({}), rooms: () => ({}),
       sets() { if (!sets) { try { sets = ChacklatePieces(window.THREE, ChacklateKit(window.THREE)).list(); } catch (e) { sets = []; } } return sets; } };
   }
@@ -806,8 +808,40 @@
       else if (current && current.escape) current.escape();
     } else if (peeking && !document.querySelector('.modal') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/input|textarea|select/i.test((e.target.tagName || ''))) {
       e.preventDefault(); peekStep(e.key === 'ArrowLeft' ? -1 : 1);
+    } else if (document.body.classList.contains('ingame') && !document.querySelector('.modal') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[-+=_]$/.test(e.key) && !/input|textarea|select/i.test((e.target.tagName || ''))) {
+      e.preventDefault(); zoomStep(e.key === '-' || e.key === '_' ? 1 : -1);   // + and - zoom the table, as the buttons do
     } else if (!document.querySelector('.modal') && current && current.key && !/input|textarea|select/i.test((e.target.tagName || ''))) current.key(e);
   });
+
+  // ------------------------------------------------------------------ zoom buttons
+  // Pinching, a trackpad pinch and the mouse wheel zoom the table, but nobody finds those
+  // without being told, and a mouse with no wheel can't do it at all. So every 3D game, lesson
+  // and puzzle shows a small + and - pair (shell.html #zoomctl); each press is one smooth step.
+  const ZOOM_STEP = 1.25;
+  function zoomStep(dir) { if (!view.zoom()) return; view.zoomBy(dir < 0 ? 1 / ZOOM_STEP : ZOOM_STEP); zoomButtons(); }
+  function zoomButtons() {
+    const z = view.zoom(), zi = $('zm-in'), zo = $('zm-out');
+    if (!z || !zi) return;
+    zi.disabled = z.now <= z.min * 1.001; zo.disabled = z.now >= z.max * 0.999;
+  }
+  (function zoomControl() {
+    const box = $('zoomctl');
+    if (!box) return;
+    if (!view.zoom()) { box.remove(); return; }   // the flat board has no camera to move
+    box.innerHTML = '<button type="button" id="zm-in" aria-label="' + t('play.btn.zoomIn') + '" title="' + t('play.btn.zoomIn') + ' (+)">' + icon('zoomIn') + '</button>' +
+      '<button type="button" id="zm-out" aria-label="' + t('play.btn.zoomOut') + '" title="' + t('play.btn.zoomOut') + ' (−)">' + icon('zoomOut') + '</button>';
+    box.setAttribute('aria-label', t('play.btn.zoom'));
+    $('zm-in').onclick = () => { AU.play('tap'); zoomStep(-1); };
+    $('zm-out').onclick = () => { AU.play('tap'); zoomStep(1); };
+    // a pinch or the wheel moves the camera too, so the ends are checked again after them
+    canvas.addEventListener('wheel', () => requestAnimationFrame(zoomButtons), { passive: true });
+    canvas.addEventListener('pointerup', () => requestAnimationFrame(zoomButtons));
+    canvas.addEventListener('gestureend', () => requestAnimationFrame(zoomButtons));
+    // Flip, Top view, a new game and the like put the camera back to 1, so both ends are
+    // looked at again after any tap in a game
+    document.addEventListener('click', () => { if (document.body.classList.contains('ingame')) setTimeout(zoomButtons, 50); }, true);
+    box.hidden = false;
+  })();
 
   // ------------------------------------------------------------------ the audio guide
   // Built like the website's guided tour: one card in the corner. On every screen it says, in one or
@@ -1354,6 +1388,15 @@
         ins.bottom = bar ? H - bar.top + 10 : 16;
         const eb = rect('.evalbar');
         ins.left = eb ? eb.right + 10 : 10;
+        // the zoom pill: top left, under the top bar and right of the eval bar, the board kept clear of it
+        const zc = $('zoomctl');
+        if (zc && !zc.hidden) {
+          document.body.style.setProperty('--zoom-top', Math.round(top + 10) + 'px');
+          if (eb) document.body.style.setProperty('--zoom-left', Math.round(eb.right + 8) + 'px');
+          else document.body.style.removeProperty('--zoom-left');   // the CSS edge, clear of a notch
+          const zl = zc.getBoundingClientRect().left;
+          ins.left = Math.max(ins.left, zl + (zc.offsetWidth || 48) + 8);
+        }
       }
     }
     view.setInsets(ins, kind !== 'hud');
