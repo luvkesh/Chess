@@ -1,0 +1,17 @@
+/* Languages (src/i18n.js sets lang, dir and data-script on <html>). The Latin fonts have no
+   Devanagari, Bengali, Arabic or Cyrillic, so each stack falls through to Hind / Martel (Hindi)
+   or Chack Sans / Chack Serif (vendor/fonts-<script>.css), loaded only when such a language is
+   picked; Chinese uses the device's own fonts. Scripts other than Latin and Cyrillic have no capitals and their letters join up, so tracking and
+   all caps go; their vowel marks sit above and below the line, so tight line-heights open up.
+   The wordmark stays Latin. Right-to-left languages get dir="rtl" and the flex rows follow. */
+html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) *:not(.wordmark):not(.wordmark *) { letter-spacing: 0 !important; text-transform: none !important; }
+html[data-script="deva"] body, html[data-script="beng"] body, html[data-script="arab"] body { line-height: 1.6; }
+html[data-script="hans"] body { line-height: 1.6; }
+html[dir="rtl"] .ico-dir { transform: scaleX(-1); }
+/* Rooky's face keeps to the screen corner in right-to-left languages (his bubble used to push him sideways onto the game buttons) */
+html[dir="rtl"] .guide { flex-direction: row-reverse; }
+/* Devanagari has no true italic: a slanted Latin face reads badly, so quotes stand upright. */
+html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) em, html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) i:not(:empty), html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) .quote, html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) .say { font-style: normal; }
+html[data-script="deva"] :is(h1, h2, h3), html[data-script="beng"] :is(h1, h2, h3), html[data-script="arab"] :is(h1, h2, h3), html[data-script="hans"] :is(h1, h2, h3) { line-height: 1.4; }
+/* Gold lettering paints only inside its box, so the tall vowel signs need room to show. */
+html[data-script]:not([data-script="latin"]) .result-title { line-height: 1.35 !important; padding-block: 0.12em; }

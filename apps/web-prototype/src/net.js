@@ -129,19 +129,19 @@
   function renderAccount(el) {
     panel = el;
     const app = A(), esc = app.esc;
-    if (!base()) { el.innerHTML = '<p style="color:var(--muted)">' + t('account.needServer') + '</p>'; return; }
-    if (!ready || !me) { el.innerHTML = '<p style="color:var(--muted)">' + t('account.connecting', { server: esc(base()) }) + '</p>'; return; }
+    if (!base()) { el.innerHTML = '<p class="muted">' + t('account.needServer') + '</p>'; return; }
+    if (!ready || !me) { el.innerHTML = '<p class="muted">' + t('account.connecting', { server: esc(base()) }) + '</p>'; return; }
     const r = ratings || {};
-    const rating = (p) => r[p] ? '<div class="mini glass"><div class="eyebrow">' + p + '</div><b>' + r[p].rating + (r[p].games < 5 ? '?' : '') + '</b><small style="color:var(--muted)">' + r[p].games + ' games</small></div>' : '';
+    const rating = (p) => r[p] ? '<div class="mini glass"><div class="eyebrow">' + p + '</div><b>' + r[p].rating + (r[p].games < 5 ? '?' : '') + '</b><small class="muted">' + r[p].games + ' games</small></div>' : '';
     el.innerHTML =
-      '<div class="acct-row">' + app.avatarHtml('sm') + '<div style="flex:1"><b>' + esc(me.name) + '</b><div style="color:var(--muted);font-size:13px">' + (me.guest ? t('account.guest') : t('account.signedIn')) + '</div></div>' +
+      '<div class="acct-row">' + app.avatarHtml('sm') + '<div class="grow"><b>' + esc(me.name) + '</b><div class="muted fs-s">' + (me.guest ? t('account.guest') : t('account.signedIn')) + '</div></div>' +
       (me.guest ? '' : '<button class="btn small" id="ac-out">' + t('account.signOut') + '</button>') + '</div>' +
-      '<div class="today" style="margin:12px 0">' + rating('bullet') + rating('blitz') + rating('rapid') + '</div>' +
+      '<div class="today my-9">' + rating('bullet') + rating('blitz') + rating('rapid') + '</div>' +
       (me.guest ?
-        '<div class="acct-form"><p style="color:var(--muted);margin:0 0 8px">' + t('account.why') + '</p>' +
-        '<div class="row" style="justify-content:flex-start"><button class="btn primary" id="ac-reg" type="button">' + t('account.create') + '</button><button class="btn" id="ac-login" type="button">' + t('account.haveOne') + '</button><button class="btn ghost small" id="ac-forgot" type="button">' + t('account.forgot') + '</button></div></div>'
+        '<div class="acct-form"><p class="muted m-b9">' + t('account.why') + '</p>' +
+        '<div class="row start"><button class="btn primary" id="ac-reg" type="button">' + t('account.create') + '</button><button class="btn" id="ac-login" type="button">' + t('account.haveOne') + '</button><button class="btn ghost small" id="ac-forgot" type="button">' + t('account.forgot') + '</button></div></div>'
         : safetyPanel() + accountTools()) +
-      '<div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn" data-nav="club" type="button">' + app.icon('users') + ' ' + t('account.club') + '</button></div>';
+      '<div class="row start mt-9"><button class="btn" data-nav="club" type="button">' + app.icon('users') + ' ' + t('account.club') + '</button></div>';
     const out = el.querySelector('#ac-out');
     if (out) out.onclick = async () => { try { await api('/api/logout', {}); } catch (e) { /* signed out locally either way */ } setAccount({ token: '', guest: true }); app.setEntitlements(null); app.save(); connect(); };
     const reg = el.querySelector('#ac-reg');
@@ -166,11 +166,11 @@
   }
   function accountTools() {
     const esc = A().esc, a = acct || {};
-    if (minor()) return '<div class="acct-tools"><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn small" id="ac-pw" type="button">' + t('account.pw.change') + '</button><button class="btn small" id="ac-export" type="button">' + t('account.export') + '</button><button class="btn small warn" id="ac-del" type="button">' + t('account.del') + '</button></div></div>';
+    if (minor()) return '<div class="acct-tools"><div class="row start"><button class="btn small" id="ac-pw" type="button">' + t('account.pw.change') + '</button><button class="btn small" id="ac-export" type="button">' + t('account.export') + '</button><button class="btn small warn" id="ac-del" type="button">' + t('account.del') + '</button></div></div>';
     return '<div class="acct-tools">' +
       '<div class="field"><label for="ac-email">' + t('account.email') + ' ' + (a.email ? (a.emailVerified ? '<span class="pill gold">' + t('account.email.ok') + '</span>' : '<span class="pill">' + t('account.email.check') + '</span>') : '<span class="pill">' + t('account.email.why') + '</span>') + '</label>' +
-      '<div style="display:flex;gap:8px"><input class="text-in" id="ac-email" type="email" autocomplete="email" value="' + esc(a.email || '') + '" placeholder="you@example.com"><button class="btn" id="ac-email-go" type="button">' + (a.email && !a.emailVerified ? t('account.email.resend') : t('common.save')) + '</button></div></div>' +
-      '<div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn small" id="ac-pw" type="button">' + t('account.pw.change') + '</button><button class="btn small" id="ac-export" type="button">' + t('account.export') + '</button><button class="btn small warn" id="ac-del" type="button">' + t('account.del') + '</button></div></div>';
+      '<div class="hbox"><input class="text-in" id="ac-email" type="email" autocomplete="email" value="' + esc(a.email || '') + '" placeholder="you@example.com"><button class="btn" id="ac-email-go" type="button">' + (a.email && !a.emailVerified ? t('account.email.resend') : t('common.save')) + '</button></div></div>' +
+      '<div class="row start"><button class="btn small" id="ac-pw" type="button">' + t('account.pw.change') + '</button><button class="btn small" id="ac-export" type="button">' + t('account.export') + '</button><button class="btn small warn" id="ac-del" type="button">' + t('account.del') + '</button></div></div>';
   }
   function wireAccountTools(el) {
     const app = A(), q = (s) => el.querySelector(s);
@@ -224,7 +224,7 @@
     const app = A(), esc = app.esc, year = new Date().getFullYear();
     const years = []; for (let y = year - 4; y >= year - 100; y--) years.push(y);
     const m = app.modal('<h2>' + (opts.ageOnly ? t('account.age.title') : t('account.create.title')) + '</h2><p class="sub">' + t('account.born') + '</p>' +
-      '<div class="row" style="justify-content:flex-start"><select class="text-in" id="su-m" aria-label="' + t('account.birthMonth') + '"><option value="">' + t('account.month') + '</option>' + MONTHS().map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('') + '</select>' +
+      '<div class="row start"><select class="text-in" id="su-m" aria-label="' + t('account.birthMonth') + '"><option value="">' + t('account.month') + '</option>' + MONTHS().map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('') + '</select>' +
       '<select class="text-in" id="su-y" aria-label="' + t('account.birthYear') + '"><option value="">' + t('account.year') + '</option>' + years.map((y) => '<option>' + y + '</option>').join('') + '</select></div>' +
       '<div id="su-rest"></div><p class="err" id="su-err"></p>');
     const q = (s) => m.querySelector(s);

@@ -25,7 +25,8 @@ The playable Chackmate client: a 3D chess game that runs from one HTML file. thr
 | `src/net.js` | Online client: matchmaking, friend codes, account. Talks to `services/game-server`. |
 | `src/club.js`, `src/places.js` | The Club: rankings by pool with Global, Country, City and Following filters, leagues, friends from codes, AI players (labelled) until the server opens, and the kid-safe place picker (time-zone guess, a pick that sticks, a city and GPS for grown-ups only). |
 | `src/relay.js` | Online play with no game server: friend codes and worldwide matchmaking over the published page's live room (the artifact `room` capability, as in Jong Club). Used only while no server is connected, so the backend swaps to the server at launch. Every online game is timed (10 minutes a side at most); players see made-up names and send preset reactions only. |
-| `src/shell.html` | Page template and styles. |
+| `src/shell.html` | Page template (no styles in it). |
+| `src/game.css`, `src/menu.css` | The game's own styles and the menu system. Colours, fonts, spacing, language rules and utility classes come from the shared style guide, `packages/style` (README there), which the website uses too. Markup never sets `style=""` except for values computed at run time (a bar's width, a tint). |
 | `public/` | Installable-app files the server hosts: `manifest.webmanifest`, the service worker `sw.js` (offline shell, push notifications) and icons drawn by `tools/make-icons.py`. |
 | `build.py` | Inlines `packages/chess-core` (engine, coach), the vendored files, the files above and `packages/content` JSON into `dist/chackmate.html`. |
 | `test/progress.test.js` | Progression rules. |
