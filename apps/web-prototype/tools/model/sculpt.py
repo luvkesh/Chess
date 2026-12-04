@@ -34,13 +34,83 @@ THIN = 0.7            # how finely the surface the front picture does not show i
 
 
 # ------------------------------------------------------------------ the solid
+def level(v, log=None):
+    """a volume whose base slopes, stood flat. TripoSG now and then tips a figure's base (the
+    Forest king's plinth sloped 14 degrees down towards the viewer, so he stood on its front rim
+    and the tip of his sword): the plane under the base is fitted, and the lower part of the
+    solid is sheared until that plane lies level, fading to nothing by mid-height so the figure
+    above stays upright. Whatever still pokes below the base (a sword's tip) is cut level with
+    it. A base within 3 degrees of level is left alone. Axes as Solid's: depth, up, across."""
+    occ = v > 0
+    D, U, A = v.shape
+    low = np.where(occ.any(1), occ.argmax(1), U).astype(np.float64)
+    up = np.nonzero(occ.any((0, 2)))[0]
+    u0, h = float(up.min()), float(up.max() - up.min())
+    d, a = np.nonzero(low < u0 + 0.2 * h)       # the columns whose underside is the base's
+    y = low[d, a]
+    keep = np.ones(len(y), bool)
+    for _ in range(6):                            # a plane, its outliers (a sword's tip) trimmed
+        c = np.linalg.lstsq(np.stack([np.ones(keep.sum()), d[keep], a[keep]], 1), y[keep], rcond=None)[0]
+        r = y - (c[0] + c[1] * d + c[2] * a)
+        keep = np.abs(r) < 3 * (1.5 * np.median(np.abs(r[keep])) + 1)
+    tilt = math.degrees(math.atan(math.hypot(c[1], c[2])))
+    if tilt < 3:
+        return v
+    dc, ac = d[keep].mean(), a[keep].mean()
+    base = c[0] + c[1] * dc + c[2] * ac           # the plane's height under the base's middle
+    s = (c[1] * (np.arange(D)[:, None] - dc) + c[2] * (np.arange(A)[None, :] - ac)).astype(np.float32)
+    uu = np.arange(U, dtype=np.float32)
+    lo, hi = base + 0.12 * h, base + 0.4 * h      # sheared in full below lo, not at all above hi
+    w = np.clip((hi - uu) / (hi - lo), 0, 1)
+    out = np.empty_like(v)
+    for i in range(D):
+        src = uu[:, None] + s[i][None, :] * w[:, None]
+        f = np.floor(src)
+        t = src - f
+        f = f.astype(np.int64)
+        a0 = np.take_along_axis(v[i], np.clip(f, 0, U - 1), 0)
+        a1 = np.take_along_axis(v[i], np.clip(f + 1, 0, U - 1), 0)
+        val = a0 * (1 - t) + a1 * t
+        val[(src < 0) | (src > U - 1)] = -1.0
+        out[i] = val
+    cut = int(math.floor(base))
+    out[:, :cut, :] = np.minimum(out[:, :cut, :], -1.0)
+    if log:
+        log('base sloped %.1f degrees: stood level' % tilt)
+    return out
+
+
+def mend(v, t=1.0):
+    """a volume that came out as a thin skin full of holes, made solid: the skin is taken a
+    little thicker (the level -t, about two cells out, where its shards join up), and whatever
+    it closes round, slice by slice and then as a whole, is filled. Axes as Solid's."""
+    from scipy import ndimage
+    occ = v > -t
+    filled = np.empty_like(occ)
+    for u in range(v.shape[1]):
+        filled[:, u, :] = ndimage.binary_fill_holes(occ[:, u, :])
+    filled = ndimage.binary_fill_holes(filled)
+    out = v + t
+    out[filled & ~occ] = 1.0
+    return out
+
+
 class Solid:
     """a piece's volume (> 0 inside; axes depth, up, across) stood in the world"""
 
-    def __init__(self, v, height, turn=0.0, blur=0.6):
+    def __init__(self, v, height, turn=0.0, blur=0.6, log=None):
         from scipy import ndimage
         from skimage.measure import marching_cubes
         v = np.array(v, np.float32)
+        n = ndimage.label(v > 0)[1]
+        if n > 100:
+            # a sound figure is one piece and a few specks (Forest's: 1 to 45). Now and then the
+            # model gives a thin skin full of holes instead (Forest's black queen and rook: 600
+            # to 800 shards): mended into one solid, and said, as another seed may do better
+            v = mend(v)
+            if log:
+                log('shape came out as a skin in %d shards: mended (another start, SEEDS in the set module, may do better)' % n)
+        v = level(v, log)
         occ = v > 0
         lab, n = ndimage.label(occ)
         if n > 1:
@@ -874,10 +944,12 @@ def pieces(sid, mod, caps, log=print):
         refs = {only: refs[only]}
     todo = []
     vols = {}
+    # a piece whose shape came out in shreds is made again from another start: SEEDS = {'bq': 7}
+    seeds = getattr(mod, 'SEEDS', {})
     for s in refs:
         for t in kit.TYPES:
             try:
-                vols[s, t] = tsg.volume(refs[s][t].crop, refs[s][t].mask)[0]
+                vols[s, t] = tsg.volume(refs[s][t].crop, refs[s][t].mask, seeds.get(s + t, tsg.SEED))[0]
             except tsg.Missing as e:
                 todo.append('%s-%s %s' % (s, t, e))
     if todo:
@@ -892,13 +964,13 @@ def pieces(sid, mod, caps, log=print):
         for t in kit.TYPES:
             r = refs[s][t]
             say = lambda m, s=s, t=t: log(sid, s, t, m)
-            S = Solid(vols.pop((s, t)), r.height())
+            S = Solid(vols.pop((s, t)), r.height(), log=say)
             cam, k, cx, cy, _ = find_camera(S, r.mask, log=say)
             tn = math.radians(turn.get(s + t, turn.get(t, 0)))
             S.turn = tn - cam.az
             cam = Camera(tn, cam.el)
             front = Picture(S, r.crop, r.mask, cam, k, cx, cy, log=say)
-            front.key = tsg.key(tsg.square(r.crop, r.mask)[0])
+            front.key = tsg.key(tsg.square(r.crop, r.mask)[0], seeds.get(s + t, tsg.SEED))
             behind = Picture(S, r.crop, r.mask, cam, front.k, front.cx, front.cy, name='through', bend=False, behind=True, rank=0.5, spare=True)
             behind.flow = front.flow
             ps = [front, behind]

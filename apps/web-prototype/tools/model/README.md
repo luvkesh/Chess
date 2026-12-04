@@ -209,7 +209,7 @@ cd apps/web-prototype
 ~/.cache/chackmate/pv/bin/python tools/model/tsg.py           # makes them: about 10 minutes a piece on 4 cores
 SCULPT_PLAIN=1 /opt/bv/bin/python tools/model/build.py tst navy=navy_sculpt    # fronts only, about 4 minutes a side
 python3 build.py
-VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' node tools/model/shots.js navy /tmp/shots/navy-3d
+VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node tools/model/shots.js navy /tmp/shots/navy-3d
 ```
 
 - **The module**: `SCULPT = True`, `SIDED`, `refs()` returning `hero.refs(hero.pics('<set>'))`,
@@ -224,7 +224,29 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' node tools/model/shots.js navy
   branches (each brings their packs).
 - **Look**: the first trial came out dark and wet. Lumpy true shapes under a clearcoat mirror
   the room. Use `clearcoat: 0` in the set's `meshLook`, body roughness about 0.8, `emit` 0.3
-  and no `gold_tone` in `LOOK` (see `forest_sculpt.py`).
+  and no `gold_tone` in `LOOK` (see `forest_sculpt.py`). The game's room is warm: an ivory or
+  white army wants a touch of blue (`'wb': (1.05, 1.0, 0.96)`, blue green red) and `emit`
+  about 0.36 to keep its reference's hue (Forest's white measured 2 to 4 points too yellow in
+  Lab b* without it). `meshLook.metal` 0.6 against 0.3 changed nothing worth seeing.
+- **Level**: TripoSG now and then tips a plinth towards the viewer (Forest's white king stood
+  on his front rim and the tip of his sword, his base sloped 14 degrees). `sculpt.level` finds
+  the plane under the base and shears the lower part of the solid flat, fading out by
+  mid-height so the figure stays upright, and cuts anything poking below; the build says
+  "base sloped N degrees: stood level". Bases within 3 degrees are left alone.
+- **Shards**: now and then TripoSG gives a piece as a thin skin in hundreds of shards, not a
+  solid (Forest's black queen and rook from every start tried, its black pawn from the
+  first). A module may give such a piece another start, `SEEDS = {'bp': 7}` (side, then
+  piece); `tsg.py` carries the seed through its queue, and pieces on the default start keep
+  their cached shapes. A shape still in more than 100 shards is mended: `sculpt.mend` takes it
+  a hair thicker, where the shards join, and fills it slice by slice into one solid; the build
+  says "shape came out as a skin in N shards: mended". Look at a mended piece close up.
+- **Size**: build.py fits every piece inside 0.94 of its square, and a king whose cape flares
+  past his plinth then shrinks the whole set (Forest came out a fifth smaller than the live
+  set). A module may set `SQUARE` (Forest: 1.02); then run
+  `/opt/bv/bin/python tools/model/room.py <pack> <set>`, which stands every two pieces that can
+  meet side by side, either army, and prints how much of the gap they fill. Keep the worst at
+  0.97 or under (the live Forest set's was 0.97, Navy's 0.83); at 1.06 Forest's white king and
+  a black druid touched.
 - **Paint**: a side's atlas is 4096 x 2048. Surface the front picture shows is laid out at
   full scale and the rest finer or coarser by what can be seen of it, so the front lands at
   about 0.85 of the picture's own resolution. A soft picture gives a soft piece: the hero
@@ -233,11 +255,17 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' node tools/model/shots.js navy
   kept it in red only, so their metal renders as metalness 0 until they are rebuilt; a rebuild
   shows gold, brass and chrome as metal, at the strength the set's `meshLook.metal` gives
   (0.3 when it gives none), so look at a rebuilt set again before it ships.
-- **Backs and sides**: a player sees their own army from behind, so the back matters as much
-  as the front. Without `SCULPT_PLAIN` the build queues a clay render of each piece's back
+- **Facing**: give the set `face: 'viewer'` in `src/pieces3d.js`. Both armies then face
+  whoever is looking, as the owner's reference boards show them, and turn round when the board
+  is turned, so players see the fronts, which are painted straight from the hero pictures.
+  Leave `TURN` empty so each piece stands as its picture shows it (Forest's knights show their
+  flanks, as on the owner's board). `SET='{"face":"viewer"}'` tries it in `shots.js`.
+- **Backs and sides**: with `face: 'viewer'` the backs are seen only when someone turns the
+  camera right round, and the sides at an angle; fronts first. Without `SCULPT_PLAIN` the build queues a clay render of each piece's back
   (then, in a second round, its sides) under `~/.cache/chackmate-views/todo`, stops, and
   `picture/i2i.py ~/.cache/chackmate-views/todo/jobs.tsv ~/.cache/chackmate-views` draws them.
-  This part is still being tuned on Forest; build fronts first and judge those.
+  Strength 0.55 keeps each back true to its shape; 0.8 redesigns it (a different collar,
+  ghost outlines) and the paint no longer fits the solid. Build fronts first and judge those.
 
 ## Sets, packs and who has them
 
