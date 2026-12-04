@@ -12,34 +12,54 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../../..');
 const outDir = process.env.TABS_OUT || path.join(__dirname, 'out', 'tabs');
 const FILE = { sets: 'ic-sets', boards: 'ic-boards-tile', places: 'ic-places' };
+// Variants to choose from (VARIANTS=1 renders them all to tools/out/tabs/var-*.webp for a pick sheet).
+const P3 = (s) => [['q', 'b', -0.5, -0.16, 0.5], ['k', 'w', 0.06, 0.02, 0.15], ['n', 'w', 0.58, 0.3, -1.2]];
+const VARIANTS = [
+  ['sets-maharaja', 'sets', { set: 'maharaja', felt: '#0e5a52', sheen: '#9fe0cc' }],
+  ['sets-tsarina-hero', 'sets', { set: 'tsarina', plinth: false, el: 0.12, fit: 0.86, pieces: [['q', 'b', -0.42, -0.25, 0.4], ['k', 'w', 0.18, 0.1, 0.2]] }],
+  ['sets-opulent', 'sets', { set: 'opulent', felt: '#1d2f7a', sheen: '#7f9cff' }],
+  ['sets-pharaoh', 'sets', { set: 'pharaoh', felt: '#1d2f7a', sheen: '#7f9cff' }],
+  ['sets-murano', 'sets', { set: 'murano', felt: '#4a1426', sheen: '#ffb0c4' }],
+  ['sets-gold-silver', 'sets', { set: 'gold-silver', plinth: false, el: 0.14, fit: 0.86 }],
+  ['boards-jaipur', 'boards', { board: 'jaipur', set: 'maharaja', el: 0.42 }],
+  ['boards-lapis', 'boards', { board: 'lapis', el: 0.42, turn: 0.75 }],
+  ['boards-regency', 'boards', { board: 'regency', set: 'regency', el: 0.42 }],
+  ['boards-mughal', 'boards', { board: 'mughal', el: 0.42, turn: 0.75 }],
+  ['boards-emerald', 'boards', { board: 'emerald', set: 'jade-onyx', el: 0.42 }],
+  ['boards-obsidian', 'boards', { board: 'obsidian', el: 0.42, turn: 0.75 }],
+  ['places-taj', 'places', { vista: 'taj', water: true, box: [-31, 31, -160, -96], el: 0.3, top: 52 }],
+  ['places-eiffel', 'places', { vista: 'eiffel', box: [-22, 22, -140, -96], el: 0.22, top: 68, base: '#5a6a3a' }],
+  ['places-colosseum', 'places', { vista: 'colosseum', box: [-92, 92, -68, 68], el: 0.4, top: 56, base: '#8a6a4a' }],
+  ['places-castle', 'places', { vista: 'castle', box: [-12, 34, -114, -82], el: 0.25, top: 38, base: '#3a5a2a' }],
+  ['places-church', 'places', { vista: 'church', box: [-14, 14, -132, -97], el: 0.25, top: 50, base: '#6a6a72' }],
+];
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const SIZE = 880;   // drawn at twice the 440px master, then halved for clean edges
 
 // Each icon builds a scene from the game's parts: a function run in the page, given
 // { THREE, K, P, W, buildSpec, envFor }, returning { scene, camera, dispose }.
 const ICONS = {
-  // Chess sets: three jewelled pieces of one set (king, queen, knight) on a velvet plinth.
-  sets: { args: { set: 'tsarina', felt: '#3a0814', sheen: '#c86a88' }, fn: (X, a) => studio(X, (g) => {
-    const { THREE, P } = X;
-    const plinth = velvet(X, 1.0, a.felt, a.sheen); g.add(plinth);
-    [['q', 'b', -0.5, -0.16, 0.5], ['k', 'w', 0.06, 0.02, 0.15], ['n', 'w', 0.58, 0.3, -1.2]].forEach(([t, side, x, z, rot]) => {
+  // Chess sets: the Maharaja queen, king and knight on a velvet plinth (the owner's pick, 2026-12-04).
+  sets: { args: { set: 'maharaja', felt: '#0e5a52', sheen: '#9fe0cc' }, fn: (X, a) => studio(X, (g) => {
+    const { P } = X;
+    if (a.plinth !== false) g.add(velvet(X, a.r || 1.0, a.felt || '#3a0814', a.sheen || '#c86a88'));
+    (a.pieces || [['q', 'b', -0.5, -0.16, 0.5], ['k', 'w', 0.06, 0.02, 0.15], ['n', 'w', 0.58, 0.3, -1.2]]).forEach(([t, side, x, z, rot]) => {
       const p = P.make(a.set, t, side, 'show'); p.position.set(x, 0, z); p.rotation.y = rot; g.add(p);
     });
-    return { el: 0.24, fov: 26, fit: 0.9 };
+    return { el: a.el || 0.24, yaw: a.yaw || 0, fov: 26, fit: a.fit || 0.9 };
   }) },
-  // Boards: a whole board, inlaid and framed, tilted towards the viewer, with its king on it.
-  boards: { args: { board: 'rosewood', set: 'regency' }, fn: (X, a) => studio(X, (g) => {
+  // Boards: the Mughal board, whole, tilted towards the viewer (the owner's pick).
+  boards: { args: { board: 'mughal', el: 0.42, turn: 0.75 }, fn: (X, a) => studio(X, (g) => {
     const { THREE, P, W } = X, t = new THREE.Group();
     t.add(W.board(a.board, 'white'));
-        const big = (p, x, z, ry) => { const w = new THREE.Group(); w.add(p); w.scale.setScalar(a.scale || 2.6); w.position.set(x, 0, z); w.rotation.y = ry; t.add(w); };
-    big(P.make(a.set, 'k', 'w', 'show'), 1.5, 1.5, 0);
-    big(P.make(a.set, 'n', 'b', 'show'), -1.5, -0.5, Math.PI - 0.9);
-    t.rotation.y = 0.62; g.add(t);
-    return { el: 0.5, yaw: 0.25, fov: 24, fit: 0.74 };
+    const big = (p, x, z, ry) => { const w = new THREE.Group(); w.add(p); w.scale.setScalar(a.scale || 2.6); w.position.set(x, 0, z); w.rotation.y = ry; t.add(w); };
+    if (a.set) { big(P.make(a.set, 'k', 'w', 'show'), 1.5, 1.5, 0); big(P.make(a.set, 'n', 'b', 'show'), -1.5, -0.5, Math.PI - 0.9); }
+    t.rotation.y = a.turn === undefined ? 0.62 : a.turn; g.add(t);
+    return { el: a.el || 0.5, yaw: a.yaw === undefined ? 0.25 : a.yaw, fov: 24, fit: a.fit || 0.74 };
   }) },
   // Places: the game's own Taj Mahal with its long pool and cypresses, cut out as a model on a
   // marble-and-gold base.
-  places: { args: { vista: 'taj' }, fn: (X, a) => studio(X, (g) => {
+  places: { args: { vista: 'taj', water: true, box: [-31, 31, -160, -96], el: 0.3, top: 52 }, fn: (X, a) => studio(X, (g) => {
     const { THREE, K, W, renderer } = X;
     const rgba = (h, al) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + al + ')'; };
     const LM = ChacklateLandmarks(THREE, K, { canvas: W.canvas, texFrom: W.texFrom, shade: W.shade, rgba, glowTexture: W.glowTexture, flame: W.flame });
@@ -63,15 +83,16 @@ const ICONS = {
     g.add(v.group);
     // the model's base: a slab of the garden's red sandstone banded in gold
     const w = B[1] - B[0], d = B[3] - B[2], cx = (B[0] + B[1]) / 2, cz = (B[2] + B[3]) / 2;
-    const sand = new THREE.MeshPhysicalMaterial({ color: '#7a3a2a', roughness: 0.6, clearcoat: 0.5 });
+    const sand = new THREE.MeshPhysicalMaterial({ color: a.base || '#7a3a2a', roughness: 0.6, clearcoat: 0.5 });
     const gold = new THREE.MeshPhysicalMaterial({ color: '#e2b35e', metalness: 1, roughness: 0.22, clearcoat: 0.4 });
     // the long pool's water, a deep reflecting blue
+    if (a.water) {
     const water = new THREE.Mesh(new THREE.PlaneGeometry(8, B[3] - Math.max(B[2], -88)).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#1d4f8a', roughness: 0.05, metalness: 0.2, clearcoat: 1, clippingPlanes: planes }));
-    water.position.set(0, -0.15, (B[3] + Math.max(B[2], -88)) / 2); g.add(water);
+    water.position.set(0, -0.15, (B[3] + Math.max(B[2], -88)) / 2); g.add(water); }
     const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), sand); slab.position.set(cx, -3.5, cz); g.add(slab);
     const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 1.2, d + 0.8), gold); band.position.set(cx, -1.4, cz); g.add(band);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(w + 1.6, 1.2, d + 1.6), gold); foot.position.set(cx, -6, cz); g.add(foot);
-    return { yaw: a.yaw === undefined ? -0.5 : a.yaw, el: 0.42, fov: 24, fit: 0.93, box: [B[0], -7, B[2], B[1], 54, B[3]] };
+    return { yaw: a.yaw === undefined ? -0.5 : a.yaw, el: a.el || 0.42, fov: 24, fit: a.fit || 0.93, box: [B[0], -7, B[2], B[1], a.top || 54, B[3]] };
   }) },
 };
 
@@ -128,7 +149,8 @@ function studio(X, make) {
   await page.waitForTimeout(2000);
   // the helpers go into the page once, the icons by name
   await page.evaluate(`window.__tabs = { velvet: ${velvet.toString()}, studio: ${studio.toString()} };`);
-  for (const [name, ic] of Object.entries(ICONS)) {
+  const jobs = process.env.VARIANTS ? VARIANTS.map(([n, k, a]) => ['var-' + n, { fn: ICONS[k].fn, args: a }]) : Object.entries(ICONS);
+  for (const [name, ic] of jobs) {
     if (only && !only.includes(name)) continue;
     // a modelled set's meshes arrive first, so the icon never shows stand-in pieces
     if (ic.args.set) await page.evaluate((set) => window.__view.snapshot({ kind: 'piece', set, type: 'p', side: 'w' }, 32, 32), ic.args.set);
@@ -142,7 +164,7 @@ function studio(X, make) {
   }
   await browser.close();
   server.close();
-  if (process.env.TABS_OUT) return;
+  if (process.env.TABS_OUT || process.env.VARIANTS) return;
   // cropped square around the subject, then shrunk to the 440px master and the page's WebP
   require('child_process').execFileSync('python3', ['-c', `
 import sys, os
