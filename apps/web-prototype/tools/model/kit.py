@@ -429,7 +429,10 @@ def paint_cell(ref, t, atlas, mr, look, half='right', glow=None, view=0):
     m[..., 1] = (br * (1 - gw) + gr * gw) * 255
     m[..., 0] = (bm * (1 - gw) + gm * gw) * 255
     gem = idm == 2
-    m[gem, 1], m[gem, 0] = er * 255, em * 255   # BGR: R=0 (unused), G rough, B metal
+    m[gem, 1], m[gem, 0] = er * 255, em * 255   # BGR: G rough, B metal
+    # metalness goes to blue, where three.js reads it, and stays in red too, where the build's
+    # wear step and the glass sets' finishing step look for it (red alone drew no metal at all)
+    m[..., 2] = m[..., 0]
     m = m.clip(0, 255).astype(np.uint8)
     mr[cy:cy + CH, cx:cx + CW] = m[..., ::-1]
     if glow is not None:
