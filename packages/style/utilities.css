@@ -1,0 +1,19 @@
+/* =====================================================================================
+   Chackmate style guide: utility classes. Small layout helpers that markup used to set with
+   style="" attributes. Loaded last, so a utility wins over a component's default. Spacing
+   keeps the 18px rhythm (--u-half 9px, --u 18px). Add a helper here only when two or more
+   places need it; one-off layout belongs to that component's own rule.
+   ===================================================================================== */
+.row.mid { justify-content: center; }
+.row.start { justify-content: flex-start; }
+.grow { flex: 1; }
+.block { display: block; }
+.hbox { display: flex; gap: var(--u-half); }
+.mt-9 { margin-top: var(--u-half); }
+.mt-18 { margin-top: var(--u); }
+.mt-27 { margin-top: calc(var(--u) + var(--u-half)); }
+.mb-9 { margin-bottom: var(--u-half); }
+.mb-18 { margin-bottom: var(--u); }
+.m-b9 { margin: 0 0 var(--u-half); }
+.my-9 { margin-block: var(--u-half); }
+.fs-s { font-size: 13px; }

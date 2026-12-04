@@ -339,6 +339,7 @@ def build(target):
     tpl = (here / 'src' / 'index.html').read_text()
     art = {k: v for k, v in art.items() if k in tpl or ("'%s-'" % k.rsplit('-', 1)[0]) in tpl}
     img = {p.stem: data_uri(p) for p in sorted((here / 'img').iterdir()) if p.suffix in ('.webp', '.jpg', '.png', '.svg')}
+    img['crest'] = data_uri(game / 'src' / 'crest.webp')  # one crest for game and website (packages/style/README.md)
     for e in eras:
         # stills: shown before the 3D table is ready, and instead of it where WebGL is missing
         assert e['id'] + '-hero' in img, 'missing img/%s-hero' % e['id']
@@ -375,7 +376,7 @@ def build(target):
     assert all(len(v) == 2 for v in fx.values()), fx
     # Names stay as they are in every language: the characters, the game, the studio and the
     # names of the sets, boards and rooms (like product names; the approved Hindi keeps them too).
-    keep = {coach['name'], coach['full'], 'Chackmate', 'Chacklate Experiences'} | {o['name'] for o in opponents} | {e['coach']['name'] for e in eras} | \
+    keep = {coach['name'], coach['full'], 'Chackmate', 'Chacklate LLP'} | {o['name'] for o in opponents} | {e['coach']['name'] for e in eras} | \
         {it['name'] for items in collection.values() for it in items}
     keep |= {i['name'] for v in fx.values() for i in v}
     page = page.replace('/*FONTS*/', fonts + (here / 'vendor' / 'devanagari.css').read_text())

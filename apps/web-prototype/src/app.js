@@ -106,6 +106,8 @@
     app: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/>',
     infinity: '<path d="M12 12c-2-2.7-3.9-4-5.7-4a4 4 0 0 0 0 8c1.8 0 3.7-1.3 5.7-4zm0 0c2 2.7 3.9 4 5.7 4a4 4 0 0 0 0-8c-1.8 0-3.7 1.3-5.7 4z"/>',
     hourglass: '<path d="M6 2h12M6 22h12M7 2c0 5 5 6.5 5 10s-5 5-5 10M17 2c0 5-5 6.5-5 10s5 5 5 10"/><path d="M9.5 19h5"/>',
+    zoomIn: '<path d="M12 5v14M5 12h14"/>',
+    zoomOut: '<path d="M5 12h14"/>',
     sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/>',
   };
   // The options of a question in a fresh order each time, so the right answer is never always in the same place.
@@ -386,7 +388,7 @@
     document.body.classList.add('breaktime');
     breakModal = modal('<div class="result-hero">' + faceImg(COACH) + '<span class="result-badge">' + t('home.break.badge') + '</span><h2 class="result-title">' + t('home.break.title') + '</h2>' +
       '<p class="sub">' + t('home.break.sub', { n: lim }) + '</p>' +
-      '<div class="row" style="justify-content:center"><button class="btn" id="br-more">' + t('home.break.more') + '</button></div></div>', { sticky: true, onClose() { breakModal = null; document.body.classList.remove('breaktime'); if (G0 && state.game === G0) pauseClock(G0, false); } });
+      '<div class="row mid"><button class="btn" id="br-more">' + t('home.break.more') + '</button></div></div>', { sticky: true, onClose() { breakModal = null; document.body.classList.remove('breaktime'); if (G0 && state.game === G0) pauseClock(G0, false); } });
     breakModal.querySelector('#br-more').onclick = async () => {
       const m = breakModal; m.style.visibility = 'hidden';
       if (await parentGate(t('home.break.gate'), { always: true })) {
@@ -577,7 +579,7 @@
     const noop = () => {};
     let sets = null;
     return { setBoard: noop, setHighlights: noop, setArrows: noop, setTheme: noop, setRoom: noop, setFx: noop, setCaptureEffects: noop, setElements: noop, playElement: noop, storming: () => false, calm: noop, setQuality: noop, setAnimations: noop,
-      setAttract: noop, setInsets: noop, setView: noop, setPaused: noop, intro(done) { if (done) done(); return 0; }, skipIntro: noop, celebrate: noop, setClock: noop, showcase: noop, setFullDetail: noop, setFocus: noop, setAlt: noop, stage: () => null, cancelDrag: noop, requestRender: noop, resize: noop,
+      zoomBy: noop, zoom: () => null, setAttract: noop, setInsets: noop, setView: noop, setPaused: noop, intro(done) { if (done) done(); return 0; }, skipIntro: noop, celebrate: noop, setClock: noop, showcase: noop, setFullDetail: noop, setFocus: noop, setAlt: noop, stage: () => null, cancelDrag: noop, requestRender: noop, resize: noop,
       animateMove(info, done) { done(); }, snapshot: () => Promise.resolve(null), boards: () => ({}), rooms: () => ({}),
       sets() { if (!sets) { try { sets = ChacklatePieces(window.THREE, ChacklateKit(window.THREE)).list(); } catch (e) { sets = []; } } return sets; } };
   }
@@ -806,8 +808,40 @@
       else if (current && current.escape) current.escape();
     } else if (peeking && !document.querySelector('.modal') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/input|textarea|select/i.test((e.target.tagName || ''))) {
       e.preventDefault(); peekStep(e.key === 'ArrowLeft' ? -1 : 1);
+    } else if (document.body.classList.contains('ingame') && !document.querySelector('.modal') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[-+=_]$/.test(e.key) && !/input|textarea|select/i.test((e.target.tagName || ''))) {
+      e.preventDefault(); zoomStep(e.key === '-' || e.key === '_' ? 1 : -1);   // + and - zoom the table, as the buttons do
     } else if (!document.querySelector('.modal') && current && current.key && !/input|textarea|select/i.test((e.target.tagName || ''))) current.key(e);
   });
+
+  // ------------------------------------------------------------------ zoom buttons
+  // Pinching, a trackpad pinch and the mouse wheel zoom the table, but nobody finds those
+  // without being told, and a mouse with no wheel can't do it at all. So every 3D game, lesson
+  // and puzzle shows a small + and - pair (shell.html #zoomctl); each press is one smooth step.
+  const ZOOM_STEP = 1.25;
+  function zoomStep(dir) { if (!view.zoom()) return; view.zoomBy(dir < 0 ? 1 / ZOOM_STEP : ZOOM_STEP); zoomButtons(); }
+  function zoomButtons() {
+    const z = view.zoom(), zi = $('zm-in'), zo = $('zm-out');
+    if (!z || !zi) return;
+    zi.disabled = z.now <= z.min * 1.001; zo.disabled = z.now >= z.max * 0.999;
+  }
+  (function zoomControl() {
+    const box = $('zoomctl');
+    if (!box) return;
+    if (!view.zoom()) { box.remove(); return; }   // the flat board has no camera to move
+    box.innerHTML = '<button type="button" id="zm-in" aria-label="' + t('play.btn.zoomIn') + '" title="' + t('play.btn.zoomIn') + ' (+)">' + icon('zoomIn') + '</button>' +
+      '<button type="button" id="zm-out" aria-label="' + t('play.btn.zoomOut') + '" title="' + t('play.btn.zoomOut') + ' (−)">' + icon('zoomOut') + '</button>';
+    box.setAttribute('aria-label', t('play.btn.zoom'));
+    $('zm-in').onclick = () => { AU.play('tap'); zoomStep(-1); };
+    $('zm-out').onclick = () => { AU.play('tap'); zoomStep(1); };
+    // a pinch or the wheel moves the camera too, so the ends are checked again after them
+    canvas.addEventListener('wheel', () => requestAnimationFrame(zoomButtons), { passive: true });
+    canvas.addEventListener('pointerup', () => requestAnimationFrame(zoomButtons));
+    canvas.addEventListener('gestureend', () => requestAnimationFrame(zoomButtons));
+    // Flip, Top view, a new game and the like put the camera back to 1, so both ends are
+    // looked at again after any tap in a game
+    document.addEventListener('click', () => { if (document.body.classList.contains('ingame')) setTimeout(zoomButtons, 50); }, true);
+    box.hidden = false;
+  })();
 
   // ------------------------------------------------------------------ the audio guide
   // Built like the website's guided tour: one card in the corner. On every screen it says, in one or
@@ -1354,6 +1388,15 @@
         ins.bottom = bar ? H - bar.top + 10 : 16;
         const eb = rect('.evalbar');
         ins.left = eb ? eb.right + 10 : 10;
+        // the zoom pill: top left, under the top bar and right of the eval bar, the board kept clear of it
+        const zc = $('zoomctl');
+        if (zc && !zc.hidden) {
+          document.body.style.setProperty('--zoom-top', Math.round(top + 10) + 'px');
+          if (eb) document.body.style.setProperty('--zoom-left', Math.round(eb.right + 8) + 'px');
+          else document.body.style.removeProperty('--zoom-left');   // the CSS edge, clear of a notch
+          const zl = zc.getBoundingClientRect().left;
+          ins.left = Math.max(ins.left, zl + (zc.offsetWidth || 48) + 8);
+        }
       }
     }
     view.setInsets(ins, kind !== 'hud');
@@ -1605,7 +1648,7 @@
       '<div class="top"><div class="brandblock"><img class="crest" src="' + ART.crestUri() + '" alt="">' +
       '<h1 class="wordmark">Chackmate</h1><p class="tagline">' + t('home.tagline') + '</p>' +
       '<p class="welcome">' + (named ? t('menu.welcomeBack', { name: '<em>' + esc(myName()) + '</em>' }) : t('menu.welcome')) + '</p></div>' +
-      '<button class="rankcard" id="h-rank"><span class="head">' + uiPic('rank') + '<span><span class="lvl">' + t('common.level', { n: lv.level }) + '</span><span class="name" style="display:block">' + esc(levelTitle(lv)) + '</span><span class="what">' + t('menu.rank') + '</span></span>' +
+      '<button class="rankcard" id="h-rank"><span class="head">' + uiPic('rank') + '<span><span class="lvl">' + t('common.level', { n: lv.level }) + '</span><span class="name block">' + esc(levelTitle(lv)) + '</span><span class="what">' + t('menu.rank') + '</span></span>' +
       '<span class="xp"><span>' + t('menu.xpOf', { n: I18N.num(lv.into), of: I18N.num(lv.need) }) + '</span><span class="mbar"><i style="width:' + Math.round(lv.into / Math.max(1, lv.need) * 100) + '%"></i></span></span></span>' +
       '<span class="stats"><span>' + icon('flame') + '<span><b>' + I18N.num(P.streak.count) + '</b><small>' + t('menu.streak') + '</small></span></span>' +
       '<span>' + icon('puzzle') + '<span><b>' + I18N.num(P.stats.puzzles.rating) + '</b><small>' + t('menu.rating') + '</small></span></span>' +
@@ -1843,7 +1886,7 @@
   function premiumModal(why, who) {
     const m = modal('<div class="result-hero">' + (who ? faceImg(who) : '<img class="portrait" src="' + medal('emblem:crown', '#ffd27a', '#b8862b') + '" alt="">') +
       '<span class="result-badge">' + t('common.premium') + '</span><h2 class="result-title">' + t('store.more.title') + '</h2><p class="sub">' + esc(why) + ' ' + t('store.more.sub') + '</p>' +
-      '<div class="row" style="justify-content:center"><button class="btn" data-close>' + t('common.ok') + '</button><button class="btn primary" id="pm-store">' + icon('crown') + ' ' + t('store.more.see') + '</button></div></div>');
+      '<div class="row mid"><button class="btn" data-close>' + t('common.ok') + '</button><button class="btn primary" id="pm-store">' + icon('crown') + ' ' + t('store.more.see') + '</button></div></div>');
     m.querySelector('#pm-store').onclick = () => { m.close(); go('store'); };
   }
   function quickPlay() {
@@ -1932,12 +1975,12 @@
         (e ? '<div><dt>' + t('play.var.setting') + '</dt><dd>' + esc(eraName(e)) + ', ' + esc(eraWhen(e)) + '</dd></div>' : '') + '</dl>' : '') +
       '</div></section>' +
       '<div class="tabs2" role="tablist"><button role="tab" data-vt="play">' + icon('play') + t('common.nav.play') + '</button><button role="tab" data-vt="learn">' + icon('book') + t('common.nav.learn') + '</button></div>' +
-      '<div class="vbody" id="v-play">' + (xqBack ? '<div class="ac-grid two" style="margin-bottom:18px">' + acard({ id: 'v-resume', cls: 'slim', pic: uiPic('quick'), badge: t('menu.resume'), title: t('home.resume'), line: t('home.resumeText', { n: xqBack.n }) }) + '</div>' : '') +
+      '<div class="vbody" id="v-play">' + (xqBack ? '<div class="ac-grid two mb-18">' + acard({ id: 'v-resume', cls: 'slim', pic: uiPic('quick'), badge: t('menu.resume'), title: t('home.resume'), line: t('home.resumeText', { n: xqBack.n }) }) + '</div>' : '') +
       '<div id="v-ai"></div>' +
-      '<div class="ac-grid two" style="margin-top:27px">' + acard({ id: 'v-local', cls: 'slim', pic: uiPic('turns'), title: t('menu.fr.turns'), line: t('play.var.localText') }) +
+      '<div class="ac-grid two mt-27">' + acard({ id: 'v-local', cls: 'slim', pic: uiPic('turns'), title: t('menu.fr.turns'), line: t('play.var.localText') }) +
       (xqBack ? '' : acard({ id: 'v-learn', cls: 'slim', pic: faceImg(COACH, 'face'), title: learned ? t('play.var.again') : t('play.var.learn', { coach: COACH.name }), line: t('play.var.lessonText', { title: v.lesson.title }) })) +
       '</div><p class="fine">' + t('play.var.deviceOnly', { name: esc(varName(v)) }) + '</p></div>' +
-      '<div class="vbody" id="v-learnp" hidden>' + (xqBack ? '<div class="ac-grid two" style="margin-bottom:18px">' + acard({ id: 'v-learn', pic: faceImg(COACH, 'face'), title: learned ? t('play.var.again') : t('play.var.learn', { coach: COACH.name }), line: t('play.var.lessonText', { title: v.lesson.title }) }) + '</div>' : '') +
+      '<div class="vbody" id="v-learnp" hidden>' + (xqBack ? '<div class="ac-grid two mb-18">' + acard({ id: 'v-learn', pic: faceImg(COACH, 'face'), title: learned ? t('play.var.again') : t('play.var.learn', { coach: COACH.name }), line: t('play.var.lessonText', { title: v.lesson.title }) }) + '</div>' : '') +
       lbl(t('play.var.sheet'), t('play.var.gold')) + '<div class="rs-card">' + ruleSheet(v) + '</div></div>' +
       '</div></div>');
     hydrate();
@@ -2195,7 +2238,7 @@
         (who ? '<p class="quote"><b>' + esc(fullName(who)) + '</b>“' + esc(sayLine(who, youWon ? 'win' : youLost ? 'lose' : 'draw')) + '”</p>' : '') +
         '<p class="sub">' + esc(why(o, winner)) + '</p>' +
         (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div></div>' : '') +
-        '<div class="row" style="justify-content:center"><button class="btn" data-close>' + t('play.end.look') + '</button><button class="btn" id="xr-home">' + icon('back') + ' ' + esc(varName(v)) + '</button>' +
+        '<div class="row mid"><button class="btn" data-close>' + t('play.end.look') + '</button><button class="btn" id="xr-home">' + icon('back') + ' ' + esc(varName(v)) + '</button>' +
         '<button class="btn primary" id="xr-again">' + icon('refresh') + ' ' + t('play.end.rematch') + '</button></div></div>';
       setTimeout(() => {
         if (state.xq !== Q || state.screen !== 'xiangqi') return;
@@ -2321,7 +2364,7 @@
         return;
       }
       $('ls-content').innerHTML = (x.differs ? differs() : '') + '<p class="prompt">' + esc(x.shown) + '</p>' + (x.type === 'targets' ? '<div class="pill" id="ls-count"></div>' : '') +
-        '<div style="margin-top:12px"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div><div id="ls-fb"></div>';
+        '<div class="mt-9"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div><div id="ls-fb"></div>';
       $('ls-hint').onclick = () => { if (S.hintN < (x.hints || []).length) { fb('hint', I18N.text(x.hints[S.hintN])); S.hintN++; } AU.play('coach'); };
       if (x.type === 'targets') count();
       if (T) T.onPoint(exPoint);
@@ -2538,7 +2581,7 @@
       '<p class="quote"><b>' + esc(fullName(co)) + '</b>“' + esc(sayLine(co, 'win')) + '”</p>' +
       '<ul class="reward-list">' + eraRewards(e).map(rewardRow).join('') + '</ul>' +
       (ach.length ? '<div class="unlocks">' + ach.map((a) => '<span class="pill gold">★ ' + esc(achName(a)) + '</span>').join('') + '</div>' : '') +
-      '<div class="row" style="justify-content:center"><button class="btn" id="ed-map">' + icon('journey') + ' ' + t('journey.map') + '</button><button class="btn primary" id="ed-use">' + icon('check') + ' ' + t('journey.useSet') + '</button></div></div>', { cls: 'narrow', onClose() { if (lu) setTimeout(() => levelUpModal(lu, unl), 300); } });
+      '<div class="row mid"><button class="btn" id="ed-map">' + icon('journey') + ' ' + t('journey.map') + '</button><button class="btn primary" id="ed-use">' + icon('check') + ' ' + t('journey.useSet') + '</button></div></div>', { cls: 'narrow', onClose() { if (lu) setTimeout(() => levelUpModal(lu, unl), 300); } });
     hydrate(m);
     m.querySelector('#ed-map').onclick = () => { m.close(); go('journey'); };
     m.querySelector('#ed-use').onclick = () => {
@@ -3037,7 +3080,7 @@
     const next = ENDGAMES[ENDGAMES.indexOf(d) + 1];
     const m = modal('<div class="result-hero">' + faceImg(e ? eraCoach(e) : COACH) + '<span class="result-badge' + (ok ? ' win' : ' loss') + '">' + (e ? esc(eraName(e)) : t('learn.dojoTitle')) + '</span><h2 class="result-title">' + t(ok ? 'learn.dj.goal' : 'learn.dj.notThisTime') + '</h2>' +
       '<p class="sub">' + esc(why) + ' ' + (ok && d.goal !== 'draw' ? t('learn.dj.score', { n: mine, par: d.par }) : '') + '</p>' + (ok ? '<p class="big-stars">' + stars(res.stars) + '</p>' : '<p class="sub">' + esc(d.tip) + '</p>') +
-      '<div class="row" style="justify-content:center">' + (e ? '<button class="btn" id="dj-era">' + icon('journey') + ' ' + t('learn.dj.backTo', { era: esc(eraName(e)) }) + '</button>' : '<button class="btn" id="dj-list">' + t('learn.dj.all') + '</button>') +
+      '<div class="row mid">' + (e ? '<button class="btn" id="dj-era">' + icon('journey') + ' ' + t('learn.dj.backTo', { era: esc(eraName(e)) }) + '</button>' : '<button class="btn" id="dj-list">' + t('learn.dj.all') + '</button>') +
       '<button class="btn' + (ok ? '' : ' primary') + '" id="dj-again">' + t('common.tryAgain') + '</button>' +
       (!e && ok && next && !locked(next) ? '<button class="btn primary" id="dj-next">' + t('learn.dj.next', { name: esc(next.name) }) + '</button>' : '') + '</div></div>');
     const on = (id, fn) => { const b = m.querySelector(id); if (b) b.onclick = () => { m.close(); fn(); }; };
@@ -3116,7 +3159,7 @@
     if (!list.length) return;
     const m = modal('<h2>' + t('collection.match.title') + '</h2><p class="fine">' + t('collection.match.text', { name: esc(it.name) }) + '</p>' +
       '<div class="match-list">' + list.map((x) => '<label class="toggle"><span>' + t('collection.match.' + x.category, { name: esc(x.name) }) + '</span><input type="checkbox" data-cat="' + x.category + '"></label>').join('') + '</div>' +
-      '<div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn" id="mt-skip">' + t('collection.match.skip') + '</button><button class="btn primary" id="mt-use">' + icon('check') + ' ' + t('collection.match.apply') + '</button></div>', { cls: 'narrow', x: true });
+      '<div class="row mt-18"><button class="btn" id="mt-skip">' + t('collection.match.skip') + '</button><button class="btn primary" id="mt-use">' + icon('check') + ' ' + t('collection.match.apply') + '</button></div>', { cls: 'narrow', x: true });
     const use = m.querySelector('#mt-use');
     const sync = () => { use.disabled = !m.querySelector('.match-list input:checked'); };
     m.querySelectorAll('.match-list input').forEach((c) => { c.onchange = sync; }); sync();
@@ -3286,7 +3329,7 @@
         '<p class="fine">' + (un ? (on ? icon('check') + ' ' + t('collection.equippedDot') : t('collection.yours')) : icon('lock') + ' ' + t('collection.toUnlock', { how: esc(unlockText(it)) })) + '</p>' +
         (offer && offer.price !== null ? '<p class="fine">' + icon('coin') + ' ' + (offer.reason === 'too-far' ? t('collection.coin.far', { price: coinCount(offer.price), n: Math.max(1, it.unlock.level - PG.COIN_REACH) }) : offer.ok ? t('collection.coin.now', { price: coinCount(offer.price) }) : t('collection.coin.short', { price: coinCount(offer.price), n: I18N.num(offer.short) })) + '</p>' : '') +
         '<div class="mu-how" id="mu-how" hidden></div>' +
-        '<div class="row" style="justify-content:flex-start">' +
+        '<div class="row start">' +
         (un ? (on ? '' : '<button class="btn primary" id="mu-eq">' + icon('check') + ' ' + t('collection.equip') + '</button>') :
           offer && offer.ok ? '<button class="btn gold" id="mu-coin">' + icon('coin') + ' ' + t('collection.acquireFor', { n: I18N.num(offer.price) }) + '</button>' :
           canAcquire(it) ? '<button class="btn primary" id="mu-get">' + icon('bag') + ' ' + t('collection.acquire') + '</button>' : '<button class="btn primary" id="mu-howbtn" aria-expanded="false">' + icon('hint') + ' ' + t('collection.howToGet') + '</button>') +
@@ -3407,7 +3450,7 @@
   function premiumLine() {
     const e = (state.account && state.account.ent) || {};
     const what = e.premium ? (e.premiumUntil === 'lifetime' ? t('store.lifetime') : t('store.until', { date: I18N.date(new Date(e.premiumUntil)) })) : t((e.passes || []).length ? 'store.freePass' : 'store.free');
-    return '<div class="acct-row"><span class="sg gold">' + icon('crown') + '</span><span style="flex:1"><b>' + esc(what) + '</b><br><small class="muted">' + t('store.belong') + '</small></span><button class="btn small gold" id="pf-store">' + t('store.store') + '</button></div>';
+    return '<div class="acct-row"><span class="sg gold">' + icon('crown') + '</span><span class="grow"><b>' + esc(what) + '</b><br><small class="muted">' + t('store.belong') + '</small></span><button class="btn small gold" id="pf-store">' + t('store.store') + '</button></div>';
   }
 
 
@@ -3647,13 +3690,13 @@
       const selling = online && remote && (remote.mode === 'dev' || remote.mode === 'live' || products.some((p) => p.onSale));
       $('st-body').innerHTML =
         (selling ? '' : '<div class="store-preview">' + icon('hint') + '<span><b>' + t('store.preview.title') + '</b>' + t('store.preview.sub') + '</span></div>') +
-        '<div class="hero-card"><span class="sg big gold">' + icon('crown') + '</span><span style="flex:1"><span class="eyebrow">' + t('store.yourPlan') + '</span><b class="plan">' + esc(status) + '</b></span></div>' +
+        '<div class="hero-card"><span class="sg big gold">' + icon('crown') + '</span><span class="grow"><span class="eyebrow">' + t('store.yourPlan') + '</span><b class="plan">' + esc(status) + '</b></span></div>' +
         '<ul class="perks">' + STORE.perks.map((p, k) => '<li>' + icon('check') + esc(t('store.perk' + k)) + '</li>').join('') + '</ul>' +
         '<div class="products">' + products.map((p) => '<div class="product' + (p.id === focus ? ' focus' : '') + '">' + (p.badge ? '<span class="pbadge">' + esc(tx('store.badge.' + p.id, p.badge)) + '</span>' : '') +
           '<span class="eyebrow plain">' + esc(p.kind === 'subscription' ? t('store.every.' + p.period) : t('store.once')) + '</span><b>' + esc(tx('store.name.' + p.id, p.name)) + '</b><div class="price">' + money(p.price) + '</div>' +
           (owned(p) ? '<span class="pill gold">' + t('collection.filter.owned') + '</span>' : '<button class="btn ' + (p.id === 'premium.yearly' || p.id === focus ? 'gold' : '') + '" data-buy="' + p.id + '"' + (p.onSale ? '' : ' disabled') + '>' + t(p.onSale ? 'store.buy' : 'store.atLaunch') + '</button>') + '</div>').join('') + '</div>' +
         (selling ? '<p class="fine">' + t(remote.mode === 'dev' ? 'store.fine.dev' : 'store.fine.live') + ' ' + t('store.fine.restore') + '</p>' +
-          '<div class="row" style="justify-content:flex-start"><button class="btn small" id="st-restore">' + icon('refresh') + ' ' + t('store.restore') + '</button></div>' : '');
+          '<div class="row start"><button class="btn small" id="st-restore">' + icon('refresh') + ' ' + t('store.restore') + '</button></div>' : '');
       document.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => buy(b.dataset.buy); });
       if ($('st-restore')) $('st-restore').onclick = restore;
     }
@@ -3695,7 +3738,7 @@
       const pass = p.id.startsWith('pass.');
       modal('<div class="result-hero"><img class="portrait" src="' + medal('emblem:crown', '#ffd27a', '#b8862b') + '" alt=""><span class="result-badge win">' + t('store.thanks') + '</span><h2 class="result-title">' + t(pass ? 'store.passUnlocked' : 'store.welcome') + '</h2>' +
         '<p class="sub">' + t(pass ? 'store.passText' : 'store.welcomeText') + '</p>' +
-        '<div class="row" style="justify-content:center"><button class="btn primary" data-close>' + t('common.letsPlay') + '</button></div></div>', { onClose() { go(pass ? 'season' : 'home'); } });
+        '<div class="row mid"><button class="btn primary" data-close>' + t('common.letsPlay') + '</button></div></div>', { onClose() { go(pass ? 'season' : 'home'); } });
     }
     mount('<div class="page"><div class="page-in">' + pageHead(t('store.store'), t('store.title'), t('store.sub'), '<span id="st-purse">' + coinsPill() + '</span>') +
       sec('coin', t('store.coinShop')) + '<div class="panel glass" id="st-coins"></div>' +
@@ -3760,7 +3803,7 @@
         '<label class="toggle">' + t('settings.languageLabel') + ' <select id="s-lang">' + I18N.LANGS.map((l) => '<option value="' + l.id + '" lang="' + l.id + '"' + (s.lang === l.id ? ' selected' : '') + '>' + esc(l.native === l.name ? l.native : l.native + ' · ' + l.name) + '</option>').join('') + '</select></label>') +
       page('app',
         appSection() +
-        (isMinor() ? '' : '<div class="field" style="margin-top:14px" data-tk="settings.server"><label for="s-server">' + t('settings.server') + TIP_I + '</label><input class="text-in" id="s-server" placeholder="' + t('settings.serverHint') + '" value="' + esc(s.server) + '"></div>') +
+        (isMinor() ? '' : '<div class="field mt-18" data-tk="settings.server"><label for="s-server">' + t('settings.server') + TIP_I + '</label><input class="text-in" id="s-server" placeholder="' + t('settings.serverHint') + '" value="' + esc(s.server) + '"></div>') +
         '<div class="label set-h">' + t('settings.startAgain') + '</div>' +
         '<div class="row set-reset"><button class="btn warn" id="s-reset" data-tk="settings.reset">' + t('settings.reset') + '</button></div>' +
         '<button class="ver" id="s-ver" type="button">Chackmate ' + APP_VERSION + ' · ' + t('settings.build') + ' ' + BUILD + '</button>');
@@ -3985,10 +4028,10 @@
     const s = state.settings, r = s.reminder || { on: false, hour: 19 };
     const hours = Array.from({ length: 24 }, (_, h) => '<option value="' + h + '"' + (r.hour === h ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>').join('');
     return '<div class="label set-h">' + t('settings.app') + '</div>' +
-      (standalone() ? '<p class="sub" style="margin:0 0 8px">' + t('settings.app.installed') + '</p>'
+      (standalone() ? '<p class="sub mb-9">' + t('settings.app.installed') + '</p>'
         : installPrompt ? '<button class="btn" id="s-install" type="button" data-tk="settings.install">' + icon('play') + ' ' + t('settings.app.install') + '</button>'
-        : isIOS() ? '<p class="sub" style="margin:0 0 8px">' + t('settings.app.ios') + '</p>'
-        : '<p class="sub" style="margin:0 0 8px">' + t('settings.app.browser') + '</p>') +
+        : isIOS() ? '<p class="sub mb-9">' + t('settings.app.ios') + '</p>'
+        : '<p class="sub mb-9">' + t('settings.app.browser') + '</p>') +
       (safety && !safety.reminders ? '<label class="toggle" data-tk="settings.reminder">' + t('settings.reminder') + TIP_I + ' <small class="faint">' + t('settings.reminder.parent') + '</small><input type="checkbox" disabled></label>' :
       '<label class="toggle" data-tk="settings.reminder">' + t('settings.reminder') + TIP_I + (pushReady() ? '' : ' <small class="faint">' + t('settings.reminder.needs') + '</small>') +
       ' <select id="s-rem-h"' + (pushReady() ? '' : ' disabled') + '>' + hours + '</select><input type="checkbox" id="s-rem"' + (r.on ? ' checked' : '') + (pushReady() ? '' : ' disabled') + '></label>');
@@ -4024,7 +4067,7 @@
     const lv = PG.levelFor(PG.xpFor(level));
     const m = modal('<div class="result-hero">' + avatarHtml('xl') + '<span class="result-badge win">' + t('home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2><p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' +
       (unlocked.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="unlocks">' + unlocked.map((u) => '<span class="pill gold">' + esc(u.name) + '</span>').join('') + '</div>' : '') +
-      '<div class="row" style="justify-content:center;margin-top:18px">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
+      '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
     m.level = level; m.unlocked = unlocked; luOpen = m;
     if (KIND[state.screen] === 'hud') view.celebrate('win', -1, null, -1);
     const b = m.querySelector('#lu-col'); if (b) b.onclick = () => { m.close(); go('collection', unlocked[0].category); };
@@ -4286,7 +4329,7 @@
       '<button class="round" id="g-music" aria-label="' + t('settings.music') + '" aria-pressed="' + !!state.settings.music + '" title="' + t('settings.music') + '">' + icon(state.settings.music ? 'music' : 'musicOff') + '</button>' +
       labsBtn('g-labs') + '<button class="round" id="g-settings" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<div class="player-card glass top" id="p-top"></div><div class="player-card glass bottom" id="p-bottom"></div>' +
-      '<div class="evalbar" id="evalbar" hidden><i id="evalfill" style="height:50%"></i></div>' +
+      '<div class="evalbar" id="evalbar" hidden><i id="evalfill"></i></div>' +
       '<aside class="side glass' + (state.settings.sheetOpen ? '' : ' min') + '" id="side"><header><b id="side-title">' + esc(dojo ? dojo.name : t('play.hud.moves')) + '</b><button class="btn small ghost" id="g-copy" title="' + t('play.hud.copyPgn') + '">PGN</button>' +
       '<button class="sheet-tog" id="g-sheet" aria-controls="moves-wrap" aria-expanded="' + !!state.settings.sheetOpen + '" aria-label="' + t(state.settings.sheetOpen ? 'play.hud.hideMoves' : 'play.hud.showMoves') + '">' + icon('down') + '</button></header>' +
       '<div id="coach-slot"></div><div class="moves-wrap" id="moves-wrap"><ol class="moves" id="moves" aria-label="' + t('play.hud.played') + '"></ol></div>' +
@@ -5460,7 +5503,7 @@
       (coachOn(G) && CFG().post && g.moves.length >= 4 && !G.setup.dojo && g.variant === 'standard' ? '<div class="rc" id="r-coach"></div>' : '') +
       (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div></div>' : '') +
       (G.online && G.online.ratingDelta !== undefined ? '<p class="sub">' + t('play.end.rating', { n: '<b>' + G.online.rating + '</b>', delta: (G.online.ratingDelta >= 0 ? '+' : '') + G.online.ratingDelta }) + '</p>' : '') +
-      '<div class="row" style="justify-content:center"><button class="btn" data-close>' + t('play.end.look') + '</button>' +
+      '<div class="row mid"><button class="btn" data-close>' + t('play.end.look') + '</button>' +
       (era ? '<button class="btn" id="r-era">' + icon('journey') + ' ' + esc(eraName(era)) + '</button>' : '<button class="btn" id="r-home">' + icon('home') + ' ' + t('common.nav.home') + '</button>') +
       (G.kind === 'online' ? '<button class="btn" id="r-report">' + t('play.end.report') + '</button>' : jr ? '' : '<button class="btn' + (era ? ' primary' : '') + '" id="r-rematch">' + icon('refresh') + ' ' + t(era ? 'common.tryAgain' : 'play.end.rematch') + '</button>') +
       (jr ? '<button class="btn primary" id="r-prize">' + icon('trophy') + ' ' + (jr.eraDone ? t('play.end.prize') : t('learn.dj.backTo', { era: esc(eraName(era)) })) + '</button>'
@@ -5742,7 +5785,7 @@
     let at = tab || 'create';
     const SUB = { join: 'menu.fr.joinSub', create: 'menu.fr.createSub', turns: 'menu.fr.turnsSub' };
     const panel = (k) => k === 'join'
-      ? '<div class="codeline" style="margin:4px 0 16px">' + uiPic('joindoor', 'sm') + '<span class="bar-v"></span><span class="k">' + t('menu.fr.enterCode') + '</span></div>' +
+      ? '<div class="codeline">' + uiPic('joindoor', 'sm') + '<span class="bar-v"></span><span class="k">' + t('menu.fr.enterCode') + '</span></div>' +
         '<input class="codein" id="fr-code" maxlength="9" placeholder="' + esc(t('menu.fr.codeHint')) + '" autocomplete="off" autocapitalize="characters" aria-label="' + esc(t('menu.fr.enterCode')) + '"><p class="err center" id="fr-err"></p>' + onlineStatus() +
         '<div class="sh-foot"><button class="cta wide" id="fr-join">' + icon('users') + ' ' + t('menu.fr.joinBtn') + '</button></div>'
       : k === 'create'
@@ -5815,7 +5858,7 @@
       '<button class="round" id="rv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="side glass wide" id="side"><header><div class="rv-tabs" role="tablist">' +
       '<button role="tab" id="rv-tab-moves" aria-selected="true">' + t('learn.rv.tabMoves') + '</button><button role="tab" id="rv-tab-sum" aria-selected="false" hidden>' + t('learn.rv.tabSummary') + '</button></div><span class="pill" id="rv-depth"></span></header>' +
-      '<div id="rv-body" class="rv-body"><div class="progress-ring">' + faceImg(COACH) + '<div>' + t('learn.rv.looking') + '</div><div class="bar" style="width:180px"><i id="rv-prog" style="width:0%"></i></div></div></div></aside>' +
+      '<div id="rv-body" class="rv-body"><div class="progress-ring">' + faceImg(COACH) + '<div>' + t('learn.rv.looking') + '</div><div class="bar"><i id="rv-prog" style="width:0%"></i></div></div></div></aside>' +
       '<div class="actionbar glass" id="rv-bar"></div>');
     const leave = () => { AU.hush(); if (arg.live && state.game === G0) backToGame(); else if (fromGame) go('game'); else go('training'); };
     $('rv-back').onclick = () => { AU.play('tap'); goBack(leave); };
@@ -6310,7 +6353,7 @@
           '<form class="write-row" id="ls-write" autocomplete="off"><input id="ls-san" class="write-in" dir="ltr" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="10" aria-label="' + t('learn.ls.writeLabel') + '" placeholder="' + t('learn.ls.writeHolder') + '">' +
           '<button class="btn primary" type="submit">' + t('learn.ls.writeCheck') + '</button></form>' +
           '<div class="write-keys" dir="ltr">' + KEYS.map((k) => '<button class="chip" type="button" data-key="' + k + '">' + k + '</button>').join('') + '<button class="chip" type="button" data-key="back" aria-label="' + t('learn.ls.writeErase') + '">' + icon('back') + '</button></div>' +
-          '<div style="margin-top:12px"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div><div id="ls-fb"></div>';
+          '<div class="mt-9"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div><div id="ls-fb"></div>';
         const inp = $('ls-san');
         const norm = (v) => v.replace(/\s+/g, '').replace(/0/g, 'O').replace(/[!?]+$/, '');
         document.querySelectorAll('[data-key]').forEach((b) => { b.onclick = () => { if (S.answered) return; inp.value = b.dataset.key === 'back' ? inp.value.slice(0, -1) : b.dataset.key.startsWith('O') ? b.dataset.key : inp.value + b.dataset.key; AU.play('select'); }; });
@@ -6347,7 +6390,7 @@
         (x.seconds ? '<div class="pill tr-clock" id="ls-clock">' + icon('clock') + ' <b>' + x.seconds + '</b></div>' : '') +
         (x.options ? '<div class="choices tr-opts">' + x.options.map((u, k) => '<button class="btn" data-pick="' + u + '" data-tip="' + esc(san(x.fen, u) + '|' + readSan(san(x.fen, u))) + '"><i style="background:' + OPT[k] + '"></i>' + esc(san(x.fen, u)) + '</button>').join('') + '</div>' : '') +
         (x.type === 'targets' ? '<div class="pill" id="ls-count"></div>' : '') +
-        (test ? '' : '<div style="margin-top:12px"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div>') + '<div id="ls-fb" role="status" aria-live="polite"></div>' +
+        (test ? '' : '<div class="mt-9"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div>') + '<div id="ls-fb" role="status" aria-live="polite"></div>' +
         (x.options ? '' : keyBox('ls-key'));
       // The keyboard way in: a square typed for a square exercise, a move for the rest.
       const sqEx = x.type === 'square' || x.type === 'targets';
@@ -6956,7 +6999,7 @@
       const last = list && S.idx >= list.length - 1;
       // Why the rating moved down (a wrong move, a hint or the solution), and for a daily, when the next one comes.
       const notes = [res.ratingDelta < 0 ? t('learn.pz.ratingDown', { n: -res.ratingDelta, to: P.stats.puzzles.rating }) : '', arg.daily ? t('learn.pz.tomorrow') : ''].filter(Boolean);
-      $('pz-content').insertAdjacentHTML('beforeend', '<div class="themes">' + S.cur.themes.filter((th, k, a) => a.indexOf(th) === k).map((th) => '<span class="pill">' + esc(themeName(th)) + '</span>').join('') + '</div>' + (notes.length ? '<p class="say pz-notes" style="margin-top:10px">' + notes.map(esc).join(' ') + '</p>' : ''));
+      $('pz-content').insertAdjacentHTML('beforeend', '<div class="themes">' + S.cur.themes.filter((th, k, a) => a.indexOf(th) === k).map((th) => '<span class="pill">' + esc(themeName(th)) + '</span>').join('') + '</div>' + (notes.length ? '<p class="say pz-notes">' + notes.map(esc).join(' ') + '</p>' : ''));
       if (j && last) {
         fb('ok', t('learn.pz.trial', { name: guide.name }));
         $('pz-next').textContent = t('learn.dj.backTo', { era: eraName(era) });
@@ -7214,7 +7257,7 @@
         '<div class="mini-result">' + stat(t('minis.res.score'), score) + stat(t('minis.res.best'), state.progress.mini.best[g.id] || 0) + stat(t('minis.res.today'), tq.best || 0) + '</div>' +
         (res.newBest ? '<p class="mini-new">' + icon('trophy') + ' ' + t('minis.res.newBest') + '</p>' : res.newDailyBest ? '<p class="mini-new">' + icon('sun') + ' ' + t('minis.res.dayBest') + '</p>' : '') +
         '<div class="mini-pay"><b>+' + res.paid + '</b> ' + unit + '<small>' + (res.capped ? t('minis.res.capped', { cap, coins: unit }) : score ? t('minis.res.earned', { n: tq.earned, cap, coins: unit }) : t('minis.res.scoreToEarn', { coins: unit })) + '</small></div>' +
-        '<div class="row" style="justify-content:center"><button class="btn" id="mr-hub">' + t('minis.hub.title') + '</button><button class="btn primary" id="mr-again">' + icon('refresh') + ' ' + t('minis.res.again') + '</button></div></div>', { cls: 'mini-sheet' });
+        '<div class="row mid"><button class="btn" id="mr-hub">' + t('minis.hub.title') + '</button><button class="btn primary" id="mr-again">' + icon('refresh') + ' ' + t('minis.res.again') + '</button></div></div>', { cls: 'mini-sheet' });
       m.querySelector('#mr-hub').onclick = () => { m.close(); go('minis'); };
       m.querySelector('#mr-again').onclick = () => { m.close(); go('mini', { id: g.id, level }); };
     }, score ? 1300 : 600);
