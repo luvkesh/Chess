@@ -2224,8 +2224,26 @@ function ChacklateScene(canvas, options) {
     cam.tZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.tZoom * Math.exp(Math.max(-120, Math.min(120, px)) * 0.0012)));
     requestRender();
   }, { passive: false });
-  // Safari's own pinch gesture would zoom the page under the table.
-  canvas.addEventListener('gesturestart', (e) => e.preventDefault());
+  // Safari's own pinch gesture would zoom the page under the table. A trackpad pinch on a Mac
+  // arrives only as these gesture events (Chrome and Firefox send it as ctrl+wheel), so Safari
+  // zooms the camera from them. On iPhones and iPads a pinch also sends two pointers, which
+  // zoom already, so there the gestures are only blocked.
+  let gScale = 0;
+  canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); gScale = pointers.size ? 0 : (e.scale || 1); });
+  canvas.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (!gScale || pointers.size || !e.scale) return;
+    zoomBy(gScale / e.scale); gScale = e.scale;
+  });
+  canvas.addEventListener('gestureend', (e) => { e.preventDefault(); gScale = 0; });
+  // the zoom buttons, + and - keys, and Safari's trackpad pinch: k < 1 comes closer
+  function zoomBy(k) {
+    if (fly.on) { flyZoom(k); return; }
+    if (fly.glide) return;
+    if (cam.intro && cam.intro.keys) endIntro(true);
+    cam.tZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.tZoom * k));
+    requestRender();
+  }
   // If the GPU drops the context (memory pressure, a driver reset, the tab in the background),
   // three.js rebuilds its state when the browser gives it back. What lived only in GPU memory
   // is drawn again here: the room's reflection map and the shadows. The table then steps
@@ -2311,9 +2329,13 @@ function ChacklateScene(canvas, options) {
   const LOOK_ID = typeof CHACKLATE_LOOK_ID !== 'undefined' ? CHACKLATE_LOOK_ID : 'dev';
   const snapCache = new Map(), snapPending = new Map();
   let snapQueue = Promise.resolve(), snapDB = null;
+  // The sets a picture or the stage shows: its own, the set of a board's or a room's suite (as
+  // buildSpec picks it) and a vignette's.
+  const setsOf = (spec) => [spec.set || (spec.kind === 'board' ? (W.SUITES[W.suiteOf({ board: spec.board })] || {}).set || setId
+    : spec.kind === 'room' ? (W.SUITES[spec.room] || {}).set || setId : null)].concat((spec.items || []).map((it) => it.set));
   function snapshot(spec, w, h, wanted) {
     // pictures of a modelled set wait for its meshes, so a card never keeps the stand-in pieces
-    const sets = [spec.set].concat((spec.items || []).map((it) => it.set)).filter((x) => x && P.pending(x));
+    const sets = setsOf(spec).filter((x) => x && P.pending(x));
     if (sets.length) return Promise.all(sets.map((x) => P.ready(x))).then(() => snapshot(spec, w, h, wanted));
     const keyS = JSON.stringify([spec, w, h]);
     if (snapCache.has(keyS)) return Promise.resolve(snapCache.get(keyS));
@@ -2585,7 +2607,8 @@ function ChacklateScene(canvas, options) {
       });
       // in two staggered rows, so neighbours overlap from the front without touching: the king and
       // queen at the back in the middle, the pawns at the front at the ends (spread for wide figures)
-      const SLOT = [[-1.7, 0.5], [-1.25, -0.15], [-0.8, 0.45], [-0.35, -0.4], [0.35, -0.4], [0.8, 0.4], [1.25, -0.15], [1.7, 0.5]];
+      // (spec.slots places a shorter row, as the showroom's small thumbnails use)
+      const SLOT = spec.slots || [[-1.7, 0.5], [-1.25, -0.15], [-0.8, 0.45], [-0.35, -0.4], [0.35, -0.4], [0.8, 0.4], [1.25, -0.15], [1.7, 0.5]];
       const k = Math.min(1.35, Math.max(0.9, made.reduce((t, m) => t + m.w, 0) / made.length / 0.6));
       let reach = 0;
       made.forEach((m, i) => {
@@ -2607,13 +2630,34 @@ function ChacklateScene(canvas, options) {
       // rim near the bottom of the picture
       const tall = Math.max(...made.map((m) => m.ht));
       c2.fov = spec.fov || 30;
-      const tanV = Math.tan((c2.fov * Math.PI) / 360), tanH = tanV * (w / h), el = 0.22;
+      // (spec.fit: the narrowest width to height the picture is shown at, when a page crops it, as
+      // the website's stage does its 4:3 thumbnail to 50:43; every piece stays inside that crop)
+      const tanV = Math.tan((c2.fov * Math.PI) / 360), tanH = tanV * Math.min(w / h, spec.fit || Infinity), el = 0.22;
       look.set(0, tall * 0.4, 0);
       // far enough back that every piece, nearer ones looking bigger, stands inside the picture
       let D = (tall * 0.62) / (tanV * 0.92);
       made.forEach((m) => { D = Math.max(D, m.g.position.z + (Math.abs(m.g.position.x) + m.w / 2) / (tanH * 0.93)); });
       const dist = D / Math.cos(el);
       c2.position.set(0, look.y + dist * Math.sin(el), dist * Math.cos(el));
+      if (spec.centre) {
+        // (spec.centre: when the pieces and plinth leave room above them, the camera tilts so they
+        // sit in the middle of the picture, as the showroom's thumbnails show them)
+        c2.lookAt(look); c2.updateMatrixWorld(true); s2.updateMatrixWorld(true);
+        const p = new THREE.Vector3();
+        let hi = -Infinity, lo = Infinity;
+        s2.traverseVisible((o) => {
+          const pos = o.isMesh && o.geometry.attributes.position;
+          if (!pos) return;
+          const step = Math.max(1, Math.floor(pos.count / 3000));
+          for (let i = 0; i < pos.count; i += step) {
+            p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(c2.matrixWorldInverse);
+            const a = Math.atan2(p.y, -p.z);
+            if (a > hi) hi = a; if (a < lo) lo = a;
+          }
+        });
+        const tilt = (hi + lo) / 2, e = Math.atan2(look.y - c2.position.y, c2.position.z - look.z) + tilt;
+        if (hi - lo < (c2.fov * Math.PI) / 180 * 0.94) look.set(0, c2.position.y + Math.sin(e) * dist, c2.position.z - Math.cos(e) * dist);
+      }
       s2.background = null;
       // a set of reliefs only sways on the live stage, so a piece is never seen edge on
       if (made.some((m) => m.rel)) s2.userData.sway = 0.42;
@@ -2847,7 +2891,7 @@ function ChacklateScene(canvas, options) {
       size();
       // a modelled set whose pack is still on its way stands in coded pieces; once it is in, the
       // item is built again, seen from where the visitor left it
-      const waiting = [sp.set].concat((sp.items || []).map((it) => it.set)).filter((x) => x && P.pending(x));
+      const waiting = setsOf(sp).filter((x) => x && P.pending(x));
       if (waiting.length) {
         const was = built;
         Promise.all(waiting.map((x) => P.ready(x))).then(() => {
@@ -3028,6 +3072,10 @@ function ChacklateScene(canvas, options) {
     // the ones the table makes itself (a new game, the home screen).
     explore(on, instant) { if (on) return startFly() ? room.def.name : null; stopFly(!!instant); return null; },
     exploring: () => fly.on,
+    // The player's zoom: zoomBy(k) brings the camera closer (k < 1) or backs it off (k > 1);
+    // zoom() reports where it is, with the limits, so the buttons can grey out at either end.
+    zoomBy,
+    zoom: () => ({ now: cam.tZoom, min: ZOOM_MIN, max: ZOOM_MAX }),
     // Home-screen showcase: a low, slowly circling view across the board.
     setAttract(on, instant) {
       stopFly(true); if (on) dropMate();
