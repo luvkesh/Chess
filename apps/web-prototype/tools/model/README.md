@@ -52,9 +52,15 @@ Everything runs on the CPU. Reference pictures the owner uploaded are in
 ## 1. Hero pictures
 
 A hero picture is the whole piece with its base, alone, upright, seen from the front, on a
-flat mid-grey backdrop with clear grey all round: 768 x 1024,
-`tools/model/pics/<set>/<side>-<type>.jpg` (`w`/`b`, `k q b n r p`). Knights may stand side on.
-Look at `pics/forest/` and `pics/army/` for the standard.
+flat mid-grey backdrop with clear grey all round: 896 x 1152 for a picture redrawn from a
+reference, 768 x 1024 for a designed one, `tools/model/pics/<set>/<side>-<type>.jpg`
+(`w`/`b`, `k q b n r p`), with its outline beside it as `<side>-<type>-mask.png` where the
+tools saved one. Knights may stand side on. Look at `pics/forest/` and `pics/army/` for the
+standard.
+
+How a picture becomes a shape: section 5, true 3D. It is the method for every set now. The
+owner on the picture-on-shape rebuilds of sections 2 and 3 (27 Nov): "hardly any difference",
+"very low quality". Do not spend more hours on those; the hero pictures carry over as they are.
 
 ### A set that has a reference picture
 
@@ -71,20 +77,26 @@ a staff). Keep the printed `HEIGHTS` for step 2.
 Write a jobs file, one line per candidate (tabs between fields):
 
 ```
-navy-w-k-45	/tmp/cut/navy/navy-w-k.png	0.45	7	chess king, ivory marble with gold leaf crown and ruby lozenges, turned Staunton shape, on round plinth, premium collectible, crisp fine detail, studio photo, plain grey background
-navy-w-k-60	/tmp/cut/navy/navy-w-k.png	0.6	7	(same words)
+navy-w-k-s7	/tmp/cut/navy/navy-w-k.png	0.55	7	chess king, ivory marble with gold leaf crown and ruby lozenges, turned Staunton shape, on round plinth, premium collectible, crisp fine detail, studio photo, plain grey background
+navy-w-k-s11	/tmp/cut/navy/navy-w-k.png	0.55	11	(same words)
 ```
 
 ```
-~/.cache/chackmate/pv/bin/python tools/model/picture/i2i.py jobs.tsv /tmp/hero/navy     # 30 to 60 s a picture
-python3 tools/model/picture/contact.py /tmp/hero/navy-w.jpg 6 /tmp/hero/navy/navy-w-*-45.png /tmp/hero/navy/navy-w-*-60.png
+~/.cache/chackmate/pv/bin/python tools/model/picture/i2i.py jobs.tsv /tmp/hero/navy     # about 25 s a picture
+python3 tools/model/picture/contact.py /tmp/hero/navy-w.jpg 6 /tmp/hero/navy/navy-w-*-s7.png /tmp/hero/navy/navy-w-*-s11.png
 ```
 
-- Strength 0.45 keeps the design almost line for line and only sharpens. 0.6 is crisper and
-  cleaner but starts to redesign: faces, hands and ornaments move. Make both for every piece,
-  open the sheet, and take **the sharpest one that is still the same design**. Where both are
-  wrong (a second head, a melted hand, a lost staff, dark blocks left from the cut-out), try
-  0.5 and 0.55 with other seeds, or clean the cut-out and run it again.
+- **Strength 0.55, two or more seeds a piece, and take the one that is still the same
+  design.** The strength works in whole steps of four: 0.25 to 0.49 is one step (only
+  sharpens a little), 0.5 to 0.74 is two (0.55 is the setting: crisp, and the design stays),
+  0.75 and up is three (crisper still, but faces, crowns and ornaments are redesigned: not
+  for a reference). Tried and dropped: a second pass, a larger frame, a tiled upscale; all
+  came out softer or stranger.
+- The cut-out's outline is held while the picture is drawn, and the reference's own colours
+  are put back afterwards, so **the cut-out decides the result**: a plinth cut flat, a hole
+  where a face was, a neighbour's sleeve, blocks left where a figure was set on a plinth all
+  come through. Fix the cut-out, not the prompt. `i2i.py` saves the outline as
+  `name.mask.png` and `pick.py` installs it beside the picture.
 - Say what the piece is, its material and its colours. The prompt is read to 77 tokens, about
   55 words; the tail is silently dropped after that.
 - Both armies of a set must still read as one set: same plinths, same style.
@@ -143,9 +155,8 @@ turned plinth: read `classic.py` and the existing sets for the kinds) or `hero.b
 round like a Staunton piece) should be turned: they are true 3D and look right from every
 side. Add `mesh: '<pack>'` to the set in `src/pieces3d.js`.
 
-The 3D method itself (how a picture becomes a shape) is being improved by the recipe thread:
-a true 3D generator is on trial on Forest. Do not spend hours hand-tuning shapes; when the
-better method lands, every set is rebuilt from the same hero pictures.
+The 3D method itself (how a picture becomes a shape) is section 5, true 3D, and it is the
+method for every set now: the hero pictures carry over as they are.
 
 ## 3. Build and judge
 
@@ -181,6 +192,51 @@ and never commit either.
   the set pictures. The game artifact has 511 file slots and about 470 are used: one new
   file per new pack, nothing else.
 - Post one before-and-after sheet to the owner. Lead with the result.
+
+## 5. True 3D (sculpted sets)
+
+Each hero picture becomes a solid shape, the shape becomes the piece's mesh, and the picture
+is painted onto it through the camera that fits it. Sides and back are painted from pictures
+drawn for those views. `tsg.py` makes the shapes (the TripoSG weights, run by our own code;
+the licence note is at the top of that file, and the owner OK'd shipping what it makes on
+3 Dec), `sculpt.py` does the rest, `sets/forest_sculpt.py` is the module to copy.
+
+```
+bash apps/web-prototype/tools/model/setup.sh triposg         # once: the weights, 7.5 GB
+cd apps/web-prototype
+/opt/bv/bin/python tools/model/build.py tst navy=navy_sculpt  # lists the shapes it lacks, queues them, stops
+~/.cache/chackmate/pv/bin/python tools/model/tsg.py           # makes them: about 10 minutes a piece on 4 cores
+SCULPT_PLAIN=1 /opt/bv/bin/python tools/model/build.py tst navy=navy_sculpt    # fronts only, about 4 minutes a side
+python3 build.py
+VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' node tools/model/shots.js navy /tmp/shots/navy-3d
+```
+
+- **The module**: `SCULPT = True`, `SIDED`, `refs()` returning `hero.refs(hero.pics('<set>'))`,
+  `LOOK` a side and `WORDS` (what each piece is, for the back and side pictures). `id=module`
+  on the build line builds a trial module under the set's own id, and `TRIAL=<pack>` in
+  `shots.js` stands the set on that pack for the screenshots, so neither the live module nor
+  `src/pieces3d.js` is touched while you try things. `SCULPT_ONLY=w` (or `b`) builds one side.
+- **Memory**: 15 GB. TripoSG and SDXL never run at the same time; a Blender build beside
+  either is fine. A second SDXL beside the first gets both killed.
+- **Disk**: about 39 GB. With TripoSG in, there is no room to spare: delete Segment Anything
+  (`~/.cache/sam-h`, 2.5 GB) once the cut-outs are final, and do not fetch other threads'
+  branches (each brings their packs).
+- **Look**: the first trial came out dark and wet. Lumpy true shapes under a clearcoat mirror
+  the room. Use `clearcoat: 0` in the set's `meshLook`, body roughness about 0.8, `emit` 0.3
+  and no `gold_tone` in `LOOK` (see `forest_sculpt.py`).
+- **Paint**: a side's atlas is 4096 x 2048. Surface the front picture shows is laid out at
+  full scale and the rest finer or coarser by what can be seen of it, so the front lands at
+  about 0.85 of the picture's own resolution. A soft picture gives a soft piece: the hero
+  picture is the limit.
+- **Metalness is written to blue**, where three.js reads it. Packs built before 4 Dec 2026
+  kept it in red only, so their metal renders as metalness 0 until they are rebuilt; a rebuild
+  shows gold, brass and chrome as metal, at the strength the set's `meshLook.metal` gives
+  (0.3 when it gives none), so look at a rebuilt set again before it ships.
+- **Backs and sides**: a player sees their own army from behind, so the back matters as much
+  as the front. Without `SCULPT_PLAIN` the build queues a clay render of each piece's back
+  (then, in a second round, its sides) under `~/.cache/chackmate-views/todo`, stops, and
+  `picture/i2i.py ~/.cache/chackmate-views/todo/jobs.tsv ~/.cache/chackmate-views` draws them.
+  This part is still being tuned on Forest; build fronts first and judge those.
 
 ## Sets, packs and who has them
 
@@ -218,6 +274,10 @@ Sets with no usable reference: design first (new packs, at most four sets each):
 - Segment Anything can swallow a same-coloured neighbour or drop a thin staff. Look at the
   cut-out sheet every time.
 - SDXL at strength 0.6 on a rough cut-out invents things. Clean the cut-out first.
+- A "not this" point for Segment Anything that sits on the piece itself cuts a hole there:
+  Forest's white mage lost her face to one. Put such points on the neighbour, well clear.
+- A box that is a little too small clips tails, crowns and plinth edges without a word. Cut
+  wide and let the points do the work; take a plinth whole, as the disc it is.
 - The game shows each army from both sides (your own from behind), and a carved piece's back
   shows the front picture through, so both players see faces. Pieces face the opponent: the
   front is game +z, Blender -y.

@@ -55,7 +55,7 @@ for (const v of V.voices) {
   assert.strictEqual(entry.sizes.reduce((a, n) => a + n, 0), size, v.id + ' clip sizes add up to the pack');
 }
 assert.deepStrictEqual(Object.keys(index.voices).sort(), V.voices.map((v) => v.id).sort(), 'no packs for voices that are gone');
-assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['index.json'].concat(V.voices.map((v) => v.id + '.mp3')).sort(), 'nothing else in the voice folder');
+assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['index.json', 'samples.json'].concat(V.voices.map((v) => v.id + '.mp3')).sort(), 'nothing else in the voice folder');
 
 // Voices in the settings list carry what the picker groups them by, and mixed voices have names of their own.
 const names = new Set();
@@ -145,4 +145,10 @@ console.log('voice tests passed:', V.voices.length, 'voices,', Object.values(wan
   assert.strictEqual(byText.get('and attacks the knight on').carry, 'mid', 'a phrase ending on "on" runs on');
   const src = fs.readFileSync(path.join(__dirname, '../src/audio.js'), 'utf8');
   assert(/'mid:' \+ sq/.test(src) && /\[\.!\?\]\$\/\.test\(p\.line\)/.test(src), 'coach playback picks mid-sentence squares and breathes after a sentence inside a piece');
+}
+// Settings plays each voice's sample from one small file, cut from the packs (tools/voice/samples.js).
+{
+  require('child_process').execFileSync(process.execPath, [path.join(__dirname, '../../../tools/voice/samples.js'), '--check'], { stdio: 'inherit' });
+  const src = fs.readFileSync(path.join(__dirname, '../src/audio.js'), 'utf8');
+  assert(/voice\/samples\.json/.test(src) && /return viaDevice\(\);\s*\},/.test(src), 'a voice sample plays from the samples file and falls back to the device voice');
 }

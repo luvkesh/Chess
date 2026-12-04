@@ -7188,15 +7188,16 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => (side === 'w' ? { body: MATS.ivoryEnamel(), trim: MAT.gold('#e8b85a'), accent: MAT.gem('#1d5fd0') } : { body: MATS.peacockEnamel(), trim: MAT.gold('#e8b85a'), accent: MAT.gem('#18b070') }),
     },
     army: {
-      id: 'army', name: 'The Royal Army', era: 'Ancient India', year: 'c. 600 AD', tint: '#7a2a1a',
+      id: 'army', name: 'The Royal Army', era: 'Ancient India', year: 'c. 600 AD', tint: '#7a2a1a', sided: true, posed: true,
+      mesh: 'india1', meshLook: { clearcoat: 0.45 },
       story: 'Chess began in India as chaturanga, "the four arms": a battle game of elephants, horsemen, chariots and foot soldiers. This set turns the pieces back into an army, carved in sandalwood and ebony with silk robes, gold armour and jewels.',
       lore: {
-        k: 'A proud king with a jewelled crown, a royal sceptre and a fine beard. Keep him safe: if he is trapped, the battle is lost.',
-        q: 'A graceful queen in a tall crown and a flowing gown, holding a lotus flower. She is the strongest warrior on the field.',
-        b: 'A camel rider in a pointed turban, carrying a shepherd\'s crook. Camels cross the desert diagonally, and so does the bishop.',
-        n: 'A horseman on a prancing horse, sword raised and shield ready. Horses leap in an L, over anyone in the way.',
-        r: 'A war elephant carrying a little fort, with a spearman keeping watch. The elephant was the rook in the very first chess sets.',
-        p: 'A foot soldier with a sword and a round shield. March to the far side and you can become a queen.',
+        k: 'A proud king with a jewelled crown, royal robes and a fine beard. Keep him safe: if he is trapped, the battle is lost.',
+        q: 'A graceful queen in a tall jewelled crown and a flowing gown. She is the strongest warrior on the field.',
+        b: 'A camel rider in a jewelled crown, carrying a golden staff. Camels cross the desert diagonally, and so does the bishop.',
+        n: 'A horseman on a prancing horse, weapon raised high. Horses leap in an L, over anyone in the way.',
+        r: 'A war elephant in jewelled armour, with a little tower or a rider on its back. The elephant was the rook in the very first chess sets.',
+        p: 'A foot soldier in fine armour, weapon in hand. March to the far side and you can become a queen.',
       },
       pieces: ARMY,
       mats: (side) => (side === 'w'
@@ -7426,7 +7427,7 @@ function ChacklatePieces(THREE, K) {
     },
     lumen: {
       id: 'lumen', name: 'Light and Void', era: 'A citadel in the sky', year: 'Far in the future', tint: '#1a2440',
-      mesh: 'glass1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06 },
+      mesh: 'lumen1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06, metal: 0.8, glow: 1.3 },
       story: 'Two armies from a citadel floating above the clouds. Light is pearl-white marble veined in gold and lit amber; Void is black glass lit electric blue. Look for the glowing diamond every piece carries at its foot.',
       lore: {
         k: 'A robed sentinel in a crowned helm with a glowing visor, under a double chevron.',
@@ -7442,15 +7443,16 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('void-glass', { color: '#0e1220', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0.4, sheenColor: new THREE.Color('#3a6aff'), iridescence: 0.3, iridescenceIOR: 1.5 }), trim: MAT.silver(), glow: phys('void-blue', { color: '#9ac8ff', roughness: 0.2, emissive: '#2a7aff', emissiveIntensity: 1.9 }) }),
     },
     elves: {
-      id: 'elves', name: 'Orcs & Elves', era: 'A fantasy realm', year: 'Once upon a time', tint: '#1e3a6a',
+      id: 'elves', name: 'Orcs & Elves', era: 'A fantasy realm', year: 'Once upon a time', tint: '#1e3a6a', sided: true,
+      mesh: 'figures3', meshLook: { clearcoat: 0.45, clearcoatRoughness: 0.15, b: { clearcoat: 0.12 } },
       story: 'Two armies of the old fantasy tales meet across the board. The elves of the silver forest come in white and gold with blue crystals; the orc clans of the burning hills come in green, red leather and iron, riding great grey wolves.',
       lore: {
-        k: 'White: the elf king, his sword point down and a crown of golden leaves. Black: the orc warchief in a fur mantle, with a war hammer and a crown of tusks.',
+        k: 'White: the elf king with a tall golden staff and a winged crown. Black: the orc warchief in a horned helm, with a great war axe.',
         q: 'White: the elf queen with a flower in her hand. Black: the orc warrior queen with a curved blade.',
         b: 'White: an elf mage with a blue crystal staff. Black: an orc shaman whose staff crackles with blue light.',
         n: 'White: a white stag with golden antlers. Black: a great grey wolf, snarling on its rock.',
-        r: 'White: a slender tower with a crystal spire. Black: a watchtower of stone and stakes with a fire inside.',
-        p: 'White: an elf guard with spear and leaf shield. Black: an orc grunt with axe and wooden shield.',
+        r: 'White: a slender tower of gold and lapis with a sapphire on its spire. Black: a dark iron watchtower with a red roof.',
+        p: 'White: an elf guard with a golden shield and a blue standard. Black: an orc grunt with mace and red shield.',
       },
       pieces: ELVES, piecesB: ORCS,
       mats: (side) => (side === 'w'
@@ -7458,13 +7460,14 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('orc-skin-b', { color: '#6a8a3a', roughness: 0.5 }), base: phys('orc-base', { map: TEX.stone('#3a3430', '#5a5048', { scale: 4, cloud: 0.4, speckMix: 0.5 }), roughness: 0.85 }), stone: phys('orc-stone', { map: TEX.stone('#4a4440', '#6a6058', { scale: 4, cloud: 0.4, speckMix: 0.5 }), roughness: 0.9 }), skin: phys('orc-skin', { color: '#6f9a3c', roughness: 0.48, sheen: 0.3, sheenColor: new THREE.Color('#c8f080') }), cloth: phys('orc-leather', { color: '#4e2e1c', roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: new THREE.Color('#c08050') }), cloth2: phys('orc-hood', { color: '#a02a1e', roughness: 0.7, sheen: 0.4, sheenColor: new THREE.Color('#ff7050') }), hair: phys('orc-hair', { color: '#1a1410', roughness: 0.6 }), fur: phys('orc-fur', { color: '#5e5c5a', roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color('#c8c8c8') }), fur2: phys('orc-fur2', { color: '#b8b4ac', roughness: 0.8, sheen: 0.6, sheenColor: new THREE.Color('#ffffff') }), wood: phys('orc-wood', { map: TEX.wood('#6a4428', '#3a2414', { lines: 18, contrast: 0.5, seed: 31 }), roughness: 0.75 }), trim: MAT.bronze(), steel: phys('orc-iron', { color: '#5a5c62', metalness: 0.9, roughness: 0.42 }), tusk: MATS.ivoryEnamel(), banner: phys('orc-banner', { color: '#b0261c', roughness: 0.7, sheen: 0.4, sheenColor: new THREE.Color('#ff6040') }), accent: MAT.gem('#d0201a'), glow: phys('orc-glow', { color: '#ffb060', emissive: '#ff6a1a', emissiveIntensity: 1.6, roughness: 0.4 }), eye: MAT.lacquer('#1a0e08') }),
     },
     sunshadow: {
-      id: 'sunshadow', name: 'Sun Kingdom & Shadow Legion', era: 'A storybook land in the clouds', year: 'Once upon a time', tint: '#3a2a6a',
+      id: 'sunshadow', name: 'Sun Kingdom & Shadow Legion', era: 'A storybook land in the clouds', year: 'Once upon a time', tint: '#3a2a6a', sided: true,
+      mesh: 'figures3', meshLook: { clearcoat: 0.6, clearcoatRoughness: 0.1 },
       story: 'A storybook set from the floating isles. The Sun Kingdom comes in cream, royal blue and gold: a jolly king, a princess, a wizard and sunny villagers. The Shadow Legion comes in midnight purple, with glowing violet magic and grumpy little imps.',
       lore: {
-        k: 'White: the jolly Sun King with his sun sceptre. Black: the Shadow King in a horned crown, violet fire in his hand.',
-        q: 'White: the princess in a golden gown, waving hello. Black: the shadow sorceress with a flame in her palm.',
+        k: 'White: the jolly Sun King with his golden sceptre. Black: the Shadow King in a horned crown, a violet crystal in his hand.',
+        q: 'White: the princess in a blue and cream gown and a golden crown. Black: the shadow sorceress with her crystal ball.',
         b: 'White: the court wizard in a hat full of stars. Black: a hooded mage with glowing eyes.',
-        n: 'White: a round pony with a mane of sun rays. Black: a little shadow dragon with bat wings.',
+        n: 'White: a round pony with a golden mane. Black: a little shadow dragon with bat wings.',
         r: 'White: a castle turret with a blue roof. Black: a dark spire with spikes.',
         p: 'White: a villager in a sunflower hat. Black: a grumpy shadow imp.',
       },
@@ -7474,15 +7477,16 @@ function ChacklatePieces(THREE, K) {
         : { body: lacquer('shadow-body', '#2a1a40'), base: lacquer('shadow-base', '#1e1428'), stone: phys('shadow-stone', { map: TEX.stone('#2a2232', '#4a3a58', { scale: 4, cloud: 0.4, speckMix: 0.4 }), roughness: 0.55, clearcoat: 0.4 }), skin: phys('shadow-skin', { color: '#b8a8d8', roughness: 0.4, sheen: 0.5, sheenColor: new THREE.Color('#e0d0ff') }), cloth: lacquer('shadow-cloth', '#3a2458', { sheen: 0.5, sheenColor: new THREE.Color('#a070ff') }), cloth2: lacquer('shadow-purple', '#4a1e78', { sheen: 0.6, sheenColor: new THREE.Color('#c890ff') }), hair: lacquer('shadow-hair', '#1a1024'), wood: lacquer('shadow-wood', '#2a1a1a'), horn: lacquer('shadow-horn', '#e8dcc8'), wing: lacquer('shadow-wing', '#5a2a8a', { side: THREE.DoubleSide }), void: MAT.matte('#05030a'), steel: phys('shadow-steel', { color: '#3a3a4a', metalness: 0.9, roughness: 0.3 }), trim: MAT.gold('#c8a0e8'), accent: MAT.gem('#a020f0'), glow: phys('shadow-glow', { color: '#e0a0ff', emissive: '#a030ff', emissiveIntensity: 1.8, roughness: 0.3 }), banner: lacquer('shadow-banner', '#5a1a7a'), eye: MAT.lacquer('#2a1040') }),
     },
     galactic: {
-      id: 'galactic', name: 'Galactic Blue & Red', era: 'Far out among the stars', year: 'The far future', tint: '#1a2050',
+      id: 'galactic', name: 'Galactic Blue & Red', era: 'Far out among the stars', year: 'The far future', tint: '#1a2050', sided: true,
+      mesh: 'figures3', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06, glow: 1.5 },
       story: 'Two star fleets meet on a lit grid above a blue planet. The Blue Fleet comes in white ceramic with blue light; the Red Fleet in black armour with red light. Their starships jump like knights, and their crystal beacons shine down the diagonals.',
       lore: {
-        k: 'White: the Fleet Commander with a star circlet. Black: the Red Warlord in a crested helm with a red visor.',
+        k: 'White: the Fleet Commander in a white cloak, a gold star on his chest. Black: the Red Warlord in a spiked helm and crimson armour.',
         q: 'White: the Admiral with her star staff. Black: the Red Commander in a crimson gown and a crescent headpiece.',
-        b: 'White: a beacon with a blue crystal and a gold star. Black: a beacon of jagged red crystal.',
+        b: 'White: a beacon of blue crystal in a golden frame. Black: a beacon of jagged red crystal.',
         n: 'White: a starfighter with swept delta wings. Black: an interceptor with crescent wings.',
-        r: 'White: a tower of blue light. Black: a hexagonal tower with spikes.',
-        p: 'White: a space cadet with a blue visor. Black: a cadet of the Red Fleet with a red eye slit.',
+        r: 'White: a fluted silver tower ringed with blue light. Black: a black tower with red spikes.',
+        p: 'White: a space cadet with a blue visor. Black: a cadet of the Red Fleet with round red lenses.',
       },
       pieces: GALBLUE, piecesB: GALRED,
       mats: (side) => (side === 'w'
@@ -7756,6 +7760,9 @@ function ChacklatePieces(THREE, K) {
   const PACKS = new Map(), DONE = new Set();
   const MODELLED = new Map();   // set id -> { geo: { 'w.k.show': { slot: geometry } }, tex }
   const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
+  // The screenshot tool (tools/model/shots.js with TRIAL=<pack>) stands a set on a trial pack and
+  // look, so a rebuilt set is judged in the real game without this table being edited.
+  if (typeof window !== 'undefined' && window.__SHOT && window.__TRIAL) for (const id of Object.keys(window.__TRIAL)) if (SETS[id]) Object.assign(SETS[id], window.__TRIAL[id]);
   const b64bytes = (b) => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
   async function gunzip(bytes) {
     const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -7774,6 +7781,28 @@ function ChacklatePieces(THREE, K) {
       img.src = url;
     });
   }
+  // A few vertices in some packs have no normal at all (a corner of a face with no area, left
+  // by the model's decimation). Lit, they come out as NaN, and the table's bloom spreads one
+  // NaN pixel into a black block across the screen. They take the normal of the faces around
+  // them, or point straight up where those have no area either.
+  function mendNormals(nrm, pos, idx) {
+    let bad = null;
+    for (let v = 0, n = nrm.length / 3; v < n; v++) if (nrm[3 * v] === 0 && nrm[3 * v + 1] === 0 && nrm[3 * v + 2] === 0) (bad || (bad = new Map())).set(v, [0, 0, 0]);
+    if (!bad) return 0;
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+      if (!bad.has(a) && !bad.has(b) && !bad.has(c)) continue;
+      const ux = pos[3 * b] - pos[3 * a], uy = pos[3 * b + 1] - pos[3 * a + 1], uz = pos[3 * b + 2] - pos[3 * a + 2];
+      const vx = pos[3 * c] - pos[3 * a], vy = pos[3 * c + 1] - pos[3 * a + 1], vz = pos[3 * c + 2] - pos[3 * a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const v of [a, b, c]) { const s = bad.get(v); if (s) { s[0] += nx; s[1] += ny; s[2] += nz; } }
+    }
+    for (const [v, [x, y, z]] of bad) {
+      const l = Math.hypot(x, y, z), k = l > 1e-12 ? 127 / l : 0;
+      nrm[3 * v] = Math.round(x * k); nrm[3 * v + 1] = k ? Math.round(y * k) : 127; nrm[3 * v + 2] = Math.round(z * k);
+    }
+    return bad.size;
+  }
   function decodeSet(buf) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const n = dv.getUint32(0, true);
@@ -7784,10 +7813,12 @@ function ChacklatePieces(THREE, K) {
       for (const [slot, d] of Object.entries(slots)) {
         const g = new THREE.BufferGeometry(), b = d.box, q = new Uint16Array(ab, d.o[0], d.n * 3), pos = new Float32Array(d.n * 3);
         for (let i = 0; i < d.n * 3; i++) { const a = i % 3; pos[i] = b[a] + (q[i] / 65535) * (b[a + 3] - b[a]); }
+        const nrm = new Int8Array(ab, d.o[1], d.n * 3), idx = d.n > 65535 ? new Uint32Array(ab, d.o[3], d.i) : new Uint16Array(ab, d.o[3], d.i);
+        mendNormals(nrm, pos, idx);
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(ab, d.o[1], d.n * 3), 3, true));
+        g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3, true));
         g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(ab, d.o[2], d.n * 2), 2, true));
-        g.setIndex(new THREE.BufferAttribute(d.n > 65535 ? new Uint32Array(ab, d.o[3], d.i) : new Uint16Array(ab, d.o[3], d.i), 1));
+        g.setIndex(new THREE.BufferAttribute(idx, 1));
         g.computeBoundingSphere(); g.computeBoundingBox();
         geo[key][slot] = g;
       }
@@ -7801,7 +7832,7 @@ function ChacklatePieces(THREE, K) {
   const SETS_IN = new Map();   // set id -> promise of its unpacking
   function loadPack(pack) {
     if (!PACKS.has(pack)) {
-      PACKS.set(pack, fetch('meshes/' + pack + '.txt').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      PACKS.set(pack, fetch(typeof ChackmateRouter !== 'undefined' && typeof window !== 'undefined' ? ChackmateRouter.asset(window, 'meshes/' + pack + '.txt') : 'meshes/' + pack + '.txt').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
         .then((j) => j.sets || {})
         .catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: pack', pack, 'not loaded', e && e.message); DONE.add(pack); return {}; }));
     }
@@ -7815,7 +7846,7 @@ function ChacklatePieces(THREE, K) {
         const d = sets[id];
         if (!d) return;
         delete sets[id];
-        const side = async (t) => (t ? { albedo: await texture(t.albedo, true), mr: await texture(t.mr), glow: t.glow ? await texture(t.glow, true) : null } : null);
+        const side = async (t) => (t ? { albedo: await texture(t.albedo, true), mr: await texture(t.mr), glow: t.glow ? await texture(t.glow, true) : null, normal: t.normal ? await texture(t.normal) : null } : null);
         const [geo, w, b] = await Promise.all([gunzip(b64bytes(d.bin)).then(decodeSet), side(d.w), side(d.b)]);
         if (w && w.albedo && w.mr && b && b.albedo && b.mr) MODELLED.set(id, { geo, tex: { w, b } });
       }).catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: set', id, 'not unpacked', e && e.message); })
@@ -7841,6 +7872,8 @@ function ChacklatePieces(THREE, K) {
       if (t.glow) Object.assign(o, { emissiveMap: t.glow, emissive: new THREE.Color('#ffffff'), emissiveIntensity: look.glow ?? 1.0 });
       else Object.assign(o, { emissiveMap: t.albedo, emissive: new THREE.Color('#ffffff'), emissiveIntensity: look.baked ?? 0.1 });
       if (slot === 'glass') Object.assign(o, { transmission: look.transmission || 0.85, thickness: 0.4, ior: 1.5 });
+      // sculpted sets carry their fine relief (hair, bark, folds) as a normal map in the piece's own frame
+      if (t.normal) Object.assign(o, { normalMap: t.normal, normalMapType: THREE.ObjectSpaceNormalMap });
       SKINS.set(k, new THREE.MeshPhysicalMaterial(o));
     }
     return SKINS.get(k);

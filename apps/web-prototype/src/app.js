@@ -104,6 +104,8 @@
     access: '<circle cx="12" cy="4.5" r="2"/><path d="M4 8.5l8 1.5 8-1.5M12 10v5M12 15l-3.5 6M12 15l3.5 6"/>',
     family: '<circle cx="8" cy="6" r="2.6"/><circle cx="16.5" cy="8.5" r="2"/><path d="M3 20c.6-4 2.6-6.5 5-6.5s4.4 2.5 5 6.5M13.5 20c.4-2.8 1.6-4.6 3-4.6s2.6 1.8 3 4.6"/>',
     app: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    infinity: '<path d="M12 12c-2-2.7-3.9-4-5.7-4a4 4 0 0 0 0 8c1.8 0 3.7-1.3 5.7-4zm0 0c2 2.7 3.9 4 5.7 4a4 4 0 0 0 0-8c-1.8 0-3.7 1.3-5.7 4z"/>',
+    hourglass: '<path d="M6 2h12M6 22h12M7 2c0 5 5 6.5 5 10s-5 5-5 10M17 2c0 5-5 6.5-5 10s5 5 5 10"/><path d="M9.5 19h5"/>',
     sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/>',
   };
   // The options of a question in a fresh order each time, so the right answer is never always in the same place.
@@ -527,6 +529,8 @@
     if (el.id) { const t = tip('control.' + el.id); if (t) return t; }
     if (el.tagName === 'LABEL') {
       const r = el.querySelector('input[type=radio]');
+      // A clock row with its own explaining box under it needs no tip on top.
+      if (r && el.closest('.blk, .opt') && el.closest('.card') && el.closest('.card').querySelector('.infobox')) return '';
       if (r) return /^(tc|wtc|frtc)$/.test(r.name) ? clockTip(r.value) : tip('chip.' + r.name + '.' + r.value);
     }
     if (el.classList.contains('clock') && el.dataset.side) {
@@ -554,7 +558,18 @@
       look: { room: PG.equipped(state.progress, 'room').data.room, board: PG.equipped(state.progress, 'board').data.board, set: PG.equipped(state.progress, 'pieces').data.set },
     });
   } catch (e) { console.error(e); view = null; }
-  if (!view) { $('nogl').hidden = false; view = nullView(); }
+  // No 3D on this device: every game, lesson and puzzle is played on a flat board instead.
+  if (!view) {
+    let flat = null;
+    try {
+      flat = ChacklateBoard2D($('stage'), {
+        onSquare: (sq, how) => ctlHooks.onSquare(sq, how), canDrag: (sq) => ctlHooks.canDrag(sq), onDrop: (f, t2) => ctlHooks.onDrop(f, t2),
+        label: t('common.flatLabel'), caption: t('common.flatBoard'), captionKey: 'common.flatBoard',
+      });
+    } catch (e) { console.error(e); flat = null; }
+    view = Object.assign(nullView(), flat || {});
+    if (flat) document.body.classList.add('flat'); else $('nogl').hidden = false;
+  }
   else if (view.perf) document.body.classList.toggle('lite', view.perf() >= 2);
   if (window.__SHOT) window.__view = view;   // screenshot tooling drives the table directly
   if (state.settings.devFps) setTimeout(() => fpsMeter(true), 0);
@@ -658,8 +673,6 @@
     review: (set) => ({ kind: 'vignette', felt: '#3a2414', sheen: '#c8a47a', items: [{ set, type: 'q', side: 'w', x: -0.4, z: 0.1, rot: 0.2 }, { set, type: 'k', side: 'b', x: 0.46, z: -0.08, tilt: 1.2, y: 0.36, rot: 0.6 }] }),
   };
   const medal = (art, from, to, o) => ART.medalUri(art, Object.assign({ from, to }, o || {}));
-  // The home strips' pictures: small 3D objects (scene.js buildEmblem), shown straight, no circle.
-  const stripArt = (what) => '<span class="si">' + snap({ kind: 'emblem', what, yaw: what === 'coins' ? -0.35 : what === 'trophy' ? 0.25 : 0 }, 72, 72) + '</span>';
   const eraFelt = (e) => [ART.dim(e.colors[1], 0.15), e.colors[0]];
   function porthole(e, coach) {
     return '<span class="porthole"><img src="' + ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] }) + '" alt=""></span>' +
@@ -672,8 +685,51 @@
       '<div class="art">' + o.art + '</div><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p><span class="go">' + icon(o.locked ? 'lock' : 'arrow') + '</span></button>';
   }
   const sec = (ic, title, extra) => '<h2 class="sec">' + icon(ic) + '<span>' + esc(title) + '</span>' + (extra ? '<small>' + extra + '</small>' : '') + '</h2>';
-  const pageHead = (eyebrow, title, text, aside) => '<header class="ph"><div><div class="eyebrow">' + esc(eyebrow) + '</div><h1>' + esc(title) + '</h1>' + (text ? '<p>' + text + '</p>' : '') + '</div>' + (aside ? '<div class="aside">' + aside + '</div>' : '') + '</header>';
+  // Every page opens the same way: its 3D medal, a gold bar, the title with an italic line under it,
+  // and anything that page needs on the right. (The eyebrow is kept for screen readers only.)
+  const PAGE_PIC = { learn: 'academy', puzzles: 'puzzle', trainers: 'goal', training: 'goal', progress: 'rank', dojo: 'goal', openings: 'academy', collection: 'season', season: 'season', club: 'friend2', store: 'crowns', minis: 'minis' };
+  const pageHead = (eyebrow, title, text, aside) => { const pic = ART.uiUri(PAGE_PIC[state.screen] || ''); return '<header class="mh ph2">' + (pic ? '<img class="medal" src="' + pic + '" alt=""><span class="bar-v"></span>' : '') +
+    '<div class="tx"><span class="sr">' + esc(eyebrow) + '</span><h1>' + esc(title) + '</h1>' + (text ? '<p class="line">' + text + '</p>' : '') + '</div>' + (aside ? '<div class="aside">' + aside + '</div>' : '') + '</header>'; };
   const meter = (n, total, label) => '<div class="meter">' + icon('collection') + '<b><em>' + n + '</em> / ' + total + ' ' + esc(label) + '</b><div class="bar"><i style="width:' + Math.round(n / Math.max(1, total) * 100) + '%"></i></div></div>';
+
+  // ---------------------------------------------------------------- the menu system (src/menu.css)
+  // Every menu screen and pop-up is built from these few parts, so they all look and behave alike:
+  // a page head (medal, title, italic line), gold section labels, action cards (3D picture, title,
+  // line, round arrow), chips, gold buttons and the pop-up head (medals, title between two rules).
+  const uiPic = (n, cls) => { const u = ART.uiUri(n); return u ? '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + u + '" alt="">' : ''; };
+  function acard(o) {
+    return '<button class="ac' + (o.cls ? ' ' + o.cls : '') + (o.locked ? ' locked' : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + (o.attrs || '') + (o.disabled ? ' disabled' : '') + '>' +
+      (o.scene ? '<span class="scene" style="background-image:url(\'' + o.scene + '\')"></span>' : '') +
+      '<span class="pic">' + (o.pic || '') + '</span>' +
+      '<span class="tx">' + (o.badge ? '<span class="badge' + (o.live ? ' live' : '') + '">' + o.badge + '</span>' : '') + '<h3>' + esc(o.title) + '</h3>' + (o.line ? '<p>' + esc(o.line) + '</p>' : '') +
+      (o.cta ? '<span class="cta">' + o.cta + '</span>' : '') + '</span>' +
+      (o.after || '') + (o.noGo ? '' : '<span class="go2">' + icon(o.locked ? 'lock' : 'arrow') + '</span>') + '</button>';
+  }
+  const mhead = (o) => '<header class="mh">' + (o.back ? '<button class="back" data-nav="' + o.back[0] + '">' + icon('back') + ' ' + esc(o.back[1]) + '</button><span class="bar-v"></span>' : '') +
+    (o.medal ? '<img class="medal" src="' + o.medal + '" alt=""><span class="bar-v"></span>' : '') +
+    '<div class="tx"><h1>' + esc(o.title) + '</h1>' + (o.line ? '<p class="line">' + esc(o.line) + '</p>' : '') + '</div>' + (o.aside ? '<div class="aside">' + o.aside + '</div>' : '') + '</header>';
+  const lbl = (text, small) => '<h2 class="lbl">' + esc(text) + (small ? '<small>' + esc(small) + '</small>' : '') + '</h2>';
+  const shHead = (o) => '<div class="sh-head' + (o.left ? ' left' : '') + '">' + (o.medals ? '<img class="medals" src="' + o.medals + '" alt="">' : '') + '<h2>' + esc(o.title) + '</h2>' + (o.sub ? '<p class="sub">' + esc(o.sub) + '</p>' : '') + '</div>';
+  const crownIco = () => '<svg class="crown" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 6l6.5 5L15 2l6.5 9L28 6l-2.6 12H4.6z" fill="currentColor"/><rect x="4.4" y="19" width="21.2" height="2.6" rx="1" fill="currentColor"/></svg>';
+  // The clocks: an icon each, and the words that explain one (the same tips the clock buttons show)
+  const CLOCK_ICON = (v) => (v === 'none' ? 'infinity' : v === '1+0' || v === '3+2' ? 'bolt' : v === '30+0' ? 'hourglass' : 'clock');
+  function clockInfo(v) {
+    const tipText = (k, vars) => (I18N.has('tips.' + k) ? t('tips.' + k, vars) : '').split('|');
+    if (v === 'none') return tipText('clock.none');
+    const [m, s] = v.split('+').map(Number);
+    return s ? tipText('clock.bonus', { m, s }) : m === 1 ? tipText('clock.one') : tipText('clock.plain', { m });
+  }
+  const clockChips = (name, list, pick) => '<div class="seg">' + list.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + v + '"' + (pick === v ? ' checked' : '') + '><span>' + icon(CLOCK_ICON(v)) + clockName(l) + '</span></label>').join('') + '</div>';
+  const clockBox = (v, popular) => { const [h, p] = clockInfo(v); return '<div class="infobox">' + uiPic('watch') + '<span class="bar-v"></span><div><b>' + esc(v === 'none' ? h : v.replace('+', ' + ').replace(' + 0', ' ' + t('menu.min'))) + (popular ? '<span class="tag">' + t('menu.popular') + '</span>' : '') + '</b><p>' + esc(p || '') + '</p></div></div>'; };
+  function wireClockBox(root, name, popular) {
+    const box = root.querySelector('.infobox');
+    const sync = () => { const v = root.querySelector('input[name=' + name + ']:checked'); if (v && box) box.outerHTML = clockBox(v.value, popular && popular === v.value); };
+    root.querySelectorAll('input[name=' + name + ']').forEach((i) => i.addEventListener('change', () => { sync(); }));
+  }
+  // Academy: lessons, puzzles, skill trainers and practice live side by side under one name.
+  const ACADEMY = [['learn', 'learn', 'common.nav.learn'], ['puzzles', 'puzzle', 'common.nav.puzzles'], ['trainers', 'bolt', 'common.nav.trainers'], ['training', 'improve', 'menu.practice'], ['progress', 'chart', 'menu.progress']];
+  const ACADEMY_OF = { learn: 'learn', puzzles: 'puzzles', trainers: 'trainers', training: 'training', dojo: 'training', openings: 'training', progress: 'progress' };
+  const academyNav = (cur) => '<nav class="subnav" aria-label="' + esc(t('menu.academy')) + '">' + ACADEMY.map(([k, ic, l]) => '<button data-nav="' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + icon(ic) + t(l) + '</button>').join('') + '</nav>';
 
   // ------------------------------------------------------------------ toasts
   function toast(msg, kind) {
@@ -939,30 +995,34 @@
   // ------------------------------------------------------------------ navigation
   // Pages float over the blurred room; the home hero shows the room itself; game screens
   // (the HUD) hide the menus and hand the whole screen to the table.
-  const NAV = [['home', 'home'], ['play', 'play'], ['journey', 'journey'], ['learn', 'learn'], ['trainers', 'bolt'],
-    ['puzzles', 'puzzle'], ['training', 'improve'], ['collection', 'collection'], ['club', 'users'], ['profile', 'profile']];
-  const navName = (k) => t('common.nav.' + k);
-  const TABS = ['home', 'play', 'journey', 'learn', 'collection'];
-  const SECTION = { progress: 'training', era: 'journey', season: 'home', store: 'home', dojo: 'training', openings: 'training', minis: 'play', variants: 'play', variant: 'play', xiangqi: 'play', xqlesson: 'play' };
-  const TAB_OF = { trainers: 'learn', progress: 'learn', puzzles: 'learn', training: 'learn', dojo: 'learn', openings: 'learn', minis: 'play', club: 'play' };
+  // Six places, the same on every screen size: Home, Play, Journey, Academy (lessons, puzzles,
+  // trainers, practice and progress), Collection and the Club. Profile, Premium, Choco Coins, music
+  // and Settings sit on the right of the bar.
+  const NAV = [['home', 'home'], ['play', 'play'], ['journey', 'journey'], ['academy', 'learn'], ['collection', 'collection'], ['club', 'users']];
+  const navName = (k) => (k === 'academy' ? t('menu.academy') : t('common.nav.' + k));
+  const NAV_GO = { academy: 'learn' };
+  const SECTION = { learn: 'academy', trainers: 'academy', puzzles: 'academy', training: 'academy', progress: 'academy', dojo: 'academy', openings: 'academy',
+    era: 'journey', season: 'collection', store: 'none', profile: 'none', minis: 'play', variants: 'play', variant: 'play', xiangqi: 'play', xqlesson: 'play' };
   const KIND = { home: 'hero', game: 'hud', review: 'hud', lesson: 'hud', puzzle: 'hud', drill: 'hud', mini: 'hud', xiangqi: 'hud', xqlesson: 'hud' };
   const SCREENS = {};
   let current = null;   // the active screen controller
   function renderNav() {
     const secId = SECTION[state.screen] || state.screen;
     const lv = PG.levelFor(state.progress.xp);
+    const btn = (k, ic) => '<button data-nav="' + k + '"' + (k === secId ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + navName(k) + '</span></button>';
     $('topnav').innerHTML = '<button class="brand" data-nav="home" aria-label="' + t('common.nav.brand') + '"><img src="' + ART.crestUri() + '" alt=""><span>Chackmate</span></button>' +
-      '<nav class="links" aria-label="' + t('common.mainNav') + '">' + NAV.map(([k]) => '<button data-nav="' + k + '"' + (k === secId ? ' aria-current="page"' : '') + '>' + navName(k) + '</button>').join('') + '</nav>' +
+      '<nav class="links" aria-label="' + t('common.mainNav') + '">' + NAV.map(([k, ic]) => btn(k, ic)).join('') + '</nav>' +
       '<div class="tools">' + (state.progress.premium ? '' : '<button class="prem-btn" data-nav="store" aria-label="' + t('common.premium') + '">' + icon('crown') + '<span>' + t('common.premium') + '</span></button>') +
       '<button class="round" id="nv-music" aria-pressed="' + !!state.settings.music + '" aria-label="' + t('settings.music') + '" title="' + t('settings.music') + '">' + icon(state.settings.music ? 'music' : 'musicOff') + '</button>' +
       labsBtn('nv-labs') +
-      '<button class="round" id="nv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button>' +
-      '<button class="mepill" data-nav="profile" aria-label="' + t('common.nav.yourProfile') + '">' + avatarHtml('sm') + '<span class="who"><b>' + esc(myName()) + '</b><small>' + t('common.level', { n: lv.level }) + '</small></span></button></div>';
-    const tab = TAB_OF[secId] || secId;
-    $('tabbar').innerHTML = TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return '<button data-nav="' + k + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + icon(n[1]) + '<span>' + navName(k) + '</span></button>'; }).join('');
-    document.querySelectorAll('#topnav [data-nav], #tabbar [data-nav]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go(b.dataset.nav); }; });
+      '<button class="round" id="nv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button><span class="sep"></span>' +
+      '<button class="mepill" data-nav="profile" aria-label="' + t('common.nav.yourProfile') + '">' + avatarHtml('sm') + '<span class="who"><b>' + esc(myName()) + '</b><small>' + t('common.level', { n: lv.level }) + '</small></span></button>' +
+      '<button class="coinpill" id="nv-coins" aria-label="' + esc(coinCount(state.progress.coins)) + '" title="' + esc(t('common.coins')) + '"><i>' + icon('coin') + '</i><span>' + I18N.num(state.progress.coins) + '</span></button></div>';
+    $('tabbar').innerHTML = NAV.map(([k, ic]) => btn(k, ic)).join('');
+    document.querySelectorAll('#topnav [data-nav], #tabbar [data-nav]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go(NAV_GO[b.dataset.nav] || b.dataset.nav); }; });
     $('nv-music').onclick = () => { state.settings.music = !state.settings.music; AU.unlock(); applySettings(); save(); renderNav(); };
     $('nv-set').onclick = () => { AU.play('tap'); settingsModal(); };
+    $('nv-coins').onclick = () => { AU.play('tap'); go('store', 'coins'); };
     if ($('nv-labs')) $('nv-labs').onclick = () => { AU.play('tap'); labsModal(); };
     fitNav();
   }
@@ -982,6 +1042,18 @@
   // links too: Back closes them. Each screen keeps its own checks when opened from a link
   // (a Premium lesson still says so, the shop still asks a grown-up).
   const RT = ChackmateRouter;
+  // Where the player is in each lesson they opened in this visit, by the lesson's link. Kept for
+  // the tab (sessionStorage), so a refresh finds it too; never sent anywhere.
+  const LESSON_MEMO_KEY = 'chackmate.lessonSteps';
+  function lessonMemo(key, val) {
+    let all = {};
+    try { all = JSON.parse(sessionStorage.getItem(LESSON_MEMO_KEY) || '{}') || {}; } catch (e) { all = lessonMemo.mem || {}; }
+    if (val === undefined) return all[key] || null;
+    if (val) all[key] = val; else delete all[key];
+    lessonMemo.mem = all;
+    try { sessionStorage.setItem(LESSON_MEMO_KEY, JSON.stringify(all)); } catch (e) { /* private mode: kept in memory */ }
+    return val;
+  }
   const ROUTE = { how: 'hash', path: null, ready: false, at: 0, popping: false, skip: null, modal: null, args: {} };
   let routeTable = null;
   function routesNow() {
@@ -1012,7 +1084,7 @@
       else if (name === 'season') own = t('season.title');
     } catch (e) { own = ''; }
     const parts = [own, top && top !== 'home' ? navName(top) : ''].filter((x, i, a) => x && a.indexOf(x) === i);
-    return parts.concat('Chackmate').join(' · ');
+    return parts.length ? parts.concat('Chackmate').join(' · ') : 'Chackmate · ' + t('home.tagline');   // home carries the tagline
   }
   function urlWrite(path, opts) {
     opts = opts || {};
@@ -1020,9 +1092,11 @@
     const onModal = !!(history.state && history.state.ckm && history.state.modal);
     // A screen that opens straight from another (a redirect, a game starting from a pop-up)
     // takes the place of the step before instead of adding a Back step that leads nowhere.
-    const replace = opts.replace || here === path ||
+    const replace = opts.replace || here === path || (ROUTE.backTo && !opts.modal) ||
       (!opts.modal && (!ROUTE.ready || performance.now() - ROUTE.at < 150 || (onModal && !ROUTE.modal)));
-    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal };
+    // Each step remembers the link it was opened from, so a Back button can step back to it.
+    const from = replace ? (history.state && history.state.ckm ? history.state.from || null : null) : here;
+    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal, from };
     try { history[replace ? 'replaceState' : 'pushState'](st, '', url); }
     catch (e) {
       // a sandboxed frame may refuse history: the part after the # still makes a Back step
@@ -1155,7 +1229,12 @@
     } finally { ROUTE.popping = false; }
   }
   window.addEventListener('popstate', onRoutePop);
-  window.addEventListener('hashchange', () => { if (ROUTE.how === 'hash') onRoutePop(); });
+  window.addEventListener('hashchange', () => {
+    if (ROUTE.how === 'hash') { onRoutePop(); return; }
+    // a "#/screen" link opened on a page with clean links (an installed app's shortcut, an old link)
+    const h = location.hash || '';
+    if (h.startsWith('#/')) { try { history.replaceState({ ckm: 1, modal: false }, '', h.slice(1) + location.search); } catch (e) { return; } onRoutePop(); }
+  });
   // First screen: the link the page was opened on (old app links like /play#daily still work).
   function startRoute() {
     ROUTE.how = RT.mode(window);
@@ -1163,16 +1242,39 @@
     const h = location.hash || '';
     const LEGACY = { '#quick': '/play/quick', '#daily': '/puzzles/daily', '#journey': '/journey' };
     if (LEGACY[h]) start = LEGACY[h];
+    // A screen after the # opens on any host (the installed app's start and shortcuts use it), and
+    // on a server with clean links it becomes one.
+    if (ROUTE.how === 'path' && h.startsWith('#/')) start = h.slice(1);
+    // A host that sent the game for a clean link it does not promise to keep serving (a static
+    // host's fallback page): open what the link names, and write the next ones after the #.
+    if (ROUTE.how === 'hash' && !start && routesNow().fromPath(location.pathname) && location.pathname.replace(/\/+$/, '') !== '/play') start = location.pathname;
     const r = start ? routesNow().fromPath(start) : { name: 'home' };
-    openRoute(r, true);
+    ROUTE.cold = true;
+    try { openRoute(r, true); } finally { ROUTE.cold = false; }
     ROUTE.ready = true;
     if (window.__SHOT) window.__route = { table: routesNow(), state: ROUTE };
   }
 
+  // A screen's own Back button (the arrow at its top left). When the step before this one is
+  // the screen Back leads to, it steps back in the history, so the browser's or phone's Back
+  // afterwards does not land on the screen just left (a puzzle, a lesson). Otherwise the screen
+  // Back leads to takes this step's place.
+  function goBack(fn) {
+    ROUTE.back = true;
+    try { fn(); } finally { ROUTE.back = false; ROUTE.backTo = false; }
+  }
   function go(name, arg) {
     if (name === 'improve') name = 'puzzles';
     // go('trainer', id): a round of that skill trainer, played in the lesson player
     if (name === 'trainer') { name = 'lesson'; arg = { trainer: arg }; }
+    if (ROUTE.back) {
+      ROUTE.back = false;
+      const want = routesNow().toPath(name, arg === undefined && name === state.screen ? state.screenArg : arg), hs = history.state;
+      if (want && hs && hs.ckm && !hs.modal && hs.from === want && !ROUTE.modal && RT.current(window, ROUTE.how) === ROUTE.path && ROUTE.args[want]) {
+        try { history.back(); return; } catch (e) { /* no history here: open it below */ }
+      }
+      ROUTE.backTo = true;
+    }
     // Premium lessons and trainers stay shut whichever link leads there (puzzles, reviews, the rule book, Progress)
     if (name === 'lesson') { const lk = lockedLesson(arg); if (lk) { premiumModal(arg && arg.trainer ? t('learn.tr.usedWhy', { title: lk.title }) : t('learn.lockedLesson', { title: lk.title, n: lk.chapter }), COACH); return false; } }
     if (arg === undefined && name === state.screen) {
@@ -1201,7 +1303,12 @@
     if (scr) scr.classList.add('enter');
     routeWrite(state.screen, state.screenArg);
   }
-  function mount(html) { $('screens').innerHTML = '<div class="screen">' + html + '</div>'; }
+  function mount(html) {
+    // Academy's pages share one row of section tabs under their head.
+    const ac = ACADEMY_OF[state.screen];
+    if (ac && html.indexOf('class="subnav"') < 0 && /<div class="page-in[^"]*">/.test(html)) html = html.replace(/<div class="page-in[^"]*">/, (m) => m + academyNav(ac));
+    $('screens').innerHTML = '<div class="screen">' + html + '</div>';
+  }
   // Tell the camera which parts of the screen the menus cover, so the board is framed in
   // the space that is left.
   function applyInsets() {
@@ -1470,49 +1577,57 @@
   }
   const dailyDone = () => state.progress.daily.date === PG.today() && state.progress.daily.done;
   const nextEra = () => CAMPAIGN.eras.find((e) => !PG.journeyInfo(state.progress, e.id).done) || null;
-  const duoArt = () => '<span class="duo"><img src="' + medal('piece:n', '#a3294f', '#5c1328') + '" alt=""><img src="' + medal('piece:r', '#2f6f6a', '#173b39') + '" alt=""><i>' + icon('users') + '</i></span>';
-  // three of the mini-game medals, fanned out
-  const miniHomeArt = () => '<span class="minifan">' + ['tour', 'rush', 'queen'].map((id) => '<img src="' + miniArt(MINI.game(id)) + '" alt="">').join('') + '</span>';
-  const worldArt = () => '<span class="duo"><img src="' + medal('piece:k', '#2f6f6a', '#173b39') + '" alt=""><img src="' + medal('piece:q', '#b8862b', '#5c3d0c') + '" alt=""><i>' + icon('globe') + '</i></span>';
   function wireLinks() {
-    document.querySelectorAll('#screens [data-nav]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go(b.dataset.nav); }; });
+    document.querySelectorAll('#screens [data-nav]').forEach((b) => {
+      const back = b.classList.contains('back') || b.classList.contains('backlink');
+      b.onclick = () => { AU.unlock(); AU.play('tap'); if (back) goBack(() => go(b.dataset.nav)); else go(b.dataset.nav); };
+    });
     const ms = $('a-missions'); if (ms) ms.onclick = () => { AU.play('tap'); missionsModal(); };
     const ss = $('a-season'); if (ss) ss.onclick = () => { AU.play('tap'); go('season'); };
     const cs = $('a-coins'); if (cs) cs.onclick = () => { AU.play('tap'); go('store', 'coins'); };
   }
   SCREENS.home = function () {
     idleBoard();
+    const P = state.progress;
     const resume = resumable(), live = resume && resume.live;
-    const online = netOn();
     const nl = nextLesson();
     const daily = dailyPuzzle();
     const ne = nextEra();
-    const set = equippedSet();
-    mount('<section class="hero" aria-label="' + t('common.nav.home') + '">' +
-      '<img class="crest" src="' + ART.crestUri() + '" alt="">' +
-      '<h1 class="wordmark">Chackmate</h1>' +
-      '<p class="tagline">' + t('home.tagline') + '</p>' +
-      '<p class="motto">' + t('home.motto') + '</p>' +
-      '<div class="lux-row">' +
-      lux({ id: 'h-quick', feature: true, art: snap(VIGN.duo(set), 240, 150, medal('piece:k', '#a3294f', '#4a0c1e')), title: t(resume ? 'home.resume' : 'home.quick'),
-        text: resume ? (resume.n === 0 ? t('home.resumeNone') : resume.n === 1 ? t('home.resumeOne') : t('home.resumeText', { n: resume.n })) : t(online ? 'home.quickOnline' : 'home.quickOffline') }) +
-      lux({ id: 'h-journey', art: porthole(ne || CAMPAIGN.eras[CAMPAIGN.eras.length - 1]), title: t('home.journey'), text: ne ? t('home.journeyNext', { era: eraName(ne), when: eraWhen(ne) }) : t('home.journeyDone') }) +
-      lux({ id: 'h-learn', art: faceImg(COACH), title: t('home.learn'), text: nl ? t('home.learnNext', { lesson: nl.title }) : t('home.learnDone') }) +
-      lux({ id: 'h-daily', art: snap(VIGN.fork(set), 240, 150, medal('piece:n', '#1f5a3e', '#0b2418')), title: t('home.daily'), text: !daily ? t('home.dailyNone') : dailyDone() ? t('home.dailyDone') : t('home.dailyText', { n: daily.rating }) }) +
-      lux({ id: 'h-friend', art: duoArt(), title: t('play.friend'), text: t(onlineSoon() ? 'play.friendSoon' : 'play.friendText'), tag: onlineSoon() ? soonTag() : '' }) +
-      lux({ id: 'h-minis', art: miniHomeArt(), title: t('home.minis'), text: t('home.minisText') }) +
-      '</div>' +
-      '<div class="home-foot">' + coinsStrip() + missionsStrip() + seasonStrip() + '</div>' +
+    const lv = PG.levelFor(P.xp);
+    const lessonsDone = LESSONS.lessons.filter((l) => P.lessons[l.id]).length;
+    const owned = CATALOG.items.filter((i) => PG.isUnlocked(P, i)).length;
+    const named = state.settings.name && state.settings.name !== 'You';
+    // The big card picks up what was left: a game on the board first, else the next lesson.
+    const cont = resume
+      ? acard({ id: 'h-cont', cls: 'tall g-cont', pic: uiPic('quick'), badge: t('menu.lastActivity'), title: t('home.resume'), line: resume.n === 0 ? t('home.resumeNone') : resume.n === 1 ? t('home.resumeOne') : t('home.resumeText', { n: resume.n }), cta: t('menu.continue') + ' ' + icon('arrow'), noGo: true })
+      : acard({ id: 'h-cont', cls: 'tall g-cont', pic: uiPic('academy'), badge: nl ? t('menu.nextLesson') : '', title: t('menu.continueAcademy'), line: nl ? I18N.text(nl.title) : t('home.learnDone'), cta: t('menu.continue') + ' ' + icon('arrow'), noGo: true });
+    mount('<section class="hero home2" aria-label="' + t('common.nav.home') + '">' +
+      '<div class="top"><div class="brandblock"><img class="crest" src="' + ART.crestUri() + '" alt="">' +
+      '<h1 class="wordmark">Chackmate</h1><p class="tagline">' + t('home.tagline') + '</p>' +
+      '<p class="welcome">' + (named ? t('menu.welcomeBack', { name: '<em>' + esc(myName()) + '</em>' }) : t('menu.welcome')) + '</p></div>' +
+      '<button class="rankcard" id="h-rank"><span class="head">' + uiPic('rank') + '<span><span class="lvl">' + t('common.level', { n: lv.level }) + '</span><span class="name" style="display:block">' + esc(levelTitle(lv)) + '</span><span class="what">' + t('menu.rank') + '</span></span>' +
+      '<span class="xp"><span>' + t('menu.xpOf', { n: I18N.num(lv.into), of: I18N.num(lv.need) }) + '</span><span class="mbar"><i style="width:' + Math.round(lv.into / Math.max(1, lv.need) * 100) + '%"></i></span></span></span>' +
+      '<span class="stats"><span>' + icon('flame') + '<span><b>' + I18N.num(P.streak.count) + '</b><small>' + t('menu.streak') + '</small></span></span>' +
+      '<span>' + icon('puzzle') + '<span><b>' + I18N.num(P.stats.puzzles.rating) + '</b><small>' + t('menu.rating') + '</small></span></span>' +
+      '<span>' + icon('book') + '<span><b>' + I18N.num(lessonsDone) + ' / ' + I18N.num(LESSONS.lessons.length) + '</b><small>' + t('menu.lessons') + '</small></span></span>' +
+      '<span>' + icon('collection') + '<span><b>' + I18N.num(owned) + ' / ' + I18N.num(CATALOG.items.length) + '</b><small>' + t('menu.items') + '</small></span></span></span></button></div>' +
+      '<div class="grid">' + cont +
+      acard({ id: 'h-quick', cls: 'g-quick', pic: uiPic('quick'), title: t('home.quick'), line: t('menu.quickLine') }) +
+      acard({ id: 'h-journey', cls: 'g-journey', pic: uiPic('journey'), title: t('common.nav.journey'), line: ne ? t('menu.nextStop', { era: eraName(ne) }) : t('home.journeyDone') }) +
+      acard({ id: 'h-daily', cls: 'stack g-daily', pic: uiPic('puzzle'), title: t('home.daily'), line: !daily ? t('home.dailyNone') : dailyDone() ? t('menu.dailyDone') : t('menu.dailyLine') }) +
+      acard({ id: 'h-friend', cls: 'stack g-friend', pic: uiPic('friend2'), badge: onlineSoon() ? t('play.var.soon') : '', title: t('play.friend'), line: t('menu.friendLine') }) +
+      acard({ id: 'h-minis', cls: 'stack g-minis', pic: uiPic('minis'), title: t('home.minis'), line: t('menu.minisLine') }) +
+      '</div><div class="foot">' + missionsStrip() + seasonStrip() + '</div>' +
       '</section>');
     hydrate();
     wireLinks();
-    $('h-quick').onclick = () => { AU.unlock(); AU.play('tap'); if (live) backToGame(); else if (resume) resumeSaved(); else quickPlay(); };
-    $('h-journey').onclick = () => { AU.unlock(); AU.play('tap'); if (ne && PG.eraOpen(state.progress, ne.id)) go('era', ne.id); else go('journey'); };
-    $('h-learn').onclick = () => { AU.unlock(); AU.play('tap'); if (nl) go('lesson', nl.id); else go('learn'); };
+    $('h-cont').onclick = () => { AU.unlock(); AU.play('tap'); if (live) backToGame(); else if (resume) resumeSaved(); else if (nl) go('lesson', nl.id); else go('learn'); };
+    $('h-rank').onclick = () => { AU.play('tap'); go('profile'); };
+    $('h-quick').onclick = () => { AU.unlock(); AU.play('tap'); quickPlay(); };
+    $('h-journey').onclick = () => { AU.unlock(); AU.play('tap'); if (ne && PG.eraOpen(P, ne.id)) go('era', ne.id); else go('journey'); };
     $('h-daily').onclick = () => { AU.unlock(); AU.play('tap'); if (daily) go('puzzle', { list: [daily], daily: true, title: t('learn.dailyPuzzle') }); else go('puzzles'); };
     $('h-friend').onclick = () => { AU.unlock(); AU.play('tap'); openFriend(); };
     $('h-minis').onclick = () => { AU.unlock(); AU.play('tap'); go('minis'); };
-    const P = state.progress;
     if (!P.placement && !P.xp && !P.seen.placementOffer) setTimeout(() => { if (state.screen === 'home' && !document.querySelector('.modal')) placementOffer('home'); }, window.__SHOT ? 0 : 1600);
     return { leave() { view.setAttract(false); } };
   };
@@ -1547,13 +1662,7 @@
     return CATALOG.items.filter((i) => PG.coinPrice(i) !== null && !PG.isUnlocked(P, i))
       .sort((a, b) => a.unlock.level - b.unlock.level || PG.coinPrice(a) - PG.coinPrice(b));
   }
-  function coinsStrip() {
-    const P = state.progress, shelf = coinShelf(), reach = shelf.filter((i) => PG.coinOffer(P, i).reason !== 'too-far');
-    const next = reach.find((i) => PG.coinOffer(P, i).ok) || reach[0];
-    const line = !next ? t('home.coins.keep') : PG.coinOffer(P, next).ok ? t('home.coins.canBuy', { name: next.name }) : t('home.coins.next', { name: next.name, n: I18N.num(PG.coinPrice(next)) });
-    return '<button class="strip glass" id="a-coins">' + stripArt('coins') + '<span style="flex:1"><small>' + t('common.coins') + ' · ' + I18N.num(P.coins) + '</small><b>' + esc(line) + '</b>' +
-      (next ? '<span class="bar"><i style="width:' + Math.min(100, Math.round(P.coins / PG.coinPrice(next) * 100)) + '%"></i></span>' : '') + '</span><span class="go">' + icon('arrow') + '</span></button>';
-  }
+
   // Ask once before spending; returns true when bought.
   function buyWithCoins(it, after) {
     const P = state.progress, o = PG.coinOffer(P, it);
@@ -1599,14 +1708,16 @@
     const list = PG.missionList(state.progress, undefined, { online: netOn() });
     if (!list.length) return '';
     const done = list.filter((m) => m.done).length;
-    return '<button class="strip glass" id="a-missions">' + stripArt('hourglass') + '<span style="flex:1"><small>' + t('home.missions.today') + '</small><b>' + (done === list.length ? t('home.missions.allDone') : t('home.missions.progress', { n: done, of: list.length })) + '</b>' +
-      '<span class="bar"><i style="width:' + Math.round(done / list.length * 100) + '%"></i></span></span><span class="go">' + icon('arrow') + '</span></button>';
+    return acard({ id: 'a-missions', cls: 'strip2', pic: uiPic('missions'), title: t('menu.missions'), line: done === list.length ? t('home.missions.allDone') : t('menu.missionsLine'),
+      after: '<span class="steps" aria-hidden="true">' + list.map((m) => '<i' + (m.done ? ' class="on"' : '') + '>' + (m.done ? icon('check') : '') + '</i>').join('') + '</span><span class="count">' + t('menu.nOf', { n: done, of: list.length }) + '</span>' });
   }
   function seasonStrip() {
     const s = state.progress.season && PG.seasonInfo(state.progress, state.progress.season);
     if (!s) return '';
-    return '<button class="strip glass" id="a-season">' + stripArt('laurel') + '<span style="flex:1"><small>' + t('home.season.strip', { n: s.season.number, date: seasonEnd(s.season) }) + '</small><b>' + esc(seasonName(s.season)) + ' · ' + t('home.season.tier', { n: s.tier }) + '</b>' +
-      '<span class="bar"><i style="width:' + Math.round(s.into / s.need * 100) + '%"></i></span></span><span class="go">' + icon('arrow') + '</span></button>';
+    const total = s.season.tiers;
+    return '<button class="ac strip2 season" id="a-season"><span class="pic">' + uiPic('season') + '</span><span class="sn"><span class="lblx">' + t('menu.seasons') + '<span class="badge live">' + t('menu.live') + '</span></span><h3>' + esc(seasonName(s.season)) + '</h3></span>' +
+      '<span class="meta"><span>' + icon('star') + t('menu.tierOf', { n: s.tier, of: total }) + '</span><span class="mbar violet"><i style="width:' + Math.round(s.tier / Math.max(1, total) * 100) + '%"></i></span><span>' + icon('calendar') + t('menu.endsIn', { n: s.daysLeft }) + '</span></span>' +
+      '<span class="go2">' + icon('arrow') + '</span></button>';
   }
   function missionsCard() {
     const list = PG.missionList(state.progress, undefined, { online: netOn() });
@@ -1619,62 +1730,114 @@
   }
 
   // ---------------------------------------------------------------- play
-  function personaCard(o) {
-    const P = state.progress, lv = LEVELS[o.level];
-    const locked = lv.premium && !P.premium;
-    const rec = P.stats.byLevel[o.level];
-    const beaten = rec && rec.w > 0;
-    return '<button class="persona' + (locked ? ' locked' : '') + (beaten ? ' beaten' : '') + '" data-opp="' + o.level + '" style="--tint:' + o.colors[0] + '">' +
-      (locked ? '<span class="tag pill lock">' + icon('lock') + ' ' + t('common.premium') + '</span>' : beaten ? '<span class="tag pill gold">' + icon('crown') + ' ' + t('play.beaten') + '</span>' : '') +
-      faceImg(o) + '<span class="lvl">' + t('common.level', { n: o.level + 1 }) + ' · ' + esc(bandName(o.level)) + '</span><h3>' + esc(o.name) + '</h3><span class="species">' + esc(speciesName(o)) + '</span>' +
-      '<p>' + esc(oppBlurb(o)) + '</p><span class="rec">' + (rec && rec.w + rec.d + rec.l ? '<span class="pill ok">' + t('play.won', { n: rec.w }) + '</span><span class="pill">' + t('play.drawn', { n: rec.d }) + '</span><span class="pill">' + t('play.lost', { n: rec.l }) + '</span>' : '<span class="pill">' + t('play.notPlayed') + '</span>') + '</span></button>';
+  // ---------------------------------------------------------------- play
+  // A rival's card in Play vs AI: the portrait, name, rating band and how strong they are.
+  const TIER_TINT = ['#2f9a4a', '#1e78c8', '#d89a20', '#8a3ad0', '#159e8e', '#c2395f', '#3d4fc4', '#b8261c'];
+  function rivalCard(o, pick) {
+    const P = state.progress, lv = LEVELS[o.level], locked = lv.premium && !P.premium;
+    return '<button type="button" class="rival' + (locked ? ' locked' : '') + '" data-rival="' + o.level + '" aria-pressed="' + (pick === o.level) + '" style="--tint:' + o.colors[1] + '">' +
+      '<img src="' + face(o) + '" alt="">' + (locked ? '<span class="lock">' + icon('lock') + t('common.premium') + '</span>' : '') +
+      '<b>' + esc(o.name) + '</b><i>' + esc(speciesName(o)) + '</i><span class="rt">' + icon('chart') + esc(bandName(o.level)) + '</span>' +
+      '<span class="lv" style="--tint:' + TIER_TINT[o.level] + '">' + t('menu.tier.' + o.level) + '</span></button>';
   }
   SCREENS.play = function () {
     idleBoard();
     const P = state.progress;
-    const set = equippedSet();
-    const online = netOn();
+    const resume = resumable(), live = resume && resume.live;
     const best = persona(PG.personalLevel(P, P.premium ? 7 : 3));
+    const open = (o) => !(LEVELS[o.level].premium && !P.premium), unbeaten = (o) => !(P.stats.byLevel[o.level] && P.stats.byLevel[o.level].w);
+    // Quick match already plays your own level, so the next-rival card offers someone else.
+    const next = OPP.find((o) => o.level !== best.level && unbeaten(o) && open(o)) || OPP.find((o) => o.level > best.level && open(o)) || OPP.find((o) => o.level !== best.level && open(o)) || best;
+    const goal = PG.missionList(P, undefined, { online: netOn() }).find((m) => m.event === 'game' || /^play-/.test(m.id));
+    const goalBar = goal ? '<div class="goalbar">' + uiPic('goal') + '<b>' + t('menu.dailyGoal') + '<small>' + esc(missionText(goal)) + '</small></b><span class="mbar"><i style="width:' + Math.round(Math.min(goal.n, goal.goal) / goal.goal * 100) + '%"></i></span><span class="n">' + t('menu.nOf', { n: Math.min(goal.n, goal.goal), of: goal.goal }) + '</span></div>' : '';
+    const vReady = VARIANTS.filter((v) => v.status === 'ready');
+    const gs = live ? state.game.setup : resume && saved.game && saved.game.setup;
+    const resumeWho = gs && gs.mode === 'ai' && LEVELS[gs.level] ? persona(gs.level) : null;
     mount('<div class="page"><div class="page-in">' +
-      pageHead(t('common.nav.play'), t('play.title'), t('play.sub'), '<span class="pill gold">' + icon('star') + ' ' + t('play.bestMatch', { name: esc(oppFull(best)) }) + '</span>') +
-      sec('play', t('play.start')) +
-      '<div class="lux-row four">' +
-      lux({ id: 'p-quick', feature: true, art: snap(VIGN.duo(set), 240, 150, medal('piece:k', '#a3294f', '#4a0c1e')), title: t('home.quick'), text: online ? t('play.quickOnline', { name: best.name }) : t('play.quickOffline', { name: best.name }) }) +
-      lux({ id: 'p-friend', art: duoArt(), title: t('play.friend'), text: t(onlineSoon() ? 'play.friendSoon' : 'play.friendText'), tag: onlineSoon() ? soonTag() : '' }) +
-      lux({ id: 'p-world', art: worldArt(), title: t('play.world'), text: t(onlineSoon() ? 'play.worldSoon' : 'play.worldText'), tag: onlineSoon() ? soonTag() : '' }) +
-      lux({ id: 'p-custom', art: snap(VIGN.trio(set, '#2a1810', '#ffd9a8'), 240, 150, medal('piece:q', '#5b4a8a', '#2c2248')), title: t('play.custom'), text: t('play.customText') }) +
+      mhead({ medal: ART.uiUri('playmedal'), title: t('common.nav.play'), line: t('menu.playLine'), aside: goalBar }) +
+      lbl(resume ? t('menu.pickUp') : t('menu.jumpIn')) +
+      '<div class="ac-grid two">' +
+      (resume ? acard({ id: 'p-resume', cls: 'char', pic: resumeWho ? '<img src="' + face(resumeWho) + '" alt="" class="face">' : uiPic('quick'), badge: t('menu.resume'), title: resumeWho ? t('menu.continueVs', { name: resumeWho.name }) : t('home.resume'), line: t('menu.ongoing') })
+        : acard({ id: 'p-next', cls: 'char', pic: '<img src="' + face(next) + '" alt="" class="face">', badge: t('menu.nextRival'), title: t('menu.playVs', { name: next.name }), line: esc(bandName(next.level)) + ' · ' + speciesName(next) })) +
+      acard({ id: 'p-quick', cls: 'char', pic: '<img src="' + face(best) + '" alt="" class="face">', badge: t('menu.quickMatch'), title: t('menu.playVs', { name: best.name }), line: t('menu.jumpLine') }) +
       '</div>' +
-      '<div class="play-more">' +
-      '<button class="strip glass mini-strip" data-nav="minis"><span class="minifan sm">' + ['tour', 'spotter', 'pawns'].map((id) => '<img src="' + miniArt(MINI.game(id)) + '" alt="">').join('') + '</span><span style="flex:1"><small>' + t('home.minis') + '</small><b>' + t('play.minis') + '</b></span><span class="go">' + icon('arrow') + '</span></button>' +
-      variationsTile() +
-      '<button class="strip glass mini-strip" data-nav="club">' + stripArt('trophy') + '<span style="flex:1"><small>' + t('play.club') + '</small><b>' + t('play.clubText') + '</b></span><span class="go">' + icon('arrow') + '</span></button></div>' +
-      sec('users', t('play.choose'), t('play.friends', { n: OPP.length })) +
-      '<div class="personas">' + OPP.map(personaCard).join('') + '</div>' +
-      '</div></div>');
+      lbl(t('menu.challenge')) +
+      '<div class="ac-grid three">' +
+      acard({ id: 'p-ai', pic: '<span class="faces">' + [0, 2, 3].map((i) => '<img src="' + face(OPP[i]) + '" alt="">').join('') + '</span>', title: t('menu.vsAi'), line: t('menu.vsAiLine', { n: OPP.length }) }) +
+      acard({ id: 'p-friend', pic: uiPic('friend2'), badge: onlineSoon() ? t('play.var.soon') : '', title: t('play.friend'), line: t('menu.friendLine') }) +
+      acard({ id: 'p-world', pic: uiPic('online'), badge: onlineSoon() ? t('play.var.soon') : '', title: t('menu.online'), line: t('menu.onlineLine') }) +
+      '</div>' +
+      lbl(t('menu.explore')) +
+      '<div class="ac-grid two">' +
+      acard({ id: 'p-var', cls: 'slim', pic: uiPic('variants'), title: t('menu.variants'), line: t('menu.varsLine', { list: vReady.slice(0, 3).map(varName).join(', ') }) }) +
+      acard({ id: 'p-minis', cls: 'slim', pic: uiPic('minis'), title: t('home.minis'), line: t('menu.minisLine') }) +
+      '</div></div></div>');
     hydrate();
     wireLinks();
-    $('p-quick').onclick = () => { AU.unlock(); AU.play('tap'); quickPlay(); };
-    $('p-friend').onclick = () => { AU.unlock(); AU.play('tap'); openFriend(); };
-    $('p-world').onclick = () => { AU.unlock(); AU.play('tap'); openWorld(); };
-    $('p-custom').onclick = () => { AU.unlock(); AU.play('tap'); newGameModal(); };
-    $('p-var').onclick = () => { AU.unlock(); AU.play('tap'); go('variants'); };
-    document.querySelectorAll('[data-opp]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); opponentModal(+b.dataset.opp); }; });
+    const tap = () => { AU.unlock(); AU.play('tap'); };
+    if ($('p-resume')) $('p-resume').onclick = () => { tap(); if (live) backToGame(); else resumeSaved(); };
+    if ($('p-next')) $('p-next').onclick = () => { tap(); aiModal({ level: next.level }); };
+    $('p-quick').onclick = () => { tap(); quickPlay(); };
+    $('p-ai').onclick = () => { tap(); aiModal({}); };
+    $('p-friend').onclick = () => { tap(); openFriend(); };
+    $('p-world').onclick = () => { tap(); openWorld(); };
+    $('p-var').onclick = () => { tap(); go('variants'); };
+    $('p-minis').onclick = () => { tap(); go('minis'); };
     return {};
   };
-  const CLOCKS = [['none', 'play.clock.none'], ['3+2', '3 + 2'], ['5+0', 'play.clock.5'], ['10+5', '10 + 5'], ['15+10', '15 + 10'], ['30+0', 'play.clock.30']];
+  const CLOCKS = [['none', 'play.clock.none'], ['1+0', 'play.clock.1'], ['3+2', '3 + 2'], ['5+0', 'play.clock.5'], ['10+5', '10 + 5'], ['15+10', '15 + 10'], ['30+0', 'play.clock.30']];
   const clockName = (l) => (I18N.has(l) ? t(l) : l);
-  function opponentModal(level, variant) {
-    const o = persona(level), lv = LEVELS[level], v = variant ? variantById(variant) : null;
-    if (lv.premium && !state.progress.premium) { premiumModal(t('play.premiumOpp', { name: oppFull(o) }), o); return; }
-    const s = state.setup, xq = v && v.id === 'xiangqi';
-    const colors = xq ? [['white', 'play.xq.red'], ['black', 'play.xq.black'], ['random', 'play.color.random']] : ['white', 'black', 'random'].map((c) => [c, 'play.color.' + c]);
-    const m = modal('<div class="setup-hero">' + faceImg(o, 'big') + '<div><div class="eyebrow">' + (v ? esc(varName(v)) + ' · ' : '') + t('common.level', { n: level + 1 }) + ' · ' + esc(bandName(level)) + '</div><h2>' + esc(oppFull(o)) + '</h2><p class="quote">“' + esc(sayLine(o, 'hello')) + '”</p></div></div>' +
-      '<form id="os"><div class="field"><div class="label">' + t('play.playAs') + '</div><div class="seg">' + colors.map(([c, l]) => '<label><input type="radio" name="color" value="' + c + '"' + ((s.color || 'white') === c ? ' checked' : '') + '><span>' + t(l) + '</span></label>').join('') + '</div></div>' +
-      (xq ? '' : '<div class="field"><div class="label">' + t('play.clock') + '</div><div class="seg">' + CLOCKS.map(([v, l]) => '<label><input type="radio" name="tc" value="' + v + '"' + ((s.tc || 'none') === v ? ' checked' : '') + '><span>' + clockName(l) + '</span></label>').join('') + '</div></div>') +
-      '<div class="row"><button type="button" class="btn" data-close>' + t('common.notNow') + '</button><button class="btn primary">' + icon('play') + ' ' + t('play.playName', { name: esc(o.name) }) + '</button></div></form>', { x: true });
-    if (!v) routedModal('opponent', level, m);
-    const form = m.querySelector('#os');
-    form.onsubmit = (e) => { e.preventDefault(); m.close(); AU.unlock(); if (xq) { startXq({ mode: 'ai', color: form.color.value, level }); return; } startGame(Object.assign({ mode: 'ai', color: form.color.value, level, tc: form.tc.value, fen: '', look: v ? variantLook(v) : undefined }, v ? variantStart(v) : {})); };
+  // Links and older callers open the same pop-up: an opponent's link picks that rival.
+  function opponentModal(level, variant) { aiModal({ level, variant }); }
+  function newGameModal() { aiModal({ custom: true }); }
+  // Play vs AI: one pop-up for every game against the animal friends, a variation's too.
+  // o: { level, variant, custom (open the starting-position field), inline (a root to draw into instead of a pop-up) }
+  function aiModal(o) {
+    o = o || {};
+    const s = state.setup, P = state.progress, v = o.variant ? variantById(o.variant) : null, xq = v && v.id === 'xiangqi';
+    let pick = o.level != null ? o.level : (s.level != null && !(LEVELS[s.level].premium && !P.premium) ? s.level : PG.personalLevel(P, P.premium ? 7 : 3));
+    if (o.level != null && LEVELS[o.level].premium && !P.premium) { premiumModal(t('play.premiumOpp', { name: oppFull(persona(o.level)) }), persona(o.level)); return; }
+    const colors = xq ? [['white', 'play.xq.red'], ['black', 'play.xq.black'], ['random', 'menu.surprise']] : [['white', 'play.color.white'], ['black', 'play.color.black'], ['random', 'menu.surprise']];
+    const pawn = (c) => c === 'random' ? uiPic('surprise') : '<img src="' + ART.pieceUri('p', CAP_INK[c === 'white' ? 'w' : 'b']) + '" alt="">';
+    const tc = CLOCKS.some((c) => c[0] === s.tc) ? s.tc : '10+5';
+    const body = '<form id="ai"' + (o.inline ? ' class="aiform"' : '') + '>' +
+      '<div class="blk row-lbl">' + lbl(t('play.playAs')) + '<div class="seg">' + colors.map(([c, l]) => '<label><input type="radio" name="color" value="' + c + '"' + ((s.color || 'random') === c ? ' checked' : '') + '><span>' + pawn(c) + t(l) + '</span></label>').join('') + '</div></div>' +
+      '<div class="blk">' + lbl(t('menu.rival'), v ? t((E.VARIANTS[v.id] || {}).old ? 'play.var.oldRules' : 'play.var.knowRules') : '') +
+      '<div class="rivals"><button type="button" class="nav prev" aria-label="' + t('menu.prev') + '">' + icon('arrow') + '</button><div class="track">' + OPP.map((x) => rivalCard(x, pick)).join('') + '</div><button type="button" class="nav next" aria-label="' + t('menu.next') + '">' + icon('arrow') + '</button></div><div class="dots"></div></div>' +
+      (xq ? '' : '<div class="blk">' + lbl(t('play.clock'), t('menu.clockLine')) + clockChips('tc', CLOCKS, tc) + '</div>' + clockBox(tc, tc === '10+5')) +
+      (v ? '' : '<details class="more"' + (o.custom || s.fen ? ' open' : '') + '><summary>' + t('menu.moreOptions') + '</summary><div class="field"><label for="ng-fen">' + t('play.ng.fen') + '</label><input class="text-in" id="ng-fen" placeholder="' + t('play.ng.fenHint') + '" spellcheck="false" value="' + esc(s.fen || '') + '"><p class="err" id="ng-err"></p></div></details>') +
+      '<div class="sh-foot">' + (o.inline ? '' : '<button type="button" class="cta2" data-close>' + t('common.cancel') + '</button>') + '<button class="cta">' + crownIco() + ' ' + t('menu.letsPlay') + '</button></div></form>';
+    // On a variation's own page the same form sits in the Play tab, with no pop-up around it.
+    const m = o.inline ? Object.assign(o.inline, { close() {} }) : modal(shHead({ medals: ART.uiUri('playmedal'), title: v ? varName(v) + ' · ' + t('menu.vsAi') : t('menu.vsAi'), sub: t('menu.vsAiSub') }) + body, { cls: 'sheet wide', x: true });
+    if (o.inline) o.inline.innerHTML = body;
+    if (!v) routedModal(o.custom ? 'custom' : 'opponent', o.custom ? null : pick, m);
+    const track = m.querySelector('.track'), dots = m.querySelector('.dots');
+    const pages = () => Math.max(1, Math.round(track.scrollWidth / Math.max(1, track.clientWidth)));
+    const page = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    const syncDots = () => { const n = pages(), p = Math.min(n - 1, Math.abs(page())); dots.innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => '<i' + (i === p ? ' class="on"' : '') + '></i>').join('') : ''; m.querySelector('.nav.prev').disabled = p <= 0; m.querySelector('.nav.next').disabled = p >= n - 1; };
+    const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
+    m.querySelector('.nav.prev').onclick = () => track.scrollBy({ left: -track.clientWidth * dir, behavior: 'smooth' });
+    m.querySelector('.nav.next').onclick = () => track.scrollBy({ left: track.clientWidth * dir, behavior: 'smooth' });
+    track.addEventListener('scroll', () => requestAnimationFrame(syncDots), { passive: true });
+    setTimeout(() => { const el = track.querySelector('[aria-pressed="true"]'); if (el) track.scrollLeft = el.offsetLeft - track.offsetLeft - 4; syncDots(); }, 0);
+    track.querySelectorAll('[data-rival]').forEach((b) => {
+      b.onclick = () => {
+        const lv = +b.dataset.rival;
+        if (LEVELS[lv].premium && !P.premium) { premiumModal(t('play.premiumOpp', { name: oppFull(persona(lv)) }), persona(lv)); return; }
+        AU.play('select'); pick = lv;
+        track.querySelectorAll('[data-rival]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.rival === lv)));
+      };
+    });
+    const form = m.querySelector('#ai');
+    if (!xq) wireClockBox(form, 'tc', '10+5');
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const fenIn = m.querySelector('#ng-fen'), fen = fenIn ? fenIn.value.trim() : '';
+      if (fen) { const err = new E.Pos().load(fen); if (err) { m.querySelector('#ng-err').textContent = err; m.querySelector('details.more').open = true; return; } }
+      m.close(); AU.unlock();
+      if (xq) { startXq({ mode: 'ai', color: form.color.value, level: pick }); return; }
+      startGame(Object.assign({ mode: 'ai', color: form.color.value, level: pick, tc: form.tc.value, fen, look: v ? variantLook(v) : undefined }, v ? variantStart(v) : {}));
+    };
   }
   // Premium things a player taps are explained, with a way to the store.
   function premiumModal(why, who) {
@@ -1707,11 +1870,7 @@
   // Chess960 deals a new back row for every game (number 518 is the usual chess start, so skip it).
   const variantStart = (v) => { if (!v.shuffle) return { fen: v.start }; let n = Math.floor(Math.random() * 959); if (n >= 518) n++; return { fen: E.chess960Fen(n), n960: n }; };
   const variantArt = (v) => { const e = v.era && eraById(v.era); return e ? ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] }) : medal('piece:' + ({ koth: 'k', threecheck: 'q', chess960: 'n' }[v.id] || 'r'), '#5b4a8a', '#2c2248'); };
-  function variationsTile() {
-    const ready = VARIANTS.filter((v) => v.status === 'ready');
-    return '<button class="tile wide var-tile" id="p-var"><span class="ic">' + icon('grid') + '</span><span><span class="eyebrow">' + t('play.var.eyebrow') + '</span><b>' + t('play.var.head') + '</b>' +
-      '<small>' + esc(ready.map((v) => varName(v) + ': ' + varText(v, 'tagline')).join(I18N.stop + ' ')) + I18N.stop + ' ' + t('play.var.more') + '</small></span><span class="go">' + icon('arrow') + '</span></button>';
-  }
+
   // A small flat board for the rule sheet: pieces from the FEN's board field and dots on the
   // squares they reach, cropped to the squares that matter (at least 5 by 5).
   function miniBoard(fen, dots, label, old) {
@@ -1742,15 +1901,15 @@
   SCREENS.variants = function () {
     idleBoard();
     mount('<div class="page"><div class="page-in">' +
-      '<button class="backlink" data-nav="play">' + icon('back') + ' ' + t('common.nav.play') + '</button>' +
-      pageHead(t('play.var.title'), t('play.var.head'), t('play.var.sub', { coach: COACH.name })) +
-      '<div class="variants">' + VARIANTS.map((v) => {
-        const ready = v.status === 'ready', rec = ready && variantRecord(v.id), e = v.era && eraById(v.era);
-        return '<button class="variant' + (ready ? '' : ' soon') + '" data-variant="' + v.id + '"' + (ready ? '' : ' disabled') + '>' +
-          '<span class="banner"><img' + (v.era ? '' : ' class="medal"') + ' src="' + variantArt(v) + '" alt=""><span class="when pill">' + esc(varText(v, 'when')) + '</span></span>' +
-          '<span class="body"><h3>' + esc(varName(v)) + '</h3><span class="t">' + esc(varText(v, 'tagline')) + (e ? ' · ' + t('play.var.setIn', { era: esc(eraName(e)) }) : '') + '</span><p>' + esc(varText(v, 'blurb')) + '</p></span>' +
-          '<span class="foot">' + (ready ? (rec ? '<span class="pill ok">' + t('play.won', { n: rec.w }) + '</span><span class="pill">' + t('play.drawn', { n: rec.d }) + '</span><span class="pill">' + t('play.lost', { n: rec.l }) + '</span>' : '<span class="pill gold">' + icon('sparkle') + ' ' + t('play.var.ready') + '</span>') + '<span class="go">' + icon('arrow') + '</span>' : '<span class="pill">' + icon('clock') + ' ' + t('play.var.soon') + '</span>') + '</span></button>';
-      }).join('') + '</div></div></div>');
+      mhead({ back: ['play', t('common.nav.play')], medal: ART.uiUri('playmedal'), title: t('menu.variants'), line: t('menu.variantsLine') }) +
+      '<div class="vgrid">' + VARIANTS.map((v) => {
+        const ready = v.status === 'ready', rec = ready && variantRecord(v.id), pic = ART.uiUri('var-' + v.id);
+        return '<button class="vcard' + (ready ? '' : ' soon') + '" data-variant="' + v.id + '"' + (ready ? '' : ' disabled') + '>' +
+          '<span class="art"><img' + (pic || v.era ? '' : ' class="medal"') + ' src="' + (pic || variantArt(v)) + '" alt=""></span>' +
+          '<span class="tx"><h3>' + esc(varName(v)) + '</h3><p>' + esc(varText(v, 'tagline')) + '</p>' + (rec ? '<p class="rec">' + t('play.won', { n: rec.w }) + ' · ' + t('play.drawn', { n: rec.d }) + ' · ' + t('play.lost', { n: rec.l }) + '</p>' : '') + '</span>' +
+          (ready ? '<span class="go2">' + icon('arrow') + '</span>' : '<span class="pill soonpill">' + icon('clock') + ' ' + t('play.var.soon') + '</span>') + '</button>';
+      }).join('') + '</div>' +
+      '<p class="fine">' + t('play.var.sub', { coach: COACH.name }) + '</p></div></div>');
     wireLinks();
     document.querySelectorAll('[data-variant]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go('variant', b.dataset.variant); }; });
     return {};
@@ -1762,35 +1921,37 @@
     if (variantLook(v)) setLook(variantLook(v));
     const e = v.era && eraById(v.era), host = e ? eraCoach(e) : COACH;
     const learned = !!state.progress.variantLessons[v.id];
-    const xqBack = v.id === 'xiangqi' ? xqResumable() : null;   // an unfinished game takes the rule-sheet card's place (the sheet is just below)
+    const xqBack = v.id === 'xiangqi' ? xqResumable() : null;
+    const banner = ART.uiUri('banner-' + v.id) || ART.uiUri('var-' + v.id) || variantArt(v);
     mount('<div class="page"><div class="page-in">' +
-      '<button class="backlink" data-nav="variants">' + icon('back') + ' ' + t('play.var.all') + '</button>' +
-      '<section class="era-hero"><img class="bg" src="' + variantArt(v) + '" alt="">' +
-      '<div class="in">' + faceImg(host, 'coach-big') + '<div><div class="eyebrow">' + (v.origin ? t('play.var.title') : t('play.var.kicker', { when: esc(varText(v, 'when')) })) + '</div><h1>' + esc(varName(v)) + '</h1>' +
+      '<button class="backlink" data-nav="variants">' + icon('back') + ' ' + t('menu.allVariants') + '</button>' +
+      '<section class="vhead"><span class="banner"><img src="' + banner + '" alt=""></span>' + faceImg(host, 'host') + '<span class="bar-v"></span>' +
+      '<div><h2>' + esc(varName(v)) + '<span class="tag">' + esc(varText(v, 'when')) + '</span></h2><p class="line">' + esc(varText(v, 'tagline')) + (e ? ' · ' + esc(eraName(e)) : '') + '</p><p>' + esc(varText(v, 'blurb')) + '</p>' +
       // Where the game was born and where Chackmate sets it are two different things: say both, apart.
       (v.origin ? '<dl class="var-facts"><div><dt>' + t('play.var.origin') + '</dt><dd>' + esc(varText(v, 'origin')) + '</dd></div>' +
         (e ? '<div><dt>' + t('play.var.setting') + '</dt><dd>' + esc(eraName(e)) + ', ' + esc(eraWhen(e)) + '</dd></div>' : '') + '</dl>' : '') +
-      '<p class="quote">' + esc(varText(v, 'blurb')) + '</p></div></div></section>' +
-      '<div class="lux-row three var-actions">' +
-      lux({ id: 'v-learn', feature: !learned && !xqBack, art: faceImg(COACH), title: learned ? t('play.var.again') : t('play.var.learn', { coach: COACH.name }), text: t('play.var.lessonText', { title: v.lesson.title }) }) +
-      (xqBack ? lux({ id: 'v-resume', feature: true, art: duoArt(), title: t('home.resume'), text: t('home.resumeText', { n: xqBack.n }) })
-        : lux({ id: 'v-rules', art: '<span class="ic-big">' + icon('scroll') + '</span>', title: t('play.var.sheet'), text: t('play.var.sheetText') })) +
-      lux({ id: 'v-local', art: duoArt(), title: t('play.ng.local'), text: t('play.var.localText') }) +
-      '</div>' +
-      '<div id="v-sheet">' + sec('scroll', t('play.var.sheet'), t('play.var.gold')) + '<div class="glass rs-card">' + ruleSheet(v) + '</div></div>' +
-      sec('users', t('play.choose'), t((E.VARIANTS[v.id] || {}).old ? 'play.var.oldRules' : 'play.var.knowRules')) +
-      '<div class="personas">' + OPP.map(personaCard).join('') + '</div>' +
-      '<p class="fine">' + t('play.var.deviceOnly', { name: esc(varName(v)) }) + '</p>' +
+      '</div></section>' +
+      '<div class="tabs2" role="tablist"><button role="tab" data-vt="play">' + icon('play') + t('common.nav.play') + '</button><button role="tab" data-vt="learn">' + icon('book') + t('common.nav.learn') + '</button></div>' +
+      '<div class="vbody" id="v-play">' + (xqBack ? '<div class="ac-grid two" style="margin-bottom:18px">' + acard({ id: 'v-resume', cls: 'slim', pic: uiPic('quick'), badge: t('menu.resume'), title: t('home.resume'), line: t('home.resumeText', { n: xqBack.n }) }) + '</div>' : '') +
+      '<div id="v-ai"></div>' +
+      '<div class="ac-grid two" style="margin-top:27px">' + acard({ id: 'v-local', cls: 'slim', pic: uiPic('turns'), title: t('menu.fr.turns'), line: t('play.var.localText') }) +
+      (xqBack ? '' : acard({ id: 'v-learn', cls: 'slim', pic: faceImg(COACH, 'face'), title: learned ? t('play.var.again') : t('play.var.learn', { coach: COACH.name }), line: t('play.var.lessonText', { title: v.lesson.title }) })) +
+      '</div><p class="fine">' + t('play.var.deviceOnly', { name: esc(varName(v)) }) + '</p></div>' +
+      '<div class="vbody" id="v-learnp" hidden>' + (xqBack ? '<div class="ac-grid two" style="margin-bottom:18px">' + acard({ id: 'v-learn', pic: faceImg(COACH, 'face'), title: learned ? t('play.var.again') : t('play.var.learn', { coach: COACH.name }), line: t('play.var.lessonText', { title: v.lesson.title }) }) + '</div>' : '') +
+      lbl(t('play.var.sheet'), t('play.var.gold')) + '<div class="rs-card">' + ruleSheet(v) + '</div></div>' +
       '</div></div>');
     hydrate();
     wireLinks();
+    const tab = (k) => {
+      document.querySelectorAll('[data-vt]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.vt === k)));
+      $('v-play').hidden = k !== 'play'; $('v-learnp').hidden = k !== 'learn';
+    };
+    document.querySelectorAll('[data-vt]').forEach((b) => { b.onclick = () => { AU.play('select'); tab(b.dataset.vt); }; });
+    tab('play');
     $('v-learn').onclick = () => { AU.unlock(); AU.play('tap'); go(v.id === 'xiangqi' ? 'xqlesson' : 'lesson', { variant: v.id }); };
-    if ($('v-rules')) $('v-rules').onclick = () => { AU.play('tap'); $('v-sheet').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     if ($('v-resume')) $('v-resume').onclick = () => { AU.unlock(); AU.play('tap'); if (xqBack.live) go('xiangqi'); else resumeXq(); };
+    aiModal({ variant: v.id, inline: $('v-ai') });
     $('v-local').onclick = () => { AU.unlock(); AU.play('tap'); if (v.id === 'xiangqi') { startXq({ mode: 'local' }); return; } startGame(Object.assign({ mode: 'local', color: 'white', level: 0, tc: 'none', look: variantLook(v) }, variantStart(v))); };
-    document.querySelectorAll('[data-opp]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); opponentModal(+b.dataset.opp, v.id); }; });
-    // The cards' records and "beaten" badges are for chess; a variation keeps its own record.
-    document.querySelectorAll('.personas .rec, .personas .tag.gold').forEach((el) => el.remove());
     return {};
   };
 
@@ -2045,7 +2206,7 @@
         celebrate(res);
       }, state.settings.animations ? 1200 : 200);
     }
-    $('x-back').onclick = () => { AU.play('tap'); go('variant', 'xiangqi'); };
+    $('x-back').onclick = () => { AU.play('tap'); goBack(() => go('variant', 'xiangqi')); };
     $('x-settings').onclick = () => settingsModal();
     $('x-rules').onclick = () => {
       AU.play('tap');
@@ -2097,7 +2258,7 @@
       labsBtn('ls-labs') + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
       '<footer><div class="dots" id="ls-dots"></div><div class="grow"></div><button class="btn" id="ls-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ls-next">' + t('common.next') + '</button></footer></aside>');
-    $('ls-back').onclick = () => { AU.play('tap'); go('variant', 'xiangqi'); };
+    $('ls-back').onclick = () => { AU.play('tap'); goBack(() => go('variant', 'xiangqi')); };
     $('ls-set').onclick = () => settingsModal();
     if ($('ls-labs')) $('ls-labs').onclick = () => labsModal();
     voiceIcon($('ls-voice'), COACH.name);
@@ -2246,28 +2407,33 @@
   const STAGE = { tale: 'scroll', lesson: 'learn', puzzles: 'puzzle', endgame: 'crown', champion: 'swords' };
   const eraRewards = (e) => CATALOG.items.filter((it) => it.unlock.type === 'journey' && it.unlock.era === e.id);
   function eraCard(e, i) {
-    const info = PG.journeyInfo(state.progress, e.id);
-    const set = setInfo(e.set);
-    const why = info.open ? '' : info.premium && !state.progress.premium ? t('common.premium') : t('journey.finishFirst', { era: eraName(CAMPAIGN.eras[i - 1]) });
-    return '<button class="era' + (info.open ? '' : ' locked') + (info.done ? ' done' : '') + '" data-era="' + e.id + '">' +
-      '<span class="banner"><img src="' + ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] }) + '" alt=""><span class="num">' + t('journey.era', { n: ROMAN[i] }) + '</span><span class="when pill">' + esc(eraWhen(e)) + '</span></span>' +
-      '<img class="coach portrait" src="' + face(eraCoach(e)) + '" alt="">' +
-      '<span class="body"><h3>' + esc(eraName(e)) + '</h3><span class="t">' + esc(fullName(eraCoach(e))) + ' · ' + esc(eraText(e, 'place')) + '</span></span>' +
-      '<span class="foot"><span class="stagedots">' + info.stages.map((d) => '<i' + (d ? ' class="on"' : '') + '></i>').join('') + '</span>' +
-      '<span class="reward">' + (info.done ? icon('check') + ' ' + t('journey.yours', { set: '<b>' + esc(set ? set.name : '') + '</b>' }) : why ? icon('lock') + ' ' + esc(why) : t('journey.prize', { set: '<b>' + esc(set ? set.name : '') + '</b>' })) + '</span>' +
-      '<span class="go">' + icon(info.open ? 'arrow' : 'lock') + '</span></span></button>';
+    const P = state.progress, info = PG.journeyInfo(P, e.id);
+    const cur = nextEra() === e && info.open;
+    const scene = ART.eraUri(e.id), view = ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] });
+    const why = info.open ? '' : info.premium && !P.premium ? t('menu.premiumLocked') : t('menu.locked');
+    const state2 = info.done ? '<span class="state done">' + icon('check') + t('menu.complete') + '</span>'
+      : info.open ? '<span class="pips">' + info.stages.map((d) => '<i' + (d ? ' class="on"' : '') + '>' + (d ? icon('check') : '') + '</i>').join('') + '</span>'
+      : '<span class="state">' + icon(info.premium && !P.premium ? 'crown' : 'lock') + esc(why) + '</span>';
+    return '<button class="ecard' + (info.open ? '' : ' locked') + (cur ? ' current' : '') + (info.done ? ' done' : '') + '" data-era="' + e.id + '">' +
+      '<span class="bg" style="background-image:url(\'' + view + '\')"></span>' + (scene ? '<span class="who" style="background-image:url(\'' + scene + '\')"></span>' : '') +
+      '<span class="n">' + ROMAN[i] + '</span><span class="yr">' + esc(eraWhen(e).replace(/^c\.\s*/, '')) + '</span>' +
+      '<h3>' + esc(eraName(e)) + '</h3><span class="sub2">' + esc(fullName(eraCoach(e))) + ' · ' + esc(eraText(e, 'place').split(/[,،，]/)[0]) + '</span>' +
+      '<span class="st">' + state2 + '</span></button>';
   }
   SCREENS.journey = function () {
     idleBoard();
     const P = state.progress;
-    const done = CAMPAIGN.eras.filter((e) => PG.journeyInfo(P, e.id).done).length;
+    const done = CAMPAIGN.eras.filter((e) => PG.journeyInfo(P, e.id).done).length, ne = nextEra();
     mount('<div class="page"><div class="page-in">' +
-      pageHead(t('journey.eyebrow'), t('journey.title'), t('journey.sub'), meter(done, CAMPAIGN.eras.length, t('journey.complete'))) +
-      passport() +
+      '<div class="jtop">' + mhead({ medal: ART.uiUri('laurel'), title: t('common.nav.journey'), line: t('home.tagline') }) + '<p class="intro">' + t('menu.journeyIntro', { n: CAMPAIGN.eras.length }) + '</p></div>' +
+      '<section class="jprog" aria-label="' + esc(t('journey.passport')) + '">' + uiPic('passport', 'pp') +
+      '<div class="yp"><b>' + t('menu.yourProgress') + '</b><span>' + t('menu.erasDone', { n: done, of: CAMPAIGN.eras.length }) + '</span><span class="mbar"><i style="width:' + Math.round(done / CAMPAIGN.eras.length * 100) + '%"></i></span></div>' +
+      '<div class="trail">' + CAMPAIGN.eras.map((e) => { const inf = PG.journeyInfo(P, e.id); return '<button class="' + (inf.done ? 'done' : e === ne && inf.open ? 'on' : '') + '" data-era="' + e.id + '" title="' + esc(eraName(e)) + '"><img src="' + stampSrc(e) + '" alt=""><span>' + esc(eraText(e, 'place').split(/[,،，]/)[0]) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="rw"><b>' + t('menu.rewards') + '</b><span>' + icon('pawn') + t('menu.rw.sets') + '</span><span>' + icon('medal') + t('menu.rw.stamps') + '</span><span>' + icon('crown') + t('menu.rw.final') + '</span></div></section>' +
       // The route climbs in difficulty (each champion is stronger), so the dates do not always run in order.
       '<p class="order-note">' + icon('compass') + '<span>' + t('journey.order') + '</span></p>' +
-      '<div class="eras">' + CAMPAIGN.eras.map(eraCard).join('') + '</div>' +
-      '<p class="fine">' + t('journey.fine') + '</p>' +
+      '<div class="egrid">' + CAMPAIGN.eras.map(eraCard).join('') + '</div>' +
+      '<p class="jfoot">' + t('menu.journeyFoot', { n: CAMPAIGN.eras.length }) + '</p>' +
       '</div></div>');
     wireLinks();
     document.querySelectorAll('[data-era]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); openEra(b.dataset.era); }; });
@@ -2393,6 +2559,7 @@
       '<div class="tl-tools"><button class="tl-btn" id="tl-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="tl-btn" id="tl-voice" data-voice="' + esc(co.name) + '"></button></div></div>' +
       '<div id="tl-body"></div><div class="nav"><span class="pdots" id="tl-dots"></span><span class="grow"></span><button class="btn" id="tl-prev">' + icon('prev') + ' ' + t('common.back') + '</button><button class="btn primary" id="tl-next">' + t('common.next') + '</button></div></div>',
     { cls: 'tale', onClose() { AU.hush(); } });
+    routedModal('tale', { era: e.id, stage: k }, m);
     const body = m.querySelector('#tl-body'), next = m.querySelector('#tl-next'), prev = m.querySelector('#tl-prev');
     const line = () => (page < s.pages.length ? s.pages[page] : s.quiz.q);
     voiceIcon(m.querySelector('#tl-voice'), co.name);
@@ -2431,13 +2598,14 @@
       AU.play('tap');
       if (page < s.pages.length) { page++; render(); return; }
       m.close();
-      if (m.dataset.won && state.screen === 'era') go('era', e.id);
+      // the era page shows the stage done once the story's Back step is gone
+      if (m.dataset.won && state.screen === 'era') setTimeout(() => { if (state.screen === 'era') go('era', e.id); }, 80);
     };
     render();
   }
 
   // ---------------------------------------------------------------- learn, puzzles, training
-  const subnav = (cur) => '<nav class="subnav" aria-label="' + t('learn.nav') + '">' + ['learn', 'trainers', 'puzzles', 'training'].map((k) => '<button data-nav="' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + t('learn.sub.' + k) + '</button>').join('') + '</nav>';
+  const subnav = (cur) => academyNav(ACADEMY_OF[cur] || cur);
   const stars = (n) => '<span class="stars" aria-label="' + t('learn.stars', { n }) + '">' + [1, 2, 3].map((k) => k <= n ? '★' : '<span class="off">★</span>').join('') + '</span>';
   const locked = (item) => item.access === 'premium' && !state.progress.premium;
   // Each lesson's own 3D picture: pieces, arrows and target rings on a velvet plinth, in the player's
@@ -2651,7 +2819,7 @@
         return '<article class="trainer glass' + (lock ? ' locked' : '') + '">' + (l ? lessonArt(l, 96) : '') +
           '<div class="tr-body"><h3>' + esc(trName(tr)) + '</h3><p>' + esc(I18N.text(tr.line)) + '</p>' +
           '<div class="tr-score">' + (r.rounds ? '<b>' + lastS + '</b><small>' + t('learn.tr.best', { n: r.best }) + '</small>' + spark(r.log) : '<small>' + t('learn.tr.new') + '</small>') + '</div>' +
-          (paid ? '<span class="tr-pass' + (lock ? ' used' : '') + '">' + esc(t(lock ? 'learn.tr.freeUsed' : 'learn.tr.freeToday')) + '</span>' : '') + '</div>' +
+          '</div>' + (paid ? '<span class="tr-pass' + (lock ? ' used' : '') + '">' + esc(t(lock ? 'learn.tr.freeUsed' : 'learn.tr.freeToday')) + '</span>' : '') +
           '<div class="tr-go"><button class="btn primary small" data-tr="' + tr.id + '">' + icon(lock ? 'lock' : 'play') + ' ' + t('learn.tr.practise') + '</button>' +
           (l ? '<button class="btn outline small" data-trl="' + l.id + '">' + icon(lessonLock ? 'lock' : 'learn') + ' ' + t('learn.tr.lesson') + '</button>' : '') + '</div></article>';
       }).join('') + '</div></div></div>');
@@ -2786,7 +2954,6 @@
       body = top + focus + sec('chart', t('learn.pg.skills')) + '<p class="fine pg-sub">' + t('learn.pg.skillsSub') + '</p>' + '<div class="pg-grid">' + PG.SKILLS.map((id) => card(V.skills[id])).join('') + '</div>';
     }
     mount('<div class="page"><div class="page-in pg">' +
-      '<button class="backlink" data-nav="training">' + icon('back') + ' ' + t('learn.sub.training') + '</button>' +
       pageHead(t('learn.sub.training'), t('learn.pg.title'), t('learn.pg.sub'), periodBtns) + body +
       '<p class="fine pg-private">' + icon('lock') + ' ' + t('learn.pg.private') + '</p></div></div>');
     wireLinks();
@@ -3632,10 +3799,21 @@
     on('#s-narr', 'change', (e) => { setVoice(e.target.checked, true); });
     on('#s-guide', 'change', (e) => { s.guide = e.target.checked; save(); guideTuck(); });
     on('#s-cc', 'change', (e) => { s.captions = e.target.checked; save(); guideCaptions(); });
-    on('#s-vcoach', 'change', (e) => { s.voiceCoach = e.target.value; oneVoice(s); const c = m.querySelector('#s-vcalls'); if (c) c.value = s.voiceCalls; applySettings(); save(); AU.unlock(); AU.preview(s.voiceCoach); });
-    on('#s-vcalls', 'change', (e) => { s.voiceCalls = e.target.value; applySettings(); save(); AU.unlock(); if (s.voiceCalls !== 'off') AU.preview(s.voiceCalls); });
-    on('#s-vcoach-try', 'click', (e) => { e.preventDefault(); AU.unlock(); AU.preview(s.voiceCoach); });
-    on('#s-vcalls-try', 'click', (e) => { e.preventDefault(); AU.unlock(); if (s.voiceCalls !== 'off') AU.preview(s.voiceCalls); });
+    // A voice's sample: the play button shows it is working until the sound starts, and says so if no sound can be made.
+    const hear = (btnId, id) => {
+      const b = m.querySelector(btnId);
+      AU.unlock();
+      if (id === 'off') { toast(t('settings.voiceOff')); return; }
+      if (b) { b.classList.add('busy'); b.setAttribute('aria-busy', 'true'); }
+      Promise.resolve(AU.preview(id)).catch(() => false).then((how) => {
+        if (b) { b.classList.remove('busy'); b.removeAttribute('aria-busy'); }
+        if (!how) toast(t('settings.voiceNoSound'));
+      });
+    };
+    on('#s-vcoach', 'change', (e) => { s.voiceCoach = e.target.value; oneVoice(s); const c = m.querySelector('#s-vcalls'); if (c) c.value = s.voiceCalls; applySettings(); save(); hear('#s-vcoach-try', s.voiceCoach); });
+    on('#s-vcalls', 'change', (e) => { s.voiceCalls = e.target.value; applySettings(); save(); if (s.voiceCalls !== 'off') hear('#s-vcalls-try', s.voiceCalls); });
+    on('#s-vcoach-try', 'click', (e) => { e.preventDefault(); hear('#s-vcoach-try', s.voiceCoach); });
+    on('#s-vcalls-try', 'click', (e) => { e.preventDefault(); hear('#s-vcalls-try', s.voiceCalls); });
     on('#s-announce', 'change', (e) => { s.announce = e.target.checked; applySettings(); save(); if (s.announce) { AU.unlock(); AU.announce('Nf3'); } });
     { const box = m.querySelector('#s-coachcfg'); const redraw = () => { box.innerHTML = coachSettingsHtml(); wireCoachSettings(box, redraw); }; wireCoachSettings(box, redraw); }
     on('#s-eval', 'change', (e) => { s.evalBar = e.target.checked; save(); renderEval(); applyInsets(); });
@@ -4130,7 +4308,7 @@
       '<button class="btn" id="g-explore" hidden>' + icon('compass') + '<span class="lbl">' + t('play.btn.explore') + '</span></button>' +
       '</div>');
     const gv = variantOfGame(G.g);
-    $('g-home').onclick = () => { AU.play('tap'); if (era) go('era', era.id); else if (dojo) go('dojo'); else if (gv) go('variant', gv.id); else go('home'); };
+    $('g-home').onclick = () => { AU.play('tap'); goBack(() => { if (era) go('era', era.id); else if (dojo) go('dojo'); else if (gv) go('variant', gv.id); else go('home'); }); };
     $('g-music').onclick = () => {
       state.settings.music = !state.settings.music; AU.unlock(); applySettings(); save();
       $('g-music').innerHTML = icon(state.settings.music ? 'music' : 'musicOff'); $('g-music').setAttribute('aria-pressed', String(!!state.settings.music));
@@ -4748,20 +4926,99 @@
     renderCoach(); refreshHighlights();
   }
   // Tapping a chess word: what it means, at the player's level.
-  function termPop(id, anchor) {
+  // A move in notation (Ra7, Nxe5+, O-O, e8=Q) as words: "Knight takes on e5, check."
+  const SAN_RE = /(?:O-O-O|O-O|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][18]=[QRBN]|[a-h][1-8](?=[+#]))[+#]?(?![\w=])/g;
+  function readSan(san) {
+    const s = String(san), tail = /#$/.test(s) ? t('learn.nt.mate') : /\+$/.test(s) ? t('learn.nt.check') : '';
+    let out;
+    if (/^O-O-O/.test(s)) out = t('learn.nt.castleQ');
+    else if (/^O-O/.test(s)) out = t('learn.nt.castleK');
+    else {
+      const m = s.match(/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([QRBN]))?/);
+      if (!m) return '';
+      const piece = t('learn.nt.pc.' + (m[1] || 'P'));
+      out = !m[1] && m[4] ? t('learn.nt.pawnTakes', { file: m[2], sq: m[5] }) : t(m[4] ? 'learn.nt.takes' : 'learn.nt.move', { piece, sq: m[5] });
+      if (m[1] && (m[2] || m[3])) out += ' ' + t('learn.nt.from', { from: (m[2] || '') + (m[3] || '') });
+      if (m[6]) out += ', ' + t('learn.nt.promo' + m[6]);
+    }
+    return out + (tail ? ', ' + tail : '') + I18N.stop;
+  }
+  const termsSeen = () => { const m = coachMem(); return m.terms || (m.terms = []); };
+  // Chess words and moves in a block of text get a dotted underline: hover, focus or tap one to read
+  // what it means. en: the English the text was translated from (the term stems are English).
+  function gloss(el, en) {
+    if (!el) return;
+    const shown = el.textContent, ids = M.termsIn(en || (I18N.lang === 'en' ? shown : ''), shown);
+    const words = ids.map((id) => ({ id, w: M.term(id, coachLevel()) })).filter((x) => x.w.word);
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('.gl-san,.gl-term,button,input')) nodes.push(walker.currentNode);
+    const done = new Set();
+    for (const n of nodes) {
+      const text = n.nodeValue, cuts = [];
+      for (const m of text.matchAll(SAN_RE)) { const r = readSan(m[0]); if (r) cuts.push({ at: m.index, len: m[0].length, html: '<span class="gl-san" tabindex="0" data-san="' + esc(m[0]) + '" data-tip="' + esc(m[0] + '|' + r) + '">' + esc(m[0]) + '</span>' }); }
+      const low = text.toLowerCase();
+      for (const x of words) {
+        if (done.has(x.id)) continue;
+        const k = low.indexOf(x.w.word.toLowerCase());
+        if (k < 0 || cuts.some((c) => k < c.at + c.len && c.at < k + x.w.word.length)) continue;
+        done.add(x.id);
+        cuts.push({ at: k, len: x.w.word.length, html: '<span class="gl-term" tabindex="0" data-term="' + x.id + '" data-tip="' + esc(x.w.word + '|' + x.w.text) + '">' + esc(text.substr(k, x.w.word.length)) + '</span>' });
+      }
+      if (!cuts.length) continue;
+      cuts.sort((a, b) => a.at - b.at);
+      let html = '', at = 0;
+      for (const c of cuts) { if (c.at < at) continue; html += esc(text.slice(at, c.at)) + c.html; at = c.at + c.len; }
+      html += esc(text.slice(at));
+      const span = document.createElement('span'); span.innerHTML = html;
+      n.replaceWith(...span.childNodes);
+    }
+  }
+  // The first time a chess word or a move in notation turns up in training, a short card says what it
+  // means before the player has to use it (once per word, kept with the coach's memory).
+  const NOTATION_LESSON = 'lesson.c01.l08.notation';
+  function newWords(en, shown, skip) {
+    if (skip) return '';
+    const seen = termsSeen(), out = [];
+    for (const id of M.termsIn(en || (I18N.lang === 'en' ? shown : ''), shown)) {
+      if (seen.includes(id) || out.length >= 2) continue;
+      const w = M.term(id, 'beginner');
+      if (!w.word) continue;
+      seen.push(id); remember('noted', 'term:' + id, 60);
+      out.push('<span><b>' + esc(w.word) + '</b> ' + esc(w.text) + '</span>');
+    }
+    const san = (String(shown).match(SAN_RE) || [])[0];
+    let move = '';
+    if (san && !seen.includes('notation') && !state.progress.lessons[NOTATION_LESSON]) {
+      seen.push('notation');
+      move = '<span>' + esc(t('learn.nt.means', { san, words: readSan(san) })) + '</span><button class="btn small" data-golesson="' + NOTATION_LESSON + '">' + icon('book') + ' ' + t('learn.nt.lesson') + '</button>';
+    }
+    if (!out.length && !move) return '';
+    save();
+    return '<div class="new-words"><small>' + t(out.length + (move ? 1 : 0) > 1 ? 'learn.nt.newWords' : 'learn.nt.newWord') + '</small>' + out.join('') + move + '</div>';
+  }
+  // the first-time card's lesson button: the lesson opens and comes back to Learn
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-golesson]');
+    if (b) { AU.unlock(); AU.play('tap'); go('lesson', b.dataset.golesson); return; }
+    const g = e.target.closest && e.target.closest('.gl-term,.gl-san');
+    if (g) { e.preventDefault(); e.stopPropagation(); if (g.dataset.term) termPop(g.dataset.term, g); else termPop(null, g, { word: g.dataset.san, text: readSan(g.dataset.san) }); }
+  }, true);
+  document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('gl-term') || e.target.classList.contains('gl-san'))) { e.preventDefault(); e.target.click(); } });
+  function termPop(id, anchor, own) {
     document.querySelectorAll('.term-pop').forEach((p) => p.remove());
-    const tm = M.term(id, coachLevel());
+    const tm = own || M.term(id, coachLevel());
     const pop = document.createElement('div');
     pop.className = 'term-pop glass'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', tm.word);
-    pop.innerHTML = '<b>' + esc(tm.word) + '</b><p>' + esc(tm.text) + '</p><div class="row"><button class="btn small" data-x="listen">' + icon('speaker') + ' ' + t('play.coach.listen') + '</button><button class="btn small" data-x="close">' + t('common.gotIt') + '</button></div>';
+    pop.innerHTML = (own ? '<b><bdi dir="ltr">' + esc(tm.word) + '</bdi></b>' : '<b>' + esc(tm.word) + '</b>') + '<p>' + esc(tm.text) + '</p><div class="row"><button class="btn small" data-x="listen">' + icon('speaker') + ' ' + t('play.coach.listen') + '</button><button class="btn small" data-x="close">' + t('common.gotIt') + '</button></div>';
     document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect();
     pop.style.left = Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, r.left)) + 'px';
     pop.style.top = Math.max(12, r.top - pop.offsetHeight - 8) + 'px';
-    pop.querySelector('[data-x=listen]').onclick = () => { AU.unlock(); const en = ME.term(id, coachLevel()); AU.coach(en.word + '. ' + en.text); };
+    const ls = pop.querySelector('[data-x=listen]');
+    if (own) ls.remove(); else ls.onclick = () => { AU.unlock(); const en = ME.term(id, coachLevel()); AU.coach(en.word + '. ' + en.text); };
     pop.querySelector('[data-x=close]').onclick = () => pop.remove();
     setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('pointerdown', off); } }), 0);
-    remember('noted', 'term:' + id, 60);
+    if (id) { remember('noted', 'term:' + id, 60); if (!termsSeen().includes(id)) termsSeen().push(id); }
   }
 
   function undo() {
@@ -4931,7 +5188,7 @@
     const lv = coachLevel();
     const seenT = new Set(coachMem().noted.filter((n) => n.startsWith('term:')).map((n) => n.slice(5)));
     const m = modal('<div class="eyebrow">' + t('play.coach.m.words') + '</div><h2>' + t('play.coach.wordsTitle') + '</h2><p class="sub">' + t('play.coach.wordsSub') + '</p>' +
-      '<div class="gloss">' + M.glossary(lv).map((g) => '<div class="gl' + (seenT.has(g.id) ? ' seen' : '') + '"><b>' + esc(g.word) + '</b><p>' + esc(g.text) + '</p><button class="cbtn" data-say="' + g.id + '" aria-label="' + t('play.coach.listen') + ': ' + esc(g.word) + '">' + icon('speaker') + '</button></div>').join('') + '</div>' +
+      '<div class="gloss">' + M.glossary(lv).map((g, i, all) => (i === 0 || all[i - 1].lv !== g.lv ? '<h4 class="gloss-lv">' + t('learn.nt.level' + g.lv) + '</h4>' : '') + '<div class="gl' + (seenT.has(g.id) ? ' seen' : '') + '"><b>' + esc(g.word) + '</b><p>' + esc(g.text) + '</p><button class="cbtn" data-say="' + g.id + '" aria-label="' + t('play.coach.listen') + ': ' + esc(g.word) + '">' + icon('speaker') + '</button></div>').join('') + '</div>' +
       '<div class="row"><button class="btn primary" data-close>' + t('common.done') + '</button></div>', { x: true, cls: 'wide-card', onClose: () => AU.hush() });
     m.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => { AU.unlock(); const e = ME.term(b.dataset.say, lv); AU.coach(e.word + '. ' + e.text); }; });
   }
@@ -5453,74 +5710,83 @@
   }
 
   // ----- new games
-  function newGameModal() {
-    const s = state.setup;
-    const prem = state.progress.premium;
-    const m = modal('<form id="ng"><div class="eyebrow">' + t('play.ng.eyebrow') + '</div><h2>' + t('play.ng.title') + '</h2><p class="sub">' + t('play.ng.sub') + '</p>' +
-      '<div class="field"><div class="label">' + t('play.opponent') + '</div><div class="seg"><label><input type="radio" name="mode" value="ai"' + (s.mode !== 'local' ? ' checked' : '') + '><span>' + t('play.ng.ai') + '</span></label><label><input type="radio" name="mode" value="local"' + (s.mode === 'local' ? ' checked' : '') + '><span>' + t('play.ng.local') + '</span></label></div></div>' +
-      '<div class="field" id="f-color"><div class="label">' + t('play.playAs') + '</div><div class="seg">' + ['white', 'black', 'random'].map((c) => '<label><input type="radio" name="color" value="' + c + '"' + (s.color === c ? ' checked' : '') + '><span>' + t('play.color.' + c) + '</span></label>').join('') + '</div></div>' +
-      '<div class="field" id="f-level"><div class="label">' + t('play.ng.who') + '</div><div class="levels">' + LEVELS.map((lv, i) => { const o = persona(i); return '<label><input type="radio" name="level" value="' + i + '"' + (s.level === i ? ' checked' : '') + (lv.premium && !prem ? ' disabled' : '') + '><span class="lv"><img class="portrait" src="' + face(o) + '" alt=""><span><i>' + esc(bandName(i)) + (lv.premium && !prem ? ' · ' + t('common.premium') : '') + '</i><b>' + esc(o.name) + '</b><small>' + esc(speciesName(o)) + '</small></span></span></label>'; }).join('') + '</div></div>' +
-      '<div class="field"><div class="label">' + t('play.clock') + '</div><div class="seg">' + [['none', 'play.clock.none'], ['1+0', 'play.clock.1'], ['3+2', '3 + 2'], ['5+0', 'play.clock.5'], ['10+5', '10 + 5'], ['15+10', '15 + 10'], ['30+0', 'play.clock.30']].map(([v, l]) => '<label><input type="radio" name="tc" value="' + v + '"' + (s.tc === v ? ' checked' : '') + '><span>' + clockName(l) + '</span></label>').join('') + '</div></div>' +
-      '<div class="field"><label for="ng-fen">' + t('play.ng.fen') + '</label><input class="text-in" id="ng-fen" placeholder="' + t('play.ng.fenHint') + '" spellcheck="false" value="' + esc(s.fen || '') + '"><p class="err" id="ng-err"></p></div>' +
-      '<div class="row"><button type="button" class="btn" data-close>' + t('common.cancel') + '</button><button class="btn primary">' + icon('play') + ' ' + t('play.ng.start') + '</button></div></form>', { cls: 'wide', x: true });
-    routedModal('custom', null, m);
-    const form = m.querySelector('#ng');
-    const sync = () => { const ai = form.mode.value === 'ai'; m.querySelector('#f-color').hidden = !ai; m.querySelector('#f-level').hidden = !ai; };
-    form.onchange = sync; sync();
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      const fen = m.querySelector('#ng-fen').value.trim();
-      if (fen) { const err = new E.Pos().load(fen); if (err) { m.querySelector('#ng-err').textContent = err; return; } }
-      const lv = +(form.level.value || 1);
-      m.close();
-      AU.unlock();
-      startGame({ mode: form.mode.value, color: form.color.value || 'white', level: LEVELS[lv].premium && !prem ? 1 : lv, tc: form.tc.value, fen });
-    };
-  }
   // While online play is coming soon, its cards open this instead of a setup that cannot work:
   // taking turns on this device comes first, then a game with an animal friend.
   function onlineSoonModal() {
-    const m = modal('<div class="setup-hero">' + duoArt() + '<div><div class="eyebrow">' + soonTag() + '</div><h2>' + t('online.soonTitle') + '</h2><p class="sub">' + t('online.soonSub') + '</p></div></div>' +
-      '<div class="row"><button class="btn" data-close>' + t('common.close') + '</button><button class="btn" id="os-ai">' + icon('play') + ' ' + t('online.computer') + '</button><button class="btn primary" id="os-local">' + icon('users') + ' ' + t('play.fr.local') + '</button></div>', { x: true });
-    m.querySelector('#os-local').onclick = () => { m.close(); startGame({ mode: 'local', color: 'white', level: 0, tc: 'none', fen: '' }); };
+    const m = modal(shHead({ medals: ART.uiUri('crowns'), title: t('online.soonTitle'), sub: t('online.soonSub') }) + '<p class="center">' + soonTag() + '</p>' +
+      '<div class="sh-foot"><button class="cta2" id="os-ai">' + icon('play') + ' ' + t('online.computer') + '</button><button class="cta" id="os-local">' + icon('users') + ' ' + t('play.fr.local') + '</button></div>', { cls: 'sheet narrow', x: true });
+    m.querySelector('#os-local').onclick = () => { m.close(); friendModal('turns'); };
     m.querySelector('#os-ai').onclick = () => { m.close(); quickPlay(); };
     return m;
   }
-  const openFriend = () => (onlineSoon() ? onlineSoonModal() : friendModal());
+  // A friend on this device needs no server, so Play a Friend opens on Take turns while online is coming soon.
+  const openFriend = () => friendModal(onlineSoon() ? 'turns' : undefined);
   const openWorld = () => (onlineSoon() ? onlineSoonModal() : worldModal());
   // Online clocks: every game is timed, with ten minutes a side at most.
   const ONLINE_TCS = [['3+2', '3 + 2'], ['5+0', 'play.clock.5'], ['5+3', '5 + 3'], ['10+0', 'play.clock.10']];
+  const onlineStatus = () => {
+    const link = window.ChacklateNet && ChacklateNet.link ? ChacklateNet.link() : 'unavailable';
+    return link === 'ready' ? '' : '<p class="fine center">' + t(link === 'connecting' ? 'play.fr.connecting' : 'play.fr.unreachable') + '</p>';
+  };
+  // Play Online: a timed game against someone waiting for the same clock.
   function worldModal() {
-    const m = modal('<div class="setup-hero">' + worldArt() + '<div><div class="eyebrow">' + t('play.world') + '</div><h2>' + t('play.w.title') + '</h2>' +
-      '<p class="sub">' + t('play.w.sub') + '</p></div></div>' +
-      '<div class="field"><div class="label">' + t('play.w.clock') + '</div><div class="seg">' + ONLINE_TCS.map(([v, l]) => '<label><input type="radio" name="wtc" value="' + v + '"' + (v === '5+3' ? ' checked' : '') + '><span>' + clockName(l) + '</span></label>').join('') + '</div></div>' +
-      '<div class="row"><button class="btn" data-close>' + t('common.cancel') + '</button><button class="btn primary" id="w-go">' + icon('globe') + ' ' + t('play.w.title') + '</button></div>', { x: true });
+    const m = modal(shHead({ medals: ART.uiUri('crowns'), title: t('menu.online'), sub: t('play.w.sub') }) +
+      '<div class="opt"><span class="k">' + icon('clock') + t('play.clock') + '</span>' + clockChips('wtc', ONLINE_TCS, '5+3') + '</div>' + clockBox('5+3', true) + onlineStatus() +
+      '<div class="sh-foot"><button class="cta2" data-close>' + t('common.cancel') + '</button><button class="cta" id="w-go">' + icon('globe') + ' ' + t('play.w.title') + '</button></div>', { cls: 'sheet narrow', x: true });
     routedModal('world', null, m);
+    wireClockBox(m, 'wtc', '5+3');
     m.querySelector('#w-go').onclick = () => { const tc = m.querySelector('input[name=wtc]:checked').value; m.close(); ChacklateNet.quickMatch(tc); };
   }
-  // Play a friend on another device: create a table and share its code, or join one with a code.
-  // The online part is always offered; ChacklateNet waits for the connection or explains why there is none.
-  function friendModal() {
-    const link = window.ChacklateNet && ChacklateNet.link ? ChacklateNet.link() : 'unavailable';
-    const status = link === 'ready' ? '' : '<p class="fine">' + t(link === 'connecting' ? 'play.fr.connecting' : 'online.soonSub') + '</p>';
-    const m = modal('<div class="setup-hero">' + duoArt() + '<div><div class="eyebrow">' + t('play.friend') + '</div><h2>' + t('play.fr.title') + '</h2><p class="sub">' + t('play.fr.sub') + '</p></div></div>' +
-      '<div class="friend-pick"><section class="glass"><h3>' + icon('users') + ' ' + t('play.fr.create') + '</h3><p class="fine">' + t('play.fr.createSub') + '</p>' +
-      '<div class="label">' + t('play.fr.clock') + '</div><div class="seg" id="fr-tc">' + ONLINE_TCS.map(([v, l]) => '<label><input type="radio" name="frtc" value="' + v + '"' + (v === '5+3' ? ' checked' : '') + '><span>' + clockName(l) + '</span></label>').join('') + '</div>' +
-      '<button class="btn primary" id="fr-create">' + icon('users') + ' ' + t('play.fr.createBtn') + '</button></section>' +
-      '<section class="glass"><h3>' + icon('play') + ' ' + t('play.fr.join') + '</h3><label class="fine" for="fr-code">' + t('play.fr.joinSub') + '</label>' +
-      '<div style="display:flex;gap:8px"><input class="text-in code" id="fr-code" maxlength="9" placeholder="ABC123" autocomplete="off" autocapitalize="characters"><button class="btn primary" id="fr-join">' + t('play.fr.joinBtn') + '</button></div><p class="err" id="fr-err"></p></section></div>' +
-      status +
-      '<div class="row"><button class="btn" data-close>' + t('common.cancel') + '</button><button class="btn" id="fr-local">' + icon('users') + ' ' + t('play.fr.local') + '</button></div>', { x: true });
+  // Play a Friend: join a table with its code, create one and share the code, or take turns on this device.
+  function friendModal(tab) {
+    let at = tab || 'create';
+    const SUB = { join: 'menu.fr.joinSub', create: 'menu.fr.createSub', turns: 'menu.fr.turnsSub' };
+    const panel = (k) => k === 'join'
+      ? '<div class="codeline" style="margin:4px 0 16px">' + uiPic('joindoor', 'sm') + '<span class="bar-v"></span><span class="k">' + t('menu.fr.enterCode') + '</span></div>' +
+        '<input class="codein" id="fr-code" maxlength="9" placeholder="' + esc(t('menu.fr.codeHint')) + '" autocomplete="off" autocapitalize="characters" aria-label="' + esc(t('menu.fr.enterCode')) + '"><p class="err center" id="fr-err"></p>' + onlineStatus() +
+        '<div class="sh-foot"><button class="cta wide" id="fr-join">' + icon('users') + ' ' + t('menu.fr.joinBtn') + '</button></div>'
+      : k === 'create'
+        ? '<div class="opt"><span class="k">' + icon('clock') + t('play.clock') + '</span>' + clockChips('frtc', ONLINE_TCS, '5+3') + '</div>' + clockBox('5+3', true) + onlineStatus() +
+          '<div class="sh-foot"><button class="cta wide" id="fr-create">' + icon('users') + ' ' + t('menu.fr.createBtn') + '</button></div>'
+        : '<div class="opt"><span class="k">' + icon('clock') + t('play.clock') + '</span>' + clockChips('lctc', CLOCKS, 'none') + '</div>' + clockBox('none') +
+          '<div class="sh-foot"><button class="cta wide" id="fr-local">' + crownIco() + ' ' + t('menu.startGame') + '</button></div>';
+    const m = modal('<div class="sh-head"><img class="medals" src="' + ART.uiUri('medals') + '" alt=""><h2>' + t('play.friend') + '</h2><p class="sub" id="fr-sub"></p></div>' +
+      '<div class="picktabs" role="tablist">' + [['join', 'join'], ['create', 'create'], ['turns', 'turns']].map(([k, pic]) => '<button type="button" role="tab" data-tab="' + k + '">' + uiPic(pic) + '<span>' + t('menu.fr.' + k) + '</span></button>').join('') + '</div>' +
+      '<div class="sh-rule"></div><div id="fr-panel"></div>', { cls: 'sheet narrow', x: true });
     routedModal('friend', null, m);
-    m.querySelector('#fr-local').onclick = () => { m.close(); startGame({ mode: 'local', color: 'white', level: 0, tc: 'none', fen: '' }); };
-    m.querySelector('#fr-create').onclick = () => { const tc = m.querySelector('input[name=frtc]:checked').value; m.close(); ChacklateNet.createFriend(tc); };
-    const join = () => {
-      const code = m.querySelector('#fr-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');   // "abc-123" and "ABC 123" are the same code
-      if (!/^[A-Z0-9]{6}$/.test(code)) { m.querySelector('#fr-err').textContent = t('play.fr.badCode'); return; }
-      m.close(); ChacklateNet.joinFriend(code);
+    const show = (k) => {
+      at = k;
+      m.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === k)));
+      m.querySelector('#fr-sub').textContent = t(SUB[k]);
+      const p = m.querySelector('#fr-panel'); p.innerHTML = panel(k);
+      if (k === 'join') {
+        const join = () => {
+          const code = p.querySelector('#fr-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');   // "abc-123" and "ABC 123" are the same code
+          if (!/^[A-Z0-9]{6}$/.test(code)) { p.querySelector('#fr-err').textContent = t('play.fr.badCode'); return; }
+          m.close(); ChacklateNet.joinFriend(code);
+        };
+        p.querySelector('#fr-join').onclick = join;
+        p.querySelector('#fr-code').onkeydown = (e) => { if (e.key === 'Enter') join(); };
+        setTimeout(() => p.querySelector('#fr-code').focus({ preventScroll: true }), 30);
+      } else if (k === 'create') {
+        wireClockBox(p, 'frtc', '5+3');
+        p.querySelector('#fr-create').onclick = () => { const tc = p.querySelector('input[name=frtc]:checked').value; m.close(); ChacklateNet.createFriend(tc); };
+      } else {
+        wireClockBox(p, 'lctc');
+        p.querySelector('#fr-local').onclick = () => { const tc = p.querySelector('input[name=lctc]:checked').value; m.close(); startGame({ mode: 'local', color: 'white', level: 0, tc, fen: '' }); };
+      }
     };
-    m.querySelector('#fr-join').onclick = join;
-    m.querySelector('#fr-code').onkeydown = (e) => { if (e.key === 'Enter') join(); };
+    m.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { AU.play('select'); show(b.dataset.tab); }; });
+    show(at);
+  }
+  // The waiting cards of online play (relay.js and net.js draw them through ChacklateApp.waitSheet):
+  // o: { medals, title, sub, code, waiting, facts: [[icon, value, label]], buttons }
+  function waitSheet(o) {
+    return shHead({ medals: ART.uiUri(o.medals || 'medals'), title: o.title, sub: o.sub }) +
+      (o.code ? '<div class="codeline"><span class="k">' + icon('users') + t('menu.fr.tableCode') + '</span><span class="bar-v"></span><span class="code2">' + esc(o.code) + '</span>' + (o.copy ? '<button class="round" id="' + o.copy + '" aria-label="' + t('online.copy') + '" title="' + t('online.copy') + '">' + icon('copy') + '</button>' : '') + '</div>' : '') +
+      (o.waiting ? '<div class="waiting"><span class="ring">' + icon('profile') + '</span><p>' + esc(o.waiting) + (o.timer ? ' <span id="sk-t">0:00</span>' : '') + '</p></div>' : '') +
+      (o.facts && o.facts.length ? '<div class="sh-rule"></div><h3 class="center sh-sub2">' + t('menu.fr.rules') + '</h3><div class="facts">' + o.facts.map(([ic, v, l]) => '<div><b>' + icon(ic) + esc(v) + '</b><small>' + esc(l) + '</small></div>').join('') + '</div>' : '') +
+      '<div class="sh-foot">' + (o.buttons || '') + '</div>';
   }
 
   // ---------------------------------------------------------------- review
@@ -5552,7 +5818,7 @@
       '<div id="rv-body" class="rv-body"><div class="progress-ring">' + faceImg(COACH) + '<div>' + t('learn.rv.looking') + '</div><div class="bar" style="width:180px"><i id="rv-prog" style="width:0%"></i></div></div></div></aside>' +
       '<div class="actionbar glass" id="rv-bar"></div>');
     const leave = () => { AU.hush(); if (arg.live && state.game === G0) backToGame(); else if (fromGame) go('game'); else go('training'); };
-    $('rv-back').onclick = () => { AU.play('tap'); leave(); };
+    $('rv-back').onclick = () => { AU.play('tap'); goBack(leave); };
     $('rv-set').onclick = () => settingsModal();
     const deep = state.progress.premium;
     $('rv-depth').textContent = t(deep ? 'learn.rv.deep' : 'learn.rv.standard');
@@ -5862,7 +6128,7 @@
   // The three phases of chess: a lesson in parts with its own screen (src/course.js).
   let course = null;
   const courseScreen = (l, arg) => {
-    course = course || ChackmateCourse({ E, view, $, esc, t, icon, AU, data: CHACKLATE_PHASES, state, mount, face, faceImg, COACH, go, settingsModal, voiceIcon, setVoice,
+    course = course || ChackmateCourse({ E, view, $, esc, t, icon, AU, data: CHACKLATE_PHASES, state, mount, face, faceImg, COACH, go, goBack, settingsModal, voiceIcon, setVoice,
       piecesOf, sqIndex, kingSquare, splitTargets, choosePromotion, quickMove, setHooks, shuffled, job, save, PG, LESSONS, stars, celebrate, guideSay, guideLines: GUIDE.lines,
       text: (s) => I18N.text(s), reduced: () => REDUCED() || !state.settings.animations });
     return course(l, arg);
@@ -5885,6 +6151,7 @@
       : own || LESSONS.lessons.find((l) => l.id === id);
     const guide = own ? eraCoach(era) : COACH;
     if (!L) { setTimeout(() => go('learn'), 0); return {}; }
+    const wordsLesson = /\.(notation|notation-signs|chess-words|tactic-words)$/.test(L.id || '');
     view.setAttract(false);
     if (era) setLook(eraLook(era.id));
     if (vr && variantLook(vr)) setLook(variantLook(vr));
@@ -5897,6 +6164,19 @@
       } else ex.push(x);
     }
     const S = { phase: quiz ? 'ex' : 'steps', i: 0, results: [], tries: 0, found: [], hintN: 0, pos: null, done: false, talk: 0, t0: Date.now() };
+    // Back and Forward (and a refresh) come back to the step the player was on, with the answers
+    // they had given: the lesson is kept by its link for this visit. A lesson opened from a list
+    // or a button starts at the beginning. Trainer rounds and the placement test are drawn fresh.
+    const memoKey = quiz ? null : routesNow().toPath('lesson', arg);
+    if (memoKey && (ROUTE.popping || ROUTE.cold)) {
+      const m = lessonMemo(memoKey);
+      if (m && (m.phase === 'steps' ? m.i < L.steps.length : m.phase === 'ex' && m.i < ex.length)) {
+        S.phase = m.phase; S.i = m.i; S.results = (m.results || []).slice(0, ex.length);
+        // an answered exercise was waiting for Next: open the one after it
+        if (S.phase === 'ex' && S.results[S.i] !== undefined && S.results[S.i] !== null && S.i < ex.length - 1) S.i++;
+      }
+    }
+    const remember = () => { if (memoKey) lessonMemo(memoKey, S.phase === 'done' ? null : { phase: S.phase, i: S.i, results: S.results }); };
     // a lesson opened from the rule book goes back to the game it came from
     const toGame = arg && arg.back === 'game' && state.game ? state.game : null;
     const fromTr = !!(arg && arg.back === 'trainers');   // opened from a trainer card's Lesson button
@@ -5907,7 +6187,7 @@
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
       '<footer><div class="dots" id="ls-dots"></div><div class="grow"></div><button class="btn" id="ls-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ls-next">' + t('common.next') + '</button></footer></aside>');
     const leaveTo = () => (toGame && state.game === toGame ? backToGame() : era ? go('era', era.id) : test && arg.from === 'home' ? go('home') : vr ? go('variant', vr.id) : trn || fromTr ? go('trainers') : go('learn'));
-    $('ls-back').onclick = () => { AU.play('tap'); leaveTo(); };
+    $('ls-back').onclick = () => { AU.play('tap'); goBack(leaveTo); };
     $('ls-set').onclick = () => settingsModal();
     if ($('ls-labs')) $('ls-labs').onclick = () => labsModal();
     voiceIcon($('ls-voice'), guide.name);
@@ -5960,6 +6240,7 @@
         '<button class="tw-hi" data-word="priya" data-text="' + esc(w.hi) + '" aria-label="' + esc(t('learn.ls.hearHindi', { word: w.latin })) + '">' + icon('speaker') + '<b lang="hi">' + esc(w.hi) + '</b><small>' + esc(w.latin) + '</small></button></div>';
     }
     function dots() {
+      remember();
       const total = L.steps.length + ex.length;
       let html = '';
       for (let k = 0; k < total; k++) {
@@ -5979,6 +6260,7 @@
       document.querySelectorAll('#ls-content [data-word]').forEach((b) => {
         b.onclick = () => { AU.unlock(); S.talk++; AU.words(b.dataset.word, b.dataset.text); };
       });
+      gloss(document.querySelector('#ls-content .say'), st.say);
       $('ls-prev').disabled = S.i === 0;
       $('ls-next').textContent = S.i === L.steps.length - 1 ? t('learn.ls.startEx') : t('common.next');
       setHooks({});
@@ -5997,8 +6279,11 @@
       clearTimeout(S.clock); clearTimeout(S.peekT); S.hidden = false;
       $('ls-next').textContent = test ? t('learn.ls.dontKnow') : t('learn.ls.skip');
       view.setArrows([]); view.setHighlights({ marks: hillMarks(x.fen || '') });
+      const sanOf = (u) => { try { const g0 = new E.Game(x.fen); const m0 = g0.pos.parseMove(u, g0.legal); return m0 === null || m0 === undefined ? '' : g0.pos.san(m0, g0.legal); } catch (e) { return ''; } };
+      const shownMoves = (x.options || []).concat(x.played ? [x.played] : []).map(sanOf).join(' ');
+      const fresh = newWords(x.prompt + ' ' + (x.hints || []).join(' '), I18N.text(x.prompt) + ' ' + shownMoves, wordsLesson || test);
       if (x.type === 'choice') {
-        $('ls-content').innerHTML = (x.differs ? differs() : '') + '<p class="prompt">' + esc(I18N.text(x.prompt)) + '</p><div class="choices">' + shuffled(x.options.map((o, k) => k)).map((k) => '<button class="btn" data-opt="' + k + '">' + esc(I18N.text(x.options[k])) + '</button>').join('') + '</div><div id="ls-fb"></div>';
+        $('ls-content').innerHTML = (x.differs ? differs() : '') + fresh + '<p class="prompt">' + esc(I18N.text(x.prompt)) + '</p><div class="choices">' + shuffled(x.options.map((o, k) => k)).map((k) => '<button class="btn" data-opt="' + k + '">' + esc(I18N.text(x.options[k])) + '</button>').join('') + '</div><div id="ls-fb"></div>';
         document.querySelectorAll('[data-opt]').forEach((b) => {
           b.onclick = () => {
             if (S.answered) return;
@@ -6011,6 +6296,45 @@
         });
         setHooks({});
         if (x.fen) setPos(x.fen);
+        if (x.arrows) view.setArrows(x.arrows.map((a) => ({ from: sqIndex(a[0]), to: sqIndex(a[1]), color: '#2fd8ff' })));
+        if (x.marks) view.setHighlights({ spots: x.marks.map((m) => ({ sq: sqIndex(m) })) });
+        gloss(document.querySelector('#ls-content .prompt'), x.prompt);
+        dots(); speak();
+        return;
+      }
+      // Writing a move: the arrow shows it, the player types it in notation (a row of keys helps on phones).
+      if (x.type === 'write') {
+        const want = (() => { const g0 = new E.Game(x.fen); return g0.pos.san(g0.pos.parseMove(x.answers[0], g0.legal), g0.legal); })();
+        const KEYS = ['K', 'Q', 'R', 'B', 'N', 'x', '+', '#', '=', 'O-O', 'O-O-O'];
+        $('ls-content').innerHTML = fresh + '<p class="prompt">' + esc(I18N.text(x.prompt)) + '</p>' +
+          '<form class="write-row" id="ls-write" autocomplete="off"><input id="ls-san" class="write-in" dir="ltr" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="10" aria-label="' + t('learn.ls.writeLabel') + '" placeholder="' + t('learn.ls.writeHolder') + '">' +
+          '<button class="btn primary" type="submit">' + t('learn.ls.writeCheck') + '</button></form>' +
+          '<div class="write-keys" dir="ltr">' + KEYS.map((k) => '<button class="chip" type="button" data-key="' + k + '">' + k + '</button>').join('') + '<button class="chip" type="button" data-key="back" aria-label="' + t('learn.ls.writeErase') + '">' + icon('back') + '</button></div>' +
+          '<div style="margin-top:12px"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div><div id="ls-fb"></div>';
+        const inp = $('ls-san');
+        const norm = (v) => v.replace(/\s+/g, '').replace(/0/g, 'O').replace(/[!?]+$/, '');
+        document.querySelectorAll('[data-key]').forEach((b) => { b.onclick = () => { if (S.answered) return; inp.value = b.dataset.key === 'back' ? inp.value.slice(0, -1) : b.dataset.key.startsWith('O') ? b.dataset.key : inp.value + b.dataset.key; AU.play('select'); }; });
+        $('ls-write').onsubmit = (e) => {
+          e.preventDefault();
+          if (S.answered) return;
+          const v = norm(inp.value);
+          if (!v) { inp.focus(); return; }
+          const bare = (z) => z.replace(/[+#]$/, '');
+          if (v === want) { view.setArrows([{ from: sqIndex(x.answers[0].slice(0, 2)), to: sqIndex(x.answers[0].slice(2, 4)), color: '#3ee07a' }]); answer(S.tries === 0, t('learn.ls.writeYes', { san: want, words: readSan(want) })); inp.disabled = true; return; }
+          S.tries++; AU.play('wrong');
+          const caps = v.length > 1 && /^[kqrbn]/.test(v) && v[0].toUpperCase() + v.slice(1) === want;
+          fb('bad', caps ? t('learn.ls.writeCaps') : bare(v) === bare(want) ? t('learn.ls.writeSign') : t('learn.ls.writeNo') + ' ' + t('learn.ls.tryAgain'));
+        };
+        $('ls-hint').onclick = () => {
+          if (S.answered) return;
+          if (S.hintN < (x.hints || []).length) { fb('hint', I18N.text(x.hints[S.hintN])); S.hintN++; S.tries++; }
+          else { fb('hint', t('learn.ls.writeShow', { san: want })); S.tries++; $('ls-hint').disabled = true; }
+          AU.play('coach');
+        };
+        setHooks({});
+        setPos(x.fen);
+        view.setArrows([{ from: sqIndex(x.answers[0].slice(0, 2)), to: sqIndex(x.answers[0].slice(2, 4)), color: '#2fd8ff' }]);
+        gloss(document.querySelector('#ls-content .prompt'), x.prompt);
         dots(); speak();
         return;
       }
@@ -6019,9 +6343,9 @@
       const san = (fen0, u) => { try { const g0 = new E.Game(fen0); const m0 = g0.pos.parseMove(u, g0.legal); return m0 === null || m0 === undefined ? u : g0.pos.san(m0, g0.legal); } catch (e) { return u; } };
       const OPT = ['#2fd8ff', '#ffb02e', '#c77dff'];
       $('ls-content').innerHTML = (x.differs ? differs() : '') + (x.their ? '<div class="feedback hint tr-their">' + icon('refresh') + ' ' + esc(t('learn.tr.theirSeat')) + '</div>' : '') +
-        '<p class="prompt">' + esc(prompt) + '</p>' + (x.played ? '<p class="say tr-played">' + esc(t('learn.tr.played', { san: san(x.fen, x.played) })) + '</p>' : '') +
+        fresh + '<p class="prompt">' + esc(prompt) + '</p>' + (x.played ? '<p class="say tr-played">' + esc(t('learn.tr.played', { san: san(x.fen, x.played) })) + '</p>' : '') +
         (x.seconds ? '<div class="pill tr-clock" id="ls-clock">' + icon('clock') + ' <b>' + x.seconds + '</b></div>' : '') +
-        (x.options ? '<div class="choices tr-opts">' + x.options.map((u, k) => '<button class="btn" data-pick="' + u + '"><i style="background:' + OPT[k] + '"></i>' + esc(san(x.fen, u)) + '</button>').join('') + '</div>' : '') +
+        (x.options ? '<div class="choices tr-opts">' + x.options.map((u, k) => '<button class="btn" data-pick="' + u + '" data-tip="' + esc(san(x.fen, u) + '|' + readSan(san(x.fen, u))) + '"><i style="background:' + OPT[k] + '"></i>' + esc(san(x.fen, u)) + '</button>').join('') + '</div>' : '') +
         (x.type === 'targets' ? '<div class="pill" id="ls-count"></div>' : '') +
         (test ? '' : '<div style="margin-top:12px"><button class="btn small" id="ls-hint">' + icon('hint') + ' ' + t('learn.ls.hint') + '</button></div>') + '<div id="ls-fb" role="status" aria-live="polite"></div>' +
         (x.options ? '' : keyBox('ls-key'));
@@ -6088,6 +6412,8 @@
         tick();
       }
       if (x.type === 'targets') updateCount();
+      gloss(document.querySelector('#ls-content .prompt'), x.prompt);
+      gloss(document.querySelector('#ls-content .tr-played'));
       setHooks({
         onSquare: (sq) => exSquare(sq),
         canDrag: (sq) => ['move', 'mate', 'win', 'anyLegal', 'puzzle'].includes(x.type) && !x.options && !S.hidden && !S.answered && !S.wait && S.pos && E.pieceAt(S.pos, sq) && Math.sign(E.pieceAt(S.pos, sq)) === S.pos.side,
@@ -6114,7 +6440,7 @@
     }
     // a trainer item answered by its buttons or its clock: the main button moves on
     function finishedEx() { $('ls-next').textContent = S.i === ex.length - 1 ? t('learn.ls.finish') : t('common.next'); dots(); }
-    function fb(kind, text) { const el = $('ls-fb'); if (el) { el.innerHTML = '<div class="feedback ' + kind + '">' + esc(text) + '</div>'; if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } const pk = S.answered && $('ls-peek'); if (pk) pk.hidden = true; }
+    function fb(kind, text) { const el = $('ls-fb'); if (el) { el.innerHTML = newWords(null, text, wordsLesson || test || kind === 'hint') + '<div class="feedback ' + kind + '">' + esc(text) + '</div>'; gloss(el.querySelector('.feedback')); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } const pk = S.answered && $('ls-peek'); if (pk) pk.hidden = true; }
     function exSquare(sq) {
       const x = ex[S.i];
       if (S.answered || S.wait) return;
@@ -6162,8 +6488,11 @@
           const want = x.puzzle.moves[S.pz * 2 + 1];
           const g2 = new E.Game(S.pos.fen()); g2.play(m);
           ok = u === want || (g2.outcome && g2.outcome.reason === 'checkmate');
-          msg = ok ? t('learn.ls.correctBang') : (again = true, t('learn.ls.notBest'));
-          if (ok && S.pz * 2 + 2 < x.puzzle.moves.length) {
+          // another clearly winning move (puzzles.json `also`) ends the puzzle as solved
+          const also = !ok && x.puzzle.also && (x.puzzle.also[S.pz * 2 + 1] || []).includes(u);
+          msg = ok ? t('learn.ls.correctBang') : also ? t('learn.tr.alsoGood') + ' ' + t('learn.tr.itWas', { san: S.pos.san(S.pos.parseMove(want)) }) : (again = true, t('learn.ls.notBest'));
+          if (also) ok = true;
+          else if (ok && S.pz * 2 + 2 < x.puzzle.moves.length) {
             const info = g.play(m);
             AU.play(info.captured ? 'capture' : 'move', info);
             S.wait = true;
@@ -6261,6 +6590,7 @@
     }
     function finish() {
       S.phase = 'done';
+      remember();
       setHooks({});
       if (test) return placed();
       if (trn) return trainerDone();
@@ -6366,7 +6696,7 @@
       dots();
       celebrate(res);
     }
-    if (quiz) { if (ex.length) renderEx(); else finish(); } else renderStep();
+    if (quiz) { if (ex.length) renderEx(); else finish(); } else if (S.phase === 'ex') renderEx(); else renderStep();
     return { leave() { AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
   };
 
@@ -6384,9 +6714,9 @@
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
       '<footer><button class="btn" id="dr-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button><button class="btn" id="dr-reset">' + icon('refresh') + ' ' + t('learn.dr.restart') + '</button><div class="grow"></div><button class="btn primary" id="dr-play" hidden>' + icon('play') + ' ' + t('learn.rv.fromHere') + '</button></footer></aside>');
-    $('dr-back').onclick = () => { AU.play('tap'); go('openings', o.side); };
+    $('dr-back').onclick = () => { AU.play('tap'); goBack(() => go('openings', o.side)); };
     $('dr-set').onclick = () => settingsModal();
-    const fb = (kind, t) => { $('dr-fb').innerHTML = t ? '<div class="feedback ' + kind + '">' + esc(t) + '</div>' : ''; };
+    const fb = (kind, t) => { $('dr-fb').innerHTML = t ? newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>' : ''; gloss($('dr-fb').querySelector('.feedback')); };
     const san = (k) => { const g = new E.Game(); for (let j = 0; j < k; j++) g.playText(o.moves[j]); return g.sans[k - 1]; };
     function moveList() {
       let h = '';
@@ -6544,7 +6874,7 @@
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="pz-eyebrow">' + t('learn.pz.puzzle') + '</div><h3 id="pz-title">' + t('learn.pz.find') + '</h3>' + (SET ? '<div class="pz-prog" id="pz-prog"><span class="bar"><i></i></span><small></small></div>' : '') + '</div></header><div class="content" id="pz-content"></div>' +
       '<footer><div class="dots" id="pz-dots"></div><button class="btn" id="pz-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button>' + (j ? '' : '<button class="btn" id="pz-sol">' + icon('eye') + ' ' + t('learn.pz.solution') + '</button>') +
       '<div class="grow"></div><button class="btn primary" id="pz-next" hidden>' + t('learn.pz.next') + '</button></footer></aside>');
-    $('pz-back').onclick = () => { AU.play('tap'); if (era) go('era', era.id); else go('puzzles'); };
+    $('pz-back').onclick = () => { AU.play('tap'); goBack(() => { if (era) go('era', era.id); else go('puzzles'); }); };
     $('pz-set').onclick = () => settingsModal();
     const ratingPill = (delta) => { $('pz-rating').innerHTML = icon('star') + ' ' + t('play.rating', { n: '<b>' + P.stats.puzzles.rating + '</b>' }) + (delta ? ' <span class="' + (delta > 0 ? 'up' : 'down') + '">' + (delta > 0 ? '+' : '') + delta + '</span>' : ''); };
     ratingPill();
@@ -6592,7 +6922,7 @@
         (S.unrated || j ? '' : '<details class="pz-rules"><summary>' + icon('hint') + ' ' + t('learn.pz.rulesQ') + '</summary><p>' + esc(t('learn.pz.rulesClean')) + '</p><p>' + esc(t('learn.pz.rulesHint')) + '</p><p>' + esc(t('learn.pz.rulesMiss')) + '</p></details>');
       S.key = wireKeyBox('pz-key', { pos: () => S.pos, ready: () => !!S.pos && !S.solved && !S.busy, move: (f, to, pr) => { if (!tryMove(f, to, pr || 0) && f >= 0) AU.play('illegal'); } });
       if (arg.intro && S.idx <= 0 && state.settings.narration) AU.say(arg.intro);
-      $('pz-next').hidden = true;
+      $('pz-next').hidden = true; $('pz-next').parentElement.hidden = false;
       for (const b of [$('pz-hint'), $('pz-sol')]) if (b) { b.disabled = false; b.hidden = false; }
       S.missed = false;
       dots(); setProgress();
@@ -6604,7 +6934,7 @@
         quickMove(info, () => { S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); AU.play(info.captured ? 'capture' : 'move', info); if (S.idx <= 0) guideSay(mateOf(pz) === 1 ? 'puzzle.mate' : mateOf(pz) ? 'puzzle.mateN' : 'puzzle.start', { delay: 400 }); guideIdle('puzzle.idle', 35000); });
       }, 600);
     }
-    function fb(kind, t) { const el = $('pz-fb'); if (el) el.innerHTML = '<div class="feedback ' + kind + '">' + esc(t) + '</div>'; }
+    function fb(kind, t) { const el = $('pz-fb'); if (el) { el.innerHTML = newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>'; gloss(el.querySelector('.feedback')); } }
     function finish(solved) {
       if (S.solved) return;
       S.solved = true;
@@ -6624,7 +6954,9 @@
       else streakPill();
       dots(); setProgress();
       const last = list && S.idx >= list.length - 1;
-      $('pz-content').insertAdjacentHTML('beforeend', '<div class="themes">' + S.cur.themes.filter((th, k, a) => a.indexOf(th) === k).map((th) => '<span class="pill">' + esc(themeName(th)) + '</span>').join('') + '</div>' + (arg.daily ? '<p class="say" style="margin-top:10px">' + t('learn.pz.tomorrow') + '</p>' : ''));
+      // Why the rating moved down (a wrong move, a hint or the solution), and for a daily, when the next one comes.
+      const notes = [res.ratingDelta < 0 ? t('learn.pz.ratingDown', { n: -res.ratingDelta, to: P.stats.puzzles.rating }) : '', arg.daily ? t('learn.pz.tomorrow') : ''].filter(Boolean);
+      $('pz-content').insertAdjacentHTML('beforeend', '<div class="themes">' + S.cur.themes.filter((th, k, a) => a.indexOf(th) === k).map((th) => '<span class="pill">' + esc(themeName(th)) + '</span>').join('') + '</div>' + (notes.length ? '<p class="say pz-notes" style="margin-top:10px">' + notes.map(esc).join(' ') + '</p>' : ''));
       if (j && last) {
         fb('ok', t('learn.pz.trial', { name: guide.name }));
         $('pz-next').textContent = t('learn.dj.backTo', { era: eraName(era) });
@@ -6635,6 +6967,9 @@
       }
       $('pz-next').textContent = t('learn.pz.next');
       $('pz-next').hidden = !!arg.daily || (list && last);
+      // With nothing left in the footer (a daily puzzle), it folds away and the words get its room.
+      $('pz-next').parentElement.hidden = $('pz-next').hidden && !$('pz-dots').children.length;
+      { const c = $('pz-content'); if (c.scrollHeight > c.clientHeight) c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' }); }
       if (solved && !$('pz-next').hidden) guideSay('puzzle.solved', { delay: 1800 });
     }
     function tryMove(from, to, promo) {
@@ -6646,6 +6981,10 @@
       const tg = new E.Game(S.pos.fen()); tg.play(m);
       const mn = mateOf(S.cur), left = mn - S.step;
       let ok = E.uci(m) === want || (tg.outcome && tg.outcome.reason === 'checkmate');
+      // Another move that also wins clearly (stored under `also` by tools/accept-puzzle-moves.js) solves the puzzle too.
+      const also = !ok && !S.off && S.cur.also && (S.cur.also[S.step * 2 + 1] || []).includes(E.uci(m));
+      let wantSan = '';
+      if (also) { ok = true; const g0 = new E.Game(S.pos.fen()), m0 = g0.pos.parseMove(want, g0.legal); wantSan = m0 === null ? want : g0.pos.san(m0, g0.legal); }
       if (!ok && mn && left > 1 && MS.defends(tg.pos, left - 1, 4e5) === true) { ok = true; S.off = true; }
       if (!ok) {
         // The wrong move is played on the board for a moment, then taken back, so the player sees it was a real move.
@@ -6665,6 +7004,7 @@
         S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to });
         // A mate puzzle is solved only on the board's checkmate: if its stored line runs out first,
         // the prover keeps defending (S.off) instead of calling it solved with no mate.
+        if (also) { fb('ok', t('learn.tr.alsoGood') + ' ' + t('learn.tr.itWas', { san: wantSan })); AU.event(S.failed ? 'puzzle.solved' : 'puzzle.great'); finish(true); return; }
         const lineDone = S.step * 2 + 2 >= S.cur.moves.length;
         if (lineDone && mn && !(tg.outcome && tg.outcome.reason === 'checkmate')) S.off = true;
         else if (lineDone || (tg.outcome && tg.outcome.reason === 'checkmate')) { const cp = puzzleCopy(S.cur, S.step); fb('ok', t(S.failed ? cp.solvedMiss : cp.solved)); AU.event(S.failed ? 'puzzle.solved' : 'puzzle.great'); finish(true); return; }
@@ -6709,7 +7049,19 @@
       else { view.setArrows([{ from: sqIndex(u.slice(0, 2)), to: sqIndex(u.slice(2, 4)), color: '#2fd8ff' }]); fb('hint', t('learn.pzh.arrow')); }
       AU.play('coach');
     };
+    // Showing the answer counts as a miss: it lowers the puzzle rating, ends the solve streak and ends a
+    // daily puzzle. When any of that is at stake, the player is told exactly what first and asked.
     if ($('pz-sol')) $('pz-sol').onclick = () => {
+      if (!S.cur || S.solved || S.busy) return;
+      const st = P.stats.puzzles, to = PG.puzzleRating(P, S.cur, false), down = st.rating - to;
+      const streak = st.streak || 0;
+      if (!down && !streak && !arg.daily) { showSolution(); return; }
+      const m = modal('<h2>' + esc(t('learn.pz.solAsk')) + '</h2><p class="sub">' +
+        [down ? t('learn.pz.solCost', { n: down, from: st.rating, to }) : '', streak ? t('learn.pz.solStreak', { n: streak }) : '', arg.daily ? t('learn.pz.solDaily') : ''].filter(Boolean).map(esc).join(' ') +
+        '</p><div class="row"><button class="btn" data-sol-show>' + icon('eye') + ' ' + esc(t('learn.pz.showIt')) + '</button><button class="btn primary" data-close autofocus>' + esc(t('learn.pz.keepTrying')) + '</button></div>', { cls: 'narrow' });
+      m.querySelector('[data-sol-show]').onclick = () => { m.close(); showSolution(); };
+    };
+    function showSolution() {
       if (!S.cur || S.solved || S.busy) return;
       S.failed = true;
       if (!S.missed && !S.unrated) { S.missed = true; const br = PG.puzzleMiss(P); if (br.lost) streakBroken(br.lost, br.best); }
@@ -6718,7 +7070,7 @@
       const g = new E.Game(S.pos.fen()); const m = g.pos.parseMove(u, g.legal);
       fb('hint', t('learn.pz.theSolution', { san: g.pos.san(m, g.legal) }) + ' ' + (C.describe(C.facts(g.pos, m), true) || ''));
       finish(false);
-    };
+    }
     $('pz-next').onclick = () => { AU.play('tap'); load(); };
     load();
     return {};
@@ -6826,7 +7178,7 @@
       applyInsets();
     };
     const help = () => { const m = modal('<div class="eyebrow">' + t('minis.howTo') + '</div><h2>' + esc(mg(g, 'title')) + '</h2>' + howToList(g) + '<div class="row"><button class="btn primary" data-close>' + icon('play') + ' ' + t('minis.play') + '</button></div>', { cls: 'mini-sheet' }); return m; };
-    $('mn-back').onclick = () => { AU.play('tap'); go('minis'); };
+    $('mn-back').onclick = () => { AU.play('tap'); goBack(() => go('minis')); };
     $('mn-help').onclick = () => { AU.play('tap'); help(); };
     $('mn-again').onclick = () => { AU.play('tap'); begin(); };
     $('mn-set').onclick = () => settingsModal();
@@ -7209,7 +7561,7 @@
 
   // ---------------------------------------------------------------- shared API for the online client
   window.ChacklateApp = {
-    E, state, toast, modal, esc, icon, save, go, backToGame, avatarHtml, PG, AU, celebrate, quickPlayOffline, setEntitlements, setSafety, parentGate,
+    E, state, toast, modal, esc, icon, save, go, backToGame, avatarHtml, PG, AU, celebrate, quickPlayOffline, setEntitlements, setSafety, parentGate, waitSheet,
     // Taps a square by name ("e4"), the same as clicking it on the board. Used by automated tests.
     tap(name) { ctlHooks.onSquare(sqIndex(name)); },
     startOnline(info) {

@@ -2,8 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chackmate</title>
-<meta name="description" content="Premium 3D chess for young players: travel through time with eight animal coaches, collect sculpted chess sets from every era, and learn with a coach that explains every move.">
+<title>Chackmate · Chess Through the Ages</title>
+<meta name="description" content="Chess for every age. Learn with Rooky, your chess coach, travel through nine eras of history, solve puzzles and collect sculpted 3D chess sets.">
 <meta name="theme-color" content="#0d0806">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
@@ -169,6 +169,9 @@ body.paged .nogl p, body.heroic .nogl p { display: none; }
 .toggle input[type=range] { width: 140px; height: 28px; margin: 0; accent-color: var(--gold-3); cursor: pointer; }
 .toggle select { background: var(--sunk); border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 9px; max-width: 220px; }
 .voice-pick { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.voice-pick .btn.busy { animation: voice-busy 0.9s ease-in-out infinite; }
+@keyframes voice-busy { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .voice-pick .btn.busy { animation: none; opacity: 0.6; } }
 .portrait { border-radius: 50%; flex: none; }
 
 /* ------------------------------------------------------------ top navigation */
@@ -460,7 +463,9 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 .tr-free { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .tr-free p { flex: 1; margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 15.5px; line-height: 1.45; color: var(--muted); }
 .tr-free p .ico { flex: none; width: 20px; height: 20px; color: var(--gold); margin-top: 2px; }
-.tr-pass { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13.5px; color: var(--gold-2); }
+/* the free-round note has a row of its own under the picture and text, so it reads on one line; if a
+   long language still wraps it, the lines are balanced and centred in a soft-cornered chip */
+.tr-pass { grid-column: 1 / -1; justify-self: start; max-width: 100%; margin-top: -4px; padding: 5px 12px; border-radius: 14px; border: 1px solid var(--line-2); font-size: 13.5px; line-height: 1.3; text-align: center; text-wrap: balance; color: var(--gold-2); }
 .tr-pass.used { color: var(--muted); border-color: var(--line); }
 @media (max-width: 900px) { .tr-how ol { grid-template-columns: 1fr; gap: 12px; } .tr-free { flex-direction: column; align-items: stretch; } }
 .tr-score { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-top: 10px; }
@@ -1048,6 +1053,8 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .detail h3 { margin: 0 0 6px; font: 600 11px/1.2 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
 .detail p { margin: 0 0 4px; font-size: 14px; line-height: 1.5; }
 .gloss { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 10px 0; }
+.gloss-lv { grid-column: 1 / -1; margin: 10px 0 0; font: 600 13px/1.3 var(--caps, var(--body)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.gloss-lv:first-child { margin-top: 0; }
 .gl { position: relative; padding: 12px 44px 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(14, 9, 6, 0.4); }
 .gl.seen { border-color: rgba(232, 194, 122, 0.4); }
 .gl b { font: 600 19px/1.2 var(--serif); color: var(--gold-2); }
@@ -1265,6 +1272,20 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .feedback.ok { background: rgba(143, 214, 168, 0.12); border: 1px solid rgba(143, 214, 168, 0.4); color: #d6f5e3; }
 .feedback.bad { background: rgba(255, 122, 110, 0.1); border: 1px solid rgba(255, 122, 110, 0.4); color: #ffe0dc; }
 .feedback.hint { background: rgba(79, 216, 196, 0.08); border: 1px solid rgba(79, 216, 196, 0.32); color: #d4fff7; }
+.gl-san, .gl-term { text-decoration: underline dotted rgba(232, 194, 122, 0.75); text-underline-offset: 3px; text-decoration-thickness: 1.5px; cursor: help; border-radius: 4px; }
+.gl-san { font-weight: 600; color: var(--gold-2); white-space: nowrap; unicode-bidi: isolate; direction: ltr; }
+.gl-san:focus-visible, .gl-term:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.new-words { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 14px; border-radius: 13px; border: 1px solid var(--line-2); background: rgba(232, 194, 122, 0.06); font-size: 14px; line-height: 1.45; animation: rise .3s var(--ease) both; }
+.new-words small { color: var(--gold); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.new-words b { color: var(--gold-2); margin-inline-end: 4px; }
+.new-words .btn { justify-self: start; }
+.write-row { display: flex; gap: 8px; margin-top: 12px; }
+.write-in { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, 0.25); color: var(--ink); font: 600 20px/1 var(--body); letter-spacing: .04em; text-align: left; }
+.write-in:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.write-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.write-keys .chip { min-width: 40px; min-height: 36px; padding: 6px 10px; font-weight: 600; display: inline-grid; place-items: center; }
+.write-keys .chip svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .new-words { animation: none; } }
 .choices { display: grid; gap: 8px; }
 .choices .btn { justify-content: flex-start; white-space: normal; text-align: left; padding: 12px 15px; line-height: 1.35; }
 .choices .btn.right { border-color: var(--ok); background: rgba(143, 214, 168, 0.14); }
@@ -1315,7 +1336,9 @@ textarea.share { width: 100%; min-height: 180px; background: var(--sunk); color:
 
 /* ------------------------------------------------------------ toasts, splash */
 .toasts { position: fixed; top: calc(var(--safe-t) + var(--nav-h) + 12px); left: 50%; transform: translateX(-50%); z-index: 60; display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100% - 24px); }
-body.ingame .toasts { top: calc(var(--safe-t) + 64px); }
+/* In games the panel (puzzle, lesson, moves) sits on the right: toasts centre over the board beside it, so a
+   coin or achievement toast never covers the panel's words (the widest panel is the lesson's, --col + 40px). */
+body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r))); top: calc(var(--safe-t) + 64px); left: calc((100% - var(--beside)) / 2); max-width: calc(100% - var(--beside) - 24px); }
 .toast { padding: 11px 18px; border-radius: 999px; font-size: 14px; animation: toastIn .5s var(--ease) both; text-align: center; }
 .toast.out { animation: toastOut .35s ease both; }
 .toast.bad { border-color: rgba(255, 122, 110, 0.5); }
@@ -1759,7 +1782,7 @@ body.ingame .toasts { top: calc(var(--safe-t) + 64px); }
   .row .btn { flex: 1 1 auto; }
 }
 @media (max-width: 900px) and (orientation: portrait) {
-  body.ingame .toasts { top: calc(var(--safe-t) + 124px); }
+  body.ingame .toasts { top: calc(var(--safe-t) + 124px); left: 50%; max-width: calc(100% - 24px); }   /* the panel is a sheet at the bottom here */
   .player-card { border-radius: 999px; padding-right: 6px; }
   .player-card .taken { min-height: 0; margin-top: 2px; }
   .player-card .taken:not(:has(img, .checks:not([hidden]))) { display: none; }
@@ -1773,7 +1796,7 @@ body.ingame .toasts { top: calc(var(--safe-t) + 64px); }
   .tabbar button[aria-current="page"]::before { top: -4px; }
   .page { padding-top: calc(var(--nav-h) + var(--safe-t) + 16px); padding-bottom: calc(64px + var(--safe-b)); }
   .hero { padding-bottom: calc(64px + var(--safe-b)); }
-  body.ingame .toasts { top: calc(var(--safe-t) + 56px); left: calc((100% - var(--col)) / 2); max-width: calc(100% - var(--col) - 48px); }
+  body.ingame .toasts { top: calc(var(--safe-t) + 56px); }
 }
 @media (max-width: 380px) {
   .brand span { display: none; }
@@ -2038,8 +2061,55 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
   #st-gate { letter-spacing: 0.06em; padding-inline: 12px; white-space: normal; line-height: 1.25; text-align: center; }
   .cats button { font: 600 10.5px/1.15 var(--body); letter-spacing: 0; text-transform: none; hyphens: auto; }   /* long names (Conjuntos de peças) wrap between words */
 }
+/* The flat board (src/board2d.js): only where 3D graphics could not start, only in games */
+.board2d { position: fixed; z-index: 1; display: none; }
+body.ingame .board2d { display: block; }
+.board2d.away { visibility: hidden; }
+.b2-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden;
+  box-shadow: 0 0 0 3px #3a2416, 0 0 0 4px rgba(232, 194, 122, 0.55), 0 24px 60px rgba(0, 0, 0, 0.55); touch-action: none; user-select: none; }
+.b2-sq { position: relative; display: grid; place-items: center; border: 0; padding: 0; margin: 0; min-width: 0; aspect-ratio: 1; cursor: pointer; font: inherit; color: inherit; }
+.b2-sq.lt { background: #ecd9b8; } .b2-sq.dk { background: #a8744a; }
+.b2-sq:focus-visible { outline: 3px solid #2fd8ff; outline-offset: -3px; z-index: 2; }
+.b2-sq.last::before, .b2-sq.sel::before, .b2-sq.mark::before, .b2-sq.check::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.b2-sq.last::before { background: rgba(240, 194, 106, 0.45); }
+.b2-sq.mark::before { background: var(--mk, #3fe0c8); opacity: 0.45; }
+.b2-sq.sel::before { background: rgba(255, 210, 122, 0.6); box-shadow: inset 0 0 0 3px #ffd27a; }
+.b2-sq.check::before { background: radial-gradient(circle, rgba(255, 59, 48, 0.9) 0%, rgba(255, 59, 48, 0.35) 55%, transparent 75%); }
+.b2-sq.hint, .b2-sq.spot { box-shadow: inset 0 0 0 4px var(--mk, #2fd8ff); }
+.b2-sq.target::after { content: ''; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(26, 13, 4, 0.45); box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.8); pointer-events: none; }
+.b2-sq.capture::after { content: ''; position: absolute; inset: 6%; border-radius: 50%; box-shadow: inset 0 0 0 4px rgba(255, 138, 160, 0.9); pointer-events: none; }
+.b2-pc { position: relative; z-index: 1; font-size: calc(var(--b2, 64px) * 0.8); line-height: 1; pointer-events: none;
+  font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'DejaVu Sans', 'Apple Symbols', serif; }
+.b2-pc.w { color: #fbf3e4; text-shadow: 0 0 1px #1a0d04, 0 0 1px #1a0d04, 0 0 1px #1a0d04, 0 2px 3px rgba(0, 0, 0, 0.45); }
+.b2-pc.b { color: #1e120b; text-shadow: 0 0 1px #f2dfbf, 0 0 1px #f2dfbf, 0 2px 3px rgba(0, 0, 0, 0.35); }
+.b2-ghost { position: fixed; z-index: 60; transform: translate(-50%, -55%); pointer-events: none; }
+.b2-rk, .b2-fl { position: absolute; font: 600 10px/1 var(--body); font-style: normal; opacity: 0.75; pointer-events: none; }
+.b2-rk { top: 3px; inset-inline-start: 3px; } .b2-fl { bottom: 2px; inset-inline-end: 3px; }
+.b2-sq.lt .b2-rk, .b2-sq.lt .b2-fl { color: #8a5a32; } .b2-sq.dk .b2-rk, .b2-sq.dk .b2-fl { color: #f3e2c4; }
+.b2-arrows { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; pointer-events: none; }
+.b2-cap { margin: 8px 0 0; text-align: center; font: 500 12px/1.3 var(--body); color: var(--muted); }
+body.flat #stage canvas { visibility: hidden; }
+.noscript { position: relative; z-index: 5; max-width: 62ch; margin: 0 auto; padding: 32px 20px; color: #f4e9d8; font: 16px/1.6 Georgia, serif; }
+.noscript a { color: #f0c26a; }
 </style>
+<style>/*MENU*/</style>
 
+<!--ROUTE-->
+<noscript><main class="noscript">
+<h1>Chackmate</h1>
+<p>Chess for every age. Learn with Rooky, your chess coach, travel through nine eras of history, solve puzzles and collect sculpted 3D chess sets.</p>
+<p>Chackmate runs in your browser and needs JavaScript turned on.</p>
+<h2>In the game</h2>
+<ul>
+<li><b>Play</b>: against eight computer opponents or a friend on the same device.</li>
+<li><b>Journey</b>: nine eras from Ancient Egypt to New York, each with a story, a lesson, puzzles and a champion.</li>
+<li><b>Learn</b>: step-by-step lessons from the board and its squares to endgames, read aloud by Rooky.</li>
+<li><b>Puzzles</b>: a daily puzzle, mates in one to five, and puzzles by theme.</li>
+<li><b>Training</b>: the opening lab, endgame practice and your progress.</li>
+<li><b>Collection</b>: chess sets, boards and rooms from every era.</li>
+</ul>
+</main></noscript>
+<!--/ROUTE-->
 <div id="stage"><canvas id="board" aria-label="3D chess board" data-t-aria="common.boardLabel"></canvas></div>
 <div class="shade"></div>
 <div class="grain" id="grain"></div>

@@ -2,91 +2,83 @@
  "lang": "es",
  "lines": {
   "hero": {
-   "text": "¡Hola, hola! ¡Soy Rooky, tu entrenador de ajedrez, y estoy muy feliz de que estés aquí! Bienvenido a Chackmate, donde el ajedrez viaja a través de los tiempos. Pirámides, palacios, dragones y acertijos te están esperando. ¡Baja por la página y vámonos de aventura!",
+   "text": "Te damos la bienvenida a Chackmate. Soy Rooky, tu entrenador de ajedrez. Juntos recorreremos las grandes épocas del ajedrez, desde el antiguo Egipto hasta el Nueva York de hoy. Desliza hacia abajo y te lo enseño todo.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Hola, hola!"
+     "text": "Te damos la bienvenida a Chackmate."
     },
     {
-     "t": 1.28,
-     "text": "¡Soy Rooky, tu entrenador de ajedrez, y estoy muy feliz de que estés aquí!"
+     "t": 2.38,
+     "text": "Soy Rooky, tu entrenador de ajedrez."
     },
     {
-     "t": 5.65,
-     "text": "Bienvenido a Chackmate, donde el ajedrez viaja a través de los tiempos."
+     "t": 4.73,
+     "text": "Juntos recorreremos las grandes épocas del ajedrez, desde el antiguo Egipto hasta el Nueva York de hoy."
     },
     {
-     "t": 9.8,
-     "text": "Pirámides, palacios, dragones y acertijos te están esperando."
-    },
-    {
-     "t": 13.87,
-     "text": "¡Baja por la página y vámonos de aventura!"
+     "t": 10.73,
+     "text": "Desliza hacia abajo y te lo enseño todo."
     }
    ]
   },
   "learn": {
-   "text": "¡Uh, mira, una partida de verdad! Cada vez que mueves, te digo por qué, en una frase rápida. ¡Es como tener un entrenador justo a tu lado!",
+   "text": "Esta es una partida real. Yo juego la apertura y explico cada jugada. Después juegas con las blancas, y tras cada jugada tuya te digo qué hace y por qué.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Uh, mira, una partida de verdad!"
+     "text": "Esta es una partida real."
     },
     {
-     "t": 2.26,
-     "text": "Cada vez que mueves, te digo por qué, en una frase rápida."
+     "t": 1.88,
+     "text": "Yo juego la apertura y explico cada jugada."
     },
     {
-     "t": 5.89,
-     "text": "¡Es como tener un entrenador justo a tu lado!"
+     "t": 4.75,
+     "text": "Después juegas con las blancas, y tras cada jugada tuya te digo qué hace y por qué."
     }
    ]
   },
   "wonders": {
-   "text": "¡Ahora viene lo divertido! Nueve mundos, de las Pirámides a Nueva York, cada uno con su historia, su música y su campeón. ¡Elige uno y juega unas jugadas allí mismo!",
+   "text": "Ahora, vamos de viaje. Nueve mundos, de las Pirámides a Nueva York, cada uno con su historia, su música y su campeón. Elige uno y juega unas jugadas allí mismo.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Ahora viene lo divertido!"
+     "text": "Ahora, vamos de viaje."
     },
     {
-     "t": 1.96,
+     "t": 1.65,
      "text": "Nueve mundos, de las Pirámides a Nueva York, cada uno con su historia, su música y su campeón."
     },
     {
-     "t": 7.7,
-     "text": "¡Elige uno y juega unas jugadas allí mismo!"
+     "t": 7.21,
+     "text": "Elige uno y juega unas jugadas allí mismo."
     }
    ]
   },
   "collect": {
-   "text": "¡Cada juego de ajedrez tiene su propia historia! Gánalos, colecciónalos y pruébalos en tu mesa. Nada es al azar, y nadie puede comprar un ejército más fuerte. ¡Limpio y justo!",
+   "text": "Cada juego de ajedrez tiene su propia historia. Gánalos, colecciónalos y pruébalos en tu mesa. Nada es al azar, y nadie puede comprar un ejército más fuerte.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Cada juego de ajedrez tiene su propia historia!"
+     "text": "Cada juego de ajedrez tiene su propia historia."
     },
     {
-     "t": 3.18,
+     "t": 2.95,
      "text": "Gánalos, colecciónalos y pruébalos en tu mesa."
     },
     {
-     "t": 6.32,
+     "t": 5.91,
      "text": "Nada es al azar, y nadie puede comprar un ejército más fuerte."
-    },
-    {
-     "t": 10.35,
-     "text": "¡Limpio y justo!"
     }
    ]
   },
   "ages": {
-   "text": "Entonces, ¿contra quién quieres jugar? ¡Conoce a mis amigos! Truffle la conejita es muy suave con los principiantes, y Ember el dragón juega a toda potencia. ¡Toca a cada uno para ver qué dice!",
+   "text": "Entonces, ¿contra quién quieres jugar? Truffle la conejita es suave con los principiantes, y Ember el dragón juega a toda potencia. Toca a cada uno para ver qué dice.",
    "voice": "em_alex",
    "cues": [
     {
@@ -94,16 +86,12 @@
      "text": "Entonces, ¿contra quién quieres jugar?"
     },
     {
-     "t": 2.5,
-     "text": "¡Conoce a mis amigos!"
+     "t": 2.32,
+     "text": "Truffle la conejita es suave con los principiantes, y Ember el dragón juega a toda potencia."
     },
     {
-     "t": 4.34,
-     "text": "Truffle la conejita es muy suave con los principiantes, y Ember el dragón juega a toda potencia."
-    },
-    {
-     "t": 10.31,
-     "text": "¡Toca a cada uno para ver qué dice!"
+     "t": 7.79,
+     "text": "Toca a cada uno para ver qué dice."
     }
    ]
   },
@@ -2564,59 +2552,55 @@
    ]
   },
   "train": {
-   "text": "¡Hora de entrenar! Empieza con el entrenador tres sesenta, una ronda mixta de todo, o elige una habilidad cada vez. ¡Toca cualquier tarjeta y se abre un ejercicio real en la mesa!",
+   "text": "Hora de entrenar. Empieza con el entrenador tres sesenta, una ronda mixta de todo, o elige una habilidad cada vez. Toca cualquier tarjeta y se abre un ejercicio real en la mesa.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Hora de entrenar!"
+     "text": "Hora de entrenar."
     },
     {
-     "t": 1.49,
+     "t": 1.3,
      "text": "Empieza con el entrenador tres sesenta, una ronda mixta de todo, o elige una habilidad cada vez."
     },
     {
-     "t": 7.43,
-     "text": "¡Toca cualquier tarjeta y se abre un ejercicio real en la mesa!"
+     "t": 7.07,
+     "text": "Toca cualquier tarjeta y se abre un ejercicio real en la mesa."
     }
    ]
   },
   "mates": {
-   "text": "¡Hora de los acertijos! Encuentra el jaque mate en una jugada, o elige un truco: horquillas, clavadas, enfiladas y más. ¿Te atascaste? ¡Pídeme una pista!",
+   "text": "Ahora prueba un problema. Encuentra el jaque mate en una jugada, o elige un truco: horquillas, clavadas, enfiladas y más. Si te atascas, pídeme una pista.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Hora de los acertijos!"
+     "text": "Ahora prueba un problema."
     },
     {
-     "t": 1.8,
+     "t": 1.76,
      "text": "Encuentra el jaque mate en una jugada, o elige un truco: horquillas, clavadas, enfiladas y más."
     },
     {
-     "t": 7.57,
-     "text": "¿Te atascaste?"
-    },
-    {
-     "t": 9.19,
-     "text": "¡Pídeme una pista!"
+     "t": 7.35,
+     "text": "Si te atascas, pídeme una pista."
     }
    ]
   },
   "progress": {
-   "text": "¡Y mira cuánto creces! Elige una habilidad y mira cómo cambia el gráfico. Estos números son solo un ejemplo; los tuyos saldrán de tus propias partidas.",
+   "text": "Así se sigue tu progreso. Elige una habilidad y mira cómo cambia el gráfico. Estos números son solo un ejemplo; los tuyos saldrán de tus propias partidas.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Y mira cuánto creces!"
+     "text": "Así se sigue tu progreso."
     },
     {
-     "t": 1.91,
+     "t": 1.95,
      "text": "Elige una habilidad y mira cómo cambia el gráfico."
     },
     {
-     "t": 5.24,
+     "t": 5.09,
      "text": "Estos números son solo un ejemplo; los tuyos saldrán de tus propias partidas."
     }
    ]
@@ -2896,125 +2880,125 @@
    ]
   },
   "details": {
-   "text": "¡Y ahora, los pequeños detalles! Toca cada uno y te lo cuento todo.",
+   "text": "Y ahora, los toques finales. Toca cada uno y te lo cuento todo.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Y ahora, los pequeños detalles!"
+     "text": "Y ahora, los toques finales."
     },
     {
-     "t": 2.35,
+     "t": 1.95,
      "text": "Toca cada uno y te lo cuento todo."
     }
    ]
   },
   "fx-capture": {
-   "text": "¡Efectos de captura! Cada vez que capturas una pieza, hay un pequeño espectáculo. ¡El chocolate se derrite, el hielo se rompe y saltan chispas!",
+   "text": "Efectos de captura. Cada vez que capturas una pieza, hay un pequeño espectáculo. El chocolate se derrite, el hielo se rompe y saltan chispas.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Efectos de captura!"
+     "text": "Efectos de captura."
     },
     {
-     "t": 1.8,
+     "t": 1.59,
      "text": "Cada vez que capturas una pieza, hay un pequeño espectáculo."
     },
     {
-     "t": 5.55,
-     "text": "¡El chocolate se derrite, el hielo se rompe y saltan chispas!"
+     "t": 5.17,
+     "text": "El chocolate se derrite, el hielo se rompe y saltan chispas."
     }
    ]
   },
   "fx-victory": {
-   "text": "¡Efectos de victoria! Cuando ganas, todo el tablero lo celebra contigo. ¡Fuegos artificiales o relámpagos, tú eliges!",
+   "text": "Efectos de victoria. Cuando ganas, todo el tablero lo celebra contigo. Fuegos artificiales o relámpagos, tú eliges.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Efectos de victoria!"
+     "text": "Efectos de victoria."
     },
     {
-     "t": 1.85,
+     "t": 1.59,
      "text": "Cuando ganas, todo el tablero lo celebra contigo."
     },
     {
-     "t": 5.05,
-     "text": "¡Fuegos artificiales o relámpagos, tú eliges!"
+     "t": 4.61,
+     "text": "Fuegos artificiales o relámpagos, tú eliges."
     }
    ]
   },
   "fx-trail": {
-   "text": "¡Estelas de movimiento! Cada pieza deja una suave estela de luz al moverse. El rey y la dama tienen las más grandiosas.",
+   "text": "Estelas de movimiento. Cada pieza deja una suave estela de luz al moverse. El rey y la dama tienen las más grandiosas.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Estelas de movimiento!"
+     "text": "Estelas de movimiento."
     },
     {
-     "t": 1.89,
+     "t": 1.64,
      "text": "Cada pieza deja una suave estela de luz al moverse."
     },
     {
-     "t": 5.36,
+     "t": 4.93,
      "text": "El rey y la dama tienen las más grandiosas."
     }
    ]
   },
   "fx-clock": {
-   "text": "¡Diseños de reloj! Viste tu reloj de juego, desde cristal helado hasta rojo rubí.",
+   "text": "Diseños de reloj. Viste tu reloj de juego, desde cristal helado hasta rojo rubí.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Diseños de reloj!"
+     "text": "Diseños de reloj."
     },
     {
-     "t": 1.74,
+     "t": 1.58,
      "text": "Viste tu reloj de juego, desde cristal helado hasta rojo rubí."
     }
    ]
   },
   "fx-avatar": {
-   "text": "¡Avatares! Elige una cara para tu tarjeta de jugador. ¿Qué amigo se parece más a ti?",
+   "text": "Avatares. Elige una cara para tu tarjeta de jugador. ¿Qué amigo se parece más a ti?",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Avatares!"
+     "text": "Avatares."
     },
     {
-     "t": 1.24,
+     "t": 1.04,
      "text": "Elige una cara para tu tarjeta de jugador."
     },
     {
-     "t": 4.19,
+     "t": 3.81,
      "text": "¿Qué amigo se parece más a ti?"
     }
    ]
   },
   "fx-frame": {
-   "text": "¡Marcos! Pon un anillo brillante alrededor de tu avatar. ¡Hay muchísimos para coleccionar!",
+   "text": "Marcos. Pon un anillo brillante alrededor de tu avatar. Hay muchos más para coleccionar.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Marcos!"
+     "text": "Marcos."
     },
     {
-     "t": 1.11,
+     "t": 0.94,
      "text": "Pon un anillo brillante alrededor de tu avatar."
     },
     {
-     "t": 4.23,
-     "text": "¡Hay muchísimos para coleccionar!"
+     "t": 3.88,
+     "text": "Hay muchos más para coleccionar."
     }
    ]
   },
   "earn": {
-   "text": "¿Y cómo consigues todo esto? ¡Jugando! Gana partidas, completa campañas, resuelve el reto diario y sube en el pase de temporada. Nada de lo que coleccionas te hace más fuerte, así que cada partida es justa.",
+   "text": "¿Y cómo consigues todo esto? Gana partidas, completa campañas, resuelve el reto diario y sube en el pase de temporada. Nada de lo que coleccionas te hace más fuerte, así que cada partida es justa.",
    "voice": "em_alex",
    "cues": [
     {
@@ -3022,55 +3006,51 @@
      "text": "¿Y cómo consigues todo esto?"
     },
     {
-     "t": 2.23,
-     "text": "¡Jugando!"
-    },
-    {
-     "t": 3.38,
+     "t": 2.05,
      "text": "Gana partidas, completa campañas, resuelve el reto diario y sube en el pase de temporada."
     },
     {
-     "t": 8.95,
+     "t": 7.44,
      "text": "Nada de lo que coleccionas te hace más fuerte, así que cada partida es justa."
     }
    ]
   },
   "pricing": {
-   "text": "¡Buenas noticias, empezar en Chackmate es gratis! Los planes están aquí mismo, en la página. Y nada de lo que compras te hace más fuerte.",
+   "text": "Empezar en Chackmate es gratis. Los planes están aquí mismo, en la página. Y nada de lo que compras te hace más fuerte.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Buenas noticias, empezar en Chackmate es gratis!"
+     "text": "Empezar en Chackmate es gratis."
     },
     {
-     "t": 3.2,
+     "t": 2.25,
      "text": "Los planes están aquí mismo, en la página."
     },
     {
-     "t": 6.12,
+     "t": 4.99,
      "text": "Y nada de lo que compras te hace más fuerte."
     }
    ]
   },
   "about": {
-   "text": "¡Y este es el estudio que me creó! Crean mundos para jugar, aprender y crecer, ¡y también tienen más juegos! ¿Quieres saludar? Sus datos de contacto están aquí mismo.",
+   "text": "Este es el estudio detrás de Chackmate. Crean mundos para jugar, aprender y crecer, ¡y también tienen más juegos! ¿Quieres saludar? Sus datos de contacto están aquí mismo.",
    "voice": "em_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "¡Y este es el estudio que me creó!"
+     "text": "Este es el estudio detrás de Chackmate."
     },
     {
-     "t": 2.37,
+     "t": 2.45,
      "text": "Crean mundos para jugar, aprender y crecer, ¡y también tienen más juegos!"
     },
     {
-     "t": 6.87,
+     "t": 6.77,
      "text": "¿Quieres saludar?"
     },
     {
-     "t": 8.32,
+     "t": 8.03,
      "text": "Sus datos de contacto están aquí mismo."
     }
    ]

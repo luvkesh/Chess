@@ -59,14 +59,20 @@ def say(text, who):
     return speak(pipe, text, voice, speed, pause['comma'], pause['stop'])
 
 
+# The website's guide runs its sentences closer than the game's lessons: the user heard the
+# longer stops as awkward silences (2026-12-04). With the 0.12 s each sentence keeps after its
+# last word, a sentence ends about a third of a second before the next begins.
+SITE_GAP = 0.22
+
+
 def cued(cues, who):
-    """One clip from a caption per sentence, with a full breath between, and when each starts."""
+    """One clip from a caption per sentence, with a breath between, and when each starts."""
     rng = np.random.default_rng(7)
     out, marks, n = [], [], 0
     for c in cues:
         a = say(c, who)
         if out:
-            prev = _breath(out.pop(), pause['stop'], rng)
+            prev = _breath(out.pop(), SITE_GAP, rng)
             n += len(prev)
             out.append(prev)
         marks.append(round(n / RATE, 2))

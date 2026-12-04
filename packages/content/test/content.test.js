@@ -60,6 +60,8 @@ function checkExercise(x, where) {
       checked++; return;
     }
     if (x.type === 'anyLegal') { assert.ok(legal.length > 0, where); checked++; return; }
+    // write: the player types the move an arrow shows, in notation (the answer's SAN, worked out by the engine)
+    if (x.type === 'write') { assert.ok(x.answers && x.answers.length === 1, where + ' has one answer'); const m = p.parseMove(x.answers[0], legal); assert.ok(m !== null && m !== undefined, where + ' answer legal ' + x.answers[0]); checked++; return; }
     if (x.type === 'move' || x.type === 'mate') {
       const answers = x.answers || [];
       if (x.type === 'move') assert.ok(answers.length, where + ' answers');
@@ -183,7 +185,12 @@ for (const pz of puzzles) {
   assert.ok(!pids.has(pz.id), 'duplicate puzzle ' + pz.id); pids.add(pz.id);
   const p = load(pz.fen, pz.id);
   assert.ok(pz.moves.length >= 2 && pz.moves.length % 2 === 0, pz.id + ' move count');
-  for (const u of pz.moves) { const m = p.parseMove(u); assert.ok(m !== null && m !== undefined, pz.id + ' legal ' + u); p.make(m); }
+  for (const [i, u] of pz.moves.entries()) {
+    // `also`: other clearly winning moves at the player's steps (tools/accept-puzzle-moves.js), legal and not the answer
+    for (const a of (pz.also && pz.also[i]) || []) { assert.ok(i % 2 === 1 && a !== u && p.parseMove(a) !== null, pz.id + ' also ' + i + ' ' + a); }
+    const m = p.parseMove(u); assert.ok(m !== null && m !== undefined, pz.id + ' legal ' + u); p.make(m);
+  }
+  if (pz.also) assert.ok(!pz.themes.some((t) => t.startsWith('mate')), pz.id + ': mate puzzles accept any mate, no also');
   assert.ok(pz.rating >= 400 && pz.rating <= 2600, pz.id + ' rating');
   assert.ok(pz.themes.length, pz.id + ' themes');
 }
