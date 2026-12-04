@@ -183,8 +183,9 @@ and never commit either.
 
 - Branch as your thread says. Commit the hero pictures, the set module, the pack
   (`meshes/<pack>.txt`), `src/pieces3d.js` if it changed, and the rebuilt
-  `dist/` (`python3 build.py`). A conflict in `dist/chackmate.html` or `dist/meshes/` is
-  settled by taking main's and running `python3 build.py` again.
+  `dist/chackmate.html` (`python3 build.py`). `dist/meshes/` is not committed: build.py copies
+  the packs there for publishing, so each pack is stored once. A conflict in
+  `dist/chackmate.html` is settled by taking main's and running `python3 build.py` again.
 - PRs merge themselves once CI is green (the owner's standing approval).
 - After the merge: republish the live game artifact from a clean checkout of main (the page
   plus `meshes/<pack>.txt` as a file), and tell the website thread ("Improve website

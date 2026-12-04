@@ -155,7 +155,7 @@ def showroom(campaign, catalog):
         cat = {'pieces': 'sets', 'board': 'boards', 'room': 'places'}.get(it['category'])
         if not cat:
             continue
-        u, line, how, icon = it['unlock'], 'A Chackmate classic', '', 'gift'
+        u, line, how, icon, prem = it['unlock'], 'A Chackmate classic', '', 'gift', False
         if u['type'] == 'free':
             how = 'Yours from the start'
         elif u['type'] == 'level':
@@ -163,7 +163,7 @@ def showroom(campaign, catalog):
         elif u['type'] == 'journey':
             e = eras[u['era']]
             line, icon = '%s · %s' % (e['name'], e['when']), 'trophy'
-            how = 'Beat %s in %s' % (e['coach']['full'], e['place'].split(',')[0]) + (' · Premium' if e['access'] == 'premium' else '')
+            how, prem = 'Beat %s in %s' % (e['coach']['full'], e['place'].split(',')[0]), e['access'] == 'premium'
         elif u['type'] == 'premium':
             line, how, icon = 'The Premium collection', 'Premium', 'crown'
         elif u['type'] == 'season':
@@ -174,8 +174,10 @@ def showroom(campaign, catalog):
         d = it['data']
         tint = tints.get(d.get('set') or '', '#6a4a2c') if cat == 'sets' else {'boards': '#5a3c22', 'places': '#2c3a52'}[cat]
         felt = FELT.get(u.get('era'), ('#3a2414', '#c8a47a')) if cat == 'sets' else None
-        chips = known.get('set:' + d['set'] if cat == 'sets' else 'board:' + d['board'] if cat == 'boards' else '', [])
-        out[cat].append({'tint': mix(tint, '#000000', 0.35), 'glow': mix(tint, '#ffffff', 0.18), 'felt': felt, 'key': 'item-%s-%s' % (cat, it['id'].split('.')[1]), 'name': it['name'], 'desc': it['desc'], 'line': line, 'how': how, 'icon': icon,
+        # the plaque's facts as chips, each with its icon; a fact the line above already gives is left out
+        facts_ = known.get('set:' + d['set'] if cat == 'sets' else 'board:' + d['board'] if cat == 'boards' else '', [])
+        chips = [[k, f] for k, f in zip(('place', 'date') if cat == 'sets' else ('squares', 'frame'), facts_) if f not in line]
+        out[cat].append({'tint': mix(tint, '#000000', 0.35), 'glow': mix(tint, '#ffffff', 0.18), 'felt': felt, 'key': 'item-%s-%s' % (cat, it['id'].split('.')[1]), 'name': it['name'], 'desc': it['desc'], 'line': line, 'how': how, 'icon': icon, 'prem': prem,
                          'chips': chips, 'set': d.get('set'), 'board': d.get('board'), 'room': d.get('room'), 'era': u.get('era')})
     return out
 
@@ -287,7 +289,7 @@ def i18n(page, eras, opponents, collection, guide_lines, keep):
         wanted |= {o['animal'], o['plays'], o['range'], o['hello']}
     for items in collection.values():
         for it in items:
-            wanted |= {it['desc'], it['line'], it['how']} | set(it['chips'])
+            wanted |= {it['desc'], it['line'], it['how']} | {c[1] for c in it['chips']}
     for line in guide_lines.values():
         wanted |= {c['text'] for c in line['cues']}
     # Rooky's lesson on the live table: the move names and his line on each move (LESSON in the page script)
@@ -337,6 +339,7 @@ def build(target):
     tpl = (here / 'src' / 'index.html').read_text()
     art = {k: v for k, v in art.items() if k in tpl or ("'%s-'" % k.rsplit('-', 1)[0]) in tpl}
     img = {p.stem: data_uri(p) for p in sorted((here / 'img').iterdir()) if p.suffix in ('.webp', '.jpg', '.png', '.svg')}
+    img['crest'] = data_uri(game / 'src' / 'crest.webp')  # one crest for game and website (packages/style/README.md)
     for e in eras:
         # stills: shown before the 3D table is ready, and instead of it where WebGL is missing
         assert e['id'] + '-hero' in img, 'missing img/%s-hero' % e['id']
@@ -352,8 +355,9 @@ def build(target):
     if target == 'preview':
         # the preview's host caps a page at 16 MB, so the collection's pictures sit beside it (--preview copies img/item-*)
         shown.update({p.stem: 'img/' + p.name for p in (here / 'img').glob('item-*.*') if p.stem in shown})
-        # and so do the icons, which the page only ever names in a src
-        img = dict(img, **{p.stem: 'img/' + p.name for p in (here / 'img').glob('ic-*.webp')})
+        # and so do the icons and the studio's brand pictures (logos, the footer's chocolate band),
+        # which the page only ever names in a src
+        img = dict(img, **{p.stem: 'img/' + p.name for g in ('ic-*.webp', 'brand-*.webp') for p in (here / 'img').glob(g)})
         # and the era stills and set pedestals (posters and the no-WebGL fallback)
         beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)}
         img = dict(img, **beside)
@@ -447,7 +451,7 @@ def main():
         (out / 'index.html').write_text(build('preview'))
         (out / 'audio').mkdir(exist_ok=True)
         (out / 'img').mkdir(exist_ok=True)
-        for pic in [p for g in ('item-*.webp', 'ic-*.webp', '*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)]:
+        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page (meshes/<pack>.txt)
         (out / 'meshes').mkdir(exist_ok=True)

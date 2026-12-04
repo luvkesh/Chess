@@ -7030,6 +7030,7 @@ function ChacklatePieces(THREE, K) {
 
     olympian: {
       id: 'olympian', name: 'Olympian Marble', era: 'Ancient Greece', year: 'c. 440 BC', tint: '#2a5a7a',
+      mesh: 'olympian',
       story: 'Carved in the spirit of the Parthenon in Athens: white marble from Mount Pentelicus, dark marble from Eleusis, and bronze that shines like the shields of Olympia. Look for the Greek key that runs round every base like a little maze.',
       lore: {
         k: 'An Ionic column with curling scrolls, a crown of olive leaves and a bronze cross.',
@@ -7044,6 +7045,7 @@ function ChacklatePieces(THREE, K) {
     },
     imperial: {
       id: 'imperial', name: 'Imperial Rome', era: 'Ancient Rome', year: 'AD 113', tint: '#4a1840',
+      mesh: 'imperial',
       story: 'Fit for an emperor: purple porphyry, a stone so rare that only emperors could use it, set against white Carrara marble and gilded bronze. Every column winds with a spiral band, like Trajan\'s Column, which still stands in Rome today.',
       lore: {
         k: 'A golden laurel crown, an orb and a cross above a spiral column.',
@@ -7250,6 +7252,7 @@ function ChacklatePieces(THREE, K) {
   Object.assign(SETS, {
     sarsen: {
       id: 'sarsen', name: 'Sarsen Stones', era: 'Stone Age Britain', year: 'c. 2500 BC', tint: '#6a6a5a',
+      mesh: 'sarsen', meshLook: { clearcoat: 0 },
       story: 'Carved the way the builders of Stonehenge shaped their giant stones: with round hammer stones, one chip at a time. Pale sarsen from the downs faces blue-grey bluestone from the hills of Wales, and no two pieces are quite the same.',
       lore: {
         k: 'A tall standing stone wearing a tiny trilithon, two uprights and a lintel, just like the great stones of Stonehenge.',
@@ -7264,6 +7267,7 @@ function ChacklatePieces(THREE, K) {
     },
     harappa: {
       id: 'harappa', name: 'Indus Terracotta', era: 'The Indus Valley', year: 'c. 2500 BC', tint: '#8a3a1e',
+      mesh: 'harappa', meshLook: { clearcoat: 0.3, clearcoatRoughness: 0.2 },
       story: 'Shaped by hand from river clay and fired in a kiln, like the toys and figures found at Mohenjo-daro and Harappa: one of the very first cities in the world. Pale buff clay faces clay dipped in red slip, both painted with bands of black.',
       lore: {
         k: 'A figure like the famous "priest-king" of Mohenjo-daro, with a headband and a round ornament on his brow.',
@@ -7280,6 +7284,7 @@ function ChacklatePieces(THREE, K) {
     },
     inca: {
       id: 'inca', name: 'Inca Stone', era: 'The Inca Empire', year: 'c. 1450', tint: '#4a4a52',
+      mesh: 'inca', meshLook: { clearcoat: 0.35, clearcoatRoughness: 0.15 },
       story: 'Dressed by Inca masons at Machu Picchu, who fitted stones so closely that not even a blade of grass fits between them. Pale granite faces dark andesite from the mountain, with the sun, the moon and a tumi knife in hammered gold.',
       lore: {
         k: 'A stepped stone crowned with Inti, the golden sun. The Inca kings said they were his children.',
@@ -7294,6 +7299,7 @@ function ChacklatePieces(THREE, K) {
     },
     norse: {
       id: 'norse', name: 'Norse Carved', era: 'The Viking Age', year: 'c. 900',
+      mesh: 'norse', meshLook: { clearcoat: 0.25, clearcoatRoughness: 0.25 },
       tint: '#5a3a22',
       story: 'Whittled by the fire in a Norse longhouse, the way old sets were made through the long northern winters. Pale birch faces smoked bog oak, each piece turned in stacked rings and cut with a knife.',
       lore: {
@@ -7311,6 +7317,7 @@ function ChacklatePieces(THREE, K) {
     },
     sounion: {
       id: 'sounion', name: 'Gods of Sounion', era: 'Classical Greece', year: 'c. 440 BC', tint: '#2e6a5a',
+      mesh: 'sounion', meshLook: { clearcoat: 0.6, b: { clearcoat: 0.15, metal: 0.6 } },
       story: 'Little statues for the temple of Poseidon on Cape Sounion, high above the Aegean. White is cut from Parian marble; black is cast in bronze that the sea air has turned green.',
       lore: {
         k: 'Poseidon, god of the sea, raising his trident over the waves.',

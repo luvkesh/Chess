@@ -64,6 +64,23 @@ def spoken(text):
     return speak(pipe, text, guide['voice'], guide['speed'], starts=True)
 
 
+def tighten(audio, starts, top=0.34):
+    """Shortens every pause longer than `top` seconds to `top`, keeping its two ends so the voice
+    still eases in and out of it, and moves the sentence starts to match. Kokoro leaves a long
+    stop where it splits a line in two, which the user heard as awkward silences (2026-12-04)."""
+    win = int(0.01 * SR)
+    level = np.sqrt(np.convolve(np.asarray(audio, dtype=np.float64) ** 2, np.ones(win) / win, 'same'))
+    quiet = np.concatenate([[False], level < 10 ** (-42 / 20), [False]]).astype(np.int8)
+    edge = np.diff(quiet)
+    keep = np.ones(len(audio), dtype=bool)
+    half = int(top * SR / 2)
+    for a, b in zip(np.flatnonzero(edge == 1), np.flatnonzero(edge == -1)):
+        if a > 0 and b < len(audio) and b - a > 2 * half:
+            keep[a + half:b - half] = False
+    gone = np.cumsum(~keep)
+    return audio[keep], [round(t - gone[min(len(audio) - 1, int(t * SR))] / SR, 3) for t in starts]
+
+
 def cues(text, starts):
     """One caption per sentence, shown a moment before it is spoken."""
     said = re.split(r'(?<=[.!?])\s+', text.strip())
@@ -75,12 +92,14 @@ for key, line in guide['lines'].items():
     if only and key not in only:
         continue
     text = line.replace('{coach}', coach)
-    audio, starts = spoken(text)
+    audio, starts = tighten(*spoken(text))
     with tempfile.NamedTemporaryFile(suffix='.wav') as wav:
         sf.write(wav.name, audio, SR)
         # the same treatment as the game's clips: even loudness, mono 24 kHz at 40 kb/s
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav.name, '-af', 'loudnorm=I=-18:TP=-2:LRA=7',
                         '-ar', '24000', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '40k', str(out / (key + '.mp3'))], check=True)
     index['lines'][key] = {'text': text, 'cues': cues(text, starts)}
-    print(key, round(len(audio) / SR, 1), 's', len(starts), 'sentences')
+    print(key, round(len(audio) / SR, 1), 's', len(starts), 'sentences', flush=True)
+    # saved after every line, so a stopped run keeps what it recorded
+    (out / 'index.json').write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n')
 (out / 'index.json').write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n')
