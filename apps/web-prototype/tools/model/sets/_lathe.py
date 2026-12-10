@@ -134,7 +134,7 @@ def snap(P, col, ok, pal):
     light = (hd(h, glow_h) < 16) & (sat > 0.4) & (val > v0)
     gold = ~light & (h > 8) & (h < 32) & (sat > 0.35) & (val > 0.3)
     lab = np.where(light, 2, np.where(gold, 1, 0))
-    nb = cKDTree(P).query(P, k=9)[1]
+    nb = cKDTree(P).query(P, k=25)[1]
     votes = np.stack([(lab[nb] == c).sum(1) for c in range(3)], 1)
     lab = votes.argmax(1)
     out = pal[lab].copy()

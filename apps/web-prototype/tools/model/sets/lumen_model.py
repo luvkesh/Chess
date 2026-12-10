@@ -168,6 +168,19 @@ def queen(r, side='w'):
         S.paint(pet & (dp > hi - np.radians(3)), 1)
         if side == 'b':
             S.paint(pet & (S.h > 0.72), 1)
+    # small leaf points flaring out between the blades' tips: the crown's outer ring
+    H3 = [0.7, 0.76, 0.81, 0.85]
+    R3 = [0.17, 0.215, 0.25, 0.27]
+    W3 = [7, 8, 5, 0.5]
+    r3 = np.interp(S.h, H3, R3)
+    w3 = np.radians(np.interp(S.h, H3, W3))
+    for k in range(6):
+        for off in (-14, 14):
+            dp = np.abs(np.angle(np.exp(1j * (S.phi - np.radians(60 * k + off)))))
+            leaf = (dp < w3) & (S.rho < r3) & (S.rho > r3 - 0.02) & (S.h > 0.7) & (S.h < 0.85)
+            S.add(leaf)
+            S.paint(leaf, 1 if side == 'b' else 0)
+            S.paint(leaf & (dp > w3 - np.radians(2.5)), 1)
     # the big gem on the front petal, a lit chevron under it, and small gems down the waist
     x = np.abs(np.angle(np.exp(1j * S.phi))) * S.rho.clip(0.03)
     gem = (x / 0.045 + np.abs(S.h - 0.69) / 0.075 < 1) & (S.rho < 0.2) & (S.rho > 0.05)
