@@ -119,9 +119,19 @@ def build_set(sid):
         if sc < 0.999:
             print(sid, s, t, 'fitted x%.3f' % sc, flush=True)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        show = None
         for lod in ('show', 'play'):
             cap = CAPS[lod].get(t, CAPS[lod]['default'])
             P, N, U, I = kit.mesh_arrays(ob, min(1.0, cap / max(tris, 1)))
+            if lod == 'play' and show is not None and len(I) // 3 > cap * 1.05:
+                # a surface cut into very many patches has seams everywhere, and the collapse that
+                # thins it keeps its seams: it misses the cap and crumples the shape (Imperial's
+                # white queen on one start: 5230 tris in 1081 patches, a crumpled shell). The
+                # table then gets the show mesh, heavier but whole
+                print(sid, s if sided else '', t, 'play mesh missed its cap (%d tris): the show mesh stands in' % (len(I) // 3), flush=True)
+                P, N, U, I = show
+            if lod == 'show':
+                show = (P, N, U, I)
             geoms[('%s.' % s if sided else '') + '%s.%s' % (t, lod)] = {'skin': (P, N, U, I)}
             print(sid, s if sided else '', t, lod, len(P), 'verts', len(I) // 3, 'tris', flush=True)
     out = {'geoms': geoms}

@@ -248,6 +248,10 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   their cached shapes. A shape still in more than 100 shards is mended: `sculpt.mend` takes it
   a hair thicker, where the shards join, and fills it slice by slice into one solid; the build
   says "shape came out as a skin in N shards: mended". Look at a mended piece close up.
+- **Play mesh**: the table's mesh is the show mesh thinned after it is cut into patches, and the
+  thinning keeps every seam. A noisy shape cut into a thousand patches cannot be thinned: it
+  misses its cap and crumples (Imperial's white queen on one start). The build then says "play
+  mesh missed its cap: the show mesh stands in". Try that piece on another start (`SEEDS`).
 - **Size**: build.py fits every piece inside 0.94 of its square, and a king whose cape flares
   past his plinth then shrinks the whole set (Forest came out a fifth smaller than the live
   set). A module may set `SQUARE` (Forest: 1.02); then run
