@@ -14747,7 +14747,8 @@ function ChacklatePieces(THREE, K) {
   // Sets modelled in Blender from their reference pictures (tools/model/). Their meshes and
   // painted texture atlases live in a pack beside the page, fetched the first time one of its
   // sets is shown. Until it arrives (or if it cannot), the set's coded pieces stand in. A pack is
-  // meshes/<pack>.bin (tools/model/pack.py's version 2): the bytes CMP2, a u32 header length, a
+  // meshes/<pack>.bin (tools/model/pack.py's version 2, served beside the page as <pack>.wasm,
+  // the one served type that comes as raw bytes): the bytes CMP2, a u32 header length, a
   // JSON header { sets: { id: { bin: [at, n], w: { albedo: [at, n, type], mr, glow, normal }, b } } }
   // and the blobs it points at (at counts from the header's end). Older packs are
   // meshes/<pack>.txt, the same as JSON text with bin in base64 and the pictures as data URLs.
@@ -14843,7 +14844,8 @@ function ChacklatePieces(THREE, K) {
     for (const [id, d] of Object.entries(head.sets || {})) sets[id] = { bin: cut(d.bin), w: pics(d.w), b: pics(d.b) };
     return sets;
   }
-  const getBin = (pack) => fetch(packUrl('meshes/' + pack + '.bin')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then(unpackBin);
+  // a version 2 pack is served as meshes/<pack>.wasm (artifacts serve no .bin; it is not WebAssembly)
+  const getBin = (pack) => fetch(packUrl('meshes/' + pack + '.wasm')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then(unpackBin);
   const getTxt = (pack) => fetch(packUrl('meshes/' + pack + '.txt')).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((j) => j.sets || {});
   function loadPack(pack) {
     if (!PACKS.has(pack)) {

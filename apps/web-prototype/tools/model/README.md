@@ -188,8 +188,10 @@ and never commit either.
   `dist/chackmate.html` is settled by taking main's and running `python3 build.py` again.
 - PRs merge themselves once CI is green (the owner's standing approval).
 - After the merge: republish the live game artifact from a clean checkout of main (the page
-  plus `meshes/<pack>.bin` as a file, and `"meshes/<pack>.txt": null` if the pack used to be a
-  .txt, or for an old shared pack no set uses any more), and tell the website thread ("Improve
+  plus `meshes/<pack>.wasm` as a file (build.py copies a `.bin` pack into `dist/meshes/` under
+  that name: artifacts serve only known file types, and `.wasm` is served as raw bytes; it is
+  not WebAssembly), and `"meshes/<pack>.txt": null` if the pack used to be a .txt, or for an
+  old shared pack no set uses any more), and tell the website thread ("Improve
   website presentation and story flow") which packs changed, so it republishes them and
   re-shoots the set pictures.
 - **Room in the game artifact.** One version holds at most 511 files and 256 MB, and its asset
