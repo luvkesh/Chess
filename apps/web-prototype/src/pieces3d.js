@@ -7758,12 +7758,16 @@ function ChacklatePieces(THREE, K) {
 
   // ------------------------------------------------------------------ modelled sets
   // Sets modelled in Blender from their reference pictures (tools/model/). Their meshes and
-  // painted texture atlases live in a pack, meshes/<pack>.txt beside the page, fetched the first
-  // time one of its sets is shown. Until it arrives (or if it cannot), the set's coded pieces
-  // stand in. A pack is text: JSON { sets: { id: { bin, w: { albedo, mr, glow }, b: {...} } } },
-  // where bin is the base64 of a gzipped buffer (u32 header length, JSON header, then 4-byte
-  // aligned arrays) and each side's textures are data URLs (colour; G roughness, B metalness;
-  // glow for emissive parts). Both sides share the meshes unless a key names its side.
+  // painted texture atlases live in a pack beside the page, fetched the first time one of its
+  // sets is shown. Until it arrives (or if it cannot), the set's coded pieces stand in. A pack is
+  // meshes/<pack>.bin (tools/model/pack.py's version 2): the bytes CMP2, a u32 header length, a
+  // JSON header { sets: { id: { bin: [at, n], w: { albedo: [at, n, type], mr, glow, normal }, b } } }
+  // and the blobs it points at (at counts from the header's end). Older packs are
+  // meshes/<pack>.txt, the same as JSON text with bin in base64 and the pictures as data URLs.
+  // bin is a gzipped buffer (u32 header length, JSON header, then 4-byte aligned arrays); the
+  // pictures are colour; G roughness, B metalness; glow for emissive parts; normal. Both sides
+  // share the meshes unless a key names its side. The build lists which kind each pack is
+  // (CHACKLATE_PACKS); a pack it does not list (a trial) is asked for as .bin, then .txt.
   const PACKS = new Map(), DONE = new Set();
   const MODELLED = new Map();   // set id -> { geo: { 'w.k.show': { slot: geometry } }, tex }
   const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
@@ -7771,6 +7775,8 @@ function ChacklatePieces(THREE, K) {
   // look, so a rebuilt set is judged in the real game without this table being edited.
   if (typeof window !== 'undefined' && window.__SHOT && window.__TRIAL) for (const id of Object.keys(window.__TRIAL)) if (SETS[id]) Object.assign(SETS[id], window.__TRIAL[id]);
   const b64bytes = (b) => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+  // a picture of a version 2 pack is its bytes: shown through a blob URL, let go once loaded
+  const picUrl = (x) => (typeof x === 'string' ? x : URL.createObjectURL(new Blob([x.bytes], { type: x.type })));
   async function gunzip(bytes) {
     const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     return new Uint8Array(await new Response(st).arrayBuffer());
@@ -7778,13 +7784,14 @@ function ChacklatePieces(THREE, K) {
   function texture(url, srgb) {
     return new Promise((res) => {
       const img = new Image();
+      const done = () => { if (url.startsWith('blob:')) URL.revokeObjectURL(url); };
       img.onload = () => {
         const t = new THREE.Texture(img);
         t.flipY = false; t.anisotropy = 4;
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-        t.needsUpdate = true; res(t);
+        t.needsUpdate = true; done(); res(t);
       };
-      img.onerror = () => res(null);
+      img.onerror = () => { done(); res(null); };
       img.src = url;
     });
   }
@@ -7837,10 +7844,24 @@ function ChacklatePieces(THREE, K) {
   // cost seconds on a phone and kept every set's pictures in memory. A set's text is let go
   // once it is unpacked.
   const SETS_IN = new Map();   // set id -> promise of its unpacking
+  const packUrl = (f) => (typeof ChackmateRouter !== 'undefined' && typeof window !== 'undefined' ? ChackmateRouter.asset(window, f) : f);
+  // a version 2 pack's sets: { id: { bin: bytes, w: { albedo: { bytes, type }, ... }, b } }
+  function unpackBin(ab) {
+    const u = new Uint8Array(ab);
+    if (u.length < 8 || u[0] !== 67 || u[1] !== 77 || u[2] !== 80 || u[3] !== 50) throw new Error('not a pack');
+    const n = new DataView(ab).getUint32(4, true), base = 8 + n, sets = {};
+    const head = JSON.parse(new TextDecoder().decode(u.subarray(8, base)));
+    const cut = (r) => u.subarray(base + r[0], base + r[0] + r[1]);
+    const pics = (t) => (t ? Object.fromEntries(Object.entries(t).map(([k, r]) => [k, { bytes: cut(r), type: r[2] || 'image/webp' }])) : null);
+    for (const [id, d] of Object.entries(head.sets || {})) sets[id] = { bin: cut(d.bin), w: pics(d.w), b: pics(d.b) };
+    return sets;
+  }
+  const getBin = (pack) => fetch(packUrl('meshes/' + pack + '.bin')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then(unpackBin);
+  const getTxt = (pack) => fetch(packUrl('meshes/' + pack + '.txt')).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((j) => j.sets || {});
   function loadPack(pack) {
     if (!PACKS.has(pack)) {
-      PACKS.set(pack, fetch(typeof ChackmateRouter !== 'undefined' && typeof window !== 'undefined' ? ChackmateRouter.asset(window, 'meshes/' + pack + '.txt') : 'meshes/' + pack + '.txt').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-        .then((j) => j.sets || {})
+      const kind = typeof CHACKLATE_PACKS !== 'undefined' ? CHACKLATE_PACKS[pack] : null;
+      PACKS.set(pack, (kind === 'txt' ? getTxt(pack) : kind === 'bin' ? getBin(pack) : getBin(pack).catch(() => getTxt(pack)))
         .catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: pack', pack, 'not loaded', e && e.message); DONE.add(pack); return {}; }));
     }
     return PACKS.get(pack);
@@ -7853,8 +7874,8 @@ function ChacklatePieces(THREE, K) {
         const d = sets[id];
         if (!d) return;
         delete sets[id];
-        const side = async (t) => (t ? { albedo: await texture(t.albedo, true), mr: await texture(t.mr), glow: t.glow ? await texture(t.glow, true) : null, normal: t.normal ? await texture(t.normal) : null } : null);
-        const [geo, w, b] = await Promise.all([gunzip(b64bytes(d.bin)).then(decodeSet), side(d.w), side(d.b)]);
+        const side = async (t) => (t ? { albedo: await texture(picUrl(t.albedo), true), mr: await texture(picUrl(t.mr)), glow: t.glow ? await texture(picUrl(t.glow), true) : null, normal: t.normal ? await texture(picUrl(t.normal)) : null } : null);
+        const [geo, w, b] = await Promise.all([gunzip(typeof d.bin === 'string' ? b64bytes(d.bin) : d.bin).then(decodeSet), side(d.w), side(d.b)]);
         if (w && w.albedo && w.mr && b && b.albedo && b.mr) MODELLED.set(id, { geo, tex: { w, b } });
       }).catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: set', id, 'not unpacked', e && e.message); })
         .then(() => { DONE.add(id); }));
