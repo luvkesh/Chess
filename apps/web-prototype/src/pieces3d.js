@@ -7383,7 +7383,7 @@ function ChacklatePieces(THREE, K) {
     },
     elemental: {
       id: 'elemental', name: 'Fire and Ice', era: 'Where the volcano meets the glacier', year: 'Long ago', tint: '#5a1e1a', bySide: true,
-      mesh: 'glass1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.05, glow: 1.6 },
+      mesh: 'elemental1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Two kingdoms meet across the board. White is the Ice Court, carved from glacier ice with frost-wolf knights; Black is the Fire Court, cast in red-hot stone with dragon knights. Every piece glows from inside, and every one stands on the same rune stone.',
       lore: {
         k: 'A bearded king in a cloak, his crown and his staff made of ice or of fire.',
@@ -7657,7 +7657,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('sap-blue', { map: TEX.marble('#1f3290', '#6a82e0', { scale: 2.5, sharp: 9, strength: 0.35, cloud: 0.2 }), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }), enamel: phys('sap-enamel-deep', { color: '#101a52', roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0.4, sheenColor: new THREE.Color('#5a7aff') }), trim: MAT.gold('#e6b85a'), gem: MAT.gem('#6a9aff') }),
     },
     navy: {
-      mesh: 'classic1', meshLook: { b: { clearcoat: 0.45, env: 0.95 } },
+      // true 3D: every piece shaped by TripoSG from its hero picture (tools/model/sets/navy_sculpt.py)
+      mesh: 'navy', face: 'viewer', meshLook: { clearcoat: 0 },
       id: 'navy', name: 'Royal Navy', era: 'An admiral\'s cabin', year: 'The age of sail', tint: '#141c3a',
       story: 'Made for an admiral to play in his cabin at sea. Ivory with rubies faces deep navy with sapphires, all trimmed in gold, with gold rope round every foot and an anchor on the king\'s cross.',
       lore: {
