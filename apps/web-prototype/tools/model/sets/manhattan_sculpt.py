@@ -2,6 +2,7 @@
 3D shape made from its own hero picture (pics/manhattan/<side>-<type>.jpg, cut from the owner's
 reference boards of 2026-11-12 and redrawn sharper) and painted from it: see sculpt.py."""
 import hero
+from sets import manhattan as base
 
 SCULPT = True
 SIDED = set('kqbnrp')
@@ -19,7 +20,7 @@ LOOK = {
 
 
 def refs():
-    return hero.refs(hero.pics('manhattan'))
+    return hero.refs(hero.pics('manhattan'), base.HEIGHTS)  # sizes measured from the owner's lineups
 
 
 # what each piece is, for the pictures of its back and sides (see sculpt.view)
