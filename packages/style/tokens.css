@@ -7,27 +7,35 @@
 :root {
   color-scheme: dark;
   --bg: #0d0806;
-  --ink: #f7ede0; --muted: #cbb5a1; --faint: #8e7865;
-  --gold: #e8c27a; --gold-2: #f7dea4; --gold-3: #c9963e; --gold-deep: #8a5a1e;
+  --ink: #f7ede0; --muted: #cbb5a1; --faint: #9c8776;
+  --gold: #e8c27a; --gold-2: #f7dea4; --gold-3: #b9893a; --gold-deep: #8a5a1e;
   --ruby: #c2395f; --ruby-2: #e2648a; --ruby-ink: #ffd9e4;
   --ok: #8fd6a8; --danger: #ff7a6e; --teal: #4fd8c4;
-  --line: rgba(232, 194, 122, 0.15); --line-2: rgba(232, 194, 122, 0.3); --line-3: rgba(232, 194, 122, 0.6);
+  --line: rgba(232, 192, 112, 0.26); --line-2: rgba(232, 194, 122, 0.3); --line-3: rgba(232, 194, 122, 0.6);
   --glass: linear-gradient(180deg, rgba(42, 26, 18, 0.84), rgba(19, 11, 8, 0.9));
   --glass-flat: rgba(24, 15, 11, 0.86);
   --sunk: rgba(6, 3, 2, 0.5);
-  --serif: 'Cormorant Garamond', 'Martel', 'Chack Serif', 'Songti SC', 'Noto Serif SC', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-  --caps: 'Cinzel', 'Martel', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Trajan Pro', Georgia, serif;
+  --serif: 'Cormorant Garamond', 'Martel', 'Noto Serif Devanagari', 'Chack Serif', 'Songti SC', 'Noto Serif SC', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --caps: 'Cinzel', 'Martel', 'Noto Serif Devanagari', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Trajan Pro', Georgia, serif;
   --deco: 'Cinzel Decorative', 'Cinzel', 'Martel', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', Georgia, serif;
-  --body: 'Jost', 'Hind', 'Chack Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --body: 'Jost', 'Hind', 'Noto Sans Devanagari', 'Chack Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --display: var(--serif);
-  --r: 18px;
+  --r: 22px;
   --shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 236, 200, 0.06);
   --glow: 0 0 0 1px rgba(232, 194, 122, 0.28), 0 0 38px rgba(232, 194, 122, 0.16);
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --gold-text: linear-gradient(180deg, #fff6d8 0%, #f6dc9c 28%, #d9a54e 58%, #f4d590 80%, #a8712a 100%);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  /* Hindi: the game packs Martel and Hind, the website Noto Devanagari; each finds its own. */
+  /* The gold button and gold lettering (one look, the website's: user's pick 4 Dec 2026) */
+  --gold-ink: #2a1608; --gold-rim: #f6dc9c;
+  --gold-glow: 0 8px 30px rgba(232, 192, 112, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --gold-glow-hi: 0 10px 36px rgba(232, 192, 112, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  /* gold: lettering and buttons, the gold ring round a portrait, a gold hairline round a card */
+  --gold-grad: linear-gradient(180deg, #fff3c4 0%, #f3d38a 30%, #d2a04c 62%, #9a6a24 100%);
+  --gold-ring: linear-gradient(145deg, #fff6d0 0%, #e9c27a 22%, #9a6a24 48%, #f3d38a 70%, #7a4a14 100%);
+  --edge: linear-gradient(160deg, rgba(246, 220, 156, 0.8), rgba(185, 137, 58, 0.35) 38%, rgba(246, 220, 156, 0.28) 62%, rgba(246, 220, 156, 0.75));
   /* spacing: the 18px rhythm (9 / 18 / 27 / 36) */
   --u: 18px; --u-half: 9px; --u-2: 36px;
 
@@ -50,12 +58,9 @@
   --m-gold: #f0c46c;
   --m-gold-2: #ffd98a;
   /* the gold button */
-  --m-cta: linear-gradient(180deg, #ffe592 0%, #fdcb50 46%, #eaa42a 100%);
-  --m-cta-hi: linear-gradient(180deg, #fff0b8 0%, #ffd668 46%, #f2b23a 100%);
-  --m-cta-ink: #2e1606;
   /* type */
   --m-title: 700 clamp(26px, 2.1vw, 31px)/1.08 var(--serif);
   --m-line: italic 500 clamp(17px, 1.35vw, 20px)/1.3 var(--serif);
   --m-label: 600 14px/1.2 var(--caps);
-  --m-r: 18px;
+  --m-r: var(--r);
 }

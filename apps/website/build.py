@@ -336,7 +336,7 @@ def build(target):
         return text if len(text) < len(b64) else b64
     art = {k: svg_uri(v) for k, v in art.items()}
     # only the pictures the page asks for: by name, or by a prefix it builds names from ('coach-' + id)
-    tpl = (here / 'src' / 'index.html').read_text()
+    tpl = (here / 'src' / 'index.html').read_text() + (here / 'src' / 'site.css').read_text()
     art = {k: v for k, v in art.items() if k in tpl or ("'%s-'" % k.rsplit('-', 1)[0]) in tpl}
     img = {p.stem: data_uri(p) for p in sorted((here / 'img').iterdir()) if p.suffix in ('.webp', '.jpg', '.png', '.svg')}
     img['crest'] = data_uri(game / 'src' / 'crest.webp')  # one crest for game and website (packages/style/README.md)
@@ -379,7 +379,10 @@ def build(target):
     keep = {coach['name'], coach['full'], 'Chackmate', 'Chacklate LLP'} | {o['name'] for o in opponents} | {e['coach']['name'] for e in eras} | \
         {it['name'] for items in collection.values() for it in items}
     keep |= {i['name'] for v in fx.values() for i in v}
-    page = page.replace('/*FONTS*/', fonts + (here / 'vendor' / 'devanagari.css').read_text())
+    # The styles: fonts, the shared style guide's tokens and components (packages/style), then the site's own sheet.
+    css = fonts + (here / 'vendor' / 'devanagari.css').read_text() + '\n' + (root / 'packages' / 'style' / 'tokens.css').read_text() + '\n' + (root / 'packages' / 'style' / 'components.css').read_text() + '\n' + (here / 'src' / 'site.css').read_text()
+    assert '</style' not in css.lower()
+    page = page.replace('/*CSS*/', css)
     filled = fill(page, img, art, counts, coach, target)
     langs = i18n(filled, eras, opponents, collection, lines, keep)
     # the coach's sentences in each language (one column per language), and the positions to play

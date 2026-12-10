@@ -9,15 +9,22 @@ element that looks the same in two places is one rule, used in both. CI checks t
 
 | File | What it holds |
 | --- | --- |
-| `tokens.css` | Design tokens on `:root`: palette, gold gradients, type stacks, radius, shadows, motion, the 18px spacing rhythm and the menu surfaces from the reference pictures (`--m-*`). |
+| `tokens.css` | Design tokens on `:root`: palette, gold gradients (`--gold-text`, `--gold-grad`, `--gold-ring`, `--edge`), type stacks, radius, shadows, motion, the 18px spacing rhythm and the menu surfaces from the reference pictures (`--m-*`). |
 | `i18n.css` | Language rules: no tracking or all caps in scripts without capitals, upright quotes where there is no true italic, more line height for vowel marks, right-to-left rows. |
+| `components.css` | Shared components, one definition each: the gold button (`.btn.gold`, `.btn.primary`, `.cta`) and the outline button (`.btn.line`, `.btn.outline`). Apps set only their size and place. |
 | `utilities.css` | Small layout helpers (`.row.mid`, `.row.start`, `.grow`, `.block`, `.hbox`, `.mt-9`, `.mt-18`, `.mt-27`, `.mb-9`, `.mb-18`, `.m-b9`, `.my-9`, `.fs-s`). Loaded last. |
 | `test/style.test.js` | The checks below. |
 
-The game build inlines these files into its single page, in this order: fonts, `tokens.css`,
-`i18n.css`, the app's own stylesheets, `utilities.css`. (The website moves its in-page styles
-onto the same files next.) The game's own rules are in
-`apps/web-prototype/src/game.css` and the menu system in `src/menu.css`.
+Each build inlines them into its single page. The game: fonts, `tokens.css`, `i18n.css`, `components.css`,
+`src/game.css`, `src/menu.css`, `utilities.css`. The website: fonts, `tokens.css`,
+`components.css`, `apps/website/src/site.css`.
+
+### One look, chosen by the user (4 Dec 2026)
+Where the game and the website drew the same element differently, the user picked the website's
+look for all of them: the gold button and its outline partner (`components.css`), the gold
+lettering (`--gold-grad`), card corners (`--r`, 22px) and edge (`--line`), and small grey text
+(`--faint`). The page background stays separate on purpose: the game's room backdrop is `--bg`
+here; the website sets its own lighter `--bg` in `site.css` (the one override the CI check allows).
 
 ## Rules
 
@@ -46,7 +53,7 @@ onto the same files next.) The game's own rules are in
 ## Spacing and shape
 
 - Rhythm: 9 / 18 / 27 / 36 px (`--u-half`, `--u`, `--u-2`). Paddings, gaps and margins use these.
-- Radius `--r` (18px) for cards and sheets; pills are fully round.
+- Radius `--r` (22px) for cards and sheets; pills are fully round.
 
 ## House rules that are part of the look
 

@@ -14,11 +14,11 @@ let failed = 0;
 const fail = (msg) => { failed++; console.error('FAIL ' + msg); };
 
 // 1. No styles in the page templates.
-for (const page of ['apps/web-prototype/src/shell.html']) {
+for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index.html']) {
   const html = read(page);
   const blocks = html.match(/<style[^>]*>[\s\S]*?<\/style>/g) || [];
   for (const b of blocks) if (b.replace(/<\/?style[^>]*>/g, '').replace(/\/\*[A-Z]+\*\//g, '').trim()) fail(page + ' has styles in the page: move them to a .css file');
-  if (/\sstyle="/.test(html)) fail(page + ' has a style="" attribute');
+  for (const m of html.matchAll(/\sstyle="([^"]*)"/g)) if (!m[1].includes("' +")) fail(page + ' has a fixed style="' + m[1] + '" attribute');
 }
 
 // 2. Scripts set style="" only with a computed value (the attribute holds a ' + ... + ' join).
@@ -34,8 +34,10 @@ for (const f of scripts) {
 
 // 3. Tokens are defined once. The design tokens in tokens.css may not be redefined elsewhere.
 const tokens = new Set([...read('packages/style/tokens.css').matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-for (const f of ['apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css']) {
-  for (const m of read(f).matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:/g)) if (tokens.has(m[1])) fail(f + ' redefines the token ' + m[1] + ' (it lives in packages/style/tokens.css)');
+// The page background is deliberately different on the website (the user's choice, README).
+const PENDING = { 'apps/website/src/site.css': new Set(['--bg']) };
+for (const f of ['apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css', 'apps/website/src/site.css']) {
+  for (const m of read(f).matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:/g)) if (tokens.has(m[1]) && !(PENDING[f] && PENDING[f].has(m[1]))) fail(f + ' redefines the token ' + m[1] + ' (it lives in packages/style/tokens.css)');
 }
 
 // 4. No file is committed twice (byte for byte) under the asset folders.
