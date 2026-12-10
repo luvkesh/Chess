@@ -7383,7 +7383,7 @@ function ChacklatePieces(THREE, K) {
     },
     elemental: {
       id: 'elemental', name: 'Fire and Ice', era: 'Where the volcano meets the glacier', year: 'Long ago', tint: '#5a1e1a', bySide: true,
-      mesh: 'glass1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.05, glow: 1.6 },
+      mesh: 'elemental1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Two kingdoms meet across the board. White is the Ice Court, carved from glacier ice with frost-wolf knights; Black is the Fire Court, cast in red-hot stone with dragon knights. Every piece glows from inside, and every one stands on the same rune stone.',
       lore: {
         k: 'A bearded king in a cloak, his crown and his staff made of ice or of fire.',
