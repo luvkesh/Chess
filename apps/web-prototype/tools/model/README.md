@@ -204,12 +204,14 @@ and never commit either.
   the web for about 20 sets (2026-12-10): Regency, Staunton, the nine Journey sets (Pharaoh,
   Olympian, Imperial, Maharaja, Dynasty, Murano, Ruby & Pearl, Tsarina, Manhattan), the eight
   sets unlocked by level 10 (Sarsen, Marble, Norse, Robots, Harappa, Inca, Sun & Shadow, Cocoa &
-  Gilt) and Forest. Every other set is still modelled at full detail for the app, and its pack
-  is committed, but its set in `src/pieces3d.js` gets no `mesh:` line: build.py leaves a pack no
-  set points at off the page (it prints which), and the web shows the set's coded pieces. Sets
-  outside the 20 that were already live in true 3D (Royal Navy, Fire and Ice, Light and Void)
-  stay until one of the 20 needs the room; ask the sets lead before taking one off or putting
-  a new one on.
+  Gilt) and Forest. They are `WEB` in build.py. Every set is still modelled at full detail for
+  the app and keeps its `mesh:` line; build.py puts on the page only the packs of the `WEB` sets
+  and the packs in `KEEP` (live before the decision: Royal Navy, Fire and Ice, Light and Void and
+  the older shared packs), prints which packs it leaves off, and tells the page (`CHACKLATE_OFF`),
+  so a set whose pack is off shows its coded pieces without asking for the pack. A finished set
+  outside the 20 needs nothing: commit its pack and its `mesh:` line, and do not publish its pack
+  to the game artifact. `KEEP` shrinks when one of the 20 needs the room; only the sets lead
+  takes a pack out of it, and tells the thread that owns it.
 - Post one before-and-after sheet to the owner. Lead with the result.
 
 ## 5. True 3D (sculpted sets)
