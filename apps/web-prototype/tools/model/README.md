@@ -200,6 +200,16 @@ and never commit either.
   as the old base64 `.txt` a quarter smaller. Convert a shipped `.txt` pack losslessly with
   `python3 tools/model/pack.py tobin meshes/<pack>.txt`, then `git rm` the `.txt`. Drop an old
   shared pack from the artifact (`null`) as soon as its last set has moved to its own pack.
+- **Which sets are on the web.** The owner chose full-detail packs (about 7 MB) and true 3D on
+  the web for about 20 sets (2026-12-10): Regency, Staunton, the nine Journey sets (Pharaoh,
+  Olympian, Imperial, Maharaja, Dynasty, Murano, Ruby & Pearl, Tsarina, Manhattan), the eight
+  sets unlocked by level 10 (Sarsen, Marble, Norse, Robots, Harappa, Inca, Sun & Shadow, Cocoa &
+  Gilt) and Forest. Every other set is still modelled at full detail for the app, and its pack
+  is committed, but its set in `src/pieces3d.js` gets no `mesh:` line: build.py leaves a pack no
+  set points at off the page (it prints which), and the web shows the set's coded pieces. Sets
+  outside the 20 that were already live in true 3D (Royal Navy, Fire and Ice, Light and Void)
+  stay until one of the 20 needs the room; ask the sets lead before taking one off or putting
+  a new one on.
 - Post one before-and-after sheet to the owner. Lead with the result.
 
 ## 5. True 3D (sculpted sets)
