@@ -25,21 +25,22 @@ def refs():
 
 
 # what each piece is, for the pictures of its back and sides (see sculpt.view)
+# per piece, from the first classic1 thread's list (check beside the hero pictures before drawing backs)
 WORDS = {
     'w': {
-        'k': 'king chess piece, ivory marble with gold leaf and ruby lozenges',
-        'q': 'queen chess piece, ivory marble with gold leaf and ruby lozenges',
-        'b': 'bishop chess piece, ivory marble with gold leaf and ruby lozenges',
-        'n': 'horse head chess knight, ivory marble with gold leaf and ruby lozenges',
-        'r': 'rook chess piece, ivory marble with gold leaf and ruby lozenges',
-        'p': 'pawn chess piece, ivory marble with gold leaf and ruby lozenges',
+        'k': 'ivory chess king, gold filigree and ruby lozenges, gold crown of leaves with a cross on top',
+        'q': 'ivory chess queen, gold filigree and ruby lozenges, gold crown of leaves with a ball on top',
+        'b': 'ivory chess bishop, tall mitre with gold bands and a gold ball on top, gold filigree base',
+        'n': 'ivory horse head chess knight, flowing golden mane, gold filigree collar and base',
+        'r': 'ivory castle tower chess rook, battlements trimmed in gold, gold filigree bands',
+        'p': 'ivory chess pawn, round pearl head, gold collar and gold base band',
     },
     'b': {
-        'k': 'king chess piece, navy marble with gold leaf and sapphires',
-        'q': 'queen chess piece, navy marble with gold leaf and sapphires',
-        'b': 'bishop chess piece, navy marble with gold leaf and sapphires',
-        'n': 'horse head chess knight, navy marble with gold leaf and sapphires',
-        'r': 'rook chess piece, navy marble with gold leaf and sapphires',
-        'p': 'pawn chess piece, navy marble with gold leaf and sapphires',
+        'k': 'navy blue marble chess king, gold filigree and sapphires, gold crown of leaves with a cross on top',
+        'q': 'navy blue marble chess queen, gold filigree and sapphires, gold crown of leaves with a ball on top',
+        'b': 'navy blue marble chess bishop, tall mitre with gold bands and a gold ball on top, gold filigree base',
+        'n': 'navy blue horse head chess knight, flowing golden mane, gold filigree collar and base',
+        'r': 'navy blue marble castle tower chess rook, battlements trimmed in gold, gold filigree bands',
+        'p': 'navy blue marble chess pawn, round dark pearl head, gold collar and gold base band',
     },
 }

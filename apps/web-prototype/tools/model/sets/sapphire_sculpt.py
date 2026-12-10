@@ -25,21 +25,22 @@ def refs():
 
 
 # what each piece is, for the pictures of its back and sides (see sculpt.view)
+# per piece, from the first classic1 thread's list (check beside the hero pictures before drawing backs)
 WORDS = {
     'w': {
-        'k': 'king chess piece, ivory porcelain with gold leaf and sapphire enamel',
-        'q': 'queen chess piece, ivory porcelain with gold leaf and sapphire enamel',
-        'b': 'bishop chess piece, ivory porcelain with gold leaf and sapphire enamel',
-        'n': 'horse head chess knight, ivory porcelain with gold leaf and sapphire enamel',
-        'r': 'rook chess piece, ivory porcelain with gold leaf and sapphire enamel',
-        'p': 'pawn chess piece, ivory porcelain with gold leaf and sapphire enamel',
+        'k': 'ivory porcelain chess king, gold leaf scrollwork, sapphire blue enamel bands, gold crown with a cross on top',
+        'q': 'ivory porcelain chess queen, gold leaf scrollwork, sapphire blue enamel bands, gold crown with a ball on top',
+        'b': 'ivory porcelain chess bishop, mitre with gold leaf bands, sapphire blue enamel base band',
+        'n': 'ivory porcelain horse head chess knight, golden mane, gold leaf collar, blue and gold base band',
+        'r': 'ivory porcelain castle tower chess rook, gold trimmed battlements, blue and gold bands',
+        'p': 'ivory porcelain chess pawn, round head, gold collar, blue and gold base band',
     },
     'b': {
-        'k': 'king chess piece, lapis blue enamel with gold leaf and sapphires and an ivory cross on the king',
-        'q': 'queen chess piece, lapis blue enamel with gold leaf and sapphires and an ivory cross on the king',
-        'b': 'bishop chess piece, lapis blue enamel with gold leaf and sapphires and an ivory cross on the king',
-        'n': 'horse head chess knight, lapis blue enamel with gold leaf and sapphires and an ivory cross on the king',
-        'r': 'rook chess piece, lapis blue enamel with gold leaf and sapphires and an ivory cross on the king',
-        'p': 'pawn chess piece, lapis blue enamel with gold leaf and sapphires and an ivory cross on the king',
+        'k': 'deep navy blue enamel chess king, gold leaf scrollwork, blue crown with gold trim and an ivory cross on top',
+        'q': 'deep navy blue enamel chess queen, gold leaf scrollwork, blue crown with gold trim and a gold ball on top',
+        'b': 'deep navy blue enamel chess bishop, mitre with gold leaf bands, gold base band',
+        'n': 'deep navy blue enamel horse head chess knight, golden mane, gold leaf collar and base band',
+        'r': 'deep navy blue enamel castle tower chess rook, gold trimmed battlements, gold bands',
+        'p': 'deep navy blue enamel chess pawn, round head, gold collar and gold base band',
     },
 }

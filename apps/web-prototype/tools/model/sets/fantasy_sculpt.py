@@ -25,21 +25,22 @@ def refs():
 
 
 # what each piece is, for the pictures of its back and sides (see sculpt.view)
+# per piece, from the first classic1 thread's list (check beside the hero pictures before drawing backs)
 WORDS = {
     'w': {
-        'k': 'king chess piece, white Calacatta marble with gold and gems',
-        'q': 'queen chess piece, white Calacatta marble with gold and gems',
-        'b': 'bishop chess piece, white Calacatta marble with gold and gems',
-        'n': 'horse head chess knight, white Calacatta marble with gold and gems',
-        'r': 'rook chess piece, white Calacatta marble with gold and gems',
-        'p': 'pawn chess piece, white Calacatta marble with gold and gems',
+        'k': 'white marble chess king with grey veins, inlaid gold ribbons, crown of tall marble petals with a gold tip',
+        'q': 'white marble chess queen with grey veins, inlaid gold ribbons, crown of marble petals',
+        'b': 'white marble chess bishop with gold ribbons, a flame shaped head holding a pearl',
+        'n': 'white marble horse head chess knight, swept back carved mane with gold veins',
+        'r': 'white marble castle tower chess rook with grey veins, gold ribbon bands',
+        'p': 'white marble chess pawn with grey veins, round head, gold ribbon band',
     },
     'b': {
-        'k': 'king chess piece, black marble with bronze-gold ribbons and gems',
-        'q': 'queen chess piece, black marble with bronze-gold ribbons and gems',
-        'b': 'bishop chess piece, black marble with bronze-gold ribbons and gems',
-        'n': 'horse head chess knight, black marble with bronze-gold ribbons and gems',
-        'r': 'rook chess piece, black marble with bronze-gold ribbons and gems',
-        'p': 'pawn chess piece, black marble with bronze-gold ribbons and gems',
+        'k': 'black marble chess king with gold veins, inlaid bronze gold ribbons, crown of tall black petals with a gold tip',
+        'q': 'black marble chess queen with gold veins, inlaid bronze gold ribbons, crown of black petals',
+        'b': 'black marble chess bishop with bronze gold ribbons, a flame shaped head holding a pearl',
+        'n': 'black marble horse head chess knight, swept back carved mane with bronze gold ribbons',
+        'r': 'black marble castle tower chess rook with gold veins, bronze gold ribbon bands',
+        'p': 'black marble chess pawn with gold veins, round head, bronze gold ribbon band',
     },
 }

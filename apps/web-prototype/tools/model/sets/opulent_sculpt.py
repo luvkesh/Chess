@@ -25,21 +25,22 @@ def refs():
 
 
 # what each piece is, for the pictures of its back and sides (see sculpt.view)
+# per piece, from the first classic1 thread's list (check beside the hero pictures before drawing backs)
 WORDS = {
     'w': {
-        'k': 'king chess piece, ivory marble with gold and emeralds',
-        'q': 'queen chess piece, ivory marble with gold and emeralds',
-        'b': 'bishop chess piece, ivory marble with gold and emeralds',
-        'n': 'horse head chess knight, ivory marble with gold and emeralds',
-        'r': 'rook chess piece, ivory marble with gold and emeralds',
-        'p': 'pawn chess piece, ivory marble with gold and emeralds',
+        'k': 'pearly ivory chess king, gold leaf bands, emeralds set in gold, gold crown with a cross on top',
+        'q': 'pearly ivory chess queen, gold leaf bands, emeralds set in gold, gold crown of points',
+        'b': 'pearly ivory chess bishop, mitre with gold bands and an emerald, gold base',
+        'n': 'pearly ivory horse head chess knight, golden mane, gold sash, an emerald set in the gold base',
+        'r': 'pearly ivory lantern tower chess rook, gold framed windows, gold battlements',
+        'p': 'pearly ivory chess pawn, round head, gold collar, gold base with an emerald',
     },
     'b': {
-        'k': 'king chess piece, emerald green marble with gold and gems',
-        'q': 'queen chess piece, emerald green marble with gold and gems',
-        'b': 'bishop chess piece, emerald green marble with gold and gems',
-        'n': 'horse head chess knight, emerald green marble with gold and gems',
-        'r': 'rook chess piece, emerald green marble with gold and gems',
-        'p': 'pawn chess piece, emerald green marble with gold and gems',
+        'k': 'green black marble chess king, gold leaf bands, emeralds set in gold, gold crown with a cross on top',
+        'q': 'green black marble chess queen, gold leaf bands, emeralds set in gold, gold crown of points',
+        'b': 'green black marble chess bishop, mitre with gold bands and an emerald, gold base',
+        'n': 'green black marble horse head chess knight, golden mane, gold sash, an emerald set in the gold base',
+        'r': 'green black marble lantern tower chess rook, gold framed windows glowing green, gold battlements',
+        'p': 'green black marble chess pawn, round head, gold collar, gold base with an emerald',
     },
 }
