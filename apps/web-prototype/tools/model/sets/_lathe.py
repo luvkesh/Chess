@@ -110,6 +110,37 @@ def _shape(fn, r):
     return _BUILT[k]
 
 
+SNAP = 'snap'    # MODELS value: keep the free model's shape, but paint it in the set's clean materials
+
+
+def snap(P, col, ok, pal):
+    """the pictures' colours on a free-model shape, each point set to the nearest of the set's
+    materials (body, gold, light) by its hue and brightness, and the choice evened out over its
+    neighbours (a picture's gold, painted on a soft shape, smears; snapped, it is a clean inlay)"""
+    import cv2
+    from scipy.spatial import cKDTree
+    pal = np.array(pal, np.float32)
+    hsv = cv2.cvtColor(np.clip(col, 0, 255).astype(np.uint8)[None], cv2.COLOR_BGR2HSV)[0].astype(np.float32)
+    h, sat, val = hsv[:, 0], hsv[:, 1] / 255, hsv[:, 2] / 255
+    ph = cv2.cvtColor(pal.astype(np.uint8)[None], cv2.COLOR_BGR2HSV)[0].astype(np.float32)
+    glow_h = ph[2, 0]
+
+    def hd(a, b):
+        d = np.abs(a - b)
+        return np.minimum(d, 180 - d)
+    light = (hd(h, glow_h) < 14) & (sat > 0.45) & (val > 0.55)
+    gold = ~light & (h > 8) & (h < 32) & (sat > 0.35) & (val > 0.3)
+    lab = np.where(light, 2, np.where(gold, 1, 0))
+    nb = cKDTree(P).query(P, k=9)[1]
+    votes = np.stack([(lab[nb] == c).sum(1) for c in range(3)], 1)
+    lab = votes.argmax(1)
+    out = pal[lab].copy()
+    g = lab == 2
+    t = np.clip((val[g] - 0.55) / 0.4, 0, 1)[:, None]
+    out[g] = pal[3] * (1 - t) + pal[2] * t
+    return out, np.ones(len(P), bool)
+
+
 _PAL = []        # every modelled set's palette: its colours mark the modelled surface in an atlas
 # the finish of each material: (roughness, metalness, glow) for body, gold and light
 FINISH = [(0.16, 0.0, 0.0), (0.2, 1.0, 0.0), (0.35, 0.0, 0.85)]
@@ -137,7 +168,7 @@ def install(refs, models, palette):
 
         def volume(crop, mask, seed=tsg.SEED):
             hit = volume.mine.get(id(crop))
-            if hit:
+            if hit and hit[0] is not SNAP:
                 fn, r = hit
                 return _shape(fn, r)[0], ((0, 1), (0, 1), (0, 1)), None
             return plain(crop, mask, seed)
@@ -157,6 +188,8 @@ def install(refs, models, palette):
             if not hit:
                 return plain_paint(P, N, pictures, *a, **k)
             fn, r, pal = hit
+            if fn is SNAP:
+                return snap(P, *plain_paint(P, N, pictures, *a, **k), pal)
             lab, heat = _shape(fn, r)[1]
             idx = np.rint(pictures[0].solid.index(np.asarray(P, np.float64))).astype(int)
             for a_ in range(3):

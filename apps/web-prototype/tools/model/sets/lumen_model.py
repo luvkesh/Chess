@@ -91,8 +91,7 @@ def rook(r, side='w'):
         rib = (x < rib_w) & (S.rho < body_r + step) & tower
         S.add(rib)
         if side == 'b':
-            S.paint(rib & (S.rho > body_r + step - 0.008), 1)
-            S.paint(rib & (x > rib_w - 0.008) & (S.rho > body_r), 1)
+            S.paint(rib & (x > rib_w - 0.007) & (S.rho > body_r), 1)
         # light leaking up beside the pilaster: a lit slit on each side, longer at the foot
         top = 0.42 if k % 3 else 0.34
         slit = (x > rib_w) & (x < rib_w + 0.011) & (S.h > 0.15) & (S.h < top)
@@ -141,8 +140,8 @@ def queen(r, side='w'):
     S.paint(col, 2)
     # six blades: curved shells, wide at the foot, narrow at the waist, flaring into petals
     H = [0.14, 0.2, 0.3, 0.42, 0.52, 0.62, 0.71, 0.78, 0.83, 0.86]
-    Ro = [0.205, 0.19, 0.155, 0.122, 0.118, 0.15, 0.205, 0.24, 0.255, 0.258]
-    Wd = [25, 25, 22, 18, 17, 19, 21, 19, 10, 0.5]
+    Ro = [0.205, 0.19, 0.155, 0.122, 0.118, 0.15, 0.21, 0.255, 0.28, 0.29]
+    Wd = [25, 25, 22, 18, 17, 19, 21, 17, 8, 0.5]
     ro = np.interp(S.h, H, Ro)
     half = np.radians(np.interp(S.h, H, Wd))
     thick = 0.026
@@ -157,8 +156,8 @@ def queen(r, side='w'):
             S.paint(blade & (S.h > 0.7), 1)       # Void's crown petals are bronze
         S.add((dp < np.radians(3)) & (S.rho < ro - 0.01) & (S.h > 0.14) & (S.h < 0.74))
     # the inner crown: six shorter petals between the blades, the front one holding the gem
-    H2 = [0.58, 0.66, 0.74, 0.8, 0.83]
-    R2 = [0.1, 0.13, 0.16, 0.175, 0.178]
+    H2 = [0.58, 0.66, 0.74, 0.82, 0.87]
+    R2 = [0.1, 0.13, 0.165, 0.19, 0.2]
     W2 = [14, 16, 17, 10, 0.5]
     ri = np.interp(S.h, H2, R2)
     hi = np.radians(np.interp(S.h, H2, W2))
@@ -182,7 +181,7 @@ def queen(r, side='w'):
         S.add(g)
         S.paint(g, 2)
     # the crystal: a tall six-sided double point standing in the crown
-    up = np.interp(S.h, [0.7, 0.86, 1.0], [0.0, 0.085, 0.0])
+    up = np.interp(S.h, [0.68, 0.85, 1.0], [0.0, 0.1, 0.0])
     hexr = S.rho * np.cos(np.mod(S.phi, np.pi / 3) - np.pi / 6) / np.cos(np.pi / 6)
     crystal = (hexr < up) & (S.h > 0.7) & (S.h < 1.0)
     S.add(crystal)
@@ -197,16 +196,16 @@ def pawn(r, side='w'):
     S = _lathe.Shape(0.44)
     if side == 'w':
         S.lathe([(0.0, 0.39), (0.012, 0.41), (0.15, 0.415), (0.165, 0.4), (0.175, 0.37), (0.2, 0.365),
-                 (0.215, 0.335), (0.3, 0.3), (0.4, 0.245), (0.5, 0.2), (0.56, 0.185), (0.575, 0.2),
-                 (0.6, 0.2), (0.615, 0.17), (0.64, 0.15)])
+                 (0.215, 0.35), (0.25, 0.3), (0.3, 0.26), (0.36, 0.232), (0.44, 0.21), (0.52, 0.2), (0.56, 0.2),
+                 (0.575, 0.215), (0.6, 0.215), (0.615, 0.17), (0.64, 0.15)])
         S.paint(S.h < 0.175, 1)
     else:
-        S.lathe([(0.0, 0.39), (0.012, 0.41), (0.15, 0.415), (0.165, 0.4), (0.175, 0.37), (0.2, 0.36),
-                 (0.215, 0.32), (0.3, 0.27), (0.4, 0.22), (0.5, 0.19), (0.54, 0.19), (0.55, 0.31),
-                 (0.575, 0.31), (0.585, 0.19), (0.62, 0.15), (0.64, 0.14)])
-        S.paint((S.h > 0.135) & (S.h < 0.15) | (S.h > 0.02) & (S.h < 0.032) | (S.h > 0.545) & (S.h < 0.58) & (S.rho > 0.25), 1)
+        S.lathe([(0.0, 0.37), (0.012, 0.39), (0.19, 0.395), (0.2, 0.38), (0.215, 0.33), (0.25, 0.27),
+                 (0.31, 0.2), (0.38, 0.15), (0.45, 0.115), (0.5, 0.1), (0.52, 0.1), (0.525, 0.28),
+                 (0.555, 0.28), (0.56, 0.1), (0.6, 0.09), (0.64, 0.1)])
+        S.paint((S.h > 0.135) & (S.h < 0.15) | (S.h > 0.02) & (S.h < 0.032) | (S.h > 0.52) & (S.h < 0.56) & (S.rho > 0.24), 1)
     # the orb
-    c, R = 0.8, 0.2
+    c, R = 0.79, 0.215
     S.add(np.hypot(S.rho, S.h - c) < R)
     x = np.abs(np.angle(np.exp(1j * S.phi)))           # angle from the front
     if side == 'w':
@@ -225,7 +224,7 @@ def pawn(r, side='w'):
     xs = x * S.rho.clip(0.05)
     for hc, sz, lim in ((0.4, 0.06, 0.32), (0.09, 0.045, 0.45)):
         g = (xs / (sz * 0.6) + np.abs(S.h - hc) / sz < 1) & (S.rho < lim)
-        S.add(g & (S.rho < np.interp(S.h, [0.0, 0.2, 0.3, 0.5], [0.425, 0.4, 0.31, 0.215])))
+        S.add(g & (S.rho < np.interp(S.h, [0.0, 0.2, 0.3, 0.5], [0.425, 0.4, 0.29, 0.22]) - (0.03 if side == 'b' and hc > 0.2 else 0)))
         S.paint(g, 2)
     return S
 
@@ -235,8 +234,8 @@ def bishop(r, side='w'):
     a point, cut down its front to a lit core with a big lit gem and a lit stem, gold along the
     opening's lips and along the seams of the flame's petals"""
     S = _lathe.Shape(0.28)
-    FL = [(0.15, 0.19), (0.2, 0.175), (0.3, 0.155), (0.44, 0.128), (0.56, 0.14), (0.66, 0.15),
-          (0.76, 0.135), (0.86, 0.1), (0.94, 0.055), (1.0, 0.004)]
+    FL = [(0.15, 0.19), (0.2, 0.17), (0.3, 0.148), (0.42, 0.13), (0.54, 0.15), (0.64, 0.165),
+          (0.74, 0.155), (0.84, 0.12), (0.93, 0.065), (1.0, 0.004)]
     S.lathe([(0.0, 0.25), (0.01, 0.262), (0.13, 0.264), (0.142, 0.255), (0.15, 0.22)] + FL)
     fl = np.interp(S.h, *zip(*FL))
     S.paint((S.h > 0.118) & (S.h < 0.13) | (S.h > 0.02) & (S.h < 0.03), 1)
@@ -255,6 +254,17 @@ def bishop(r, side='w'):
         seam = (dp < 0.008) & (S.h > 0.2) & (S.h < 0.9) & (S.rho > fl - 0.008)
         S.cut(seam)
         S.paint((dp < 0.012) & (S.h > 0.2) & (S.h < 0.9), 1)
+    # two proud petals curling round the sides, gold along their edges
+    PH = [0.16, 0.25, 0.4, 0.55, 0.66, 0.76, 0.84]
+    PR = [0.2, 0.19, 0.155, 0.17, 0.185, 0.17, 0.13]
+    PW = [30, 34, 34, 36, 36, 30, 0.5]
+    pr = np.interp(S.h, PH, PR)
+    pw = np.radians(np.interp(S.h, PH, PW))
+    for p0 in (95, -95):
+        dp = np.abs(np.angle(np.exp(1j * (S.phi - np.radians(p0)))))
+        pet = (dp < pw) & (S.rho < pr) & (S.rho > pr - 0.03) & (S.h > 0.16) & (S.h < 0.84)
+        S.add(pet)
+        S.paint(pet & (dp > pw - np.radians(4.5)), 1)
     if side == 'b':
         S.paint(S.h > 0.88, 1)
     # the big gem in the opening, the stem under it and a small knob at its foot
@@ -268,7 +278,8 @@ def bishop(r, side='w'):
 
 
 MODELS = {'wr': rook, 'br': lambda r: rook(r, 'b'), 'wq': queen, 'bq': lambda r: queen(r, 'b'),
-          'wp': pawn, 'bp': lambda r: pawn(r, 'b'), 'wb': bishop, 'bb': lambda r: bishop(r, 'b')}
+          'wp': pawn, 'bp': lambda r: pawn(r, 'b'), 'wb': bishop, 'bb': lambda r: bishop(r, 'b'),
+          'n': _lathe.SNAP, 'k': _lathe.SNAP}
 
 
 def refs():  # noqa: F811
