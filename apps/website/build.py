@@ -196,6 +196,40 @@ def beside(key):
     return key.startswith(('item-', 'fx-')) or key in BESIDE
 
 
+def preview_packs(out):
+    """The modelled sets' mesh packs beside the preview page, every one in tools/model/pack.py's
+    version 2 as meshes/<pack>.wasm (the name the live table asks for first, since artifacts serve
+    no .bin), with each texture 2048 px wide or more at half size. The preview's host caps a
+    published version at 256 MB, and the sculpted sets' maps (4096 x 2048 colour, 2048 x 1024
+    normal, roughness and glow) are most of each pack; the game and the site the game server
+    serves keep the full maps. Trial packs (tst*) stay out."""
+    import io
+    import sys
+    from PIL import Image   # the preview alone needs Pillow and numpy
+    sys.path.insert(0, str(game / 'tools' / 'model'))
+    sys.dont_write_bytecode = True   # no __pycache__ left in the game's tools
+    import pack as packs
+
+    def half(data, kind):
+        im = Image.open(io.BytesIO(data))
+        if im.width < 2048:
+            return data, kind
+        im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, 'WEBP', quality=90, method=6)
+        return buf.getvalue(), 'image/webp'
+
+    (out / 'meshes').mkdir(exist_ok=True)
+    files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
+    for f in sorted({f.stem: f for f in files if not f.name.startswith('tst')}.values()):
+        sets = packs.read_pack(str(f))
+        for d in sets.values():
+            for side in ('w', 'b'):
+                if d.get(side):
+                    d[side] = {k: half(b, kind) for k, (b, kind) in d[side].items()}
+        packs.write_bin(str(out / 'meshes' / (f.stem + '.wasm')), sets)
+
+
 def guide(coach, collection):
     """The coach's recorded guide (a clip per section and a pitch per collectible), checked against guide.json and the coach's name."""
     lines = json.loads((here / 'guide.json').read_text())['lines']
@@ -456,10 +490,8 @@ def main():
         (out / 'img').mkdir(exist_ok=True)
         for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
-        # the modelled sets' mesh packs, which the live table fetches beside the page (meshes/<pack>.txt)
-        (out / 'meshes').mkdir(exist_ok=True)
-        for pack in (game / 'meshes').glob('*.txt'):
-            (out / 'meshes' / pack.name).write_bytes(pack.read_bytes())
+        # the modelled sets' mesh packs, which the live table fetches beside the page
+        preview_packs(out)
         for clip in [c for c in sorted((here / 'audio').glob('*.mp3')) if beside(c.stem)]:
             (out / 'audio' / clip.name).write_bytes(clip.read_bytes())
         # The same pitches in other languages, joined per language into base64 parts of about 4 MB of
