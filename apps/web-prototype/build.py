@@ -116,11 +116,18 @@ parts.append("const CHACKLATE_XQ_FONT = 'data:font/ttf;base64,%s';" % base64.b64
 # pack goes beside the page as <pack>.wasm: artifacts serve only known file types, and .wasm is
 # the one that is served as raw bytes (it is not WebAssembly; the page reads it as an ArrayBuffer).
 # Trial packs (tst*) are copied beside the page for tools/model/shots.js but stay out of the list and the id.
+# Only packs a set points at (mesh: '<pack>' in src/pieces3d.js) go on the web. The owner gave
+# the web game room for about 20 sets in true 3D (2026-12-10); a set modelled for the app but not
+# on the web keeps its pack in meshes/ with no mesh: line, and the page shows its coded pieces.
+named = set(re.findall(r"\bmesh:\s*'([A-Za-z0-9_-]+)'", (src / 'pieces3d.js').read_text()))
 every, packs = {}, {}
 for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob('*.bin')):
-    every[f.stem] = f
-    if not f.name.startswith('tst'):
-        packs[f.stem] = f
+    if f.name.startswith('tst'):
+        every[f.stem] = f
+    elif f.stem in named:
+        every[f.stem] = packs[f.stem] = f
+    else:
+        print('pack %s: no set points at it, kept off the web page' % f.name)
 look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'world3d.js', 'scene.js')) + (content / 'catalog.json').read_bytes()
                     + b''.join(packs[k].read_bytes() for k in sorted(packs))).hexdigest()[:12]
 parts.append("const CHACKLATE_LOOK_ID = '%s';" % look)
@@ -174,8 +181,8 @@ print(out, len(html))
 import shutil
 served = lambda f: f.stem + ('.wasm' if f.suffix == '.bin' else f.suffix)
 for stale in sorted((out.parent / 'meshes').glob('*')) if (out.parent / 'meshes').exists() else []:
-    if stale.stem in every and stale.name != served(every[stale.stem]):
-        stale.unlink()      # a pack that moved from .txt to .bin: only the one the page asks for stays
+    if stale.stem not in every or stale.name != served(every[stale.stem]):
+        stale.unlink()      # a pack that moved from .txt to .bin, or left the web: only what the page asks for stays
 for f in (every[k] for k in sorted(every)):
     (out.parent / 'meshes').mkdir(exist_ok=True)
     shutil.copyfile(f, out.parent / 'meshes' / served(f))

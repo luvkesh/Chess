@@ -200,6 +200,16 @@ and never commit either.
   as the old base64 `.txt` a quarter smaller. Convert a shipped `.txt` pack losslessly with
   `python3 tools/model/pack.py tobin meshes/<pack>.txt`, then `git rm` the `.txt`. Drop an old
   shared pack from the artifact (`null`) as soon as its last set has moved to its own pack.
+- **Which sets are on the web.** The owner chose full-detail packs (about 7 MB) and true 3D on
+  the web for about 20 sets (2026-12-10): Regency, Staunton, the nine Journey sets (Pharaoh,
+  Olympian, Imperial, Maharaja, Dynasty, Murano, Ruby & Pearl, Tsarina, Manhattan), the eight
+  sets unlocked by level 10 (Sarsen, Marble, Norse, Robots, Harappa, Inca, Sun & Shadow, Cocoa &
+  Gilt) and Forest. Every other set is still modelled at full detail for the app, and its pack
+  is committed, but its set in `src/pieces3d.js` gets no `mesh:` line: build.py leaves a pack no
+  set points at off the page (it prints which), and the web shows the set's coded pieces. Sets
+  outside the 20 that were already live in true 3D (Royal Navy, Fire and Ice, Light and Void)
+  stay until one of the 20 needs the room; ask the sets lead before taking one off or putting
+  a new one on.
 - Post one before-and-after sheet to the owner. Lead with the result.
 
 ## 5. True 3D (sculpted sets)
@@ -248,6 +258,10 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   their cached shapes. A shape still in more than 100 shards is mended: `sculpt.mend` takes it
   a hair thicker, where the shards join, and fills it slice by slice into one solid; the build
   says "shape came out as a skin in N shards: mended". Look at a mended piece close up.
+- **Play mesh**: the table's mesh is the show mesh thinned after it is cut into patches, and the
+  thinning keeps every seam. A noisy shape cut into a thousand patches cannot be thinned: it
+  misses its cap and crumples (Imperial's white queen on one start). The build then says "play
+  mesh missed its cap: the show mesh stands in". Try that piece on another start (`SEEDS`).
 - **Size**: build.py fits every piece inside 0.94 of its square, and a king whose cape flares
   past his plinth then shrinks the whole set (Forest came out a fifth smaller than the live
   set). A module may set `SQUARE` (Forest: 1.02); then run

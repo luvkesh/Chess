@@ -6979,7 +6979,8 @@ function ChacklatePieces(THREE, K) {
   // ------------------------------------------------------------------ sets
   const SETS = {
     regency: {
-      id: 'regency', name: 'Regency Gilt', era: 'Regency England', year: 'c. 1815', tint: '#5c1428',
+      id: 'regency', name: 'Regency Gilt', era: 'Regency England', year: 'c. 1815', tint: '#5c1428', sided: true,
+      mesh: 'regency1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Made for a royal summer house by the sea, where the Prince Regent played on a lacquered table under painted dragons. White and black lacquer, polished until it mirrors candlelight, with crowns, pearls and manes laid in real-looking gold leaf.',
       lore: {
         k: 'His crown has eight arches, each set with four pearls, and a gold cross to show he is the most important piece on the board.',
@@ -7434,7 +7435,7 @@ function ChacklatePieces(THREE, K) {
     },
     lumen: {
       id: 'lumen', name: 'Light and Void', era: 'A citadel in the sky', year: 'Far in the future', tint: '#1a2440',
-      mesh: 'lumen1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06, metal: 0.8, glow: 1.3 },
+      mesh: 'lumen1', face: 'viewer', meshLook: { clearcoat: 0, glow: 1.3 },
       story: 'Two armies from a citadel floating above the clouds. Light is pearl-white marble veined in gold and lit amber; Void is black glass lit electric blue. Look for the glowing diamond every piece carries at its foot.',
       lore: {
         k: 'A robed sentinel in a crowned helm with a glowing visor, under a double chevron.',
