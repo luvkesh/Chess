@@ -112,7 +112,9 @@ parts.append("const CHACKLATE_XQ_FONT = 'data:font/ttf;base64,%s';" % base64.b64
 # (meshes/tst*.txt are scratch packs for trying a set, tools/model/README.md: never committed,
 # so they stay out of the id and the committed build matches a clean checkout)
 # A pack is meshes/<pack>.bin (tools/model/pack.py's version 2) or, from before, <pack>.txt; the
-# page is told which each is (CHACKLATE_PACKS), so it asks for the right file first time.
+# page is told which each is (CHACKLATE_PACKS), so it asks for the right file first time. A .bin
+# pack goes beside the page as <pack>.wasm: artifacts serve only known file types, and .wasm is
+# the one that is served as raw bytes (it is not WebAssembly; the page reads it as an ArrayBuffer).
 # Trial packs (tst*) are copied beside the page for tools/model/shots.js but stay out of the list and the id.
 every, packs = {}, {}
 for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob('*.bin')):
@@ -167,12 +169,14 @@ out = here / 'dist' / 'chackmate.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text(html)
 print(out, len(html))
-# The packs of sets modelled in Blender (tools/model/) are fetched beside the page: dist/meshes/.
+# The packs of sets modelled in Blender (tools/model/) are fetched beside the page: dist/meshes/
+# (a .bin pack as .wasm, see above).
 import shutil
+served = lambda f: f.stem + ('.wasm' if f.suffix == '.bin' else f.suffix)
 for stale in sorted((out.parent / 'meshes').glob('*')) if (out.parent / 'meshes').exists() else []:
-    if stale.stem in every and stale.name != every[stale.stem].name:
+    if stale.stem in every and stale.name != served(every[stale.stem]):
         stale.unlink()      # a pack that moved from .txt to .bin: only the one the page asks for stays
 for f in (every[k] for k in sorted(every)):
     (out.parent / 'meshes').mkdir(exist_ok=True)
-    shutil.copyfile(f, out.parent / 'meshes' / f.name)
-    print(out.parent / 'meshes' / f.name, f.stat().st_size)
+    shutil.copyfile(f, out.parent / 'meshes' / served(f))
+    print(out.parent / 'meshes' / served(f), f.stat().st_size)
