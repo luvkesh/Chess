@@ -13997,7 +13997,7 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => (side === 'w' ? { body: MATS.boxwood() } : { body: MATS.ebony() }),
     },
     pharaoh: {
-      mesh: 'classic2', meshLook: { b: { clearcoat: 0.5 } },
+      mesh: 'pharaoh1', face: 'viewer', meshLook: { clearcoat: 0 },
       id: 'pharaoh', name: "Pharaoh's Treasure", era: 'Ancient Egypt', year: 'c. 1330 BC', tint: '#1d2f7a',
       story: 'Inspired by the treasures of the boy king Tutankhamun: alabaster that glows like moonlight, black basalt from the desert, and collars of gold, blue lapis lazuli and red carnelian. Every piece stands on a drum of gold set with a gem.',
       lore: {
@@ -14016,7 +14016,7 @@ function ChacklatePieces(THREE, K) {
 
     olympian: {
       id: 'olympian', name: 'Olympian Marble', era: 'Ancient Greece', year: 'c. 440 BC', tint: '#2a5a7a',
-      mesh: 'olympian',
+      mesh: 'olympian', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Carved in the spirit of the Parthenon in Athens: white marble from Mount Pentelicus, dark marble from Eleusis, and bronze that shines like the shields of Olympia. Look for the Greek key that runs round every base like a little maze.',
       lore: {
         k: 'An Ionic column with curling scrolls, a crown of olive leaves and a bronze cross.',
@@ -14369,7 +14369,7 @@ function ChacklatePieces(THREE, K) {
     },
     elemental: {
       id: 'elemental', name: 'Fire and Ice', era: 'Where the volcano meets the glacier', year: 'Long ago', tint: '#5a1e1a', bySide: true,
-      mesh: 'glass1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.05, glow: 1.6 },
+      mesh: 'elemental1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Two kingdoms meet across the board. White is the Ice Court, carved from glacier ice with frost-wolf knights; Black is the Fire Court, cast in red-hot stone with dragon knights. Every piece glows from inside, and every one stands on the same rune stone.',
       lore: {
         k: 'A bearded king in a cloak, his crown and his staff made of ice or of fire.',
