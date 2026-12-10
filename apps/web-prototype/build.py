@@ -111,9 +111,18 @@ parts.append("const CHACKLATE_XQ_FONT = 'data:font/ttf;base64,%s';" % base64.b64
 # change to the 3D code or the catalog draws them again.
 # (meshes/tst*.txt are scratch packs for trying a set, tools/model/README.md: never committed,
 # so they stay out of the id and the committed build matches a clean checkout)
+# A pack is meshes/<pack>.bin (tools/model/pack.py's version 2) or, from before, <pack>.txt; the
+# page is told which each is (CHACKLATE_PACKS), so it asks for the right file first time.
+# Trial packs (tst*) are copied beside the page for tools/model/shots.js but stay out of the list and the id.
+every, packs = {}, {}
+for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob('*.bin')):
+    every[f.stem] = f
+    if not f.name.startswith('tst'):
+        packs[f.stem] = f
 look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'world3d.js', 'scene.js')) + (content / 'catalog.json').read_bytes()
-                    + b''.join(f.read_bytes() for f in sorted((here / 'meshes').glob('*.txt')) if not f.name.startswith('tst'))).hexdigest()[:12]
+                    + b''.join(packs[k].read_bytes() for k in sorted(packs))).hexdigest()[:12]
 parts.append("const CHACKLATE_LOOK_ID = '%s';" % look)
+parts.append('const CHACKLATE_PACKS = %s;' % json.dumps({k: f.suffix[1:] for k, f in sorted(packs.items())}, separators=(',', ':')))
 # The crest (the rendered gold knight, shared with the website), inlined so the game stays one file.
 parts.append("const CHACKLATE_CREST = 'data:image/webp;base64,%s';" % base64.b64encode((src / 'crest.webp').read_bytes()).decode())
 # Menu pictures rendered from the game's 3D pieces and era paintings (tools/shoot-art.js, then
@@ -160,7 +169,10 @@ out.write_text(html)
 print(out, len(html))
 # The packs of sets modelled in Blender (tools/model/) are fetched beside the page: dist/meshes/.
 import shutil
-for f in sorted((here / 'meshes').glob('*.txt')):
+for stale in sorted((out.parent / 'meshes').glob('*')) if (out.parent / 'meshes').exists() else []:
+    if stale.stem in every and stale.name != every[stale.stem].name:
+        stale.unlink()      # a pack that moved from .txt to .bin: only the one the page asks for stays
+for f in (every[k] for k in sorted(every)):
     (out.parent / 'meshes').mkdir(exist_ok=True)
     shutil.copyfile(f, out.parent / 'meshes' / f.name)
     print(out.parent / 'meshes' / f.name, f.stat().st_size)

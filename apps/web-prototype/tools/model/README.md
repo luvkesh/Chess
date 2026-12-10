@@ -33,8 +33,8 @@ pictures into shapes. Do it first and do it well.
   `build.py`, `hero.py`, `tsr.py`, `sam.py`, `pack.py` or this file in a set thread: several
   threads build from them at once. If a set needs something they cannot do, put the special
   case in your set module, or ask the recipe thread ("Remodel new sets to match references").
-- **One thread per mesh pack.** A pack is one file, `meshes/<pack>.txt`, rebuilt whole; two
-  threads changing the same pack cannot be merged. The split is in the table at the end.
+- **One thread per mesh pack.** A pack is one file, `meshes/<pack>.bin` (older packs
+  `meshes/<pack>.txt`), rebuilt whole; two threads changing the same pack cannot be merged. The split is in the table at the end.
 - **Every piece fits its square** and king > queen > the rest in height. `build.py` enforces
   this at build time; do not work round it.
 
@@ -182,16 +182,22 @@ and never commit either.
 ## 4. Ship
 
 - Branch as your thread says. Commit the hero pictures, the set module, the pack
-  (`meshes/<pack>.txt`), `src/pieces3d.js` if it changed, and the rebuilt
+  (`meshes/<pack>.bin`; `git rm` its old `.txt` if it had one), `src/pieces3d.js` if it changed, and the rebuilt
   `dist/chackmate.html` (`python3 build.py`). `dist/meshes/` is not committed: build.py copies
   the packs there for publishing, so each pack is stored once. A conflict in
   `dist/chackmate.html` is settled by taking main's and running `python3 build.py` again.
 - PRs merge themselves once CI is green (the owner's standing approval).
 - After the merge: republish the live game artifact from a clean checkout of main (the page
-  plus `meshes/<pack>.txt` as a file), and tell the website thread ("Improve website
-  presentation and story flow") which packs changed, so it republishes them and re-shoots
-  the set pictures. The game artifact has 511 file slots and about 470 are used: one new
-  file per new pack, nothing else.
+  plus `meshes/<pack>.bin` as a file, and `"meshes/<pack>.txt": null` if the pack used to be a
+  .txt, or for an old shared pack no set uses any more), and tell the website thread ("Improve
+  website presentation and story flow") which packs changed, so it republishes them and
+  re-shoots the set pictures.
+- **Room in the game artifact.** One version holds at most 511 files and 256 MB, and its asset
+  store (1 GiB) is full of voice parts. On 2026-12-10 the game held about 241 MB in 472 files,
+  130 MB of it mesh packs. A pack is written as `.bin` (pack.py's version 2): the same content
+  as the old base64 `.txt` a quarter smaller. Convert a shipped `.txt` pack losslessly with
+  `python3 tools/model/pack.py tobin meshes/<pack>.txt`, then `git rm` the `.txt`. Drop an old
+  shared pack from the artifact (`null`) as soon as its last set has moved to its own pack.
 - Post one before-and-after sheet to the owner. Lead with the result.
 
 ## 5. True 3D (sculpted sets)

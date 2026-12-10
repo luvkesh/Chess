@@ -946,12 +946,19 @@ def pieces(sid, mod, caps, log=print):
     vols = {}
     # a piece whose shape came out in shreds is made again from another start: SEEDS = {'bq': 7}
     seeds = getattr(mod, 'SEEDS', {})
+    # a set whose two armies share their shapes (the colour sets: one design, two materials):
+    # SHAPE_FROM = {'b': 'w'} makes the dark army's solids from the light army's pictures, one
+    # shape for both, and paints them from the dark army's own pictures, which stand exactly
+    # where the light ones do (a recoloured copy, not a new drawing)
+    shape_from = getattr(mod, 'SHAPE_FROM', {})
+    every = mod.refs() if only and shape_from else refs
     for s in refs:
         for t in kit.TYPES:
+            o = shape_from.get(s, s)
             try:
-                vols[s, t] = tsg.volume(refs[s][t].crop, refs[s][t].mask, seeds.get(s + t, tsg.SEED))[0]
+                vols[s, t] = tsg.volume(every[o][t].crop, every[o][t].mask, seeds.get(o + t, tsg.SEED))[0]
             except tsg.Missing as e:
-                todo.append('%s-%s %s' % (s, t, e))
+                todo.append('%s-%s %s' % (o, t, e))
     if todo:
         raise SystemExit('%s: %d shape(s) are not made yet (%s).\nMake them with:  ~/.cache/chackmate/pv/bin/python tools/model/tsg.py\nand build again.'
                          % (sid, len(todo), ', '.join(todo)))

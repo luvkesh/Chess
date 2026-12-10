@@ -9,7 +9,7 @@ Each set is a module in tools/model/sets/<set>.py with:
   BOXES = { 'w': { 'k': (x0, y0, x1, y1), ... }, 'b': {...} }  boxes round each piece
   LOOK  = paint settings for kit.paint_cell
   build(t, refs) -> the piece's Blender object (refs: { side: kit.Ref })
-The pack goes to apps/web-prototype/meshes/<pack>.txt; --preview also renders each set's
+The pack goes to apps/web-prototype/meshes/<pack>.bin; --preview also renders each set's
 pieces in Blender next to the cut-outs from the pictures, for checking.
 """
 import importlib
@@ -159,9 +159,15 @@ def main():
             os.makedirs(prev, exist_ok=True)
             for s, a in atlas.items():
                 cv2.imwrite(os.path.join(prev, '%s-atlas-%s.jpg' % (sid, s)), a)
-    path = os.path.join(here, '..', '..', 'meshes', pack + '.txt')
+    # a pack is written as meshes/<pack>.bin (pack.py's version 2, a quarter smaller than the old
+    # .txt); an old .txt of the same pack goes, so the game never has both
+    path = os.path.join(here, '..', '..', 'meshes', pack + '.bin')
     packer.write_pack(path, out)
     print(path, os.path.getsize(path))
+    old = path[:-4] + '.txt'
+    if os.path.exists(old):
+        os.remove(old)
+        print('removed', old, '(git rm it with the new .bin)')
 
 
 if __name__ == '__main__':
