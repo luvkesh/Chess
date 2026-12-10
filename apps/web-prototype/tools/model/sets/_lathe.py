@@ -128,7 +128,10 @@ def snap(P, col, ok, pal):
     def hd(a, b):
         d = np.abs(a - b)
         return np.minimum(d, 180 - d)
-    light = (hd(h, glow_h) < 14) & (sat > 0.45) & (val > 0.55)
+    # a warm light shares gold's hue: there only the brightest is light; a cool light is any blue
+    warm = 6 < glow_h < 34
+    v0 = 0.6 if warm else 0.38
+    light = (hd(h, glow_h) < 16) & (sat > 0.4) & (val > v0)
     gold = ~light & (h > 8) & (h < 32) & (sat > 0.35) & (val > 0.3)
     lab = np.where(light, 2, np.where(gold, 1, 0))
     nb = cKDTree(P).query(P, k=9)[1]
@@ -136,14 +139,14 @@ def snap(P, col, ok, pal):
     lab = votes.argmax(1)
     out = pal[lab].copy()
     g = lab == 2
-    t = np.clip((val[g] - 0.55) / 0.4, 0, 1)[:, None]
+    t = np.clip((val[g] - v0) / (1 - v0), 0, 1)[:, None]
     out[g] = pal[3] * (1 - t) + pal[2] * t
     return out, np.ones(len(P), bool)
 
 
 _PAL = []        # every modelled set's palette: its colours mark the modelled surface in an atlas
 # the finish of each material: (roughness, metalness, glow) for body, gold and light
-FINISH = [(0.16, 0.0, 0.0), (0.2, 1.0, 0.0), (0.35, 0.0, 0.85)]
+FINISH = [(0.08, 0.0, 0.0), (0.16, 1.0, 0.0), (0.3, 0.0, 0.85)]
 
 
 def install(refs, models, palette):

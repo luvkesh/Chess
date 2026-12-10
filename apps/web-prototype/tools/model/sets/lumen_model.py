@@ -46,7 +46,7 @@ from sets import _lathe  # noqa: E402
 # (amber for Light, blue for Void). The light's hue sits outside LOOK's gold band so the build
 # makes it glow, not shine as metal.
 PALETTE = {'w': [(226, 234, 240), (62, 150, 214), (40, 150, 255), (0, 70, 200)],
-           'b': [(40, 24, 16), (62, 150, 214), (255, 190, 90), (210, 85, 10)]}
+           'b': [(40, 24, 16), (60, 118, 176), (255, 190, 90), (210, 85, 10)]}
 for _s in LOOK:
     LOOK[_s]['classify'] = {'gold': (21, 40), 'gold_sat': 0.5, 'gold_val': 0.45}
     LOOK[_s]['gem_glow'] = 0.95
@@ -157,7 +157,7 @@ def queen(r, side='w'):
         S.add((dp < np.radians(3)) & (S.rho < ro - 0.01) & (S.h > 0.14) & (S.h < 0.74))
     # the inner crown: six shorter petals between the blades, the front one holding the gem
     H2 = [0.58, 0.66, 0.74, 0.82, 0.87]
-    R2 = [0.1, 0.13, 0.165, 0.19, 0.2]
+    R2 = [0.1, 0.13, 0.17, 0.21, 0.23]
     W2 = [14, 16, 17, 10, 0.5]
     ri = np.interp(S.h, H2, R2)
     hi = np.radians(np.interp(S.h, H2, W2))
@@ -255,14 +255,14 @@ def bishop(r, side='w'):
         S.cut(seam)
         S.paint((dp < 0.012) & (S.h > 0.2) & (S.h < 0.9), 1)
     # two proud petals curling round the sides, gold along their edges
-    PH = [0.16, 0.25, 0.4, 0.55, 0.66, 0.76, 0.84]
-    PR = [0.2, 0.19, 0.155, 0.17, 0.185, 0.17, 0.13]
-    PW = [30, 34, 34, 36, 36, 30, 0.5]
+    PH = [0.16, 0.25, 0.4, 0.55, 0.66, 0.74, 0.8, 0.87]
+    PR = [0.2, 0.185, 0.162, 0.165, 0.19, 0.19, 0.17, 0.14]
+    PW = [30, 34, 34, 36, 34, 26, 14, 0.5]
     pr = np.interp(S.h, PH, PR)
     pw = np.radians(np.interp(S.h, PH, PW))
     for p0 in (95, -95):
         dp = np.abs(np.angle(np.exp(1j * (S.phi - np.radians(p0)))))
-        pet = (dp < pw) & (S.rho < pr) & (S.rho > pr - 0.03) & (S.h > 0.16) & (S.h < 0.84)
+        pet = (dp < pw) & (S.rho < pr) & (S.rho > pr - 0.03) & (S.h > 0.16) & (S.h < 0.87)
         S.add(pet)
         S.paint(pet & (dp > pw - np.radians(4.5)), 1)
     if side == 'b':
