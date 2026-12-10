@@ -10,12 +10,12 @@ SQUARE = 0.94
 SEEDS = {}
 TURN = {}
 HEIGHTS = live.HEIGHTS
-# no gold tone laid over the picture (it is already in the relit picture); a touch of blue on the
+# the live set's gold tone lifts the gold leaf (without it the dark army's gold reads copper); a touch of blue on the
 # ivory side against the game's warm room, and polished stone a little less wet than the relief set
 LOOK = {
-    'w': {'wb': (1.05, 1.0, 0.96), 'body': (0.3, 0.0), 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.36,
+    'w': {'wb': (1.05, 1.0, 0.96), 'body': (0.3, 0.0), 'gold': 'gold', 'gem': 'gem', 'gold_tone': live.GOLD, 'emit': 0.36,
           'classify': live.LOOK['w'].get('classify', {})},
-    'b': {'body': (0.3, 0.0), 'gold': 'gold', 'gem': 'gem', 'gold_tone': None, 'emit': 0.3,
+    'b': {'body': (0.3, 0.0), 'gold': 'gold', 'gem': 'gem', 'gold_tone': live.GOLD, 'emit': 0.3,
           'classify': live.LOOK['b'].get('classify', {})},
 }
 
