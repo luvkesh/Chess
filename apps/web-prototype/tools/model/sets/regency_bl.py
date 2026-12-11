@@ -276,12 +276,28 @@ def knight(P):
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
 
 
-def horse(P, cut, smooth=10):
+def gold_mask(pic, c_min=35.0, hue=(40, 85), min_area=0.0004):
+    """the picture's gold on a figure (navy_bl._gold with this set's chroma and hue range):
+    strongly coloured gold pixels in parts big enough to be a part, specks left out"""
+    import cv2
+    L = pic.lab()
+    a, b = L[..., 1] - 128.0, L[..., 2] - 128.0
+    h = np.degrees(np.arctan2(b, a))
+    m = ((np.hypot(a, b) > c_min) & (h > hue[0]) & (h < hue[1]) & (pic.dmask > 0)).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros(n, bool)
+    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= min_area * m.size
+    return keep[lab].astype(np.uint8)
+
+
+def horse(P, cut, smooth=10, c_min=35.0, hue=(40, 85)):
     """a knight: the turned foot up to `cut` (its gold bands read from the picture), the horse
     above it carved by the kit's figure() from the free model's shape of the design picture and
-    warped onto its outline, gold where the picture's mane, bridle and collar are gold"""
-    from navy_bl import _gold
+    warped onto its outline, gold where the picture's mane, bridle and collar are gold
+    (c_min=None: no gold, e.g. a wooden set)"""
     recentre(P)
     foot = fit(P, 0.0, cut + 0.02)
-    P.lathe(foot, P.gold_rows(0.0, cut + 0.02))
-    P.figure(cut=cut, gold=_gold(P.pic), smooth=smooth)
+    P.lathe(foot, P.gold_rows(0.0, cut + 0.02) if c_min else [(foot[-1][0], 'body')])
+    P.figure(cut=cut, gold=gold_mask(P.pic, c_min, hue) if c_min else None, smooth=smooth)

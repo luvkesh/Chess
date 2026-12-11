@@ -130,7 +130,8 @@ def fit(P, h0, h1, sigma=2.0, **kw):
 
 
 def knight(P):
-    horse(P, 0.15)
+    wood(P)
+    horse(P, 0.15, c_min=None)
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

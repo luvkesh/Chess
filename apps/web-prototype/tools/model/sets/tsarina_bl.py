@@ -163,7 +163,7 @@ def pawn(P):
 
 
 def knight(P):
-    horse(P, 0.1)
+    horse(P, 0.1, c_min=33.0 if P.side == 'w' else 24.0)
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
