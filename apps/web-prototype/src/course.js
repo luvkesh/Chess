@@ -81,7 +81,7 @@ const ChackmateCourse = function (D) {
     D.mount('<div class="hud-top"><button class="backbtn" id="ph-back">' + icon('back') + '<span>' + esc(part ? t('learn.ph.contents') : t('common.nav.learn')) + '</span></button>' +
       '<div class="title"><img class="portrait" src="' + D.face(D.COACH) + '" alt=""><span>' + esc(t('learn.ls.chapter', { n: L.chapter })) + ' · ' + esc(D.text(L.title)) + '</span></div><span class="spacer"></span>' +
       '<button class="round" id="ph-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round" id="ph-voice" data-voice="' + esc(D.COACH.name) + '"></button>' +
-      '<button class="round" id="ph-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      D.fsBtn() + '<button class="round" id="ph-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass ph"><header>' + D.faceImg(D.COACH) + '<div><div class="eyebrow" id="ph-eyebrow"></div><h3 id="ph-title"></h3></div></header><div class="content" id="ph-content"></div>' +
       '<footer><div class="dots" id="ph-dots"></div><div class="grow"></div><button class="btn" id="ph-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ph-next">' + t('common.next') + '</button></footer></aside>');
     const later = (fn, ms) => { const id = setTimeout(() => { if (D.state.screen === 'lesson') fn(); }, ms); S.timers.push(id); return id; };
