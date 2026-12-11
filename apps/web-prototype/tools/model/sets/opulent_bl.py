@@ -10,6 +10,7 @@ import bpy
 import bl
 
 PICS = 'tools/model/pics/opulent-ref'
+DETAIL = PICS                          # the knight's free-model shape comes from its cut-out
 TILT = 16.0
 STRAIGHTEN = True
 
@@ -118,4 +119,12 @@ def pawn(P):
     P.lathe([(0.87, 0.0)] + P.fit(0.875, 1.0, core=True) + [(1.0, 0.0)], [(1.0, 'gold')], name='finial')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """the shared foot and bulb, a gold ring, then the carved horse (the free model's shape
+    warped onto the cut-out), gold where the picture's mane and harness are gold"""
+    P.lathe(P.fit(0.0, 0.30, tol=1.5), [(0.03, 'gold'), (0.23, 'body'), (0.26, 'gold'), (1.0, 'body')])
+    foot(P)
+    P.figure(cut=0.28, smooth=12)
+
+
+MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}

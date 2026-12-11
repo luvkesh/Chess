@@ -9,6 +9,7 @@ import bpy
 import bl
 
 PICS = 'tools/model/pics/sapphire-ref'
+DETAIL = PICS                          # the knight's free-model shape comes from its cut-out
 TILT = 4.0
 STRAIGHTEN = True
 
@@ -196,4 +197,14 @@ def pawn(P):
     P.lathe([(H['ball'] - 0.005, 0.0)] + P.fit(H['ball'], 1.0) + [(1.0, 0.0)], [(1.0, 'body')], name='ball')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """turned foot and bell as every piece, a gold collar band, then the carved horse (the free
+    model's shape warped onto the cut-out), gold where the picture's mane and trim are gold"""
+    prof = P.fit(0.0, 0.35)
+    P.lathe(bl.groove(prof, 0.088, 0.006, 0.004), [(0.012, 'gold'), (0.085, 'enamel'), (0.102, 'gold'),
+                                                   (0.30, 'body'), (1.0, 'gold')])
+    foot(P, 0.012, 0.085, 0.102)
+    P.figure(cut=0.33, smooth=12)
+
+
+MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}

@@ -8,6 +8,7 @@ import bpy
 import bl
 
 PICS = 'tools/model/pics/fantasy-ref'
+DETAIL = PICS                          # the knight's free-model shape comes from its cut-out
 TILT = 3.0
 STRAIGHTEN = True
 
@@ -124,4 +125,11 @@ def pawn(P):
     P.lathe([(0.6, 0.0)] + P.fit(0.6, 1.0) + [(1.0, 0.0)], [(1.0, 'pearl')], name='ball')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """gold disc foot with its ribs, then the carved horse (the free model's shape warped onto
+    the cut-out), gold where the picture's mane ribbons are gold"""
+    P.lathe(P.fit(0.0, 0.11), [(0.03, 'gold'), (0.075, 'body'), (1.0, 'gold')])
+    P.figure(cut=0.1, smooth=12)
+
+
+MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
