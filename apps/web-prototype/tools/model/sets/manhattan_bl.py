@@ -245,3 +245,15 @@ def rook_b(P, F):
 
 
 MODELS = {'p': pawn, 'r': rook}
+
+# the carved pieces: plinth lathed, figure from the free model warped onto the cut-out
+import bl as _bl  # noqa: E402
+from sets.carve_bl import carved  # noqa: E402
+for _s in MATS.values():
+    _s.setdefault('enamel', _bl.mat((150, 70, 20), 0.3, coat=0.6))
+    _s.setdefault('cloth', _bl.mat((35, 30, 160), 0.55))
+    _s.setdefault('black', _bl.mat((18, 18, 22), 0.35, coat=0.4, wear=0.2))
+    _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
+PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
+for _t in ['k', 'q', 'b', 'n']:
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'base'), (1.0, 'gold')], PAINT))
