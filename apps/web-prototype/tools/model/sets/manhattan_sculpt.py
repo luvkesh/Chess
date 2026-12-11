@@ -1,4 +1,4 @@
-"""Manhattan Deco, sculpted (build as: build.py manhattan manhattan=manhattan_sculpt): cream enamel and gold against black lacquer and gold, emerald and ruby accents. Each piece is a true
+"""Manhattan Deco, sculpted (build as: build.py manhattan1 manhattan=manhattan_sculpt): cream enamel and gold against black lacquer and gold, emerald and ruby accents. Each piece is a true
 3D shape made from its own hero picture (pics/manhattan/<side>-<type>.jpg, cut from the owner's
 reference boards of 2026-11-12 and redrawn sharper) and painted from it: see sculpt.py."""
 import hero
@@ -7,7 +7,7 @@ from sets import manhattan as base
 SCULPT = True
 SIDED = set('kqbnrp')
 # set after tools/model/room.py has measured the closest pair (keep the worst at 0.97 or under)
-SQUARE = 0.94
+SQUARE = 1.16
 SEEDS = {}
 # every piece stands as its picture shows it: the set faces the viewer in the game (face: 'viewer')
 TURN = {}
