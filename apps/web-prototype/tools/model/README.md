@@ -291,6 +291,61 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   Strength 0.55 keeps each back true to its shape; 0.8 redesigns it (a different collar,
   ghost outlines) and the paint no longer fits the solid. Build fronts first and judge those.
 
+## 6. Modelled pieces (crisp turned, squared and faceted shapes)
+
+The free model melts machined pieces: soft plinths, blunt battlements, gold smeared into the
+body (Light and Void's redo, 10 Dec: "only 10% there"). A piece that is turned, squared or
+faceted is drawn from its hero picture's outline instead (`turn.py`): every edge stays crisp,
+and it is painted in its true materials (polished gold as metal, glazed enamel, clear gems,
+light), with natural wear in the finish (a cloud of polish, fine scratches). Organic parts (a
+horse's head, a figure) still come from the free model, stood on a modelled base. Worked out
+on Cocoa & Gilt option C (`sets/cocoagilt_c.py`, the module to copy) after group 3's grid for
+Light and Void.
+
+```
+cd apps/web-prototype
+/opt/bv/bin/python tools/model/peek.py cocoagilt_c /tmp/peek.jpg       # each modelled piece beside its picture, in a minute
+/opt/bv/bin/python tools/model/build.py tst cocoa-gilt=cocoagilt_c     # queues any free-model part, as in section 5
+SCULPT_PLAIN=1 /opt/bv/bin/python tools/model/build.py tst cocoa-gilt=cocoagilt_c
+```
+
+- **The module**: `MODELS = {type or side+type: fn(ref) -> turn.Shape}` and
+  `MATERIALS = {side: [turn.mat(colour, finish), ...]}`, one entry a label (BGR; finish a
+  `kit.MATERIALS` name or (roughness, metalness); `glow`; `wear`, 1 by default and none on gems).
+  Pieces not in `MODELS` come from the free model as in section 5, so a set can mix the two.
+- **Draw from the outline**: `turn.trace(r, h0, h1)` is the picture's outline between two
+  heights (shares of the piece's height), a smooth curve through its rows (a polyline would
+  kink a polished body every few rows and its reflections would break into rows of glints);
+  `S.lathe(prof)` turns it, `sides=4` squares it, `sides=8, phase=pi/8` facets it,
+  `scale=fn(phi, h)` gives lobes, creases, flutes and wings. `S.square`, `S.box`, `S.plate` (a
+  cross or crest facing the player; `side=True` for one facing the side, so a star reads from
+  every side), `S.crown` (points round a rim), `S.beads` (a ring of beads), `S.chain` (beads
+  anywhere: a necklace's swags, cabochons, drops), `S.ball`; `S.paint(S.band(h0, h1), label)`
+  lays a material on a band and `S.cut` sinks a recess (a lattice's gaps; give it a field, not
+  cells, or the recess steps). Read the numbers off the picture row by row.
+- **Measure on the front faces**: the drawings look down a little, so a plinth's top face shows
+  above its front edge. Take a plinth's height where its front face ends, not where the
+  outline does (Cocoa & Gilt's king: front face to 0.080 of the height, outline to 0.126).
+- **A clean outline first**: a turned piece is only as true as its cut-out. Where Segment
+  Anything cut a dark part badly, cut the drawing again by colour (`remask.py`, which can also
+  mirror the clean half) and look at its check picture.
+- **Check before building**: `peek.py` gives each modelled piece's outline match (IoU). Aim for
+  0.97 or better on turned pieces; the drawings' perspective (plinth tops) keeps a few points
+  off 1. Then build and shoot as in sections 3 and 5.
+- **Free-model parts**: `S.free(r, h0)` takes the free model's solid of the picture above
+  height h0, fitted to the picture's outline there, painted from the pictures (label
+  `turn.PICTURE`). Modelled pieces get no back and side pictures and their camera is not
+  turned: they stand as drawn, their materials going all the way round.
+- **One design, two armies** (the colour sets): `SHAPE_FROM = {'w': 'b'}` shapes both from the
+  drawing and `MATERIALS` dresses each army. A part painted from its picture needs the other
+  army's picture recoloured (`recolour.py`, its gilt or with `white` its porcelain); its shape
+  still comes from the drawing.
+- **In the game**: gilt is metal, so the set's `meshLook` in `pieces3d.js` needs `metal: 1`
+  (Cocoa & Gilt: `{clearcoat: 0, metal: 1, env: 1.1}`); at the default 0.3 polished gold reads
+  as yellow plastic. Shoot with the same look (`LOOK=...` in section 3).
+- **Memory**: a modelled piece's grid holds up to 70 million cells and a build peaks near
+  6.5 GB. Never beside SDXL.
+
 ## Sets, packs and who has them
 
 Packs with a reference picture (ids in `/mnt/project-files/uploads/hearth/`):
