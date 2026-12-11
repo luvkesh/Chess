@@ -357,6 +357,99 @@ SCULPT_PLAIN=1 /opt/bv/bin/python tools/model/build.py tst cocoa-gilt=cocoagilt_
 - **Memory**: a modelled piece's grid holds up to 70 million cells and a build peaks near
   6.5 GB. Never beside SDXL.
 
+## 7. Blender pieces (`bl.py`): the method since 2026-12-11
+
+The owner, 2026-12-11: "All models are not close to the references. Can you use blender to
+match exactly." Fields on a grid (section 6) and the free model (section 5) both soften a
+machined piece, and colours painted on from a picture smear (the live Royal Navy's gold patches
+over its marble). From now on a piece is built the way a 3D artist builds it: every part its
+own Blender mesh in its own material, matched to the owner's picture and checked against it.
+**Every set thread holds its merges until its pieces pass this check.** Runs in Blender's
+Python in the cloud (`/opt/bv/bin/python`, bpy 5.3); nothing runs on the owner's computer.
+
+**Cut-outs from the owner's own picture.** Where the owner gave a reference, the check is
+against that picture, not a redrawn hero picture (the redraws changed proportions and crowns):
+cut each piece from it with Segment Anything into `pics/<set>-ref/<side>-<type>.png` plus
+`-mask.png` (holes filled; nothing below the foot line, which is the table's reflection).
+Royal Navy's are in `pics/navy-ref`. A set with no reference uses its approved design picture.
+
+**A set module** `sets/<set>_bl.py` (worked example: `sets/navy_bl.py`, queen and rook):
+
+```
+PICS = 'tools/model/pics/navy-ref'
+TILT = 4.0                         # how far the picture's camera looks down (degrees)
+MATS = {'w': {'body': bl.mat(BGR, rough, coat=.7, veins=...), 'gold': ..., 'gem': bl.gem(BGR)}, 'b': {...}}
+PALETTE = {'w': {'gold': [BGR samples as the picture shows gold, light to dark], 'body': [...], ...}}
+MODELS = {'q': queen, 'r': rook}   # or 'wq' for one side; fn(P) builds the piece's parts
+```
+
+**Read the piece first**: `bl.py ruler pics/<set>-ref/w-q.png /tmp/w-q.png 4` draws a height
+ruler (every 0.01, side contour) and x ticks over the cut-out. Write the parts list from it.
+Features on the front of a part show lower than the ruler by radius x sin(tilt):
+`P.seen(h)` turns such a reading into the true height.
+
+**The parts** (`P` is a `bl.Piece`; heights 0 foot .. 1 top, radii in heights):
+- `P.fit(h0, h1)`: the outline traced and corrected until a turned body, seen from the
+  picture's tilted camera, has the picture's outline (smooth spline, real steps kept).
+  `core=True` traces only the run through the axis (a finial between crown points).
+- `P.lathe(prof, [(up to h, material), ...], name=, sides=, phase=)`: a turned part, each
+  stretch its own material; `sides=6, phase=pi/6` a six-faced tower with a face to the front.
+  `bl.groove(prof, h, width, depth)` cuts the line between two gold discs; `bl.fillet` rounds
+  corners of a hand-drawn profile.
+- `P.gem(h, phi, half_w, half_h, mat, cut='rhombus'|'kite'|'oval'|'round', bezel='gold',
+  upright=)`: a faceted stone in a metal setting on a part's surface (`upright` turns it to
+  face the viewer where the surface slopes, as the pictures show stones).
+- `P.crown(h0, h1, r0, r1, n, mat, shape='flame'|'rhombus'|'arch', gem=, only=)`: crown points
+  leaning out from the band, gold rim wire round each, a stone in each.
+- `P.meridian(phi(h), h0, h1, mat, radius)`: a wire up a part: ribs, seams, leaf edges.
+- `P.lines(PALETTE, 'gold', box)` / `P.ribs(...)` then `P.wire(lines, 'gold', radius, mirror=,
+  repeat=)`: the picture's own gold lines (scrolls, filigree) as raised round wire, each point
+  put on the part where the front view sees it.
+- `P.relief(PALETTE, 'gold', box, 'gold', depth)`: the picture's shapes of a colour (a
+  fleur-de-lis, a shield's border, a crest) raised from a part, outlines and holes kept.
+- `P.notches(part, h, phis, width, inner=)`: crenels cut through a part (boolean), edges rounded.
+- `P.tube(points, mat, radius)` and `bl.make(name, verts, faces, ...)` for anything else; any
+  bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
+  with `P.add(ob)`.
+
+**More of the kit** (all in `bl.py`; the docstrings say more):
+- Pictures: `DETAIL = 'tools/model/pics/<set>'` reads lines, gold and emblems off the sharper
+  hero picture laid onto the cut-out (`Pic.register`; its `-mask.png` from `bl.py mask PIC`);
+  `STRAIGHTEN = True` stands a leaning cut-out upright; turned pieces are evened side to side
+  where Segment Anything bit into one side (`TURNED = False` to stop it).
+- The camera: `TILT` (degrees down, a far camera) or `EYE = (distance, height)` in piece
+  heights for a near one (Royal Navy's lineup is `(6.0, 0.15)`: a regular crown then shows its
+  front points higher than its side ones, as that picture does). A dict per side works too.
+  `P.pic.front(h)` turns a ruler reading on the front of a part into its true height.
+- Finding things in the picture: `P.pic.salient()` (gold by its contrast with what is round it,
+  which colour classes miss on warm-shaded ivory), `P.pic.emblem(box, mirror=True)` (an
+  emblem's shape in a box, cleaned and made symmetric), `P.lines(..., mask=)`.
+- Parts: `P.crown_wall(h0, valley, peak, r0, r1, n, gem='gem', radius=, bottom=)` (a crown of
+  rhombus points, each a stone in a gold frame wrapped onto the wall; `radius` a function of
+  height, e.g. the picture's own width where the points stand on the outline);
+  `P.lathe(..., scallop=(n, depth, phase))` (a fluted or lobed body); `P.relief(..., onto=)` and
+  `P.wire(..., onto=)` put details on any part, turned or not.
+
+**The check** (each piece rendered in Cycles from the picture's camera beside its cut-out):
+
+```
+/opt/bv/bin/python tools/model/bl.py navy_bl /tmp/navy.jpg qr w      (from apps/web-prototype; ~10 s a piece)
+```
+
+Each row: the cut-out | the render | the outlines over each other (red: the model only, blue:
+the picture only) with the IoU, and under each score the height bands that miss most (red and
+blue, left and right). The picture is laid on the render by the camera's own scale, so a part
+made too short shows as a miss where it is instead of stretching the rest. A piece is done at
+**IoU >= 0.985 with every visible detail of the picture present** (count the crown points,
+stones, bands, lines). Keep comparing side by side and fixing; the owner's bar is about 99%.
+A small cut-out (under about 200 px wide) may stop near 0.975 when what is left is an even
+one-pixel fringe; say so on the sheet.
+
+**Still to come from the sets lead** (do not wait for them to start modelling): knights and
+figures (the free model's mesh as a base, warped until its outline is the picture's, remeshed
+clean, then detailed), and the game export (game meshes and atlases from the Blender model
+into the pack). Until the export lands, build no packs.
+
 ## Sets, packs and who has them
 
 Packs with a reference picture (ids in `/mnt/project-files/uploads/hearth/`):
