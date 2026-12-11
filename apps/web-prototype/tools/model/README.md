@@ -407,6 +407,9 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   put on the part where the front view sees it.
 - `P.relief(PALETTE, 'gold', box, 'gold', depth)`: the picture's shapes of a colour (a
   fleur-de-lis, a shield's border, a crest) raised from a part, outlines and holes kept.
+- `P.knots(h0, h1, n=, body=)`: a Celtic knot band drawn round a turned part (two weaving
+  strands, wires above and below, a wheel medallion at the front) where the picture is too small
+  to trace one.
 - `P.notches(part, h, phis, width, inner=)`: crenels cut through a part (boolean), edges rounded.
 - `P.tube(points, mat, radius)` and `bl.make(name, verts, faces, ...)` for anything else; any
   bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
