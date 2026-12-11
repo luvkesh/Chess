@@ -48,7 +48,7 @@ import turn  # noqa: E402
 PALETTE = {'w': [(226, 234, 240), (80, 178, 236), (40, 150, 255), (0, 70, 200)],
            'b': [(40, 24, 16), (70, 140, 205), (255, 190, 90), (210, 85, 10)]}
 # glazed body, polished gold (metal), and light shining by its own colour from rim to heart
-MATERIALS = {s: [turn.mat(p[0], (0.08, 0.0), wear=0.5), turn.mat(p[1], (0.32, 1.0), wear=0.5),
+MATERIALS = {s: [turn.mat(p[0], (0.08, 0.0), wear=0.5), turn.mat(p[1], (0.3, 1.0), glow=0.18, wear=0.5),
                  turn.mat(p[2], (0.3, 0.0), glow=0.85, rim=p[3], wear=0)] for s, p in PALETTE.items()}
 for _s in LOOK:
     LOOK[_s]['classify'] = {'gold': (21, 40), 'gold_sat': 0.5, 'gold_val': 0.45}
