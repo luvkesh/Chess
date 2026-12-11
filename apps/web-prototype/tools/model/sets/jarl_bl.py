@@ -11,13 +11,14 @@ import math
 import bl
 
 PICS = 'tools/model/pics/jarl-ref'
+DETAIL = 'tools/model/pics/jarl'          # the hero pictures (same pose, 4x finer) for lines and reliefs
 TILT = 4.0
 
 _GOLD = bl.mat((95, 185, 235), 0.25, 1.0)
 _BRONZE = bl.mat((60, 85, 120), 0.42, 1.0)
 _IRON = bl.mat((48, 50, 58), 0.45, 0.9)
 MATS = {'w': {'gold': _GOLD, 'bronze': _BRONZE, 'navy': bl.mat((80, 40, 20), 0.55),
-              'snow': bl.mat((215, 222, 228), 0.7), 'steel': bl.mat((190, 195, 200), 0.2, 1.0),
+              'snow': bl.mat((215, 222, 228), 0.7), 'iron': bl.mat((40, 40, 46), 0.4, 0.9), 'steel': bl.mat((190, 195, 200), 0.2, 1.0),
               'wood': bl.mat((40, 70, 110), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8),
               'crystal': bl.mat((255, 200, 140), 0.05, glass=0.9, glow=1.5)},
         'b': {'gold': _GOLD, 'bronze': _IRON, 'navy': bl.mat((60, 34, 20), 0.55),
@@ -25,10 +26,14 @@ MATS = {'w': {'gold': _GOLD, 'bronze': _BRONZE, 'navy': bl.mat((80, 40, 20), 0.5
               'wood': bl.mat((30, 45, 70), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8),
               'crystal': bl.mat((255, 190, 120), 0.05, glass=0.9, glow=2.0), 'red': bl.mat((40, 40, 150), 0.5)}}
 # how the picture's colours show (BGR samples per class), for tracing the knot band
-PALETTE = {'w': {'gold': [(194, 219, 237), (123, 156, 194), (150, 185, 215)],
-                 'dark': [(76, 98, 133), (49, 50, 64)]},
+PALETTE = {'w': {'gold': [(194, 219, 237), (123, 156, 194), (150, 185, 215), (95, 130, 173), (162, 189, 221)],
+                 'dark': [(49, 50, 64), (42, 37, 37), (26, 35, 53)],
+                 'navy': [(110, 60, 30), (80, 45, 25), (140, 90, 50), (70, 40, 30)],
+                 'grey': [(126, 126, 127), (122, 124, 128), (180, 180, 182)]},
            'b': {'gold': [(161, 191, 220), (103, 122, 150)],
-                 'dark': [(65, 73, 91), (34, 33, 39)]}}
+                 'dark': [(65, 73, 91), (34, 33, 39)],
+                 'navy': [(110, 60, 30), (80, 45, 25)], 'red': [(40, 40, 160), (30, 30, 110)],
+                 'grey': [(126, 126, 127), (90, 92, 95)]}}
 
 # the plinth's top (heights, read off bl.py ruler) and the gold rim's height under it
 PLINTH = {'wk': 0.11, 'wq': 0.112, 'wb': 0.12, 'wn': 0.13, 'wr': 0.125, 'wp': 0.18,
@@ -117,7 +122,7 @@ def shield(P, row, col, r_px, depth, face='navy', rim='gold', boss='gold', thick
     bpy = bl.bpy
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=R, depth=thick, location=c,
                                         rotation=(math.pi / 2 - lean, 0, 0))
-    obj(P, bpy.context.active_object, face)
+    board = obj(P, bpy.context.active_object, face)
     ring = [bl.Vector((c.x + R * math.cos(a), c.y - thick / 2, c.z + R * math.sin(a)))
             for a in [2 * math.pi * k / 96 for k in range(97)]]
     P.tube(ring, rim, thick * 0.45, closed=True)
@@ -126,7 +131,13 @@ def shield(P, row, col, r_px, depth, face='navy', rim='gold', boss='gold', thick
     ob = bpy.context.active_object
     ob.scale = (1, 0.6, 1)
     obj(P, ob, boss)
-    return c, R
+    return c, R, board
+
+
+def emblem(P, c, R, board, cls='gold', pal=None, depth=0.004):
+    """the shield's painted or gilded pattern, from the detail picture, raised on its face"""
+    P.relief(pal or PALETTE[P.side], cls, (c.z - R * 0.93, c.z + R * 0.93, c.x - R * 0.93, c.x + R * 0.93),
+             cls if cls in P.mats else 'gold', depth=depth, onto=board, min_px=2, close=0, holes=2)
 
 
 def spear(P, top, butt, col, head_len, depth=-0.06, shaft='wood', head='steel'):
@@ -232,14 +243,14 @@ def wr(P):
     proxy(P, top)
     banner(P, 28, 10, 95, (20, 52, 32, 70), depth=0.05)
     banner(P, 80, 2, 62, (12, 62, 87, 127), depth=0.05)
-    shield(P, 215, 72, 31, front(P, 215, 72, 0.01), face='bronze')
+    emblem(P, *shield(P, 215, 72, 31, front(P, 215, 72, 0.01), face='iron'))
 
 
 def wp(P):
     top = plinth(P)
     proxy(P, top)
     spear(P, 5, 150, 15, 30, depth=front(P, 5, 15, row1=150))
-    shield(P, 78, 67, 26, front(P, 78, 67, 0.02))
+    emblem(P, *shield(P, 78, 67, 26, front(P, 78, 67, 0.02)))
 
 
 def figure(P):
