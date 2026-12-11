@@ -1333,6 +1333,37 @@ class Piece:
             n = -n
         return loc, n
 
+    def knots(self, h0, h1, n=14, body='body', mat='gold', strand=0.0042, frame=0.003, medallion=True, spokes=6):
+        """a Celtic knot band round a turned part between h0 and h1, drawn rather than traced (for
+        a band too small in the picture to read): two strands weaving over and under each other
+        in n loops round the part, a wire above and below, and (medallion) a ring with `spokes`
+        spokes facing out at the front. The Jarls' and Runecarved plinths."""
+        mid, amp = (h0 + h1) / 2, (h1 - h0) * 0.36
+        r = lambda h: self.r(h, body) + 0.002
+        for sgn in (1, -1):
+            pts = []
+            for i in range(721):
+                phi = 2 * math.pi * i / 720
+                h = mid + sgn * amp * math.sin(n * phi)
+                lift = 0.004 * (1 + sgn * math.cos(n * phi)) / 2      # over and under at the crossings
+                R = r(h) + lift
+                pts.append(Vector((R * math.sin(phi), -R * math.cos(phi), h)))
+            self.tube(pts, mat, strand, closed=True)
+        for h in (h0, h1):
+            R = r(h)
+            self.tube([Vector((R * math.sin(a), -R * math.cos(a), h)) for a in
+                       [2 * math.pi * i / 360 for i in range(361)]], mat, frame, closed=True)
+        if medallion:
+            R0 = r(mid) + 0.006
+            rad = (h1 - h0) * 0.55
+            c = Vector((0, -R0, mid))
+            self.tube([Vector((rad * math.cos(a), -R0 - 0.002, mid + rad * math.sin(a))) for a in
+                       [2 * math.pi * i / 96 for i in range(97)]], mat, strand * 1.07, closed=True)
+            for k in range(spokes):
+                a = k * 2 * math.pi / spokes
+                self.tube([c + Vector((0, -0.003, 0)), Vector((rad * math.cos(a), -R0 - 0.003, mid + rad * math.sin(a)))],
+                          mat, strand * 0.76)
+
     def notches(self, body, h, phis, width, inner=0.0, round_=0.0025):
         """crenels: a notch cut down to height h through a part at each angle in phis, `width`
         wide (heights, across), straight-sided; edges rounded by `round_`"""
