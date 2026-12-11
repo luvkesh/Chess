@@ -12,8 +12,8 @@ TILT = float(os.environ.get('TILT', '6.0'))
 
 _WJADE = bl.mat((205, 222, 232), 0.18, coat=0.6,
                 veins={'colour': (170, 200, 215), 'scale': 0.3, 'width': 0.015, 'amount': 0.35, 'warp': 0.4})
-_GJADE = bl.mat((40, 90, 20), 0.15, coat=0.7,
-                veins={'colour': (70, 140, 50), 'scale': 0.3, 'width': 0.015, 'amount': 0.45, 'warp': 0.4})
+_GJADE = bl.mat((22, 52, 6), 0.15, coat=0.6,
+                veins={'colour': (40, 85, 20), 'scale': 0.3, 'width': 0.015, 'amount': 0.35, 'warp': 0.4})
 _GOLD = bl.mat((50, 165, 230), 0.22, 1.0)
 _RUBY = bl.mat((10, 3, 105), 0.06, 0.35, coat=1.0)
 _EMER = bl.gem((110, 140, 20))
@@ -211,8 +211,9 @@ def king(P):
     P.lathe(body, [(0.012, 'gold'), (0.607, 'body'), (1.0, 'gold')])
     for k in range(20):
         P.meridian(k * math.pi / 10, 0.31, 0.44, 'body', 0.007)
-    for k in range(28):
-        P.meridian(k * math.pi / 14, 0.215, 0.255, 'gold', 0.003)
+    if P.side == 'w':
+        for k in range(28):
+            P.meridian(k * math.pi / 14, 0.215, 0.255, 'gold', 0.003)
     # the gold rope round the foot's rim
     P.ring(0.008, 0.008, mat='gold')
     # the onion dome above its gold ring
@@ -220,7 +221,8 @@ def king(P):
     P.lathe(dome, [(1.0, 'body')], name='dome')
     P.ring(0.618, 0.009, mat='gold', body='body')
     for k in range(24):
-        P.meridian(k * math.pi / 12, 0.63, 0.815, 'gold', 0.003, body='dome')
+        P.meridian(k * math.pi / 12, 0.63, 0.815, 'gold' if P.side == 'w' else 'body', 0.003 if P.side == 'w' else 0.007,
+                   body='dome')
     # the cross
     _bar(P, -0.0155, 0.0155, 0.80, 0.994, 0.015, 'gold', bevel=0.011)
     _bar(P, -0.067, 0.067, 0.899, 0.942, 0.0151, 'gold', bevel=0.011)
@@ -229,12 +231,26 @@ def king(P):
         P.gem(P.seen(0.507), k * math.pi / 7, 0.016, 0.016, 'gem', cut='round', bezel='gold', rim=0.3, rise=0.12)
     for k in range(6):
         P.gem(P.seen(0.575), k * math.pi / 3 + math.pi / 6, 0.016, 0.02, 'emerald', cut='oval', bezel='gold')
-    # the carving: green jade leaves and gold scrolls on the drum, scrolls on the band and capital
-    pal = dict(PALETTE['w'], green=[(40, 110, 50), (30, 80, 40), (70, 150, 90)])
-    P.relief(pal, 'green', (0.05, 0.205, -0.3, 0.3), 'green', depth=0.008, repeat=2, min_px=20)
-    P.wire(P.lines(pal, ['gold', 'dark'], (0.05, 0.205, -0.3, 0.3), min_px=8), 'gold', radius=0.0028, repeat=2)
-    P.wire(P.lines(pal, ['gold', 'dark'], (0.26, 0.305, -0.2, 0.2), min_px=6), 'gold', radius=0.0025, repeat=2)
-    P.wire(P.lines(pal, ['gold', 'dark'], (0.445, 0.495, -0.25, 0.25), min_px=6), 'gold', radius=0.0025, repeat=2)
+    if P.side == 'w':
+        # the carving: green jade leaves and gold scrolls on the drum, scrolls on the band and capital
+        pal = dict(PALETTE['w'], green=[(40, 110, 50), (30, 80, 40), (70, 150, 90)])
+        P.relief(pal, 'green', (0.05, 0.205, -0.3, 0.3), 'green', depth=0.008, repeat=2, min_px=20)
+        P.wire(P.lines(pal, ['gold', 'dark'], (0.05, 0.205, -0.3, 0.3), min_px=8), 'gold', radius=0.0028, repeat=2)
+        P.wire(P.lines(pal, ['gold', 'dark'], (0.26, 0.305, -0.2, 0.2), min_px=6), 'gold', radius=0.0025, repeat=2)
+        P.wire(P.lines(pal, ['gold', 'dark'], (0.445, 0.495, -0.25, 0.25), min_px=6), 'gold', radius=0.0025, repeat=2)
+    else:
+        # the green king: carved leaves with ruby berries on the drum, gold drops under the ring,
+        # gold teeth under the jewel ring
+        for k in range(6):
+            phi = k * math.pi / 3
+            for d in (-0.16, 0.16):
+                P.gem(P.seen(0.155), phi + d, 0.026, 0.042, 'body', cut='oval', bezel=None, rise=0.5)
+            P.gem(P.seen(0.118), phi - 0.045, 0.014, 0.014, 'ruby', cut='round', bezel=None)
+            P.gem(P.seen(0.118), phi + 0.045, 0.014, 0.014, 'ruby', cut='round', bezel=None)
+            P.gem(P.seen(0.565), phi + math.pi / 6, 0.016, 0.022, 'gold', cut='oval', bezel=None)
+        for k in range(16):
+            P.gem(P.seen(0.47), k * math.pi / 8, 0.009, 0.016, 'gold', cut='oval', bezel=None)
+            P.meridian(k * math.pi / 8, 0.29, 0.405, 'gold', 0.0025)
 
 
 MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
