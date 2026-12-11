@@ -88,6 +88,14 @@ def cross(P, h0, h1, arm0, arm1, half_arm, half_stem, depth=0.016):
         P.add(bl.evaluated(ob))
 
 
+def foot_band(P, h0, h1, n=36):
+    """the carved Greek-key band round a gold foot: little bronze scrolls set into it"""
+    h = (h0 + h1) / 2
+    size = min(0.4 * (h1 - h0), 0.012)
+    for k in range(n):
+        P.scroll(h, k * 2 * math.pi / n, size, mat='bronze', wire=max(size * 0.22, 0.0018), flip=1 if k % 2 else -1)
+
+
 def shaft(P, h0, h1, n, radius, name='shaft'):
     """a fluted column: the outline brought in so the flutes' ridges, not the core, make the edge"""
     P.lathe([(h, max(r - 0.85 * radius, 0.0)) for h, r in P.fit(h0, h1)], [(1.0, 'body')], name=name)
@@ -98,6 +106,7 @@ def king(P):
     pal = PALETTE[P.side]
     # stepped plinth: carved gold foot, marble step, a gold bead, the upper step
     P.lathe(P.fit(0.0, 0.135), [(0.022, 'gold'), (1.0, 'body')])
+    foot_band(P, -0.004, 0.022)
     P.ring(0.072, 0.01, mat='gold', out=0.003)
     shaft(P, 0.13, 0.515, 22, 0.011)
     # carved band: a dark-inked meander below a moulded ring, the disc it carries
@@ -118,6 +127,7 @@ def king(P):
 def queen(P):
     pal = PALETTE[P.side]
     P.lathe(P.fit(0.0, 0.155), [(0.018, 'gold'), (0.084, 'body'), (0.096, 'gold'), (1.0, 'body')])
+    foot_band(P, -0.004, 0.018)
     shaft(P, 0.15, 0.545, 22, 0.011)
     # Corinthian capital: astragal, bell, abacus; the leaves in relief
     P.lathe([(h, r - (0.012 if 0.56 < h < 0.68 else 0.0)) for h, r in P.fit(0.54, 0.7)], [(1.0, 'body')], name='capital')
@@ -151,6 +161,7 @@ def queen(P):
 def bishop(P):
     pal = PALETTE[P.side]
     P.lathe(P.fit(0.0, 0.155), [(0.024, 'gold'), (1.0, 'body')])
+    foot_band(P, -0.004, 0.024)
     shaft(P, 0.15, 0.47, 18, 0.013)
     P.lathe(P.fit(0.465, 0.59), [(0.508, 'gold'), (0.535, 'body'), (0.575, 'gold' if P.side == 'w' else 'body'),
                                 (1.0, 'body')], name='collar')
@@ -171,19 +182,26 @@ def bishop(P):
 def pawn(P):
     pal = PALETTE[P.side]
     P.lathe(P.fit(0.0, 0.245), [(0.065, 'gold'), (0.145, 'body'), (0.175, 'gold'), (1.0, 'body')])
+    foot_band(P, 0.005, 0.06, n=24)
     shaft(P, 0.24, 0.535, 16, 0.014)
     P.lathe(P.fit(0.53, 0.625), [(0.565, 'gold'), (0.575, 'body'), (1.0, 'gold')], name='saucer')
-    c, rb = 0.812, 0.19
-    ball = [(c - rb * math.cos(t), rb * math.sin(t)) for t in [0.6 + i * (math.pi - 0.6) / 60 for i in range(61)]]
+    c, rb, rz = 0.812, 0.19, 0.19
+    ball = [(c - rz * math.cos(t), rb * math.sin(t)) for t in [0.6 + i * (math.pi - 0.6) / 60 for i in range(61)]]
     ball = [(0.625, 0.0), (0.625, ball[0][1])] + ball
     P.lathe(ball, [(1.0, 'body')], name='ball')
-    # gold drops: under the saucer on the white column, round the ball on both
+    # gold drops: a wavy gilded garland round the ball with drips hanging from it; teardrops
+    # under the white column's capital
     if P.side == 'w':
-        for k in range(10):
-            P.gem(0.465, k * math.pi / 5, 0.014, 0.026, 'gold', cut='oval', body='shaft', bezel=None, rise=0.8)
+        for k in range(14):
+            P.leaf(0.5, 0.435, k * math.pi / 7, 0.02, mat='gold', depth=0.012, body='shaft', vein=False, shape=0.5)
+    ring = []
+    for i in range(241):
+        a = i * 2 * math.pi / 240
+        ring.append(P.surf(0.842 + 0.008 * math.sin(12 * a), a, 0.002, body='ball'))
+    P.tube(ring, 'gold', 0.007, closed=True)
     for k in range(12):
-        P.gem(0.832, k * math.pi / 6, 0.028, 0.02, 'gold', cut='oval', body='ball', bezel=None, rise=0.9)
-
+        P.leaf(0.846, 0.808, k * math.pi / 6 + 0.06, 0.022, mat='gold', depth=0.012, body='ball', vein=False,
+               shape=0.45, lean=0.12)
 
 def knight(P):
     from navy_bl import _gold
