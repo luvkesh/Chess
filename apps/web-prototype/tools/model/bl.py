@@ -367,8 +367,9 @@ class Pic:
         # where details are read: the cut-out itself (f = 1), or a sharper picture of the same
         # piece laid onto it, f times finer (register())
         self.f, self.dcrop, self.dmask = 1, self.crop, self.mask
+        self.detail, self.dW = detail, None
         if detail:
-            self.register(detail)
+            self.dW = self.register(detail)
 
     def _repair(self):
         """rows that are one solid run (no crenel or crown gap) are made even on both sides at the
@@ -520,7 +521,7 @@ class Pic:
         sx = (col - self.axis) / k
         sy = (self.bot - row) / k + self.ends()[0]
         if self.eye:
-            e, s_ = self.eye[1], float(self.scale(y))
+            e, s_ = self.eye[1], self.scale(y)
             return sx / s_, e + (sy - e) / s_
         return sx, (sy - y * math.sin(self.tilt)) / math.cos(self.tilt)
 
@@ -1357,6 +1358,37 @@ class Piece:
         F += [(0, 2, 3, 1), (4 * n, 4 * n + 1, 4 * n + 3, 4 * n + 2)]
         return self.add(make('pilaster', V, F, [self.m(mat)], smooth=True, sharp=30))
 
+    def knots(self, h0, h1, n=14, body='body', mat='gold', strand=0.0042, frame=0.003, medallion=True, spokes=6):
+        """a Celtic knot band round a turned part between h0 and h1, drawn rather than traced (for
+        a band too small in the picture to read): two strands weaving over and under each other
+        in n loops round the part, a wire above and below, and (medallion) a ring with `spokes`
+        spokes facing out at the front. The Jarls' and Runecarved plinths."""
+        mid, amp = (h0 + h1) / 2, (h1 - h0) * 0.36
+        r = lambda h: self.r(h, body) + 0.002
+        for sgn in (1, -1):
+            pts = []
+            for i in range(721):
+                phi = 2 * math.pi * i / 720
+                h = mid + sgn * amp * math.sin(n * phi)
+                lift = 0.004 * (1 + sgn * math.cos(n * phi)) / 2      # over and under at the crossings
+                R = r(h) + lift
+                pts.append(Vector((R * math.sin(phi), -R * math.cos(phi), h)))
+            self.tube(pts, mat, strand, closed=True)
+        for h in (h0, h1):
+            R = r(h)
+            self.tube([Vector((R * math.sin(a), -R * math.cos(a), h)) for a in
+                       [2 * math.pi * i / 360 for i in range(361)]], mat, frame, closed=True)
+        if medallion:
+            R0 = r(mid) + 0.006
+            rad = (h1 - h0) * 0.55
+            c = Vector((0, -R0, mid))
+            self.tube([Vector((rad * math.cos(a), -R0 - 0.002, mid + rad * math.sin(a))) for a in
+                       [2 * math.pi * i / 96 for i in range(97)]], mat, strand * 1.07, closed=True)
+            for k in range(spokes):
+                a = k * 2 * math.pi / spokes
+                self.tube([c + Vector((0, -0.003, 0)), Vector((rad * math.cos(a), -R0 - 0.003, mid + rad * math.sin(a)))],
+                          mat, strand * 0.76)
+
     def notches(self, body, h, phis, width, inner=0.0, round_=0.0025):
         """crenels: a notch cut down to height h through a part at each angle in phis, `width`
         wide (heights, across), straight-sided; edges rounded by `round_`"""
@@ -1443,6 +1475,136 @@ class Piece:
                     j = (i + 1) % n
                     F.append((a_[i], a_[j], b_[j], b_[i]))
             self.add(make('bezel', V, F, [self.m(bezel)], smooth=cut in ('oval', 'round'), sharp=40))
+
+    # ------------------------------------------------------------ carved figures
+    def figure(self, cut=0.0, top=1.01, seed=None, iters=5, voxel=0.0035, smooth=4, mat='body', gold=None,
+               name='figure', depth=1.0):
+        """a carved figure (a knight's horse, a mitre, a robed figure) as one clean solid: the free
+        model's shape of the detail picture (DETAIL, with its -mask.png; tsg.py makes it, about 4
+        minutes, the first call queues it and raises tsg.Missing), set in the piece's frame through
+        the detail picture's registration, its outline then warped until, seen from the picture's
+        camera, it is the cut-out's (iters passes, each moving the outline onto the picture's
+        and the inside with it smoothly), remeshed on a `voxel` grid and smoothed. Only what stands
+        between heights cut and top is kept (a turned foot below is lathed). gold: a 0/1 canvas
+        mask (Pic.salient()) whose faces take the 'gold' material, both sides alike (the far
+        side mirrors the near one); depth scales the model's front-to-back thickness."""
+        import tsg
+        from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+        from skimage.measure import marching_cubes
+        pic = self.pic
+        if not pic.detail:
+            raise ValueError('figure() needs the detail picture (DETAIL) of this piece and its -mask.png')
+        crop = cv2.imread(pic.detail)
+        dmask = cv2.imread(os.path.splitext(pic.detail)[0] + '-mask.png', cv2.IMREAD_GRAYSCALE)
+        v, box, (cx, cy, side) = tsg.volume(crop, dmask, seed or tsg.SEED)
+        V, Fc, _, _ = marching_cubes(np.pad(v, 1, constant_values=-1.0), 0.0)
+        V -= 1.0
+        for a in range(3):
+            V[:, a] = box[a][0] + V[:, a] * (box[a][1] - box[a][0]) / (v.shape[a] - 1)
+        # model units -> detail pixels (its input square is 2 units, `side` pixels, wide) -> canvas
+        # pixels (the registration) -> cut-out pixels
+        k = side / 2.0
+        det = np.stack([cx + V[:, 2] * k, cy - V[:, 1] * k, np.ones(len(V))], 1)
+        Wi = cv2.invertAffineTransform(np.float64(pic.dW))
+        cvs = det @ Wi.T
+        col, row = cvs[:, 0] / pic.f, cvs[:, 1] / pic.f
+        sc = math.sqrt(abs(np.linalg.det(Wi[:, :2]))) / pic.f           # cut-out pixels per detail pixel
+        yd = -V[:, 0] * k * sc / pic.px() * depth                         # toward the camera is -y
+        # the figure's depth middle where it stands (its lowest tenth) on the axis
+        x0, h0 = pic.at(row, col, 0.0)
+        low = h0 < np.percentile(h0, 10)
+        yd -= (yd[low].min() + yd[low].max()) / 2
+        x, h = pic.at(row, col, yd)
+        X = np.stack([x, yd, h], 1)
+        # the cut-out's outline on a canvas f times finer
+        f = pic.f
+        Hc, Wc = pic.mask.shape[0] * f, pic.mask.shape[1] * f
+        target = cv2.resize(pic.mask, (Wc, Hc), interpolation=cv2.INTER_LINEAR) > 127
+        sd = distance_transform_edt(~target) - distance_transform_edt(target)   # > 0 outside the picture
+        gy, gx = np.gradient(gaussian_filter(sd, 1.0))
+        tris = Fc.astype(np.int64)
+
+        def seen(X):
+            c = pic.col(X[:, 0], X[:, 1]) * f
+            r = pic.row(X[:, 2], X[:, 1]) * f
+            return c, r
+
+        def silhouette(c, r):
+            # the triangles are a pixel or two across on this canvas: their corners, middles and
+            # edge middles splatted and closed cover what they cover (cv2.fillPoly would fill
+            # their union by the even-odd rule, cancelling the front and back faces out)
+            T = np.stack([c, r], 1)[tris]
+            P_ = np.concatenate([T.reshape(-1, 2), T.mean(1), (T[:, 0] + T[:, 1]) / 2, (T[:, 1] + T[:, 2]) / 2,
+                                 (T[:, 0] + T[:, 2]) / 2])
+            ci = np.clip(np.round(P_[:, 0]).astype(np.int64), 0, Wc - 1)
+            ri = np.clip(np.round(P_[:, 1]).astype(np.int64), 0, Hc - 1)
+            img = np.zeros((Hc, Wc), np.uint8)
+            img[ri, ci] = 1
+            return cv2.morphologyEx(img, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) > 0
+        for it in range(iters):
+            c, r = seen(X)
+            S = silhouette(c, r)
+            edge = S & ~cv2.erode(S.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+            ey, ex = np.nonzero(edge)
+            d = sd[ey, ex]
+            g = np.stack([gx[ey, ex], gy[ey, ex]], 1)
+            g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6)
+            mv = -d[:, None] * g                                           # each outline pixel to the picture's outline
+            sig = max(2.0, 3.0 * f * (1 - it / max(iters, 1)) + f)
+            acc = np.zeros((3, Hc, Wc))
+            np.add.at(acc[0], (ey, ex), mv[:, 0])
+            np.add.at(acc[1], (ey, ex), mv[:, 1])
+            np.add.at(acc[2], (ey, ex), 1.0)
+            acc = np.stack([gaussian_filter(a, sig) for a in acc])
+            fx = acc[0] / np.maximum(acc[2], 1e-9)
+            fy = acc[1] / np.maximum(acc[2], 1e-9)
+            w = np.clip(acc[2] / (acc[2].max() * 0.02 + 1e-12), 0, 1)       # far from any outline: no move
+            fx, fy = fx * w, fy * w
+            dc = map_coordinates(fx, [r, c], order=1, mode='nearest')
+            dr = map_coordinates(fy, [r, c], order=1, mode='nearest')
+            nx, nh = pic.at((r + dr) / f, (c + dc) / f, X[:, 1])
+            X = np.stack([nx, X[:, 1], nh], 1)
+            iou = (S & target).sum() / max((S | target).sum(), 1)
+            print(f'    figure pass {it + 1}: outline IoU {iou:.3f}', flush=True)
+        ob = make(name, [tuple(p) for p in X], [tuple(t) for t in Fc[:, ::-1]], [self.m(mat)], smooth=True)
+        # clean: one voxel skin, smoothed, then cut to [cut, top]
+        bpy.context.view_layer.objects.active = ob
+        rm = ob.modifiers.new('remesh', 'REMESH')
+        rm.mode, rm.voxel_size, rm.adaptivity = 'VOXEL', voxel, 0.0
+        sm = ob.modifiers.new('smooth', 'CORRECTIVE_SMOOTH') if False else ob.modifiers.new('smooth', 'SMOOTH')
+        sm.factor, sm.iterations = 0.5, smooth
+        for md in list(ob.modifiers):
+            bpy.ops.object.modifier_apply(modifier=md.name)
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        for hcut, keep_above in ((cut, True), (top, False)):
+            if (keep_above and hcut > -0.5) or (not keep_above and hcut < 1.5):
+                res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                                             plane_co=(0, 0, hcut), plane_no=(0, 0, 1),
+                                             clear_inner=keep_above, clear_outer=not keep_above)
+                edges = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+                if edges:
+                    bmesh.ops.holes_fill(bm, edges=edges)
+        bm.to_mesh(ob.data)
+        bm.free()
+        for poly in ob.data.polygons:
+            poly.use_smooth = True
+        if gold is not None:
+            # faces whose middle the picture shows gold (near side as seen, far side mirrored)
+            gi = len(ob.data.materials)
+            ob.data.materials.append(self.m('gold'))
+            g8 = gold.astype(np.uint8)
+            Hg, Wg = g8.shape
+            for poly in ob.data.polygons:
+                p_ = poly.center
+                yy = -abs(p_.y)                                           # the far side as the near
+                c_ = float(pic.col(p_.x, yy)) * pic.f
+                r_ = float(pic.row(p_.z, yy)) * pic.f
+                if 0 <= int(r_) < Hg and 0 <= int(c_) < Wg and g8[int(r_), int(c_)]:
+                    poly.material_index = gi
+        self.add(ob)
+        self.objs[name] = ob
+        return ob
 
     # ------------------------------------------------------------ the finished piece
     def done(self):
@@ -1724,10 +1886,12 @@ def ruler(path, out, tilt=0.0, scale=3.0):
     cv2.imwrite(out, canvas)
 
 
-def cutmask(path, out=None):
+def cutmask(path, out=None, keep=None):
     """a -mask.png for a picture of one piece standing in the middle (a detail picture, a hero):
     Segment Anything (ViT-B, cached) prompted with points down the middle and the four corners as
-    background, small holes filled. Check it by eye before use."""
+    background, small holes filled. keep: holes of at least this many pixels stay open (a
+    tulip's or a crown's real openings, which the background shows through). Check it by eye
+    before use."""
     os.environ.setdefault('SAM_REPO', 'Xenova/sam-vit-base')
     import sam
     img = cv2.imread(path)
@@ -1738,7 +1902,7 @@ def cutmask(path, out=None):
     n, lab, st, _ = cv2.connectedComponentsWithStats(1 - m, connectivity=4)
     for i in range(1, n):
         x_, y_, w_, h_, a_ = st[i]
-        if a_ < 0.002 * H * W and x_ > 0 and y_ > 0 and x_ + w_ < W and y_ + h_ < H:
+        if a_ < 0.002 * H * W and x_ > 0 and y_ > 0 and x_ + w_ < W and y_ + h_ < H and not (keep and a_ >= keep):
             m[lab == i] = 1
     out = out or os.path.splitext(path)[0] + '-mask.png'
     cv2.imwrite(out, m * 255)
@@ -1750,8 +1914,14 @@ def main():
         ruler(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)
         return
     if sys.argv[1] == 'mask':
-        for p_ in sys.argv[2:]:
-            print(cutmask(p_))
+        args = sys.argv[2:]
+        keep = None
+        if '--keep' in args:                 # bl.py mask PIC... --keep 12: holes of 12 px or more stay open
+            i = args.index('--keep')
+            keep = int(args[i + 1])
+            args = args[:i] + args[i + 2:]
+        for p_ in args:
+            print(cutmask(p_, keep=keep))
         return
     mod_name, out = sys.argv[1], sys.argv[2]
     os.chdir(os.path.dirname(os.path.dirname(M)))      # apps/web-prototype
@@ -1778,7 +1948,14 @@ def main():
                       straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
                       eye=eye_)
             P = Piece(pic, mod.MATS[side], side, t)
-            fn(P)
+            try:
+                fn(P)
+            except Exception as e:                 # a figure whose free-model shape is not made yet
+                if type(e).__name__ != 'Missing':
+                    raise
+                print(f'{side}{t}: its figure shape is queued ({e}); make it with '
+                      f'~/.cache/chackmate/pv/bin/python tools/model/tsg.py (about 4 to 13 minutes), then run again')
+                continue
             P.done()
             path = os.path.join(tmp, f'{mod_name}-{side}{t}.png')
             render(path, math.radians(tilt), view=getattr(mod, 'VIEW', None), eye=eye_)
