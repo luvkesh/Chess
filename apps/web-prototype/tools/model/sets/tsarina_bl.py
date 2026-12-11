@@ -14,7 +14,7 @@ TILT = 8.0
 STRAIGHTEN = True
 
 _ENAMEL = bl.mat((236, 240, 242), 0.12, coat=0.8)
-_MALACHITE = bl.mat((62, 105, 8), 0.12, coat=0.85,
+_MALACHITE = bl.mat((50, 92, 6), 0.12, coat=0.85,
                     veins={'colour': (40, 70, 8), 'scale': 0.08, 'width': 0.01, 'amount': 0.7, 'warp': 0.6})
 _ROSE = bl.mat((105, 150, 215), 0.2, 1.0)
 _PEARL = bl.mat((222, 230, 236), 0.25, coat=1.0)
