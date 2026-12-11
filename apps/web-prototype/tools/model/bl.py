@@ -1919,7 +1919,8 @@ def main():
             dpath = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{side}-{t}{e}') for e in ('.png', '.jpg')]
             dpath = [d_ for d_ in dpath if os.path.exists(d_) and os.path.exists(os.path.splitext(d_)[0] + '-mask.png')]
             eye_ = eye.get(side) if isinstance(eye, dict) else eye
-            pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt, detail=dpath[0] if dpath else None,
+            tilt_ = tilt.get(side, 0.0) if isinstance(tilt, dict) else tilt     # a TILT per side: {'w': 4, 'b': 6}
+            pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt_, detail=dpath[0] if dpath else None,
                       straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
                       eye=eye_)
             P = Piece(pic, mod.MATS[side], side, t)
@@ -1933,8 +1934,8 @@ def main():
                 continue
             P.done()
             path = os.path.join(tmp, f'{mod_name}-{side}{t}.png')
-            render(path, math.radians(tilt), view=getattr(mod, 'VIEW', None), eye=eye_)
-            iou, tile = check(pic, path, math.radians(tilt), label=f'{side}{t}')
+            render(path, math.radians(tilt_), view=getattr(mod, 'VIEW', None), eye=eye_)
+            iou, tile = check(pic, path, math.radians(tilt_), label=f'{side}{t}')
             scores.append((side + t, iou))
             tiles.append(cv2.resize(tile, (int(tile.shape[1] * 560 / tile.shape[0]), 560)))
             print(side + t, f'IoU {iou:.3f}', flush=True)

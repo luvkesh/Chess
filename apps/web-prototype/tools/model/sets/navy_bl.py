@@ -12,6 +12,7 @@ import bl
 PICS = 'tools/model/pics/navy-ref'
 DETAIL = 'tools/model/pics/navy'       # the hero pictures drawn from the lineup: sharper, for details
 TILT = 4.0
+HEIGHTS = {'k': 1.580, 'q': 1.304, 'b': 1.232, 'n': 1.232, 'r': 1.088, 'p': 0.772}   # game units (sets/navy.py)
 # the lineup was shot from close and low: a camera about 3.1 piece heights away with its eye at 0.29
 # of a piece's height (a regular crown then shows its front point highest and its side points
 # lowest, as the picture does, and the front of each foot dips below its sides)
