@@ -385,3 +385,45 @@ def rook(P):
 
 
 MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+
+
+def gold_rows(P, h0, h1, share=0.45, band=0.3, step=0.004, min_len=0.008, sat=90, hue=(8, 34), body='body'):
+    """spans for P.lathe read from the picture: each height's middle strip (band x the outline's
+    half width either side of the axis) is gold where more than `share` of it is saturated
+    yellow-orange; runs shorter than min_len are merged into their neighbours"""
+    import cv2
+    pic = P.pic
+    hsv = cv2.cvtColor(pic.crop, cv2.COLOR_BGR2HSV)
+    hs = np.arange(h0, h1 + 1e-9, step)
+    lab = []
+    for h in hs:
+        r = int(round(float(pic.row(h))))
+        w = max(2, int(pic.width(h) * pic.px() * band))
+        a = int(pic.axis)
+        px = hsv[max(r - 1, 0):r + 2, max(a - w, 0):a + w + 1].reshape(-1, 3)
+        mk = pic.mask[max(r - 1, 0):r + 2, max(a - w, 0):a + w + 1].reshape(-1) > 0
+        px = px[mk]
+        g = ((px[:, 0] >= hue[0]) & (px[:, 0] <= hue[1]) & (px[:, 1] >= sat) & (px[:, 2] > 50)).mean() if len(px) else 0
+        lab.append('gold' if g > share else body)
+    runs = []
+    for h, l in zip(hs, lab):
+        if runs and runs[-1][1] == l:
+            runs[-1][0] = h
+        else:
+            runs.append([h, l])
+    changed = True
+    while changed and len(runs) > 1:
+        changed = False
+        prev = h0
+        for i, (top, l) in enumerate(runs):
+            if top - prev < min_len:
+                if i + 1 < len(runs):
+                    runs.pop(i)
+                else:
+                    runs[i - 1][0] = top
+                    runs.pop(i)
+                changed = True
+                break
+            prev = top
+    runs[-1][0] = 1.0
+    return [(t, l) for t, l in runs]
