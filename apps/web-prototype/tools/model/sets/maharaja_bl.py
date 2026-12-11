@@ -4,9 +4,12 @@ are cut from the approved design pictures (pics/maharaja).
   /opt/bv/bin/python tools/model/bl.py maharaja_bl OUT.jpg r w"""
 import math
 
+import numpy as np
+
 import bl
 
 PICS = 'tools/model/pics/maharaja-ref'
+DETAIL = 'tools/model/pics/maharaja'      # the approved pictures themselves, for the knights' free-model shape
 import os
 TILT = float(os.environ.get('TILT', '6.0'))
 
@@ -264,4 +267,62 @@ def king(P):
             P.meridian(k * math.pi / 8, 0.29, 0.405, 'gold', 0.0025)
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def _gold(pic, c_min=40.0, min_area=0.0004):
+    """the picture's gold on the horse (bridle, browband, mane plume): strongly coloured gold-hued
+    pixels in pieces big enough to be a part"""
+    import cv2
+    import numpy as np
+    L = pic.lab()
+    a, b = L[..., 1] - 128.0, L[..., 2] - 128.0
+    hue = np.degrees(np.arctan2(b, a))
+    m = ((np.hypot(a, b) > c_min) & (hue > 40) & (hue < 95) & (pic.dmask > 0)).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros(n, bool)
+    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= min_area * m.size
+    return keep[lab].astype(np.uint8)
+
+
+# the knights' parts read off their ruler sheets: (axis px, foot row, px a height), collar height
+# and radius, the bridle's straps and the browband's stones (picture pixels)
+_KN = {'w': dict(ruler=(585, 1921, 1878.0), collar=(0.232, 0.178), plinth=0.03,
+                 straps=[[(215, 578), (300, 590), (350, 606), (440, 548), (520, 528), (600, 482), (640, 440)],
+                         [(560, 395), (612, 440), (625, 600), (590, 720), (570, 745)],
+                         [(440, 410), (510, 365), (580, 330)]],
+                 stones=[(515, 320), (490, 360)]),
+       'b': dict(ruler=(558, 1925, 1885.0), collar=(0.212, 0.172), plinth=0.05,
+                 straps=[[(225, 625), (330, 680), (470, 610), (590, 535), (640, 520)],
+                         [(620, 520), (612, 650), (575, 770)],
+                         [(410, 470), (480, 420), (560, 400)]],
+                 stones=[(485, 410)])}
+
+
+def knight(P):
+    K = _KN[P.side]
+    ax, foot, px = K['ruler']
+
+    def hp(pts):
+        return [((x - ax) / px, (foot - y) / px) for x, y in pts]
+    hc, RC = K['collar']
+    # the turned foot: gold plinth, jade bell with a gold line
+    base = fit(P, 0.0, hc - 0.02, sigma=1.0)
+    P.lathe(base, [(K['plinth'], 'gold'), (0.108, 'body'), (0.116, 'gold'), (1.0, 'body')])
+    # the horse: the free model's shape of the picture warped onto the cut-out
+    P.figure(cut=hc + 0.018, smooth=12)
+    # the jewelled jade collar round the horse's chest, a gold pendant under it
+    P.ring(hc, 0.046, mat='body', shape='round', r=RC)
+    for k in range(8):
+        phi = k * math.pi / 4
+        R = RC + 0.016
+        P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), hc)), phi, 0.018, 0.018,
+                 'emerald' if k == 0 else 'gem', cut='round', bezel='gold')
+    P.gem(P.seen(0.15), 0.0, 0.035, 0.04, 'gold', cut='round', bezel=None)
+    # the gold bridle, and the browband's stones
+    P.wire([hp(l) for l in K['straps']], 'gold', 0.006, onto='figure', repeat=1)
+    for x, y in K['stones']:
+        (hx, hh), = hp([(x, y)])
+        P.gem_at(bl.Vector((hx, -0.075, hh)), 0.0, 0.018, 0.02, 'amethyst' if P.side == 'b' else 'gem', cut='oval',
+                 bezel='gold')
+
+
+MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
