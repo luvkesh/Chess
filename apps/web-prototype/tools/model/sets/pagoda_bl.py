@@ -18,12 +18,12 @@ _GOLD = bl.mat((45, 160, 230), 0.22, 1.0)
 MATS = {'w': {'body': bl.mat((196, 222, 238), 0.2, coat=0.7), 'gold': _GOLD,
               'red': bl.mat((30, 30, 150), 0.25, coat=0.7), 'roof': _GOLD,
               'lamp': bl.mat((60, 170, 250), 0.6, glow=0.35, wear=0.0),
-              'dark': bl.mat((25, 30, 40), 0.4), 'gem': bl.gem((40, 30, 200)),
+              'dark': bl.mat((25, 30, 40), 0.4), 'gem': bl.mat((20, 20, 160), 0.05, glass=0.3, glow=0.25, wear=0.0),
               'warm': bl.mat((80, 170, 240), 0.3, coat=0.5, glow=0.3, wear=0.0)},
         'b': {'body': bl.mat((52, 36, 24), 0.3, coat=0.3, wear=0.15), 'gold': _GOLD,
               'red': bl.mat((110, 70, 40), 0.25, coat=0.7), 'roof': bl.mat((150, 92, 45), 0.35, coat=0.3, wear=0.15),
               'lamp': bl.mat((230, 130, 20), 0.6, glow=0.6, wear=0.0),
-              'dark': bl.mat((40, 28, 20), 0.4), 'gem': bl.gem((240, 160, 40)),
+              'dark': bl.mat((40, 28, 20), 0.4), 'gem': bl.mat((170, 90, 10), 0.05, glass=0.3, glow=0.25, wear=0.0),
               'warm': bl.mat((52, 36, 24), 0.3, coat=0.3, wear=0.15)}}
 
 OCT = 1.06
@@ -163,4 +163,80 @@ def rook(P):
     P.lathe(P.fit(0.905, 1.0, iters=10, tol=0.15), [(1.0, 'gold')], name='finial')
 
 
-MODELS = {'r': rook}
+def petal(P, phi, h0, h1, half, thick, mat, name='petal', tip=0.1, edge='gold', prof=None):
+    """a leaf of a tulip: part of the turned outline (the picture's own reach at each height)
+    spanning `half` radians either side of phi, `thick` deep, closing to a point over its top
+    `tip` of height; a gold wire round its edge"""
+    prof = prof or P.fit(h0, h1, iters=10, tol=0.2)
+    hs = np.array([h for h, _ in prof])
+    rs = np.array([r for _, r in prof])
+    nH, nA = 40, 16
+    H = np.linspace(h0, h1, nH)
+    R = np.interp(H, hs, rs)
+    V, F = [], []
+
+    def ang(h):
+        return half * min(1.0, max(0.0, (h1 - h) / tip)) ** 0.7
+
+    for side, dr in ((0, 0.0), (1, -thick)):
+        for h, r in zip(H, R):
+            a = ang(h)
+            for j in range(nA):
+                t = phi - a + 2 * a * j / (nA - 1)
+                rr = max(r + dr, 0.004)
+                V.append((rr * math.sin(t), -rr * math.cos(t), h))
+    n = nH * nA
+    idx = lambda s_, i, j: s_ * n + i * nA + j
+    for i in range(nH - 1):
+        for j in range(nA - 1):
+            F.append([idx(0, i, j), idx(0, i, j + 1), idx(0, i + 1, j + 1), idx(0, i + 1, j)])
+            F.append([idx(1, i, j), idx(1, i + 1, j), idx(1, i + 1, j + 1), idx(1, i, j + 1)])
+        for j in (0, nA - 1):
+            F.append([idx(0, i, j), idx(0, i + 1, j), idx(1, i + 1, j), idx(1, i, j)])
+    for j in range(nA - 1):
+        F.append([idx(0, 0, j), idx(1, 0, j), idx(1, 0, j + 1), idx(0, 0, j + 1)])
+        F.append([idx(0, nH - 1, j), idx(0, nH - 1, j + 1), idx(1, nH - 1, j + 1), idx(1, nH - 1, j)])
+    ob = P.add(bl.make(name, V, F, [P.m(mat)], smooth=True, sharp=60))
+    if edge:
+        for sgn in (-1, 1):
+            pts = []
+            for h, r in zip(H, R):
+                t = phi + sgn * ang(h)
+                pts.append(Vector(((r + 0.001) * math.sin(t), -(r + 0.001) * math.cos(t), h)))
+            P.tube(pts, edge, 0.0035)
+    return ob
+
+
+def bishop(P):
+    w = P.side == 'w'
+    # the drum, the bell with its lacquer band, the scalloped gold rim
+    P.lathe(P.fit(0.0, 0.11, iters=12, tol=0.15), [(1.0, 'gold')] if w else [(0.02, 'gold'), (0.09, 'body'), (1.0, 'gold')], name='drum')
+    quatrefoils(P, 'drum', 0.05, 10, 0.02)
+    P.lathe(P.fit(0.105, 0.225, iters=12, tol=0.15), [(0.185, 'body'), (0.19, 'gold'), (0.212, 'red' if w else 'body'), (1.0, 'gold')], name='bell')
+    rim = P.lathe(P.fit(0.215, 0.275, iters=12, tol=0.15), [(0.24, 'body'), (1.0, 'gold')], name='rim')
+    for k in range(8):
+        phi = k * math.pi / 4
+        p0, N, T, U = P.frame(0.262, phi, 'rim')
+        P.tube([p0 - T * 0.025, p0 + U * 0.02 + N * 0.004, p0 + T * 0.025], 'gold', 0.004)
+    quatrefoils(P, 'bell', 0.15, 8, 0.012, phase=math.pi / 8)
+    # the flared stem with gold flutes, the collar disc, the little cup
+    P.lathe(P.fit(0.265, 0.47, iters=12, tol=0.8), [(1.0, 'body')], name='body')
+    for k in range(8):
+        P.meridian(k * math.pi / 4, 0.28, 0.45, 'gold', 0.003)
+    P.lathe(P.fit(0.455, 0.505, iters=12, tol=0.15), [(1.0, 'gold')], name='collar')
+    P.lathe(P.fit(0.5, 0.575, iters=12, tol=0.15), [(0.555, 'body'), (1.0, 'gold')], name='cup')
+    # the tulip: two great leaves either side, the stone glowing in an inner flame between them
+    for phi in (math.pi / 2, -math.pi / 2):
+        petal(P, phi, 0.56, 0.935, 1.0, 0.05, 'body', tip=0.24)
+        petal(P, phi, 0.6, 0.795, 0.9, 0.012, 'body', name='flame', tip=0.08,
+              prof=[(0.6, 0.05), (0.64, 0.07), (0.68, 0.072), (0.72, 0.06), (0.76, 0.038), (0.785, 0.016), (0.795, 0.004)])
+    prof = [(0.625, 0.0), (0.632, 0.02), (0.65, 0.038), (0.68, 0.045), (0.71, 0.04), (0.74, 0.026), (0.765, 0.008), (0.775, 0.0)]
+    P.lathe(prof, [(1.0, 'gem')], name='stone')
+    P.lathe([(0.77, 0.0), (0.772, 0.007), (0.8, 0.0)], [(1.0, 'gold')], name='stonetip')
+    # the spire where the leaves meet
+    for sgn in (-1, 1):
+        P.tube([Vector((sgn * 0.072, 0, 0.92)), Vector((sgn * 0.03, 0, 0.95)), Vector((0, 0, 0.99))], 'gold' if not w else 'body', 0.008)
+    P.lathe([(0.97, 0.0), (0.975, 0.01), (1.0, 0.0)], [(1.0, 'gold')], name='spire')
+
+
+MODELS = {'r': rook, 'b': bishop}
