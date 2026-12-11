@@ -408,6 +408,10 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
 - `P.relief(PALETTE, 'gold', box, 'gold', depth)`: the picture's shapes of a colour (a
   fleur-de-lis, a shield's border, a crest) raised from a part, outlines and holes kept.
 - `P.notches(part, h, phis, width, inner=)`: crenels cut through a part (boolean), edges rounded.
+- `P.pilaster(phi, h0, h1, w, out, mat, body=, foot=, shift=)`: a square, flat-faced rib up a part
+  (a rook's pilasters; `shift` for gold strips along its edges, `foot` to flare it out at its foot).
+  `TILT` may be a dict by side and side+type (`{'w': 12, 'bp': 10}`) when pieces stand at different
+  depths in the picture.
 - `P.tube(points, mat, radius)` and `bl.make(name, verts, faces, ...)` for anything else; any
   bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
   with `P.add(ob)`.
