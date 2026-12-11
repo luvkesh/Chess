@@ -97,14 +97,18 @@ def king(P):
     P.lathe(P.fit(0.0, 0.135), [(0.022, 'gold'), (1.0, 'body')])
     P.ring(0.072, 0.01, mat='gold', out=0.003)
     shaft(P, 0.13, 0.515, 22, 0.011)
-    P.relief(pal, 'dark', (-0.03, 0.025, -0.3, 0.3), 'ink', depth=0.003, repeat=2, min_px=6)
     # carved band: a dark-inked meander below a moulded ring, the disc it carries
     P.lathe(P.fit(0.51, 0.6), [(1.0, 'body')], name='band')
-    P.relief(pal, 'dark', (0.515, 0.58, -0.16, 0.16), 'ink', depth=0.004, body='band', repeat=2, min_px=6)
+    rb = P.r(0.555, 'band')
+    for k in range(24):
+        a = k * 2 * math.pi / 24
+        P.scroll(0.555, a, 0.011, mat='ink', wire=0.003, body='band', flip=1 if k % 2 else -1)
     # the drum and its gold laurel wreath, the dome and its neck
     drum = [(h, r - (0.012 if 0.685 <= h <= 0.75 else 0.0)) for h, r in P.fit(0.6, 0.85)]
     P.lathe(drum, [(0.684, 'body'), (0.752, 'gold'), (1.0, 'body')], name='drum')
-    P.relief(pal, 'gold', (0.66, 0.76, -0.14, 0.14), 'gold', depth=0.012, body='drum', repeat=2, min_px=10)
+    for k in range(18):
+        a = k * 2 * math.pi / 18
+        P.leaf(0.672, 0.752, a, 0.03, mat='gold', depth=0.012, body='drum', lean=0.25)
     cross(P, 0.845, 1.0, 0.897, 0.943, 0.075, 0.022)
 
 
@@ -113,22 +117,30 @@ def queen(P):
     P.lathe(P.fit(0.0, 0.155), [(0.018, 'gold'), (0.084, 'body'), (0.096, 'gold'), (1.0, 'body')])
     shaft(P, 0.15, 0.545, 22, 0.011)
     # Corinthian capital: astragal, bell, abacus; the leaves in relief
-    P.lathe(P.fit(0.54, 0.7), [(1.0, 'body')], name='capital')
-    P.relief(pal, 'body', (0.56, 0.69, -0.18, 0.18), 'body', depth=0.01, body='capital', repeat=4, min_px=30)
-    P.relief(pal, 'gold', (0.56, 0.69, -0.18, 0.18), 'gold', depth=0.012, body='capital', repeat=2, min_px=8)
+    P.lathe([(h, r - (0.012 if 0.56 < h < 0.68 else 0.0)) for h, r in P.fit(0.54, 0.7)], [(1.0, 'body')], name='capital')
+    for k in range(8):
+        a = k * math.pi / 4
+        P.leaf(0.565, 0.64, a, 0.03, mat='body', depth=0.008, body='capital')
+        P.leaf(0.585, 0.675, a + math.pi / 8, 0.028, mat='body', depth=0.01, body='capital')
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        for flip in (-1, 1):
+            P.scroll(0.652, a + flip * 0.16, 0.022, mat='body', wire=0.008, body='capital', flip=flip)
+    if P.side == 'w':
+        P.leaf(0.6, 0.66, 0.42, 0.018, mat='gold', depth=0.015, body='capital')
     # the cup and the crown on it
     cup = P.fit(0.7, 0.845)
     R = cup[-1][1]
     P.lathe(cup + [(0.85, R - 0.004), (0.85, R - 0.014), (0.8, 0.0)], [(1.0, 'body')], name='cup')
     # the crown: a white scalloped rim with a gold bead, gold points with round tips
-    P.crown(0.838, 0.9, R - 0.012, R + 0.006, 10, 'body', rim=None, shape='arch', width=2 * math.pi / 10 * 0.98,
+    P.crown(0.838, 0.878, R - 0.012, R + 0.004, 10, 'body', rim=None, shape='arch', width=2 * math.pi / 10 * 0.98,
             thick=0.012, flare=1.0)
     P.ring(0.842, 0.01, body='cup', mat='gold', out=0.002)
-    P.crown(0.86, 0.95, R - 0.004, 0.168, 10, 'gold', rim=None, shape='flame', width=0.12, thick=0.012, flare=1.0)
-    for k in range(10):
-        a = k * math.pi / 5
-        rr = 0.168 - 0.006
-        P.gem_at(bl.Vector((rr * math.sin(a), -rr * math.cos(a), 0.945)), a, 0.014, 0.016, 'gold', cut='round',
+    P.crown(0.85, 0.915, R - 0.004, 0.172, 12, 'gold', rim=None, shape='flame', width=0.11, thick=0.012, flare=1.4)
+    for k in range(12):
+        a = k * math.pi / 6
+        rr = 0.172 - 0.004
+        P.gem_at(bl.Vector((rr * math.sin(a), -rr * math.cos(a), 0.905)), a, 0.012, 0.014, 'gold', cut='round',
                  bezel=None)
     P.lathe([(0.86, 0.0), (0.86, 0.05)] + P.fit(0.88, 1.0, core=True), [(1.0, 'gold')], name='finial')
 
