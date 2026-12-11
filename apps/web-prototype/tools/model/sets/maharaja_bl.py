@@ -20,7 +20,7 @@ _EMER = bl.gem((110, 140, 20))
 _AGATE = bl.mat((60, 75, 95), 0.2, coat=0.6)
 _ENAMEL = bl.mat((8, 2, 72), 0.22, 0.6)
 _CORAL = bl.mat((20, 25, 170), 0.06, 0.3, coat=1.0)
-_AMETH = bl.gem((120, 40, 90))
+_AMETH = bl.mat((90, 20, 60), 0.06, 0.3, coat=1.0)
 _DIAM = bl.gem((235, 235, 230), ior=2.4)
 MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'green': _GJADE},
         'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'green': _EMER}}
@@ -148,27 +148,46 @@ def bishop(P):
             [(0.032, 'gold'), (0.455, 'body'), (0.56, 'gold'), (0.748, 'body'), (1.0, 'gold')])
     for k in range(18):
         P.meridian(k * math.pi / 9, 0.12, 0.45, 'body', 0.008)
-    for k in range(24):
-        P.meridian(k * math.pi / 12, 0.57, 0.745, 'body', 0.007)
-    # the spire above the band and the gold finial
+    for k in range(22):
+        P.meridian(k * 2 * math.pi / 22, 0.575, 0.735, 'body', 0.015, proud=0.2)
+    # the spire above the band, carved with twisting flutes, and the gold finial
     spire = fit(P, 0.765, 0.935, sigma=1.0, core=True)
     P.lathe(spire, [(1.0, 'body')], name='spire')
-    P.lathe([(0.93, 0.0), (0.93, 0.02)] + P.fit(0.935, 1.0, core=True), [(1.0, 'gold')], name='finial')
-    # four gold leaf frames round the spire's foot, a stone in each
+    for k in range(12):
+        P.meridian(lambda h, k=k: k * math.pi / 6 + (h - 0.765) * 3.0, 0.77, 0.925, 'body', 0.006, body='spire')
+    P.ring(0.938, 0.012, mat='gold', body='spire', r=0.02)
+    P.lathe([(0.93, 0.0), (0.93, 0.02)] + P.fit(0.945, 1.0, core=True), [(1.0, 'gold')], name='finial')
+    # four gold leaf frames round the spire's foot, a big stone in each, gold beads between
     top = P.r(0.755)
-    P.crown(0.75, 0.865, top * 0.86, top * 0.98, 4, 'gold', rim='gold', shape='arch', width=2 * math.pi / 4 * 0.42,
-            phase=math.pi / 4, flare=1.0, thick=0.01, gem='gem', gem_size=(0.6, 0.6))
+    def leaf(v):
+        # a pointed leaf: round below, its tip at the top
+        return math.sin(math.pi * (0.25 + 0.75 * v)) ** 0.6 if v < 0.999 else 0.0
+    P.crown(0.745, 0.865, top * 0.98, top * 1.0, 4, 'gold', rim='gold', shape=leaf, width=2 * math.pi / 4 * 0.55,
+            phase=math.pi / 4, flare=1.0, thick=0.01, gem='gem', gem_size=(0.6, 0.62))
+    for k in range(4):
+        phi = k * math.pi / 2
+        R = P.r(0.78, 'spire') + 0.006
+        P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.78)), phi, 0.008, 0.008, 'gold', cut='round')
     # the necklace of stones round the stem, dipping at the front
-    for k in range(14):
-        phi = k * math.pi / 7
-        h = 0.175 - 0.035 * math.cos(phi) * (1 if abs(math.sin(phi)) < 0.99 else 0)
-        P.gem(P.seen(h), phi, 0.02, 0.02, 'emerald' if k % 2 == 0 else 'ruby', cut='round', bezel='gold', rim=0.35)
+    def neck(phi):
+        return 0.25 - 0.07 * max(0.0, math.cos(phi))
+    chain = []
+    for j in range(73):
+        phi = j * 2 * math.pi / 72
+        Pn, N, _, _ = P.frame(neck(phi), phi)
+        chain.append(Pn + N * 0.004)
+    P.tube(chain, 'gold', 0.004)
+    for k in range(16):
+        phi = k * math.pi / 8
+        P.gem(neck(phi), phi, 0.022, 0.022, 'emerald' if k % 2 == 0 else 'ruby', cut='round', bezel='gold', rim=0.35)
     for k in range(10):
         P.gem(P.seen(0.505), k * math.pi / 5, 0.022, 0.022, 'emerald' if k % 2 == 0 else 'ruby', cut='round',
               bezel='gold', rim=0.3)
-    # the turban's jewel: a ruby over an amethyst, set in gold
-    P.gem(P.seen(0.722), 0.0, 0.026, 0.03, 'ruby', cut='oval', bezel='gold', rim=0.35)
-    P.gem(P.seen(0.655), 0.0, 0.024, 0.032, 'amethyst', cut='oval', bezel='gold', rim=0.35)
+    # the turban's jewel: a ruby over an amethyst in a gold mount, gold beads hanging below
+    for h, r in ((0.608, 0.008), (0.59, 0.007), (0.575, 0.009)):
+        P.gem(P.seen(h), 0.0, r, r, 'gold', cut='round', bezel=None)
+    P.gem(P.seen(0.705), 0.0, 0.03, 0.036, 'gem', cut='oval', bezel='gold', rim=0.3)
+    P.gem(P.seen(0.645), 0.0, 0.025, 0.032, 'amethyst', cut='oval', bezel='gold', rim=0.3)
 
 
 def _bar(P, x0, x1, z0, z1, d, mat, bevel=0.006):
