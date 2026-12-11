@@ -5,14 +5,16 @@
 // game server (net.js) still takes over once it is connected.
 (function () {
   'use strict';
-  // Where the relay lives. Empty until it is deployed; `?rt=ws://localhost:8787` points a test
+  // Where the relay lives (services/realtime, deployed 2026-12-11); `?rt=ws://localhost:8787` points a test
   // page at a local copy.
-  const DEFAULT_URL = '';
+  const DEFAULT_URL = 'wss://chackmate-rt.luvkesh.workers.dev';
   const url = () => {
     let u = '';
     try { u = new URLSearchParams(location.search).get('rt') || ''; } catch (e) { /* no location */ }
     if (u && !/^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)) u = '';   // only a local copy may be named in the address
-    return (u || DEFAULT_URL).replace(/\/$/, '');
+    // the relay only answers pages from the game's own sites, which are all served over https
+    const site = typeof location !== 'undefined' && location.protocol === 'https:';
+    return (u || (site ? DEFAULT_URL : '')).replace(/\/$/, '');
   };
   // One id per page, kept across a dropped line so a game in progress keeps its player.
   const me = 'p' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('');
