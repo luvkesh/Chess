@@ -12,6 +12,7 @@ import bl
 PICS = 'tools/model/pics/navy-ref'
 DETAIL = 'tools/model/pics/navy'       # the hero pictures drawn from the lineup: sharper, for details
 TILT = 4.0
+HEIGHTS = {'k': 1.580, 'q': 1.304, 'b': 1.232, 'n': 1.232, 'r': 1.088, 'p': 0.772}   # game units (sets/navy.py)
 # the lineup was shot from close and low: a camera about 3.1 piece heights away with its eye at 0.29
 # of a piece's height (a regular crown then shows its front point highest and its side points
 # lowest, as the picture does, and the front of each foot dips below its sides)
@@ -230,4 +231,56 @@ def knight(P):
            'gold', 0.006)
 
 
-MODELS = {'q': queen, 'r': rook, 'n': knight}
+def king(P):
+    fr = P.pic.front
+    # foot (two gold rings, a groove between), marble bell, the broad gold waist ring
+    base = bl.groove(bl.groove(P.fit(0.0, fr(0.212)), fr(0.024), 0.006, 0.005), fr(0.046), 0.004, 0.004)
+    P.lathe(base, [(fr(0.05), 'gold'), (fr(0.172), 'body'), (1.0, 'gold')])
+    # the column: eight convex marble leaves with gold-edged seams, as the queen's
+    column = [(h, r - 0.003) for h, r in P.fit(fr(0.206), fr(0.604))]
+    P.lathe(column, [(1.0, 'body')], name='column', scallop=(8, 0.05, 0.0))
+    lo, hi = fr(0.40), fr(0.53)
+
+    def gap(h):
+        # each seam opens into two below lo (curving out to meet its neighbours' at the foot: pointed
+        # leaves) and into a V above hi
+        return 0.016 + 0.37 * max(0.0, (lo - h) / (lo - fr(0.208))) ** 0.6 + 0.32 * max(0.0, (h - hi) / 0.07)
+    for k in range(8):
+        for sgn in (-1, 1):
+            P.meridian(lambda h, k=k, sgn=sgn: k * math.pi / 4 + sgn * gap(h), fr(0.208), fr(0.602), 'gold', 0.0048,
+                       body='column', proud=0.5)
+    # the neck's broad gold ring, the crown's gold band
+    P.lathe(P.fit(fr(0.598), fr(0.648)), [(1.0, 'gold')], name='neck')
+    P.lathe(P.fit(fr(0.644), fr(0.703)), [(1.0, 'gold')], name='band')
+    # the crown: eight ruby rhombi in gold frames standing on a marble dome
+    bottom, valley, peak, rise = fr(0.712), fr(0.775), fr(0.845), 0.15   # read on the front point
+    dep = rise * 0.072
+    r0 = P.pic.width(0.71) * 0.9
+
+    def wall(h):
+        v = (h - valley) / ((peak - valley) * 0.82) if h > valley else (valley - h) / ((valley - bottom) * 0.82)
+        return P.pic.width(h) - 0.002 - dep * min(max((1 - v) / 0.55, 0.0), 1.0)
+    P.crown_wall(fr(0.70), valley, peak, r0, 0.26, 8, 'body', gem='gem', radius=wall, gem_rise=rise, bottom=bottom)
+    dome = [(0.70, r0 - 0.02), (0.75, r0 - 0.03), (0.795, 0.10), (0.825, 0.06), (0.842, 0.03), (0.848, 0.0)]
+    P.lathe(dome, [(1.0, 'body')], name='dome')
+    # the cross: a gold collar, then the cross itself cut flat from the picture's outline
+    P.lathe([(0.84, 0.0), (0.84, 0.02)] + P.fit(0.846, 0.878, core=True), [(1.0, 'gold')], name='collar')
+    P.plate(0.875, 1.0, 0.045, 'gold')
+    # stones: the big rhombus on the bell, one in the column's top V, one on the band; gold studs round the band
+    for phi in (0.0, math.pi):
+        P.gem(P.seen(0.107), phi, 0.033, 0.049, 'gem', bezel='gold', upright=0.85, rise=0.5, rim=0.42, out=0.008)
+        P.gem(fr(0.565), phi, 0.011, 0.03, 'gem', bezel='gold', body='column', out=0.004)
+        P.gem(P.seen(0.672, body='band'), phi, 0.011, 0.016, 'gem', bezel='gold', body='band')
+    for k in range(12):
+        if k % 6:
+            P.gem(P.seen(0.672, body='band'), k * math.pi / 6, 0.006, 0.006, 'gold', cut='round', body='band', bezel=None)
+    # the gold scrolls round the bell, the filigree on the column's foot
+    scroll = P.pic.emblem((0.05, 0.11, -0.33, 0.33), smooth=0.6)
+    P.wire(P.lines(None, None, (0.05, 0.11, -0.33, 0.33), min_px=5, mask=scroll, exclude=[(0.05, 0.165, -0.05, 0.05)]),
+           'gold', 0.0055)
+    fil = P.pic.emblem((0.29, 0.385, -0.05, 0.05), mirror=True)
+    P.relief(None, None, (0.29, 0.385, -0.05, 0.05), 'gold', depth=0.005, body='column', mask=fil, repeat=2, min_px=6,
+             close=0)
+
+
+MODELS = {'k': king, 'q': queen, 'r': rook, 'n': knight}
