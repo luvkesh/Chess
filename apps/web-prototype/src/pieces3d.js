@@ -7046,7 +7046,7 @@ function ChacklatePieces(THREE, K) {
     },
     imperial: {
       id: 'imperial', name: 'Imperial Rome', era: 'Ancient Rome', year: 'AD 113', tint: '#4a1840',
-      mesh: 'imperial',
+      mesh: 'imperial', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Fit for an emperor: purple porphyry, a stone so rare that only emperors could use it, set against white Carrara marble and gilded bronze. Every column winds with a spiral band, like Trajan\'s Column, which still stands in Rome today.',
       lore: {
         k: 'A golden laurel crown, an orb and a cross above a spiral column.',
