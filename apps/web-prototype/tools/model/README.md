@@ -411,6 +411,13 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   strands, wires above and below, a wheel medallion at the front) where the picture is too small
   to trace one.
 - `P.notches(part, h, phis, width, inner=)`: crenels cut through a part (boolean), edges rounded.
+- Ornaments (from the royal and jewel sets): `P.gold_rows(h0, h1)` reads lathe spans from the
+  picture (each height's middle strip gold or body); `P.fluted_body(prof, spans, [(h0, h1, n,
+  depth)])` a turned body with true concave flutes; `P.lobes(h, n, a, b, c)` carved lobes round a
+  band; `P.leaf(h0, h1, phi, half_w)` a raised acanthus leaf with a vein; `P.scroll(h, phi, size)`
+  a C-scroll of wire; `P.blob(c, (T, N, U), radii, mat)` a pearl or bead; `P.plate(h0, 1.0, thick,
+  mat)` a flat cross or star cut from the picture's own outline (a hand-made finial that stops
+  short of the picture's top shows as blue there).
 - `P.tube(points, mat, radius)` and `bl.make(name, verts, faces, ...)` for anything else; any
   bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
   with `P.add(ob)`.
@@ -433,6 +440,17 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   `P.lathe(..., scallop=(n, depth, phase))` (a fluted or lobed body); `P.relief(..., onto=)` and
   `P.wire(..., onto=)` put details on any part, turned or not.
 
+**Knights and figures** (anything carved rather than built: a horse's head, a mitre, a robed
+figure, a breaking wave): `P.figure(cut=, top=, gold=, smooth=)` takes the free model's shape
+of the DETAIL picture (its `-mask.png` from `bl.py mask`; the first run queues it, then
+`~/.cache/chackmate/pv/bin/python tools/model/tsg.py` makes it in 5 to 13 minutes, never beside
+a build), sets it in the piece's frame through the detail picture's registration, warps it
+until its outline is the cut-out's, remeshes it clean and keeps only heights `cut`..`top`, so a
+carved band can sit on a lathed body. `gold`: a 0/1 mask of the detail picture (see `_gold()`
+in navy_bl.py) whose faces take the gold material, both sides alike. Then add what the free
+model softens as real parts: eyes, collar borders and scrolls with `P.wire(..., onto='figure')`
+and `P.relief(..., onto='figure')`. Royal Navy's knight is the worked example (0.981).
+
 **The check** (each piece rendered in Cycles from the picture's camera beside its cut-out):
 
 ```
@@ -448,10 +466,8 @@ stones, bands, lines). Keep comparing side by side and fixing; the owner's bar i
 A small cut-out (under about 200 px wide) may stop near 0.975 when what is left is an even
 one-pixel fringe; say so on the sheet.
 
-**Still to come from the sets lead** (do not wait for them to start modelling): knights and
-figures (the free model's mesh as a base, warped until its outline is the picture's, remeshed
-clean, then detailed), and the game export (game meshes and atlases from the Blender model
-into the pack). Until the export lands, build no packs.
+**Still to come from the sets lead** (do not wait for it to start modelling): the game export
+(game meshes and atlases from the Blender model into the pack). Until it lands, build no packs.
 
 ## Sets, packs and who has them
 
