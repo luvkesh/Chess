@@ -41,7 +41,7 @@ MATS = {'w': {'pbase': _GOLD, 'pearl': bl.mat((222, 226, 230), 0.08, coat=1.0),
               'stone': bl.mat((255, 190, 80), 0.0, glass=1.0, ior=1.77, glow=0.6, wear=0.0), 'amber': _AMBER, 'crystal': bl.mat((255, 170, 60), 0.1, glow=0.6, wear=0.0),
               'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((175, 198, 215), 0.25, 1.0),
               'panel': bl.mat((80, 30, 10), 0.15, coat=0.9, glow=0.12),
-              'heart': bl.mat((255, 235, 190), 0.5, glow=0.9, wear=0.0),
+              'heart': bl.mat((255, 210, 120), 0.5, glow=0.9, wear=0.0),
               'pilaster': bl.mat((70, 66, 64), 0.25, 1.0), 'light': bl.mat((255, 120, 0), 0.4, glow=0.2, wear=0.0),
               'gem': bl.gem((250, 160, 60))}}
 # how the pictures' colours show (BGR samples per class)
@@ -304,9 +304,17 @@ def pawn(P):
     plate(P, diamond(0.28, 0.44, 0.04), 0.28, 0.44, 0.0, 'gold', body='bell', out=0.002)
     plate(P, diamond(0.29, 0.43, 0.03), 0.29, 0.43, 0.0, 'light', body='bell', out=0.004)
     plate(P, diamond(0.06, 0.15, 0.025), 0.06, 0.15, 0.0, 'light', out=0.003)
-    c, hh = 0.715, 0.026
-    plate(P, lambda h: 0.11 * math.sqrt(max(0.0, 1 - ((h - c) / hh) ** 2)) + 1e-4, c - hh, c + hh, 0.0, 'heart',
-          body='ball', out=0.003, cols=16)
+    # the visor: a lit slit across the ball's front, a little below its middle
+    c, hh = cz - 0.08 * rb, 0.02
+    plate(P, lambda h: 0.85 * rb * math.sqrt(max(0.0, 1 - ((h - c) / (1.8 * hh)) ** 2)) + 1e-4, c - 1.8 * hh,
+          c + 1.8 * hh, 0.0, 'light', body='ball', out=0.002, cols=24)
+    plate(P, lambda h: 0.7 * rb * math.sqrt(max(0.0, 1 - ((h - c) / hh) ** 2)) + 1e-4, c - hh, c + hh, 0.0, 'heart',
+          body='ball', out=0.004, cols=24)
+    # gold seams sweeping round the bell, either side of each diamond panel
+    for k in range(6):
+        for sg in (-1, 1):
+            P.meridian(lambda h, k=k, sg=sg: k * math.pi / 3 + sg * (0.22 + 0.5 * (h - 0.22)), 0.22, 0.54, 'gold',
+                       radius=0.0035, body='bell')
 
 
 MODELS = {'r': rook, 'q': queen, 'b': bishop, 'p': pawn}
