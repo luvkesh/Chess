@@ -41,16 +41,23 @@
     // so it says so at once and the online cards show Coming soon.
     let framed = true;
     try { framed = window.top !== window.self; } catch (e) { framed = true; }
-    if (!framed && !window.claude) return setLink('unavailable');
-    // The page's runtime arrives a moment after load, or never when the file is opened on its own.
-    for (let i = 0; i < 20 && !c; i++) {
-      const g = window.claude;
-      if (g && typeof g.use === 'function') c = g;
-      else await new Promise((r) => setTimeout(r, 500));
+    // On its own site the page meets players through the Chackmate relay (wsroom.js) instead.
+    const RT = window.ChacklateRT;
+    if (!framed && !window.claude) {
+      if (!RT || !RT.url()) return setLink('unavailable');
+      try { lobby = await RT.lobby(); } catch (e) { lobby = null; }
+      if (!lobby) return setLink('unavailable');
+    } else {
+      // The page's runtime arrives a moment after load, or never when the file is opened on its own.
+      for (let i = 0; i < 20 && !c; i++) {
+        const g = window.claude;
+        if (g && typeof g.use === 'function') c = g;
+        else await new Promise((r) => setTimeout(r, 500));
+      }
+      if (!c) return setLink('unavailable');
+      try { lobby = await c.use('room'); } catch (e) { lobby = null; }
+      if (!lobby) return setLink('unavailable');
     }
-    if (!c) return setLink('unavailable');
-    try { lobby = await c.use('room'); } catch (e) { lobby = null; }
-    if (!lobby) return setLink('unavailable');
     lobby.onConnection((on) => {
       const was = ready; ready = on;
       if (on) { setLink('ready'); clubCard(); }

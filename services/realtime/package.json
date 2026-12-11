@@ -1,0 +1,9 @@
+{
+  "name": "@chacklate/realtime",
+  "private": true,
+  "description": "Live tables for the public Chackmate site: a Cloudflare Worker with one Durable Object per room",
+  "scripts": {
+    "test": "node test/room.test.js",
+    "deploy": "npx wrangler@4 deploy"
+  }
+}

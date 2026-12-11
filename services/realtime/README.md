@@ -1,0 +1,21 @@
+# Chackmate live tables (public site)
+
+Inside its Claude link the game meets other players through the page's `room` capability. The public site (chackmate.chacklate.com) is a plain page with no such room, so this small Cloudflare Worker provides the same thing: one Durable Object per room (`lobby`, `cm-<code>`), each page's presence shared with everyone in it. Nothing is stored; a room is empty once its last page leaves. The game's side is `apps/web-prototype/src/wsroom.js`.
+
+Free plan: Workers Free includes SQLite-backed Durable Objects and WebSocket hibernation, so idle tables cost nothing.
+
+## Deploy
+
+```sh
+cd services/realtime
+npx wrangler@4 login     # once, in a browser
+npx wrangler@4 deploy    # prints https://chackmate-rt.<account>.workers.dev
+```
+
+Then set `DEFAULT_URL` in `apps/web-prototype/src/wsroom.js` to `wss://chackmate-rt.<account>.workers.dev`, rebuild the game and publish the site.
+
+## Test
+
+`node test/room.test.js` checks the room rules. For the whole game over a local copy: `npx wrangler@4 dev --port 8787`, then `RT=ws://127.0.0.1:8787 node apps/web-prototype/test/online.e2e.js` after building the game.
+
+Only pages from chacklate.com, its subdomains, *.pages.dev and localhost may connect. Room names, presence size (8 KB) and update rate (10 a second after a burst of 30) are limited in `src/room-core.js`.
