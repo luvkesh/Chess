@@ -6979,7 +6979,8 @@ function ChacklatePieces(THREE, K) {
   // ------------------------------------------------------------------ sets
   const SETS = {
     regency: {
-      id: 'regency', name: 'Regency Gilt', era: 'Regency England', year: 'c. 1815', tint: '#5c1428',
+      id: 'regency', name: 'Regency Gilt', era: 'Regency England', year: 'c. 1815', tint: '#5c1428', sided: true,
+      mesh: 'regency1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Made for a royal summer house by the sea, where the Prince Regent played on a lacquered table under painted dragons. White and black lacquer, polished until it mirrors candlelight, with crowns, pearls and manes laid in real-looking gold leaf.',
       lore: {
         k: 'His crown has eight arches, each set with four pearls, and a gold cross to show he is the most important piece on the board.',
@@ -7011,7 +7012,7 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => (side === 'w' ? { body: MATS.boxwood() } : { body: MATS.ebony() }),
     },
     pharaoh: {
-      mesh: 'classic2', meshLook: { b: { clearcoat: 0.5 } },
+      mesh: 'pharaoh1', face: 'viewer', meshLook: { clearcoat: 0 },
       id: 'pharaoh', name: "Pharaoh's Treasure", era: 'Ancient Egypt', year: 'c. 1330 BC', tint: '#1d2f7a',
       story: 'Inspired by the treasures of the boy king Tutankhamun: alabaster that glows like moonlight, black basalt from the desert, and collars of gold, blue lapis lazuli and red carnelian. Every piece stands on a drum of gold set with a gem.',
       lore: {
@@ -7030,7 +7031,7 @@ function ChacklatePieces(THREE, K) {
 
     olympian: {
       id: 'olympian', name: 'Olympian Marble', era: 'Ancient Greece', year: 'c. 440 BC', tint: '#2a5a7a',
-      mesh: 'olympian',
+      mesh: 'olympian', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Carved in the spirit of the Parthenon in Athens: white marble from Mount Pentelicus, dark marble from Eleusis, and bronze that shines like the shields of Olympia. Look for the Greek key that runs round every base like a little maze.',
       lore: {
         k: 'An Ionic column with curling scrolls, a crown of olive leaves and a bronze cross.',
@@ -7045,7 +7046,7 @@ function ChacklatePieces(THREE, K) {
     },
     imperial: {
       id: 'imperial', name: 'Imperial Rome', era: 'Ancient Rome', year: 'AD 113', tint: '#4a1840',
-      mesh: 'imperial',
+      mesh: 'imperial', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Fit for an emperor: purple porphyry, a stone so rare that only emperors could use it, set against white Carrara marble and gilded bronze. Every column winds with a spiral band, like Trajan\'s Column, which still stands in Rome today.',
       lore: {
         k: 'A golden laurel crown, an orb and a cross above a spiral column.',
@@ -7383,7 +7384,7 @@ function ChacklatePieces(THREE, K) {
     },
     elemental: {
       id: 'elemental', name: 'Fire and Ice', era: 'Where the volcano meets the glacier', year: 'Long ago', tint: '#5a1e1a', bySide: true,
-      mesh: 'glass1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.05, glow: 1.6 },
+      mesh: 'elemental1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Two kingdoms meet across the board. White is the Ice Court, carved from glacier ice with frost-wolf knights; Black is the Fire Court, cast in red-hot stone with dragon knights. Every piece glows from inside, and every one stands on the same rune stone.',
       lore: {
         k: 'A bearded king in a cloak, his crown and his staff made of ice or of fire.',
@@ -7434,7 +7435,7 @@ function ChacklatePieces(THREE, K) {
     },
     lumen: {
       id: 'lumen', name: 'Light and Void', era: 'A citadel in the sky', year: 'Far in the future', tint: '#1a2440',
-      mesh: 'lumen1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06, metal: 0.8, glow: 1.3 },
+      mesh: 'lumen1', face: 'viewer', meshLook: { clearcoat: 0, glow: 1.3 },
       story: 'Two armies from a citadel floating above the clouds. Light is pearl-white marble veined in gold and lit amber; Void is black glass lit electric blue. Look for the glowing diamond every piece carries at its foot.',
       lore: {
         k: 'A robed sentinel in a crowned helm with a glowing visor, under a double chevron.',
@@ -7468,15 +7469,15 @@ function ChacklatePieces(THREE, K) {
     },
     sunshadow: {
       id: 'sunshadow', name: 'Sun Kingdom & Shadow Legion', era: 'A storybook land in the clouds', year: 'Once upon a time', tint: '#3a2a6a', sided: true,
-      mesh: 'figures3', meshLook: { clearcoat: 0.6, clearcoatRoughness: 0.1 },
-      story: 'A storybook set from the floating isles. The Sun Kingdom comes in cream, royal blue and gold: a jolly king, a princess, a wizard and sunny villagers. The Shadow Legion comes in midnight purple, with glowing violet magic and grumpy little imps.',
+      mesh: 'sunshadow1', face: 'viewer', meshLook: { clearcoat: 0 },
+      story: 'A storybook set from the floating isles. The Sun Kingdom wears royal blue, cream and gold: a white-bearded king, a princess, a star wizard and loyal guards. The Shadow Legion wears deep purple and gold, with horned lords, hooded mages and grinning imps.',
       lore: {
-        k: 'White: the jolly Sun King with his golden sceptre. Black: the Shadow King in a horned crown, a violet crystal in his hand.',
-        q: 'White: the princess in a blue and cream gown and a golden crown. Black: the shadow sorceress with her crystal ball.',
-        b: 'White: the court wizard in a hat full of stars. Black: a hooded mage with glowing eyes.',
-        n: 'White: a round pony with a golden mane. Black: a little shadow dragon with bat wings.',
-        r: 'White: a castle turret with a blue roof. Black: a dark spire with spikes.',
-        p: 'White: a villager in a sunflower hat. Black: a grumpy shadow imp.',
+        k: 'White: the white-bearded Sun King in red and blue robes, holding a golden sceptre. Black: the Shadow King in horned armour of purple and gold.',
+        q: 'White: the princess in a pink and blue gown and a golden crown. Black: the shadow sorceress with a glowing violet potion.',
+        b: 'White: the court wizard in a tall blue mitre, with a golden staff. Black: a hooded mage in purple robes under a golden halo.',
+        n: 'White: a golden winged steed in blue armour. Black: a purple shadow beast with golden horns and mane.',
+        r: 'White: a stone castle turret with a blue cone roof. Black: a black tower studded with gold and violet gems.',
+        p: 'White: a castle guard in a blue tunic and golden helmet. Black: a grinning purple imp with curly golden horns.',
       },
       pieces: SUNKING, piecesB: SHADOW,
       mats: (side) => (side === 'w'
@@ -7502,7 +7503,7 @@ function ChacklatePieces(THREE, K) {
     },
     dino: {
       id: 'dino', name: 'Dino Kingdom', era: 'Long, long ago', year: '66 million years ago', tint: '#6a3a12', sided: true,
-      mesh: 'figures2', meshLook: { clearcoat: 0.3, b: { clearcoat: 0 } },
+      mesh: 'dino1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Made for the table in Dinosaur Valley, under the smoking volcano. White is carved from fossil bone with amber and ferns, and black is dark lava stone with glowing cracks.',
       lore: {
         k: 'A crowned tyrant lizard king in a royal cape, roaring as loud as he can.',
@@ -7657,7 +7658,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('sap-blue', { map: TEX.marble('#1f3290', '#6a82e0', { scale: 2.5, sharp: 9, strength: 0.35, cloud: 0.2 }), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }), enamel: phys('sap-enamel-deep', { color: '#101a52', roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0.4, sheenColor: new THREE.Color('#5a7aff') }), trim: MAT.gold('#e6b85a'), gem: MAT.gem('#6a9aff') }),
     },
     navy: {
-      mesh: 'classic1', meshLook: { b: { clearcoat: 0.45, env: 0.95 } },
+      // true 3D: every piece shaped by TripoSG from its hero picture (tools/model/sets/navy_sculpt.py)
+      mesh: 'navy', face: 'viewer', meshLook: { clearcoat: 0 },
       id: 'navy', name: 'Royal Navy', era: 'An admiral\'s cabin', year: 'The age of sail', tint: '#141c3a',
       story: 'Made for an admiral to play in his cabin at sea. Ivory with rubies faces deep navy with sapphires, all trimmed in gold, with gold rope round every foot and an anchor on the king\'s cross.',
       lore: {
@@ -7691,7 +7693,7 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('em-green', { map: TEX.marble('#13221c', '#5a8a74', { scale: 2.2, sharp: 8, strength: 0.45, cloud: 0.2 }), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }), trim: MAT.gold('#e2b050'), gem: phys('em-gem', { color: '#12b47e', roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, emissive: '#0a8a5a', emissiveIntensity: 0.35 }), window: phys('em-window', { color: '#ffd890', emissive: '#ffb040', emissiveIntensity: 1.6, roughness: 0.4 }) }),
     },
     pagoda: {
-      mesh: 'classic2', meshLook: { b: { clearcoat: 0.55, env: 1.0 } },
+      mesh: 'pagoda1', face: 'viewer', meshLook: { clearcoat: 0 },
       id: 'pagoda', name: 'Dragon & Pagoda', era: 'A pavilion by a mountain waterfall', year: 'Long ago', tint: '#3a1418',
       story: 'Made for a pavilion high in the mountains, beside a waterfall. Porcelain white with crimson silk faces midnight lacquer with glowing blue, all in gold: an emperor and an empress, dragon knights, lotus-flame bishops and lantern pagodas for rooks.',
       lore: {
@@ -7758,19 +7760,28 @@ function ChacklatePieces(THREE, K) {
 
   // ------------------------------------------------------------------ modelled sets
   // Sets modelled in Blender from their reference pictures (tools/model/). Their meshes and
-  // painted texture atlases live in a pack, meshes/<pack>.txt beside the page, fetched the first
-  // time one of its sets is shown. Until it arrives (or if it cannot), the set's coded pieces
-  // stand in. A pack is text: JSON { sets: { id: { bin, w: { albedo, mr, glow }, b: {...} } } },
-  // where bin is the base64 of a gzipped buffer (u32 header length, JSON header, then 4-byte
-  // aligned arrays) and each side's textures are data URLs (colour; G roughness, B metalness;
-  // glow for emissive parts). Both sides share the meshes unless a key names its side.
+  // painted texture atlases live in a pack beside the page, fetched the first time one of its
+  // sets is shown. Until it arrives (or if it cannot), the set's coded pieces stand in. A pack is
+  // meshes/<pack>.bin (tools/model/pack.py's version 2, served beside the page as <pack>.wasm,
+  // the one served type that comes as raw bytes): the bytes CMP2, a u32 header length, a
+  // JSON header { sets: { id: { bin: [at, n], w: { albedo: [at, n, type], mr, glow, normal }, b } } }
+  // and the blobs it points at (at counts from the header's end). Older packs are
+  // meshes/<pack>.txt, the same as JSON text with bin in base64 and the pictures as data URLs.
+  // bin is a gzipped buffer (u32 header length, JSON header, then 4-byte aligned arrays); the
+  // pictures are colour; G roughness, B metalness; glow for emissive parts; normal. Both sides
+  // share the meshes unless a key names its side. The build lists which kind each pack is
+  // (CHACKLATE_PACKS); a pack it does not list (a trial) is asked for as .bin, then .txt.
   const PACKS = new Map(), DONE = new Set();
   const MODELLED = new Map();   // set id -> { geo: { 'w.k.show': { slot: geometry } }, tex }
-  const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
+  // a set whose pack the web page leaves out (build.py's web list, CHACKLATE_OFF) shows its coded pieces
+  const OFF = new Set(typeof CHACKLATE_OFF !== 'undefined' ? CHACKLATE_OFF : []);
+  const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && !OFF.has(s.mesh) && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
   // The screenshot tool (tools/model/shots.js with TRIAL=<pack>) stands a set on a trial pack and
   // look, so a rebuilt set is judged in the real game without this table being edited.
   if (typeof window !== 'undefined' && window.__SHOT && window.__TRIAL) for (const id of Object.keys(window.__TRIAL)) if (SETS[id]) Object.assign(SETS[id], window.__TRIAL[id]);
   const b64bytes = (b) => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+  // a picture of a version 2 pack is its bytes: shown through a blob URL, let go once loaded
+  const picUrl = (x) => (typeof x === 'string' ? x : URL.createObjectURL(new Blob([x.bytes], { type: x.type })));
   async function gunzip(bytes) {
     const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     return new Uint8Array(await new Response(st).arrayBuffer());
@@ -7778,13 +7789,14 @@ function ChacklatePieces(THREE, K) {
   function texture(url, srgb) {
     return new Promise((res) => {
       const img = new Image();
+      const done = () => { if (url.startsWith('blob:')) URL.revokeObjectURL(url); };
       img.onload = () => {
         const t = new THREE.Texture(img);
         t.flipY = false; t.anisotropy = 4;
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-        t.needsUpdate = true; res(t);
+        t.needsUpdate = true; done(); res(t);
       };
-      img.onerror = () => res(null);
+      img.onerror = () => { done(); res(null); };
       img.src = url;
     });
   }
@@ -7837,10 +7849,25 @@ function ChacklatePieces(THREE, K) {
   // cost seconds on a phone and kept every set's pictures in memory. A set's text is let go
   // once it is unpacked.
   const SETS_IN = new Map();   // set id -> promise of its unpacking
+  const packUrl = (f) => (typeof ChackmateRouter !== 'undefined' && typeof window !== 'undefined' ? ChackmateRouter.asset(window, f) : f);
+  // a version 2 pack's sets: { id: { bin: bytes, w: { albedo: { bytes, type }, ... }, b } }
+  function unpackBin(ab) {
+    const u = new Uint8Array(ab);
+    if (u.length < 8 || u[0] !== 67 || u[1] !== 77 || u[2] !== 80 || u[3] !== 50) throw new Error('not a pack');
+    const n = new DataView(ab).getUint32(4, true), base = 8 + n, sets = {};
+    const head = JSON.parse(new TextDecoder().decode(u.subarray(8, base)));
+    const cut = (r) => u.subarray(base + r[0], base + r[0] + r[1]);
+    const pics = (t) => (t ? Object.fromEntries(Object.entries(t).map(([k, r]) => [k, { bytes: cut(r), type: r[2] || 'image/webp' }])) : null);
+    for (const [id, d] of Object.entries(head.sets || {})) sets[id] = { bin: cut(d.bin), w: pics(d.w), b: pics(d.b) };
+    return sets;
+  }
+  // a version 2 pack is served as meshes/<pack>.wasm (artifacts serve no .bin; it is not WebAssembly)
+  const getBin = (pack) => fetch(packUrl('meshes/' + pack + '.wasm')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then(unpackBin);
+  const getTxt = (pack) => fetch(packUrl('meshes/' + pack + '.txt')).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((j) => j.sets || {});
   function loadPack(pack) {
     if (!PACKS.has(pack)) {
-      PACKS.set(pack, fetch(typeof ChackmateRouter !== 'undefined' && typeof window !== 'undefined' ? ChackmateRouter.asset(window, 'meshes/' + pack + '.txt') : 'meshes/' + pack + '.txt').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-        .then((j) => j.sets || {})
+      const kind = typeof CHACKLATE_PACKS !== 'undefined' ? CHACKLATE_PACKS[pack] : null;
+      PACKS.set(pack, (kind === 'txt' ? getTxt(pack) : kind === 'bin' ? getBin(pack) : getBin(pack).catch(() => getTxt(pack)))
         .catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: pack', pack, 'not loaded', e && e.message); DONE.add(pack); return {}; }));
     }
     return PACKS.get(pack);
@@ -7853,8 +7880,8 @@ function ChacklatePieces(THREE, K) {
         const d = sets[id];
         if (!d) return;
         delete sets[id];
-        const side = async (t) => (t ? { albedo: await texture(t.albedo, true), mr: await texture(t.mr), glow: t.glow ? await texture(t.glow, true) : null, normal: t.normal ? await texture(t.normal) : null } : null);
-        const [geo, w, b] = await Promise.all([gunzip(b64bytes(d.bin)).then(decodeSet), side(d.w), side(d.b)]);
+        const side = async (t) => (t ? { albedo: await texture(picUrl(t.albedo), true), mr: await texture(picUrl(t.mr)), glow: t.glow ? await texture(picUrl(t.glow), true) : null, normal: t.normal ? await texture(picUrl(t.normal)) : null } : null);
+        const [geo, w, b] = await Promise.all([gunzip(typeof d.bin === 'string' ? b64bytes(d.bin) : d.bin).then(decodeSet), side(d.w), side(d.b)]);
         if (w && w.albedo && w.mr && b && b.albedo && b.mr) MODELLED.set(id, { geo, tex: { w, b } });
       }).catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: set', id, 'not unpacked', e && e.message); })
         .then(() => { DONE.add(id); }));

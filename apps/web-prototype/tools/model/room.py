@@ -1,7 +1,7 @@
 """How close a built set's pieces come to one another on the board, for checking a set that
 widens build.py's square rule (SQUARE in its module).
 
-  /opt/bv/bin/python tools/model/room.py <pack> <set>      (pack: meshes/<pack>.txt)
+  /opt/bv/bin/python tools/model/room.py <pack> <set>      (pack: meshes/<pack>.bin or .txt)
 
 For every two pieces (of either army; never the two kings, which the rules keep apart),
 standing on squares next to each other along a rank or a file, either way round, it finds the
@@ -9,35 +9,25 @@ height at which they come closest and prints how much of the 1.0 between their s
 middles they fill there. Under 1.0 they stand apart; keep the
 worst pair at 0.97 or under so a cape and a gown never seem to touch. It also prints how much
 the whole set could still grow by that measure."""
-import base64
-import gzip
-import json
 import os
 import sys
 
 import numpy as np
 
 here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, here)
+import pack as packer  # noqa: E402
 
 
 def points(path, sid):
     """{(side, type): (n, 3) points of the 'show' mesh, game units, y up}"""
-    d = json.load(open(path))
-    raw = gzip.decompress(base64.b64decode(d['sets'][sid]['bin']))
-    hl = int(np.frombuffer(raw[:4], np.uint32)[0])
-    head = json.loads(raw[4:4 + hl])
     out = {}
-    for key, slots in head['geoms'].items():
+    for key, slots in packer.geometry(packer.read_pack(path)[sid]['bin']).items():
         parts = key.split('.')
         if parts[-1] != 'show':
             continue
         side, t = (parts[0], parts[1]) if len(parts) == 3 else ('w', parts[0])
-        ps = []
-        for g in slots.values():
-            box = np.array(g['box'])
-            q = np.frombuffer(raw, np.uint16, g['n'] * 3, g['o'][0]).reshape(-1, 3).astype(np.float64) / 65535
-            ps.append(box[:3] + q * (box[3:] - box[:3]))
-        out[side, t] = np.concatenate(ps)
+        out[side, t] = np.concatenate([g['pos'] for g in slots.values()])
         if len(parts) == 2:
             out['b', t] = out[side, t]
     return out
@@ -58,7 +48,7 @@ def need(A, B, axis, band=0.02):
 
 def main():
     pack, sid = sys.argv[1:3]
-    P = points(os.path.join(here, '..', '..', 'meshes', pack + '.txt'), sid)
+    P = points(packer.pack_path(os.path.join(here, '..', '..', 'meshes', pack)), sid)
     # any two pieces may meet, of either army (both face the same way, as a set with face:
     # 'viewer' stands): all but two kings, which the rules keep apart
     ps = sorted(P)

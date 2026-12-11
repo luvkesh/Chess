@@ -33,8 +33,8 @@ pictures into shapes. Do it first and do it well.
   `build.py`, `hero.py`, `tsr.py`, `sam.py`, `pack.py` or this file in a set thread: several
   threads build from them at once. If a set needs something they cannot do, put the special
   case in your set module, or ask the recipe thread ("Remodel new sets to match references").
-- **One thread per mesh pack.** A pack is one file, `meshes/<pack>.txt`, rebuilt whole; two
-  threads changing the same pack cannot be merged. The split is in the table at the end.
+- **One thread per mesh pack.** A pack is one file, `meshes/<pack>.bin` (older packs
+  `meshes/<pack>.txt`), rebuilt whole; two threads changing the same pack cannot be merged. The split is in the table at the end.
 - **Every piece fits its square** and king > queen > the rest in height. `build.py` enforces
   this at build time; do not work round it.
 
@@ -182,16 +182,36 @@ and never commit either.
 ## 4. Ship
 
 - Branch as your thread says. Commit the hero pictures, the set module, the pack
-  (`meshes/<pack>.txt`), `src/pieces3d.js` if it changed, and the rebuilt
+  (`meshes/<pack>.bin`; `git rm` its old `.txt` if it had one), `src/pieces3d.js` if it changed, and the rebuilt
   `dist/chackmate.html` (`python3 build.py`). `dist/meshes/` is not committed: build.py copies
   the packs there for publishing, so each pack is stored once. A conflict in
   `dist/chackmate.html` is settled by taking main's and running `python3 build.py` again.
 - PRs merge themselves once CI is green (the owner's standing approval).
 - After the merge: republish the live game artifact from a clean checkout of main (the page
-  plus `meshes/<pack>.txt` as a file), and tell the website thread ("Improve website
-  presentation and story flow") which packs changed, so it republishes them and re-shoots
-  the set pictures. The game artifact has 511 file slots and about 470 are used: one new
-  file per new pack, nothing else.
+  plus `meshes/<pack>.wasm` as a file (build.py copies a `.bin` pack into `dist/meshes/` under
+  that name: artifacts serve only known file types, and `.wasm` is served as raw bytes; it is
+  not WebAssembly), and `"meshes/<pack>.txt": null` if the pack used to be a .txt, or for an
+  old shared pack no set uses any more), and tell the website thread ("Improve
+  website presentation and story flow") which packs changed, so it republishes them and
+  re-shoots the set pictures.
+- **Room in the game artifact.** One version holds at most 511 files and 256 MB, and its asset
+  store (1 GiB) is full of voice parts. On 2026-12-10 the game held about 241 MB in 472 files,
+  130 MB of it mesh packs. A pack is written as `.bin` (pack.py's version 2): the same content
+  as the old base64 `.txt` a quarter smaller. Convert a shipped `.txt` pack losslessly with
+  `python3 tools/model/pack.py tobin meshes/<pack>.txt`, then `git rm` the `.txt`. Drop an old
+  shared pack from the artifact (`null`) as soon as its last set has moved to its own pack.
+- **Which sets are on the web.** The owner chose full-detail packs (about 7 MB) and true 3D on
+  the web for about 20 sets (2026-12-10): Regency, Staunton, the nine Journey sets (Pharaoh,
+  Olympian, Imperial, Maharaja, Dynasty, Murano, Ruby & Pearl, Tsarina, Manhattan), the eight
+  sets unlocked by level 10 (Sarsen, Marble, Norse, Robots, Harappa, Inca, Sun & Shadow, Cocoa &
+  Gilt) and Forest. They are `WEB` in build.py. Every set is still modelled at full detail for
+  the app and keeps its `mesh:` line; build.py puts on the page only the packs of the `WEB` sets
+  and the packs in `KEEP` (live before the decision: Royal Navy, Fire and Ice, Light and Void and
+  the older shared packs), prints which packs it leaves off, and tells the page (`CHACKLATE_OFF`),
+  so a set whose pack is off shows its coded pieces without asking for the pack. A finished set
+  outside the 20 needs nothing: commit its pack and its `mesh:` line, and do not publish its pack
+  to the game artifact. `KEEP` shrinks when one of the 20 needs the room; only the sets lead
+  takes a pack out of it, and tells the thread that owns it.
 - Post one before-and-after sheet to the owner. Lead with the result.
 
 ## 5. True 3D (sculpted sets)
@@ -240,6 +260,10 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   their cached shapes. A shape still in more than 100 shards is mended: `sculpt.mend` takes it
   a hair thicker, where the shards join, and fills it slice by slice into one solid; the build
   says "shape came out as a skin in N shards: mended". Look at a mended piece close up.
+- **Play mesh**: the table's mesh is the show mesh thinned after it is cut into patches, and the
+  thinning keeps every seam. A noisy shape cut into a thousand patches cannot be thinned: it
+  misses its cap and crumples (Imperial's white queen on one start). The build then says "play
+  mesh missed its cap: the show mesh stands in". Try that piece on another start (`SEEDS`).
 - **Size**: build.py fits every piece inside 0.94 of its square, and a king whose cape flares
   past his plinth then shrinks the whole set (Forest came out a fifth smaller than the live
   set). A module may set `SQUARE` (Forest: 1.02); then run
@@ -266,6 +290,61 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   `picture/i2i.py ~/.cache/chackmate-views/todo/jobs.tsv ~/.cache/chackmate-views` draws them.
   Strength 0.55 keeps each back true to its shape; 0.8 redesigns it (a different collar,
   ghost outlines) and the paint no longer fits the solid. Build fronts first and judge those.
+
+## 6. Modelled pieces (crisp turned, squared and faceted shapes)
+
+The free model melts machined pieces: soft plinths, blunt battlements, gold smeared into the
+body (Light and Void's redo, 10 Dec: "only 10% there"). A piece that is turned, squared or
+faceted is drawn from its hero picture's outline instead (`turn.py`): every edge stays crisp,
+and it is painted in its true materials (polished gold as metal, glazed enamel, clear gems,
+light), with natural wear in the finish (a cloud of polish, fine scratches). Organic parts (a
+horse's head, a figure) still come from the free model, stood on a modelled base. Worked out
+on Cocoa & Gilt option C (`sets/cocoagilt_c.py`, the module to copy) after group 3's grid for
+Light and Void.
+
+```
+cd apps/web-prototype
+/opt/bv/bin/python tools/model/peek.py cocoagilt_c /tmp/peek.jpg       # each modelled piece beside its picture, in a minute
+/opt/bv/bin/python tools/model/build.py tst cocoa-gilt=cocoagilt_c     # queues any free-model part, as in section 5
+SCULPT_PLAIN=1 /opt/bv/bin/python tools/model/build.py tst cocoa-gilt=cocoagilt_c
+```
+
+- **The module**: `MODELS = {type or side+type: fn(ref) -> turn.Shape}` and
+  `MATERIALS = {side: [turn.mat(colour, finish), ...]}`, one entry a label (BGR; finish a
+  `kit.MATERIALS` name or (roughness, metalness); `glow`; `wear`, 1 by default and none on gems).
+  Pieces not in `MODELS` come from the free model as in section 5, so a set can mix the two.
+- **Draw from the outline**: `turn.trace(r, h0, h1)` is the picture's outline between two
+  heights (shares of the piece's height), a smooth curve through its rows (a polyline would
+  kink a polished body every few rows and its reflections would break into rows of glints);
+  `S.lathe(prof)` turns it, `sides=4` squares it, `sides=8, phase=pi/8` facets it,
+  `scale=fn(phi, h)` gives lobes, creases, flutes and wings. `S.square`, `S.box`, `S.plate` (a
+  cross or crest facing the player; `side=True` for one facing the side, so a star reads from
+  every side), `S.crown` (points round a rim), `S.beads` (a ring of beads), `S.chain` (beads
+  anywhere: a necklace's swags, cabochons, drops), `S.ball`; `S.paint(S.band(h0, h1), label)`
+  lays a material on a band and `S.cut` sinks a recess (a lattice's gaps; give it a field, not
+  cells, or the recess steps). Read the numbers off the picture row by row.
+- **Measure on the front faces**: the drawings look down a little, so a plinth's top face shows
+  above its front edge. Take a plinth's height where its front face ends, not where the
+  outline does (Cocoa & Gilt's king: front face to 0.080 of the height, outline to 0.126).
+- **A clean outline first**: a turned piece is only as true as its cut-out. Where Segment
+  Anything cut a dark part badly, cut the drawing again by colour (`remask.py`, which can also
+  mirror the clean half) and look at its check picture.
+- **Check before building**: `peek.py` gives each modelled piece's outline match (IoU). Aim for
+  0.97 or better on turned pieces; the drawings' perspective (plinth tops) keeps a few points
+  off 1. Then build and shoot as in sections 3 and 5.
+- **Free-model parts**: `S.free(r, h0)` takes the free model's solid of the picture above
+  height h0, fitted to the picture's outline there, painted from the pictures (label
+  `turn.PICTURE`). Modelled pieces get no back and side pictures and their camera is not
+  turned: they stand as drawn, their materials going all the way round.
+- **One design, two armies** (the colour sets): `SHAPE_FROM = {'w': 'b'}` shapes both from the
+  drawing and `MATERIALS` dresses each army. A part painted from its picture needs the other
+  army's picture recoloured (`recolour.py`, its gilt or with `white` its porcelain); its shape
+  still comes from the drawing.
+- **In the game**: gilt is metal, so the set's `meshLook` in `pieces3d.js` needs `metal: 1`
+  (Cocoa & Gilt: `{clearcoat: 0, metal: 1, env: 1.1}`); at the default 0.3 polished gold reads
+  as yellow plastic. Shoot with the same look (`LOOK=...` in section 3).
+- **Memory**: a modelled piece's grid holds up to 70 million cells and a build peaks near
+  6.5 GB. Never beside SDXL.
 
 ## Sets, packs and who has them
 

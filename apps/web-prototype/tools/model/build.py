@@ -9,7 +9,7 @@ Each set is a module in tools/model/sets/<set>.py with:
   BOXES = { 'w': { 'k': (x0, y0, x1, y1), ... }, 'b': {...} }  boxes round each piece
   LOOK  = paint settings for kit.paint_cell
   build(t, refs) -> the piece's Blender object (refs: { side: kit.Ref })
-The pack goes to apps/web-prototype/meshes/<pack>.txt; --preview also renders each set's
+The pack goes to apps/web-prototype/meshes/<pack>.bin; --preview also renders each set's
 pieces in Blender next to the cut-outs from the pictures, for checking.
 """
 import importlib
@@ -119,9 +119,19 @@ def build_set(sid):
         if sc < 0.999:
             print(sid, s, t, 'fitted x%.3f' % sc, flush=True)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        show = None
         for lod in ('show', 'play'):
             cap = CAPS[lod].get(t, CAPS[lod]['default'])
             P, N, U, I = kit.mesh_arrays(ob, min(1.0, cap / max(tris, 1)))
+            if lod == 'play' and show is not None and len(I) // 3 > cap * 1.05:
+                # a surface cut into very many patches has seams everywhere, and the collapse that
+                # thins it keeps its seams: it misses the cap and crumples the shape (Imperial's
+                # white queen on one start: 5230 tris in 1081 patches, a crumpled shell). The
+                # table then gets the show mesh, heavier but whole
+                print(sid, s if sided else '', t, 'play mesh missed its cap (%d tris): the show mesh stands in' % (len(I) // 3), flush=True)
+                P, N, U, I = show
+            if lod == 'show':
+                show = (P, N, U, I)
             geoms[('%s.' % s if sided else '') + '%s.%s' % (t, lod)] = {'skin': (P, N, U, I)}
             print(sid, s if sided else '', t, lod, len(P), 'verts', len(I) // 3, 'tris', flush=True)
     out = {'geoms': geoms}
@@ -159,9 +169,15 @@ def main():
             os.makedirs(prev, exist_ok=True)
             for s, a in atlas.items():
                 cv2.imwrite(os.path.join(prev, '%s-atlas-%s.jpg' % (sid, s)), a)
-    path = os.path.join(here, '..', '..', 'meshes', pack + '.txt')
+    # a pack is written as meshes/<pack>.bin (pack.py's version 2, a quarter smaller than the old
+    # .txt); an old .txt of the same pack goes, so the game never has both
+    path = os.path.join(here, '..', '..', 'meshes', pack + '.bin')
     packer.write_pack(path, out)
     print(path, os.path.getsize(path))
+    old = path[:-4] + '.txt'
+    if os.path.exists(old):
+        os.remove(old)
+        print('removed', old, '(git rm it with the new .bin)')
 
 
 if __name__ == '__main__':

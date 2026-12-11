@@ -196,6 +196,55 @@ def beside(key):
     return key.startswith(('item-', 'fx-')) or key in BESIDE
 
 
+def web_packs():
+    """The game's web list (apps/web-prototype/build.py; the owner gave the web about 20 sets in true
+    3D on 2026-12-10, and every other set shows its coded pieces there): the mesh packs the web
+    game's page carries, and the packs it leaves off (CHACKLATE_OFF). Read from that built page,
+    so the site shows each set as the web game does; build the game first."""
+    page = (game / 'dist' / 'chackmate.html').read_text()
+
+    def const(name):
+        m = re.search(r'\bconst %s = ([^;]*);' % name, page)
+        assert m, '%s is not in the game page: run python3 apps/web-prototype/build.py first' % name
+        return json.loads(m.group(1))
+    return set(const('CHACKLATE_PACKS')), const('CHACKLATE_OFF')
+
+
+def preview_packs(out):
+    """The mesh packs the web game carries (web_packs) beside the preview page, every one in
+    tools/model/pack.py's version 2 as meshes/<pack>.wasm (the name the live table asks for first,
+    since artifacts serve no .bin), with each texture 2048 px wide or more at half size. The
+    preview's host caps a published version at 256 MB, and the sculpted sets' maps (4096 x 2048
+    colour, 2048 x 1024 normal, roughness and glow) are most of each pack; the game and the site
+    the game server serves keep the full maps."""
+    import io
+    import sys
+    from PIL import Image   # the preview alone needs Pillow and numpy
+    sys.path.insert(0, str(game / 'tools' / 'model'))
+    sys.dont_write_bytecode = True   # no __pycache__ left in the game's tools
+    import pack as packs
+
+    def half(data, kind):
+        im = Image.open(io.BytesIO(data))
+        if im.width < 2048:
+            return data, kind
+        im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, 'WEBP', quality=90, method=6)
+        return buf.getvalue(), 'image/webp'
+
+    (out / 'meshes').mkdir(exist_ok=True)
+    web = web_packs()[0]
+    files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
+    for f in sorted({f.stem: f for f in files if f.stem in web}.values()):
+        sets = packs.read_pack(str(f))
+        for d in sets.values():
+            for side in ('w', 'b'):
+                if d.get(side):
+                    d[side] = {k: half(b, kind) for k, (b, kind) in d[side].items()}
+        packs.write_bin(str(out / 'meshes' / (f.stem + '.wasm')), sets)
+
+
 def guide(coach, collection):
     """The coach's recorded guide (a clip per section and a pitch per collectible), checked against guide.json and the coach's name."""
     lines = json.loads((here / 'guide.json').read_text())['lines']
@@ -336,7 +385,7 @@ def build(target):
         return text if len(text) < len(b64) else b64
     art = {k: svg_uri(v) for k, v in art.items()}
     # only the pictures the page asks for: by name, or by a prefix it builds names from ('coach-' + id)
-    tpl = (here / 'src' / 'index.html').read_text()
+    tpl = (here / 'src' / 'index.html').read_text() + (here / 'src' / 'site.css').read_text()
     art = {k: v for k, v in art.items() if k in tpl or ("'%s-'" % k.rsplit('-', 1)[0]) in tpl}
     img = {p.stem: data_uri(p) for p in sorted((here / 'img').iterdir()) if p.suffix in ('.webp', '.jpg', '.png', '.svg')}
     img['crest'] = data_uri(game / 'src' / 'crest.webp')  # one crest for game and website (packages/style/README.md)
@@ -379,7 +428,10 @@ def build(target):
     keep = {coach['name'], coach['full'], 'Chackmate', 'Chacklate LLP'} | {o['name'] for o in opponents} | {e['coach']['name'] for e in eras} | \
         {it['name'] for items in collection.values() for it in items}
     keep |= {i['name'] for v in fx.values() for i in v}
-    page = page.replace('/*FONTS*/', fonts + (here / 'vendor' / 'devanagari.css').read_text())
+    # The styles: fonts, the shared style guide's tokens and components (packages/style), then the site's own sheet.
+    css = fonts + (here / 'vendor' / 'devanagari.css').read_text() + '\n' + (root / 'packages' / 'style' / 'tokens.css').read_text() + '\n' + (root / 'packages' / 'style' / 'components.css').read_text() + '\n' + (here / 'src' / 'site.css').read_text()
+    assert '</style' not in css.lower()
+    page = page.replace('/*CSS*/', css)
     filled = fill(page, img, art, counts, coach, target)
     langs = i18n(filled, eras, opponents, collection, lines, keep)
     # the coach's sentences in each language (one column per language), and the positions to play
@@ -401,6 +453,8 @@ def build(target):
            'jongclub': 'data:image/svg+xml;base64,' + base64.b64encode((ads_dir / 'jongclub-wordmark.svg').read_bytes()).decode(),
            'aertrip': 'data:image/svg+xml;base64,' + base64.b64encode((ads_dir / 'aertrip-logo.svg').read_bytes()).decode()}
     scene = 'const CHACKLATE_ADS = %s;\n' % json.dumps(ads, separators=(',', ':')) + scene
+    # the sets the web game shows in their coded pieces, so the live table does not ask for their packs
+    scene = 'const CHACKLATE_OFF = %s;\n' % json.dumps(web_packs()[1], separators=(',', ':')) + scene
     assert '</script' not in scene.lower()
     # Tooltips are the game's own, so the site's bubbles look and behave the same.
     tips = EXPORTS.sub('', (game / 'src' / 'tips.js').read_text())
@@ -453,10 +507,8 @@ def main():
         (out / 'img').mkdir(exist_ok=True)
         for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
-        # the modelled sets' mesh packs, which the live table fetches beside the page (meshes/<pack>.txt)
-        (out / 'meshes').mkdir(exist_ok=True)
-        for pack in (game / 'meshes').glob('*.txt'):
-            (out / 'meshes' / pack.name).write_bytes(pack.read_bytes())
+        # the modelled sets' mesh packs, which the live table fetches beside the page
+        preview_packs(out)
         for clip in [c for c in sorted((here / 'audio').glob('*.mp3')) if beside(c.stem)]:
             (out / 'audio' / clip.name).write_bytes(clip.read_bytes())
         # The same pitches in other languages, joined per language into base64 parts of about 4 MB of

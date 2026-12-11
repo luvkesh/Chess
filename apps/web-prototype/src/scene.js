@@ -2637,26 +2637,36 @@ function ChacklateScene(canvas, options) {
       // far enough back that every piece, nearer ones looking bigger, stands inside the picture
       let D = (tall * 0.62) / (tanV * 0.92);
       made.forEach((m) => { D = Math.max(D, m.g.position.z + (Math.abs(m.g.position.x) + m.w / 2) / (tanH * 0.93)); });
-      const dist = D / Math.cos(el);
+      let dist = D / Math.cos(el);
       c2.position.set(0, look.y + dist * Math.sin(el), dist * Math.cos(el));
       if (spec.centre) {
-        // (spec.centre: when the pieces and plinth leave room above them, the camera tilts so they
-        // sit in the middle of the picture, as the showroom's thumbnails show them)
-        c2.lookAt(look); c2.updateMatrixWorld(true); s2.updateMatrixWorld(true);
-        const p = new THREE.Vector3();
-        let hi = -Infinity, lo = Infinity;
-        s2.traverseVisible((o) => {
-          const pos = o.isMesh && o.geometry.attributes.position;
-          if (!pos) return;
-          const step = Math.max(1, Math.floor(pos.count / 3000));
-          for (let i = 0; i < pos.count; i += step) {
-            p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(c2.matrixWorldInverse);
-            const a = Math.atan2(p.y, -p.z);
-            if (a > hi) hi = a; if (a < lo) lo = a;
-          }
-        });
+        // (spec.centre: the camera tilts so the pieces and plinth sit in the middle of the picture,
+        // as the showroom's thumbnails show them; when they are too tall for it, as a set of tall
+        // and wide pieces on its wide plinth can be, it first steps back until they fit)
+        const p = new THREE.Vector3(), room = (c2.fov * Math.PI) / 180 * 0.94;
+        let hi, lo;
+        const span = () => {
+          c2.lookAt(look); c2.updateMatrixWorld(true); s2.updateMatrixWorld(true);
+          hi = -Infinity; lo = Infinity;
+          s2.traverseVisible((o) => {
+            const pos = o.isMesh && o.geometry.attributes.position;
+            if (!pos) return;
+            const step = Math.max(1, Math.floor(pos.count / 3000));
+            for (let i = 0; i < pos.count; i += step) {
+              p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(c2.matrixWorldInverse);
+              const a = Math.atan2(p.y, -p.z);
+              if (a > hi) hi = a; if (a < lo) lo = a;
+            }
+          });
+        };
+        span();
+        for (let i = 0; i < 6 && hi - lo >= room; i++) {
+          dist *= ((hi - lo) / room) * 1.02;
+          c2.position.set(0, look.y + dist * Math.sin(el), dist * Math.cos(el));
+          span();
+        }
         const tilt = (hi + lo) / 2, e = Math.atan2(look.y - c2.position.y, c2.position.z - look.z) + tilt;
-        if (hi - lo < (c2.fov * Math.PI) / 180 * 0.94) look.set(0, c2.position.y + Math.sin(e) * dist, c2.position.z - Math.cos(e) * dist);
+        if (hi - lo < room) look.set(0, c2.position.y + Math.sin(e) * dist, c2.position.z - Math.cos(e) * dist);
       }
       s2.background = null;
       // a set of reliefs only sways on the live stage, so a piece is never seen edge on
