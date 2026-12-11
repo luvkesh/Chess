@@ -18,10 +18,12 @@ _BRONZE = bl.mat((60, 85, 120), 0.42, 1.0)
 _IRON = bl.mat((48, 50, 58), 0.45, 0.9)
 MATS = {'w': {'gold': _GOLD, 'bronze': _BRONZE, 'navy': bl.mat((80, 40, 20), 0.55),
               'snow': bl.mat((215, 222, 228), 0.7), 'steel': bl.mat((190, 195, 200), 0.2, 1.0),
-              'wood': bl.mat((40, 70, 110), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8)},
+              'wood': bl.mat((40, 70, 110), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8),
+              'crystal': bl.mat((255, 200, 140), 0.05, glass=0.9, glow=1.5)},
         'b': {'gold': _GOLD, 'bronze': _IRON, 'navy': bl.mat((60, 34, 20), 0.55),
               'snow': bl.mat((150, 150, 155), 0.7), 'steel': bl.mat((150, 155, 160), 0.25, 1.0),
-              'wood': bl.mat((30, 45, 70), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8)}}
+              'wood': bl.mat((30, 45, 70), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8),
+              'crystal': bl.mat((255, 190, 120), 0.05, glass=0.9, glow=2.0), 'red': bl.mat((40, 40, 150), 0.5)}}
 # how the picture's colours show (BGR samples per class), for tracing the knot band
 PALETTE = {'w': {'gold': [(194, 219, 237), (123, 156, 194), (150, 185, 215)],
                  'dark': [(76, 98, 133), (49, 50, 64)]},
@@ -77,7 +79,21 @@ def knots(P, h0, h1, n=14):
 
 def proxy(P, top):
     """the figure's stand-in until the figure step lands"""
-    P.lathe(P.fit(top, 1.0), [(1.0, 'proxy')], name='figure')
+    P.lathe(P.fit(top, 1.0, core=True), [(1.0, 'proxy')], name='figure')
+
+
+def front(P, row, col, out=0.03, row1=None):
+    """the depth that puts a held thing in front of the stand-in figure at that pixel (or all
+    along rows row..row1)"""
+    d = 0.0
+    for r in range(int(row), int(row1 if row1 is not None else row) + 1, 2):
+        x, h = P.pic.at(r, col)
+        try:
+            R = P.r(min(max(h, 0.0), 1.0), 'figure')
+        except Exception:
+            R = 0.0
+        d = min(d, -math.sqrt(max(R * R - x * x, 0.0)))
+    return d - out
 
 
 def at(P, row, col, depth=0.0):
@@ -127,11 +143,103 @@ def spear(P, top, butt, col, head_len, depth=-0.06, shaft='wood', head='steel'):
     P.tube([b, bl.Vector((b.x, b.y, b.z + 0.012))], 'gold', 0.012)
 
 
+def sword(P, tip, guard, pommel, col, blade_px, guard_px, depth=-0.2, blade='steel', hilt='gold'):
+    """a long sword standing point down: a flat blade with a ridge, a crossguard, a grip, a
+    round pommel"""
+    k = P.pic.px()
+    t, g, p = at(P, tip, col, depth), at(P, guard, col, depth), at(P, pommel, col, depth)
+    w, th = blade_px / k, 0.006
+    V = [(t.x, t.y, t.z)]
+    for z, ww in ((t.z + w * 2.2, w), (g.z - 0.004, w)):
+        V += [(t.x - ww, t.y, z), (t.x, t.y - th, z), (t.x + ww, t.y, z), (t.x, t.y + th, z)]
+    F = [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1)]
+    for a in range(4):
+        b = (a + 1) % 4
+        F.append((1 + a, 1 + b, 5 + b, 5 + a))
+    F.append((5, 6, 7, 8))
+    P.add(bl.make('blade', V, F, [P.m(blade)], sharp=40))
+    gw = guard_px / k
+    P.tube([bl.Vector((g.x - gw, g.y, g.z + 0.006)), bl.Vector((g.x, g.y, g.z)),
+            bl.Vector((g.x + gw, g.y, g.z + 0.006))], hilt, 0.007)
+    P.tube([g, p], 'wood', 0.008)
+    bl.bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.014, location=p)
+    obj(P, bl.bpy.context.active_object, hilt)
+
+
+def staff(P, top, bot, col_top, col_bot, depth=-0.12, mat='gold', r=0.008):
+    P.tube([at(P, bot, col_bot, depth), at(P, top, col_top, depth)], mat, r)
+
+
+def crystal(P, row, col, half_w_px, half_h_px, depth=-0.12, mat='crystal', claws='gold'):
+    """a pointed crystal (eight faces, long above, short below) held in gold claws"""
+    k = P.pic.px()
+    c = at(P, row, col, depth)
+    w, h = half_w_px / k, half_h_px / k
+    V = [(c.x, c.y, c.z + h)]
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        V.append((c.x + w * math.cos(a), c.y + w * math.sin(a), c.z - h * 0.1))
+    V.append((c.x, c.y, c.z - h * 0.75))
+    F = [(0, 1 + i, 1 + (i + 1) % 6) for i in range(6)] + [(7, 1 + (i + 1) % 6, 1 + i) for i in range(6)]
+    P.add(bl.make('crystal', V, F, [P.m(mat)], smooth=False))
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        P.tube([bl.Vector((c.x, c.y, c.z - h * 1.15)),
+                bl.Vector((c.x + w * 1.05 * math.cos(a), c.y + w * 1.05 * math.sin(a), c.z - h * 0.2)),
+                bl.Vector((c.x + w * 0.7 * math.cos(a), c.y + w * 0.7 * math.sin(a), c.z + h * 0.15))], claws, 0.004)
+
+
+def banner(P, pole_col, pole_top, pole_bot, box, depth=0.0, cloth='navy', pole='gold', wave=0.01):
+    """a banner on a pole: the pole, a gold knob, the cloth hanging from a crossbar with a
+    gentle wave (box: cloth rows and cols in the picture)"""
+    a, b = at(P, pole_bot, pole_col, depth), at(P, pole_top, pole_col, depth)
+    P.tube([a, b], pole, 0.0055)
+    bl.bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.011, location=b)
+    obj(P, bl.bpy.context.active_object, pole)
+    r0, r1, c0, c1 = box
+    V, F, nu, nv = [], [], 12, 8
+    for i in range(nv + 1):
+        for j in range(nu + 1):
+            q = at(P, r0 + (r1 - r0) * i / nv, c0 + (c1 - c0) * j / nu, depth)
+            V.append((q.x, q.y + wave * math.sin(j / nu * 2 * math.pi), q.z))
+    for i in range(nv):
+        for j in range(nu):
+            F.append((i * (nu + 1) + j, i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j))
+    ob = bl.make('cloth', V, F, [P.m(cloth)], outward=False)
+    m = ob.modifiers.new('thick', 'SOLIDIFY')
+    m.thickness = 0.004
+    P.add(bl.evaluated(ob))
+    top = at(P, r0, c0, depth), at(P, r0, c1, depth)
+    P.tube(list(top), pole, 0.004)
+
+
+def wk(P):
+    top = plinth(P)
+    proxy(P, top)
+    sword(P, 258, 150, 108, 107, 6, 18, depth=front(P, 108, 107, row1=258))
+
+
+def wb(P):
+    top = plinth(P)
+    proxy(P, top)
+    d = front(P, 40, 32, row1=268)
+    staff(P, 40, 268, 28, 37, depth=d)
+    crystal(P, 14, 25, 12, 16, depth=d)
+
+
+def wr(P):
+    top = plinth(P)
+    proxy(P, top)
+    banner(P, 28, 10, 95, (20, 52, 32, 70), depth=0.05)
+    banner(P, 80, 2, 62, (12, 62, 87, 127), depth=0.05)
+    shield(P, 215, 72, 31, front(P, 215, 72, 0.01), face='bronze')
+
+
 def wp(P):
     top = plinth(P)
     proxy(P, top)
-    spear(P, 5, 150, 15, 30)
-    shield(P, 78, 67, 26, -0.27)
+    spear(P, 5, 150, 15, 30, depth=front(P, 5, 15, row1=150))
+    shield(P, 78, 67, 26, front(P, 78, 67, 0.02))
 
 
 def figure(P):
@@ -140,4 +248,4 @@ def figure(P):
 
 
 MODELS = {t: figure for t in 'kqbnrp'}
-MODELS['wp'] = wp
+MODELS.update({'wp': wp, 'wk': wk, 'wb': wb, 'wr': wr})
