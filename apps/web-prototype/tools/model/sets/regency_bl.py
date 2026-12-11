@@ -11,6 +11,7 @@ import bl
 
 PICS = 'tools/model/pics/regency-ref'
 TILT = 8.0
+STRAIGHTEN = True
 
 _IVORY = bl.mat((200, 220, 232), 0.18, coat=0.6)
 _ONYX = bl.mat((7, 7, 8), 0.18, coat=0.8)
@@ -30,6 +31,8 @@ def recentre(P, lo=0.05, hi=0.75):
     """the axis from the middle rows (the design pictures' feet are not always under the body,
     and a broken plate under the bishop pulls the foot-based axis aside)"""
     pic = P.pic
+    if hasattr(pic, 'lean'):
+        return                      # already stood upright (STRAIGHTEN)
     H = pic.bot - pic.top
     cs = []
     for r in range(int(pic.bot - hi * H), int(pic.bot - lo * H)):
