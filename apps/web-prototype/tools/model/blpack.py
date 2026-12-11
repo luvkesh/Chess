@@ -196,7 +196,7 @@ def build_set(name, only='kqbnrp', sides='wb'):
                 raise SystemExit(f'{name}: no model for {s}{t}: every piece of both sides goes in a pack')
             bl.reset()
             eye_ = eye.get(s) if isinstance(eye, dict) else eye
-            tilt_ = tilt.get(s, 0.0) if isinstance(tilt, dict) else tilt
+            tilt_ = tilt.get(s + t, tilt.get(s, 0.0)) if isinstance(tilt, dict) else tilt     # as bl.py reads it
             det = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{s}-{t}{e}') for e in ('.png', '.jpg')]
             det = [d for d in det if os.path.exists(d) and os.path.exists(os.path.splitext(d)[0] + '-mask.png')]
             pic = bl.Pic(os.path.join(mod.PICS, f'{s}-{t}.png'), tilt_, detail=det[0] if det else None,

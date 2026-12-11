@@ -411,6 +411,10 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   strands, wires above and below, a wheel medallion at the front) where the picture is too small
   to trace one.
 - `P.notches(part, h, phis, width, inner=)`: crenels cut through a part (boolean), edges rounded.
+- `P.pilaster(phi, h0, h1, w, out, mat, body=, foot=, shift=)`: a square, flat-faced rib up a part
+  (a rook's pilasters; `shift` for gold strips along its edges, `foot` to flare it out at its foot).
+  `TILT` may be a dict by side and side+type (`{'w': 12, 'bp': 10}`) when pieces stand at different
+  depths in the picture.
 - Ornaments (from the royal and jewel sets): `P.gold_rows(h0, h1)` reads lathe spans from the
   picture (each height's middle strip gold or body); `P.fluted_body(prof, spans, [(h0, h1, n,
   depth)])` a turned body with true concave flutes; `P.lobes(h, n, a, b, c)` carved lobes round a
