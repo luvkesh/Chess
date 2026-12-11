@@ -8,8 +8,7 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, gold_rows, leaf, _blob, _surf  # noqa: F401
-from staunton_bl import plate
+from regency_bl import recentre, soft  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/peacock-ref'
 TILT = 8.0
@@ -38,11 +37,11 @@ def bishop(P):
     recentre(P)
     top = tops(P, 0.6, 0.3)
     prof = fit(P, 0.0, top)
-    P.lathe(prof, gold_rows(P, 0.0, top))
+    P.lathe(prof, P.gold_rows(0.0, top))
     # peacock-eye feathers: gold leaves with a sapphire in each, round the bulb
     for k in range(4):
         phi = k * math.pi / 2
-        leaf(P, 0.5, 0.74, phi, 0.05, depth=0.006)
+        P.leaf(0.5, 0.74, phi, 0.05, depth=0.006)
         P.gem(P.seen(0.6), phi, 0.018, 0.024, 'sapphire', cut='oval', bezel='gold')
     for k in range(8):
         P.gem(0.4, k * math.pi / 4 + math.pi / 8, 0.01, 0.012, 'ruby', cut='round', bezel='gold')
@@ -56,7 +55,7 @@ def rook(P):
     prof = fit(P, 0.0, top)
     R = bl.radius(prof, top - 0.02)
     head = [(h, r) for h, r in prof if h <= top - 0.01] + [(top, R), (top, R - 0.05), (top - 0.1, R - 0.05), (top - 0.1, 0.0)]
-    P.lathe(head, [(t, m) for t, m in gold_rows(P, 0.0, 0.25)] + [(1.0, 'body')])
+    P.lathe(head, [(t, m) for t, m in P.gold_rows(0.0, 0.25)] + [(1.0, 'body')])
     P.notches('body', top - 0.08, [k * math.pi / 4 + math.pi / 8 for k in range(8)], 0.08, inner=R - 0.05, round_=0.01)
     # arched windows: a ruby pane, a sapphire top, a gold frame
     for k in range(6):
@@ -66,7 +65,7 @@ def rook(P):
         pts = [(h, phi - w / Rb) for h in np.linspace(h0, h1, 10)] + \
               [(h1 + w * math.sin(t), phi - w / Rb * math.cos(t)) for t in np.linspace(0, math.pi, 14)] + \
               [(h, phi + w / Rb) for h in np.linspace(h1, h0, 10)] + [(h0, phi - w / Rb)]
-        P.tube([_surf(P, 'body', h, a, 0.002) for h, a in pts], 'gold', 0.005)
+        P.tube([P.surf(h, a, 0.002, body='body') for h, a in pts], 'gold', 0.005)
         P.gem((h0 + h1) / 2 - 0.03, phi, w * 0.8, (h1 - h0) * 0.38, 'ruby', cut='oval', bezel=None, rise=0.15)
         P.gem(h1 + 0.01, phi, w * 0.7, w * 0.7, 'sapphire', cut='round', bezel=None, rise=0.2)
     if top < 0.97:
@@ -77,11 +76,11 @@ def pawn(P):
     recentre(P)
     top = tops(P, 0.55, 0.3)
     prof = fit(P, 0.0, top)
-    P.lathe(prof, gold_rows(P, 0.0, top))
+    P.lathe(prof, P.gold_rows(0.0, top))
     for k in range(8):
         P.gem(0.33, k * math.pi / 4, 0.01, 0.014, 'sapphire', cut='oval', bezel='gold')
     P.tube([(0, 0, top - 0.02), (0, 0, top + 0.03)], 'gold', 0.008)
-    plate(P, top + 0.01, 1.0, 0.02, 'gold')
+    P.plate(top + 0.01, 1.0, 0.02, 'gold')
 
 
 MODELS = {'b': bishop, 'r': rook, 'p': pawn}

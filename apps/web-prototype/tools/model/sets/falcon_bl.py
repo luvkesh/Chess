@@ -7,11 +7,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, gold_rows, _blob  # noqa: F401
+from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/falcon-ref'
 TILT = 8.0
 STRAIGHTEN = True
+DETAIL = 'tools/model/pics/falcon-ref'       # the design pictures themselves (figure() needs them)
 
 _PEARL = bl.mat((222, 226, 228), 0.15, coat=0.7,
                 veins={'colour': (170, 180, 190), 'scale': 0.2, 'width': 0.01, 'amount': 0.5, 'warp': 0.5})
@@ -29,7 +30,7 @@ def fit(P, h0, h1, sigma=2.0, **kw):
 def turned(P, h1=1.0):
     recentre(P)
     prof = fit(P, 0.0, h1)
-    P.lathe(prof, gold_rows(P, 0.0, h1))
+    P.lathe(prof, P.gold_rows(0.0, h1))
     return prof
 
 
@@ -63,14 +64,14 @@ def rook(P):
     prof = fit(P, 0.0, 1.0)
     R = bl.radius(prof, 0.96)
     head = [(h, r) for h, r in prof if h <= 0.99] + [(1.0, R), (1.0, R - 0.05), (0.9, R - 0.05), (0.9, 0.0)]
-    P.lathe(head, gold_rows(P, 0.0, 1.0))
+    P.lathe(head, P.gold_rows(0.0, 1.0))
     P.notches('body', 0.91, [k * math.pi / 4 + math.pi / 8 for k in range(8)], 0.09, inner=R - 0.05, round_=0.012)
 
 
 def pawn(P):
     recentre(P)
     prof = fit(P, 0.0, 0.62)
-    P.lathe(prof, gold_rows(P, 0.0, 0.62))
+    P.lathe(prof, P.gold_rows(0.0, 0.62))
     tr = P.trace(0.68, 1.0)
     Rb = max(r for _, r in tr)
     c = 1.0 - Rb
@@ -78,4 +79,8 @@ def pawn(P):
     P.lathe(ball, [(1.0, 'body')], name='ball')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    horse(P, 0.3)
+
+
+MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

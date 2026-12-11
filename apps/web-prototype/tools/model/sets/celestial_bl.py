@@ -8,8 +8,7 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, gold_rows, _blob, _surf  # noqa: F401
-from staunton_bl import plate
+from regency_bl import recentre, soft  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/celestial-ref'
 TILT = 8.0
@@ -37,8 +36,8 @@ def star(P, h, phi, size, body='body', depth=0.006, mat='gold', points=5):
         r = size if i % 2 == 0 else size * 0.42
         out.append((h + r * math.sin(a), phi + r * math.cos(a) / R))
     n = len(out)
-    V = [tuple(_surf(P, body, hh, pp, -depth * 0.3)) for hh, pp in out] + [tuple(_surf(P, body, h, phi, -depth * 0.3))]
-    V += [tuple(_surf(P, body, hh, pp, depth * 0.4)) for hh, pp in out] + [tuple(_surf(P, body, h, phi, depth))]
+    V = [tuple(P.surf(hh, pp, -depth * 0.3, body=body)) for hh, pp in out] + [tuple(P.surf(h, phi, -depth * 0.3, body=body))]
+    V += [tuple(P.surf(hh, pp, depth * 0.4, body=body)) for hh, pp in out] + [tuple(P.surf(h, phi, depth, body=body))]
     F = []
     c0, c1 = n, 2 * n + 1
     for i in range(n):
@@ -53,7 +52,7 @@ def finial_star(P, h0, size):
     """the gold star on top: its outline cut from the picture above h0 (so it ends where the
     picture's does), a short post under it"""
     P.tube([(0, 0, h0 - 0.01), (0, 0, h0 + 0.03)], 'gold', 0.008)
-    return plate(P, h0, 1.0, 0.022, 'gold')
+    return P.plate(h0, 1.0, 0.022, 'gold')
 
 
 def _old_finial_star(P, h0, size):
@@ -82,7 +81,7 @@ def king(P):
     Ro = max(r for _, r in tr)
     hc = [h for h, r in tr if r == Ro][0]
     lo, hi = hc - Ro * 0.8, hc + Ro * 0.8
-    spans = [(t, m) for t, m in gold_rows(P, 0.0, lo) if t < lo] + [(lo, 'gold'), (hi, 'orb'), (1.0, 'gold')]
+    spans = [(t, m) for t, m in P.gold_rows(0.0, lo) if t < lo] + [(lo, 'gold'), (hi, 'orb'), (1.0, 'gold')]
     P.lathe(prof, spans)
     # the orb's gold frame: a ring round its middle and four hoops over it, gold stars in the glass
     P.ring(hc, 0.012, mat='gold', out=0.003)
@@ -100,7 +99,7 @@ def king(P):
 def bishop(P):
     recentre(P)
     prof = fit(P, 0.0, 0.88)
-    P.lathe(prof, gold_rows(P, 0.0, 0.88))
+    P.lathe(prof, P.gold_rows(0.0, 0.88))
     P.gem(P.seen(0.62), 0.0, 0.03, 0.04, 'gem', cut='round', bezel='gold')
     P.gem(P.seen(0.62), math.pi, 0.03, 0.04, 'gem', cut='round', bezel='gold')
     for i in range(10):
@@ -116,7 +115,7 @@ def rook(P):
     prof = fit(P, 0.0, top)
     R = bl.radius(prof, top - 0.02)
     head = [(h, r) for h, r in prof if h <= top - 0.01] + [(top, R), (top, R - 0.05), (top - 0.1, R - 0.05), (top - 0.1, 0.0)]
-    P.lathe(head, [(t, m) for t, m in gold_rows(P, 0.0, 0.2)] + [(1.0, 'body')])
+    P.lathe(head, [(t, m) for t, m in P.gold_rows(0.0, 0.2)] + [(1.0, 'body')])
     P.notches('body', top - 0.08, [k * math.pi / 3 + math.pi / 6 for k in range(6)], 0.12, inner=R - 0.05, round_=0.01)
     for h, n, ph in ((0.36, 10, 0.0), (0.5, 10, math.pi / 10), (0.64, 10, 0.0)):
         for i in range(n):
@@ -130,19 +129,19 @@ def pawn(P):
     Rb = max(r for _, r in tr)
     hc = [h for h, r in tr if r == Rb][0]
     prof = fit(P, 0.0, hc - Rb * 0.7)
-    P.lathe(prof, gold_rows(P, 0.0, hc - Rb * 0.7))
+    P.lathe(prof, P.gold_rows(0.0, hc - Rb * 0.7))
     ball = [(hc - Rb * math.cos(a), Rb * math.sin(a)) for a in np.linspace(0, math.pi, 64)]
     P.lathe(ball, [(1.0, 'body')], name='ball')
     # the gold chain slung round the ball, rubies on it
     pts = []
     for t in np.linspace(0, 2 * math.pi, 120):
         h = hc + 0.35 * Rb * math.sin(t + 0.6)
-        pts.append(_surf(P, 'ball', h, t, 0.003))
+        pts.append(P.surf(h, t, 0.003, body='ball'))
     P.tube(pts, 'gold', 0.005)
     hn = hc - Rb * 1.05
     for i in range(20):
         Pn, N, T, U = P.frame(hn, i * math.pi / 10)
-        _blob(P, Pn + N * 0.006, (T, N, U), (0.008,) * 3, 'ruby' if i % 2 else 'gold', n=10)
+        P.blob(Pn + N * 0.006, (T, N, U), (0.008,) * 3, 'ruby' if i % 2 else 'gold', n=10)
     finial_star(P, hc + Rb, 0.04)
 
 

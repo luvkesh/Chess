@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, _blob  # noqa: F401
+from regency_bl import recentre, soft  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/crystal-ref'
 TILT = 8.0

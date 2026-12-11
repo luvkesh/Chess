@@ -7,12 +7,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import body, recentre, soft, lobes, leaf, scroll, fluted, gold_rows, _blob, _surf  # noqa: F401
-from staunton_bl import plate
+from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/tsarina-ref'
 TILT = 8.0
 STRAIGHTEN = True
+DETAIL = 'tools/model/pics/tsarina-ref'       # the design pictures themselves (figure() needs them)
 
 _ENAMEL = bl.mat((236, 240, 242), 0.12, coat=0.8)
 _MALACHITE = bl.mat((50, 92, 6), 0.12, coat=0.85,
@@ -34,7 +34,7 @@ def pearls(P, h, n, size, body='body', mat='pearl', phase=0.0):
     """a row of pearls round a part at height h"""
     for k in range(n):
         Pn, N, T, U = P.frame(h, phase + k * 2 * math.pi / n, body)
-        _blob(P, Pn + N * size * 0.55, (T, N, U), (size, size, size), mat, n=12)
+        P.blob(Pn + N * size * 0.55, (T, N, U), (size, size, size), mat, n=12)
 
 
 def gems(P, h, n, half, mat='gem', body='body', phase=0.0, cut='oval', bezel='gold'):
@@ -54,7 +54,7 @@ def cross(P, h0, h1, arm, thick=0.022):
     P.tube([(-arm, 0, hc), (arm, 0, hc)], 'gold', thick / 2)
     for x, z in ((0, h1), (0, h0 + 0.2 * (h1 - h0)), (-arm, hc), (arm, hc)):
         if z > h0 + 0.1 * (h1 - h0):
-            _blob(P, bl.Vector((x, 0, z)), (bl.Vector((1, 0, 0)), bl.Vector((0, -1, 0)), bl.Vector((0, 0, 1))), (thick * 0.75,) * 3, 'gold', n=12)
+            P.blob(bl.Vector((x, 0, z)), (bl.Vector((1, 0, 0)), bl.Vector((0, -1, 0)), bl.Vector((0, 0, 1))), (thick * 0.75,) * 3, 'gold', n=12)
     P.gem_at(bl.Vector((0, -thick / 2, hc)), 0.0, thick * 0.7, thick * 0.7, 'gem', cut='round')
 
 
@@ -73,7 +73,7 @@ def king(P):
     P.ring(0.53, 0.016, mat='gold', out=0.004)
     gems(P, 0.53, 16, 0.008, mat='stone', cut='round')
     P.tube([(0, 0, 0.84), (0, 0, 0.88)], 'gold', 0.01)
-    plate(P, 0.865, 1.0, 0.026, 'gold')
+    P.plate(0.865, 1.0, 0.026, 'gold')
     hc = 0.865 + 0.6 * (1.0 - 0.865)
     P.gem_at(bl.Vector((0, -0.014, hc)), 0.0, 0.014, 0.014, 'gem', cut='round')
 
@@ -81,16 +81,16 @@ def king(P):
 def queen(P):
     recentre(P)
     prof = fit(P, 0.0, 0.7)
-    P.lathe(prof, gold_rows(P, 0.0, 0.7, hue=(0, 30), sat=60))
+    P.lathe(prof, P.gold_rows(0.0, 0.7, hue=(0, 30), sat=60))
     pearls(P, 0.08, 28, 0.006)
     # pearl-studded oval frames on the vase, front and back and the sides
     for k in range(4):
         phi = k * math.pi / 2
         pts = [(0.31 + 0.15 * math.sin(t), phi + 0.2 * math.cos(t)) for t in np.linspace(0, 2 * math.pi, 50)]
-        P.tube([_surf(P, 'body', h, a, 0.001) for h, a in pts], 'gold', 0.005)
+        P.tube([P.surf(h, a, 0.001, body='body') for h, a in pts], 'gold', 0.005)
         for t in np.linspace(0, 2 * math.pi, 18, endpoint=False):
             Pn, N, T, U = P.frame(0.31 + 0.15 * math.sin(t), phi + 0.2 * math.cos(t))
-            _blob(P, Pn + N * 0.007, (T, N, U), (0.0055,) * 3, 'pearl', n=10)
+            P.blob(Pn + N * 0.007, (T, N, U), (0.0055,) * 3, 'pearl', n=10)
     # the jewelled collar, the fluted dome, the pearl finial
     gems(P, 0.58, 6, 0.02, mat='stone')
     dome = soft(P.fit(0.69, 0.95, tol=2.0), 6)
@@ -104,23 +104,23 @@ def queen(P):
 def bishop(P):
     recentre(P)
     prof = fit(P, 0.0, 0.66)
-    P.lathe(prof, gold_rows(P, 0.0, 0.66, hue=(0, 30), sat=60))
+    P.lathe(prof, P.gold_rows(0.0, 0.66, hue=(0, 30), sat=60))
     pearls(P, 0.06, 28, 0.006)
     for k in range(4):
         phi = k * math.pi / 2
         for sgn in (-1, 1):
-            scroll(P, 0.4, phi + sgn * 0.12, 0.03, flip=sgn)
-            scroll(P, 0.22, phi + sgn * 0.12, 0.025, flip=-sgn)
-        P.tube([_surf(P, 'body', h, phi, 0.002) for h in np.linspace(0.12, 0.5, 20)], 'gold', 0.004)
+            P.scroll(0.4, phi + sgn * 0.12, 0.03, flip=sgn)
+            P.scroll(0.22, phi + sgn * 0.12, 0.025, flip=-sgn)
+        P.tube([P.surf(h, phi, 0.002, body='body') for h in np.linspace(0.12, 0.5, 20)], 'gold', 0.004)
     pearls(P, 0.555, 20, 0.007)
     for k in range(8):
-        leaf(P, 0.6, 0.69, k * math.pi / 4, 0.035, depth=0.006)
+        P.leaf(0.6, 0.69, k * math.pi / 4, 0.035, depth=0.006)
     egg = soft(P.fit(0.66, 0.93, tol=2.0), 8)
     P.lathe(egg, [(1.0, 'body')], name='egg')
     ribs(P, 0.68, 0.92, 8, 0.004, body='egg')
     for k in range(8):
         Pn, N, T, U = P.frame(0.8, k * math.pi / 4 + math.pi / 8, 'egg')
-        _blob(P, Pn + N * 0.004, (T, N, U), (0.006,) * 3, 'pearl', n=10)
+        P.blob(Pn + N * 0.004, (T, N, U), (0.006,) * 3, 'pearl', n=10)
     fin = [(0.92, 0.0)] + P.fit(0.93, 1.0, core=True)
     P.lathe(fin, [(0.96, 'gold'), (1.0, 'pearl')], name='finial')
 
@@ -147,12 +147,12 @@ def rook(P):
 def pawn(P):
     recentre(P)
     prof = fit(P, 0.0, 0.68)
-    body(P, prof, gold_rows(P, 0.0, 0.68, hue=(0, 30), sat=60), [(0.2, 0.46, 18, 0.014), (0.53, 0.65, 18, 0.009)])
+    P.fluted_body(prof, P.gold_rows(0.0, 0.68, hue=(0, 30), sat=60), [(0.2, 0.46, 18, 0.014), (0.53, 0.65, 18, 0.009)])
     pearls(P, 0.025, 34, 0.006)
     for k in range(8):
         phi = k * math.pi / 4
-        scroll(P, 0.14, phi - 0.1, 0.026, flip=1)
-        scroll(P, 0.14, phi + 0.1, 0.026, flip=-1)
+        P.scroll(0.14, phi - 0.1, 0.026, flip=1)
+        P.scroll(0.14, phi + 0.1, 0.026, flip=-1)
     pearls(P, 0.485, 24, 0.0065)
     egg = soft(P.fit(0.67, 0.92, tol=2.0), 8)
     P.lathe(egg, [(1.0, 'body')], name='egg')
@@ -162,4 +162,8 @@ def pawn(P):
     P.gem(0.925, 0.0, 0.01, 0.012, 'stone', cut='round', body='finial')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    horse(P, 0.1)
+
+
+MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

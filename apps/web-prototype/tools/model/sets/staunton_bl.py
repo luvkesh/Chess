@@ -7,11 +7,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft  # noqa: F401  (shared helpers of the Group 6 sets)
+from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/staunton-ref'
 TILT = 8.0
 STRAIGHTEN = True
+DETAIL = 'tools/model/pics/staunton-ref'       # the design pictures themselves (figure() needs them)
 
 _BOX = bl.mat((70, 172, 215), 0.42, coat=0.2)
 _WALNUT = bl.mat((7, 16, 34), 0.5, coat=0.12)
@@ -55,46 +56,18 @@ MATS = {'w': {'body': _BOX}, 'b': {'body': _WALNUT}}
 PALETTE = {}
 
 
-def plate(P, h0, h1, thick, mat='body', h_cut=None):
-    """a flat part (a cross, a finial's blade) cut from the picture's outline above height h0
-    up to h1, `thick` deep, its edges rounded: built as the outline extruded through y"""
-    import cv2
-    pic = P.pic
-    r0, r1 = int(pic.row(h1)) - 2, int(math.ceil(pic.row(h0)))
-    m = np.zeros_like(pic.mask)
-    m[max(r0, 0):r1 + 1] = pic.mask[max(r0, 0):r1 + 1]
-    m = cv2.GaussianBlur(m, (0, 0), 1.0)
-    cons, _ = cv2.findContours((m > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    c = max(cons, key=cv2.contourArea)[:, 0, :].astype(float)[::2]
-    pts = [pic.at(r, col) for col, r in c]
-    n = len(pts)
-    V = [(x, -thick / 2, h) for x, h in pts] + [(x, thick / 2, h) for x, h in pts]
-    F = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
-    for i in range(n):
-        j = (i + 1) % n
-        F.append((i, j, n + j, n + i))
-    ob = bl.make('plate', V, F, [P.m(mat)], smooth=False)
-    import bpy
-    bv = ob.modifiers.new('round', 'BEVEL')
-    bv.width = min(thick * 0.3, 0.008)
-    bv.segments = 3
-    tri = ob.modifiers.new('tri', 'TRIANGULATE')  # noqa: F841  (n-gon caps made safe for the bevel)
-    ob.modifiers.move(1, 0)
-    return P.add(bl.evaluated(ob))
-
-
 def king(P):
     recentre(P)
     wood(P)
     P.lathe(fit(P, 0.0, 0.865), [(1.0, 'body')])
-    plate(P, 0.855, 1.0, 0.05)
+    P.plate(0.855, 1.0, 0.05)
 
 
 def queen(P):
     recentre(P)
     wood(P)
     P.lathe(fit(P, 0.0, 0.905), [(1.0, 'body')])
-    plate(P, 0.895, 1.0, 0.045)
+    P.plate(0.895, 1.0, 0.045)
 
 
 def bishop(P):
@@ -156,4 +129,8 @@ def fit(P, h0, h1, sigma=2.0, **kw):
     return soft(P.fit(h0, h1, tol=1.5, **kw), sigma)
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    horse(P, 0.15)
+
+
+MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
