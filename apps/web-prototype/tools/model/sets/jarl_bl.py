@@ -299,7 +299,7 @@ def br(P):
 
 def wp(P):
     top = plinth(P)
-    proxy(P, top)
+    P.figure(cut=top - 0.01, mat='bronze')
     spear(P, 5, 150, 15, 30, depth=front(P, 5, 15, row1=150))
     emblem(P, *shield(P, 78, 67, 26, front(P, 78, 67, 0.02)))
 
