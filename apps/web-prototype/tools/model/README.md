@@ -415,6 +415,13 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   (a rook's pilasters; `shift` for gold strips along its edges, `foot` to flare it out at its foot).
   `TILT` may be a dict by side and side+type (`{'w': 12, 'bp': 10}`) when pieces stand at different
   depths in the picture.
+- Ornaments (from the royal and jewel sets): `P.gold_rows(h0, h1)` reads lathe spans from the
+  picture (each height's middle strip gold or body); `P.fluted_body(prof, spans, [(h0, h1, n,
+  depth)])` a turned body with true concave flutes; `P.lobes(h, n, a, b, c)` carved lobes round a
+  band; `P.leaf(h0, h1, phi, half_w)` a raised acanthus leaf with a vein; `P.scroll(h, phi, size)`
+  a C-scroll of wire; `P.blob(c, (T, N, U), radii, mat)` a pearl or bead; `P.plate(h0, 1.0, thick,
+  mat)` a flat cross or star cut from the picture's own outline (a hand-made finial that stops
+  short of the picture's top shows as blue there).
 - `P.tube(points, mat, radius)` and `bl.make(name, verts, faces, ...)` for anything else; any
   bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
   with `P.add(ob)`.
