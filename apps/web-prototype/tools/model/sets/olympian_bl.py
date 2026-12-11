@@ -153,7 +153,15 @@ def bishop(P):
                                 (1.0, 'body')], name='collar')
     cap = 0.835 if P.side == 'b' else 0.92
     P.lathe(P.fit(0.585, 0.925), [(cap, 'body'), (1.0, 'gold')], name='mitre')
-    P.relief(pal, 'gold', (0.6, cap, -0.12, 0.12), 'gold', depth=0.008, body='mitre', repeat=1, min_px=20)
+    if P.side == 'w':
+        # the mitre's sash: a gold band sweeping down across the front
+        for dh in (0.0, 0.012, 0.024):
+            P.meridian(lambda h, dh=dh: (0.75 + dh - h) / 0.05, 0.69 + dh, 0.81 + dh, 'gold', 0.005, body='mitre')
+    else:
+        # gold leaf tongues in staggered rows
+        for row, (h0, h1) in enumerate([(0.62, 0.69), (0.68, 0.75), (0.74, 0.81)]):
+            for k in range(8):
+                P.leaf(h0, h1, (k + 0.5 * row) * math.pi / 4, 0.018, mat='gold', depth=0.008, body='mitre')
     P.lathe([(0.915, 0.0), (0.915, 0.02)] + P.fit(0.93, 1.0, core=True), [(1.0, 'gold')], name='spike')
 
 
