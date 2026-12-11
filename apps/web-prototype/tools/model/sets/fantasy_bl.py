@@ -6,7 +6,6 @@ import math
 import bpy
 
 import bl
-from sets.sapphire_bl import pearl, cross, plate
 
 PICS = 'tools/model/pics/fantasy-ref'
 TILT = 3.0
@@ -58,7 +57,7 @@ def king(P):
     P.lathe(dome, [(1.0, 'body')], name='dome')
     P.crown(0.64, 0.835, 0.118, 0.185, 8, 'body', rim='gold', shape='flame', width=1.25, flare=0.6, curl=0.012)
     P.lathe([(0.865, 0.0)] + P.fit(0.865, 0.885, core=True) + [(0.885, 0.0)], [(1.0, 'gold')], name='knop')
-    cross(P, 0.88, 1.0, depth=0.022)
+    P.cross(0.88, 1.0, depth=0.022)
 
 
 def queen(P):
@@ -93,7 +92,7 @@ def bishop(P):
         y = lambda z: (P.r(z, 'head') if z > 0.56 else 0.06)
         pts = [(x, sgn * (max(y(z) ** 2 - x ** 2, 0.0) ** 0.5 + 0.002), z) for x, _, z in pts]
         P.tube(pts, 'gold', 0.007, closed=True)
-    pearl(P, (0.0, 0.0, 0.74), 0.092, mat='pearl')
+    P.pearl((0.0, 0.0, 0.74), 0.092, mat='pearl')
     for k in range(4):
         for sgn in (-1, 1):
             c = k * math.pi / 2 + math.pi / 4
@@ -114,7 +113,7 @@ def rook(P):
     niche = [(-0.055, 0.46), (0.055, 0.46), (0.055, 0.74)] + \
         [(0.055 * math.cos(t), 0.74 + 0.06 * math.sin(t)) for t in [i * math.pi / 10 for i in range(1, 10)]] + [(-0.055, 0.74)]
     for k in range(6):
-        plate(P, niche, 'niche', depth=0.004, border='gold', wire=0.0065, n=30, phis=[k * math.pi / 3])
+        P.plate(niche, 'niche', depth=0.004, border='gold', wire=0.0065, n=30, phis=[k * math.pi / 3])
     P.notches('body', 0.94, [math.pi / 8 + k * math.pi / 4 for k in range(8)], 0.075, inner=R - 0.045)
 
 

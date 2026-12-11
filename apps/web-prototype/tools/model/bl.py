@@ -657,6 +657,13 @@ class Pic:
 
 
 # ---------------------------------------------------------------------------- a piece
+# a fleur-de-lis outline, right half, x in half widths, y in 0..1.32 (Piece.fleur)
+FLEUR = [(0.0, 1.32), (0.09, 1.2), (0.17, 1.02), (0.19, 0.86), (0.15, 0.72), (0.1, 0.62), (0.22, 0.6),
+          (0.36, 0.7), (0.56, 0.84), (0.78, 0.9), (0.95, 0.82), (1.0, 0.66), (0.93, 0.52), (0.8, 0.47), (0.72, 0.54),
+          (0.78, 0.62), (0.7, 0.66), (0.55, 0.6), (0.42, 0.5), (0.42, 0.45), (0.46, 0.45), (0.46, 0.35), (0.14, 0.35),
+          (0.24, 0.22), (0.38, 0.1), (0.3, 0.0), (0.14, 0.05), (0.05, 0.16), (0.0, 0.2)]
+
+
 class Piece:
     """one piece being built: its picture, its side's materials and the parts made so far"""
 
@@ -1421,6 +1428,117 @@ class Piece:
             self.add(make('bezel', V, F, [self.m(bezel)], smooth=cut in ('oval', 'round'), sharp=40))
 
     # ------------------------------------------------------------ the finished piece
+    # ------------------------------------------------------------ more parts (Group 1 sets)
+    def tiles(self, h0, h1, n, share, body='body', mat='gold', depth=0.005, phase=None):
+        """n square plates standing proud round a band from h0 to h1, each `share` of its pitch wide,
+        curved with the part (the enamel foot's gold tiles); the first between front and side"""
+        pitch = 2 * math.pi / n
+        ph = pitch / 2 if phase is None else phase
+        for k in range(n):
+            c = ph + k * pitch
+            us, vs = 9, 5
+            V, F = [], []
+            for i in range(us + 1):
+                for j in range(vs + 1):
+                    phi = c + (i / us - 0.5) * share * pitch
+                    h = h0 + (h1 - h0) * j / vs
+                    p = self.frame(h, phi, body, out=0.0005)[0]
+                    V.append(tuple(p))
+            for i in range(us):
+                for j in range(vs):
+                    a = i * (vs + 1) + j
+                    F.append((a, a + vs + 1, a + vs + 2, a + 1))
+            ob = make('tile', V, F, [self.m(mat)], outward=False)
+            so = ob.modifiers.new('s', 'SOLIDIFY'); so.thickness = depth; so.offset = 1.0
+            bv = ob.modifiers.new('b', 'BEVEL'); bv.width = depth * 0.4; bv.segments = 2
+            self.add(ob)
+
+    def plate(self, poly, mat, depth=0.006, body='body', back=True, border='gold', wire=0.0045, n=40, phis=None):
+        """a flat-faced plate on a part, its front-view outline poly [(x, h)], curved with the part
+        (a banner, a shield), with a round wire border; front and back"""
+        import numpy as np
+        import cv2
+        pa = np.array(poly, np.float32)
+        xs = [p[0] for p in poly]; hs = [p[1] for p in poly]
+        gx = np.linspace(min(xs), max(xs), n); gh = np.linspace(min(hs), max(hs), int(n * (max(hs) - min(hs)) / (max(xs) - min(xs))))
+        for flip in (phis if phis is not None else ((0.0, math.pi) if back else (0.0,))):
+            V, F, idx = [], [], {}
+            def vid(i, j):
+                if (i, j) not in idx:
+                    phi = self.on_front(gx[i], gh[j], body) + flip
+                    idx[(i, j)] = len(V)
+                    V.append(tuple(self.frame(gh[j], phi, body, out=0.0005)[0]))
+                return idx[(i, j)]
+            for i in range(len(gx) - 1):
+                for j in range(len(gh) - 1):
+                    c = [(gx[i] + gx[i + 1]) / 2, (gh[j] + gh[j + 1]) / 2]
+                    if cv2.pointPolygonTest(pa, (float(c[0]), float(c[1])), False) > 0:
+                        F.append((vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1)))
+            ob = make('plate', V, F, [self.m(mat)], outward=False)
+            so = ob.modifiers.new('s', 'SOLIDIFY'); so.thickness = depth; so.offset = -1.0 if math.cos(flip) > 0 else 1.0
+            self.add(ob)
+            if border:
+                pts = []
+                for k in range(len(poly)):
+                    (x0, h0), (x1, h1) = poly[k], poly[(k + 1) % len(poly)]
+                    for u in np.linspace(0, 1, 12, endpoint=False):
+                        x, h = x0 + (x1 - x0) * u, h0 + (h1 - h0) * u
+                        pts.append(tuple(self.frame(h, self.on_front(x, h, body) + flip, body, out=depth)[0]))
+                self.tube(pts, border, wire, closed=True)
+
+
+    _FLEUR = [(0.0, 1.32), (0.09, 1.2), (0.17, 1.02), (0.19, 0.86), (0.15, 0.72), (0.1, 0.62), (0.22, 0.6),
+              (0.36, 0.7), (0.56, 0.84), (0.78, 0.9), (0.95, 0.82), (1.0, 0.66), (0.93, 0.52), (0.8, 0.47), (0.72, 0.54),
+              (0.78, 0.62), (0.7, 0.66), (0.55, 0.6), (0.42, 0.5), (0.42, 0.45), (0.46, 0.45), (0.46, 0.35), (0.14, 0.35),
+              (0.24, 0.22), (0.38, 0.1), (0.3, 0.0), (0.14, 0.05), (0.05, 0.16), (0.0, 0.2)]
+
+    def fleur(self, h0, h1, half_w, mat, body='body', depth=0.006, phis=None):
+        """a fleur-de-lis drawn clean (the picture's is too few pixels to trace), from h0 to h1,
+        half_w wide, front and back"""
+        s = (h1 - h0) / 1.32
+        right = [(x * half_w, h0 + y * s) for x, y in FLEUR]
+        left = [(-x, h) for x, h in right[::-1]][1:-1]
+        self.plate(right + left, mat, depth=depth, body=body, border=None, n=110, phis=phis)
+
+    def pearl(self, loc, r, mat='gold'):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=20, ring_count=10)
+        ob = bpy.context.active_object
+        ob.data.materials.append(self.m(mat))
+        ob.data.shade_smooth()
+        return self.add(ob)
+
+    def cross(self, h0, h1, depth=0.024, mat=None):
+        """the king's cross pattee above h0: its front outline from the cut-out extruded `depth`
+        thick and bevelled (mat: the set's 'cross' material if it has one, else 'body')"""
+        import numpy as np
+        import cv2
+        pic = self.pic
+        m = pic.mask
+        r0 = int(pic.row(h0))
+        sub = (m > 0).astype(np.uint8)
+        sub[r0:, :] = 0
+        cs, _ = cv2.findContours(sub * 255, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        c = cv2.approxPolyDP(max(cs, key=cv2.contourArea).astype(np.float32), 0.8, True)[:, 0, :]
+        pts = [pic.at(float(py), float(px)) for px, py in c]
+        n = len(pts)
+        V = [(x, -depth / 2, h) for x, h in pts] + [(x, depth / 2, h) for x, h in pts]
+        F = [list(range(n))[::-1], list(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        ob = make('cross', V, F, [self.m(mat or ('cross' if 'cross' in self.mats else 'body'))], smooth=False)
+        bv = ob.modifiers.new('b', 'BEVEL'); bv.width = 0.006; bv.segments = 3
+        self.add(ob)
+
+
+    BRP = {
+     'wb': dict(foot=(0.012, 0.085, 0.102), bell=(0.268, 0.292), col=0.535, collar=(0.53, 0.625), mitre=(0.62, 0.925), gem=0.765, fin=0.918),
+     'bb': dict(foot=(0.012, 0.10, 0.125), bell=(0.262, 0.28), col=0.525, collar=(0.52, 0.625), mitre=(0.62, 0.93), gem=0.775, fin=0.93),
+     'wr': dict(foot=(0.012, 0.098, 0.12), base=(0.278, 0.305), tower=(0.30, 0.765), banner=(0.322, 0.43, 0.742, 0.112),
+                head=(0.76, 0.785), cup=0.9, notch=0.935),
+     'br': dict(foot=(0.012, 0.12, 0.145), base=(0.28, 0.30), tower=(0.295, 0.75), banner=(0.30, 0.40, 0.73, 0.13),
+                head=(0.745, 0.77), cup=0.9, notch=0.945),
+     'wp': dict(foot=(0.03, 0.105, 0.125), ring=(0.188, 0.215), col=0.575, collar=(0.57, 0.64), ball=0.635, wide=0.29, wide_h=0.13),
+     'bp': dict(foot=(0.02, 0.15, 0.178), ring=(0.178, 0.178), col=0.565, collar=(0.56, 0.645), ball=0.64, wide=0.0, wide_h=0.0),
+    }
+
     def done(self):
         """every part joined into one object (materials kept per face)"""
         obs = []

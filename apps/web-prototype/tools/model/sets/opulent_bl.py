@@ -8,7 +8,6 @@ import math
 import bpy
 
 import bl
-from sets.sapphire_bl import pearl, cross
 
 PICS = 'tools/model/pics/opulent-ref'
 TILT = 16.0
@@ -58,7 +57,7 @@ def king(P):
     dome = [(0.695, 0.0), (0.695, 0.12), (0.76, 0.12), (0.82, 0.1), (0.86, 0.065), (0.88, 0.0)]
     P.lathe(dome, [(1.0, 'body')], name='dome')
     P.lathe([(0.87, 0.0)] + P.fit(0.87, 0.9, core=True) + [(0.9, 0.0)], [(1.0, 'gold')], name='knop')
-    cross(P, 0.895, 1.0, depth=0.024)
+    P.cross(0.895, 1.0, depth=0.024)
 
 
 def queen(P):
@@ -100,11 +99,10 @@ def rook(P):
     foot(P)
     P.notches('body', 0.95, [SEEN + math.pi / 6 + k * math.pi / 3 for k in range(6)], 0.08, inner=R - 0.045)
     # lantern windows: glowing panes in gothic gold frames, four round the tower
-    from sets.sapphire_bl import plate
     d = P.seen(0.45) - 0.45
     win = [(-0.058, 0.34 + d), (0.058, 0.34 + d), (0.058, 0.56 + d), (0.0, 0.63 + d), (-0.058, 0.56 + d)]
     for k in range(4):
-        plate(P, win, 'lamp', depth=0.003, border='gold', wire=0.008, n=24, phis=[-0.6 + k * math.pi / 2])
+        P.plate(win, 'lamp', depth=0.003, border='gold', wire=0.008, n=24, phis=[-0.6 + k * math.pi / 2])
         P.meridian(-0.6 + k * math.pi / 2, 0.345 + d, 0.6 + d, 'gold', 0.004, proud=0.9)
         for hh in (0.45 + d, 0.53 + d):
             P.tube([tuple(P.frame(hh, -0.6 + k * math.pi / 2 + u * 0.27, 'body', out=0.006)[0]) for u in (-1, -0.5, 0, 0.5, 1)],

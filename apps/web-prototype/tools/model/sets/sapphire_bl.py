@@ -29,115 +29,11 @@ PALETTE = {'w': {'gold': [(63, 120, 184), (34, 83, 146), (20, 50, 94), (90, 160,
                  'enamel': [(110, 45, 20)], 'dark': [(17, 15, 23)]}}
 
 
-def tiles(P, h0, h1, n, share, body='body', mat='gold', depth=0.005, phase=None):
-    """n square plates standing proud round a band from h0 to h1, each `share` of its pitch wide,
-    curved with the part (the enamel foot's gold tiles); the first between front and side"""
-    pitch = 2 * math.pi / n
-    ph = pitch / 2 if phase is None else phase
-    for k in range(n):
-        c = ph + k * pitch
-        us, vs = 9, 5
-        V, F = [], []
-        for i in range(us + 1):
-            for j in range(vs + 1):
-                phi = c + (i / us - 0.5) * share * pitch
-                h = h0 + (h1 - h0) * j / vs
-                p = P.frame(h, phi, body, out=0.0005)[0]
-                V.append(tuple(p))
-        for i in range(us):
-            for j in range(vs):
-                a = i * (vs + 1) + j
-                F.append((a, a + vs + 1, a + vs + 2, a + 1))
-        ob = bl.make('tile', V, F, [P.m(mat)], outward=False)
-        so = ob.modifiers.new('s', 'SOLIDIFY'); so.thickness = depth; so.offset = 1.0
-        bv = ob.modifiers.new('b', 'BEVEL'); bv.width = depth * 0.4; bv.segments = 2
-        P.add(ob)
-
-
-def plate(P, poly, mat, depth=0.006, body='body', back=True, border='gold', wire=0.0045, n=40, phis=None):
-    """a flat-faced plate on a part, its front-view outline poly [(x, h)], curved with the part
-    (a banner, a shield), with a round wire border; front and back"""
-    import numpy as np
-    import cv2
-    pa = np.array(poly, np.float32)
-    xs = [p[0] for p in poly]; hs = [p[1] for p in poly]
-    gx = np.linspace(min(xs), max(xs), n); gh = np.linspace(min(hs), max(hs), int(n * (max(hs) - min(hs)) / (max(xs) - min(xs))))
-    for flip in (phis if phis is not None else ((0.0, math.pi) if back else (0.0,))):
-        V, F, idx = [], [], {}
-        def vid(i, j):
-            if (i, j) not in idx:
-                phi = P.on_front(gx[i], gh[j], body) + flip
-                idx[(i, j)] = len(V)
-                V.append(tuple(P.frame(gh[j], phi, body, out=0.0005)[0]))
-            return idx[(i, j)]
-        for i in range(len(gx) - 1):
-            for j in range(len(gh) - 1):
-                c = [(gx[i] + gx[i + 1]) / 2, (gh[j] + gh[j + 1]) / 2]
-                if cv2.pointPolygonTest(pa, (float(c[0]), float(c[1])), False) > 0:
-                    F.append((vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1)))
-        ob = bl.make('plate', V, F, [P.m(mat)], outward=False)
-        so = ob.modifiers.new('s', 'SOLIDIFY'); so.thickness = depth; so.offset = -1.0 if math.cos(flip) > 0 else 1.0
-        P.add(ob)
-        if border:
-            pts = []
-            for k in range(len(poly)):
-                (x0, h0), (x1, h1) = poly[k], poly[(k + 1) % len(poly)]
-                for u in np.linspace(0, 1, 12, endpoint=False):
-                    x, h = x0 + (x1 - x0) * u, h0 + (h1 - h0) * u
-                    pts.append(tuple(P.frame(h, P.on_front(x, h, body) + flip, body, out=depth)[0]))
-            P.tube(pts, border, wire, closed=True)
-
-
-_FLEUR = [(0.0, 1.32), (0.09, 1.2), (0.17, 1.02), (0.19, 0.86), (0.15, 0.72), (0.1, 0.62), (0.22, 0.6),
-          (0.36, 0.7), (0.56, 0.84), (0.78, 0.9), (0.95, 0.82), (1.0, 0.66), (0.93, 0.52), (0.8, 0.47), (0.72, 0.54),
-          (0.78, 0.62), (0.7, 0.66), (0.55, 0.6), (0.42, 0.5), (0.42, 0.45), (0.46, 0.45), (0.46, 0.35), (0.14, 0.35),
-          (0.24, 0.22), (0.38, 0.1), (0.3, 0.0), (0.14, 0.05), (0.05, 0.16), (0.0, 0.2)]
-
-
-def fleur(P, h0, h1, half_w, mat, body='body', depth=0.006, phis=None):
-    """a fleur-de-lis drawn clean (the picture's is too few pixels to trace), from h0 to h1,
-    half_w wide, front and back"""
-    s = (h1 - h0) / 1.32
-    right = [(x * half_w, h0 + y * s) for x, y in _FLEUR]
-    left = [(-x, h) for x, h in right[::-1]][1:-1]
-    plate(P, right + left, mat, depth=depth, body=body, border=None, n=110, phis=phis)
-
-
-def emblem(P, box, mat, body='body', depth=0.006):
-    """the picture's gold emblem (a fleur-de-lis) inside box (h0, h1, x0, x1): its outline traced
-    from the gold pixels and laid on the part as a plate, front and back"""
-    import numpy as np
-    import cv2
-    pic = P.pic
-    h0, h1, x0, x1 = box
-    r0, r1 = int(pic.row(h1)), int(pic.row(h0))
-    c0, c1 = int(pic.col(x0)), int(pic.col(x1))
-    hsv = cv2.cvtColor(pic.crop, cv2.COLOR_BGR2HSV)
-    g = (((hsv[..., 0] < 60) | (hsv[..., 0] > 160)) & (hsv[..., 1] > 60) & (hsv[..., 2] > 70)).astype(np.uint8)
-    win = np.zeros_like(g); win[r0:r1, c0:c1] = 1
-    g = cv2.morphologyEx(g * win, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
-    cs, _ = cv2.findContours(g * 255, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    for c in cs:
-        if cv2.contourArea(c) < 15:
-            continue
-        c = cv2.approxPolyDP(c.astype(np.float32), 0.6, True)[:, 0, :]
-        poly = [pic.at(float(py), float(px)) for px, py in c]
-        plate(P, poly, mat, depth=depth, body=body, border=None, n=70)
-
-
-def pearl(P, loc, r, mat='gold'):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=20, ring_count=10)
-    ob = bpy.context.active_object
-    ob.data.materials.append(P.m(mat))
-    ob.data.shade_smooth()
-    return P.add(ob)
-
-
 def foot(P, h_rim, h_band, h_ring):
     """the foot every piece shares: gold rim, enamel band set with gold tiles and small gold
     lilies between them, gold ring"""
     pal = PALETTE[P.side]
-    tiles(P, h_rim + 0.004, h_band - 0.004, 9, 0.5)
+    P.tiles(h_rim + 0.004, h_band - 0.004, 9, 0.5)
     hm = (h_rim + h_band) / 2
     for k in range(9):
         phi = k * 2 * math.pi / 9
@@ -184,7 +80,7 @@ def queen(P):
     P.lathe(P.fit(c0, c1), [(c2, 'gold'), (c3, 'enamel'), (1.0, 'gold')], name='collar')
     h0, h1, p0, p1, q0, q1, n = crown_wall(P, H)
     if P.side == 'b':
-        fleur(P, h0 + 0.025, p0 - 0.01, 0.03, 'gold', body='wall', depth=0.004, phis=[(k + 0.5) * 2 * math.pi / n for k in range(n)])
+        P.fleur(h0 + 0.025, p0 - 0.01, 0.03, 'gold', body='wall', depth=0.004, phis=[(k + 0.5) * 2 * math.pi / n for k in range(n)])
     d = H['dome']
     rd = H['wall'][2] - 0.01
     dome = [(h0 + (d - h0) * u, rd * max(0.0, 1 - u ** 3) ** 0.5) for u in [i / 16 for i in range(17)]]
@@ -197,7 +93,7 @@ def queen(P):
         if P.side == 'w':
             P.gem((h0 + p0) / 2 + 0.01, (k + 0.5) * 2 * math.pi / n, 0.01, 0.018, 'gem', cut='kite', body='wall', bezel='gold')
         a = k * 2 * math.pi / n
-        pearl(P, (q1 * math.sin(a), -q1 * math.cos(a), p1 + 0.004), 0.011)
+        P.pearl((q1 * math.sin(a), -q1 * math.cos(a), p1 + 0.004), 0.011)
 
 
 def king(P):
@@ -216,11 +112,11 @@ def king(P):
     for k in range(n):
         a = (k + 0.5) * 2 * math.pi / n
         P.meridian(a, h0 + 0.005, p0 + 0.005, 'gold', 0.0034, body='wall')
-        pearl(P, (q1 * math.sin(a), -q1 * math.cos(a), p0 + 0.015), 0.014)
+        P.pearl((q1 * math.sin(a), -q1 * math.cos(a), p0 + 0.015), 0.014)
         if P.side == 'w':
             P.gem((h0 + p0) / 2 - 0.01, a - 0.28, 0.008, 0.016, 'gem', cut='kite', body='wall', bezel=None)
     if P.side == 'b':
-        fleur(P, h0 + 0.03, p0 - 0.01, 0.034, 'gold', body='wall', depth=0.004, phis=[k * 2 * math.pi / n for k in range(n)])
+        P.fleur(h0 + 0.03, p0 - 0.01, 0.034, 'gold', body='wall', depth=0.004, phis=[k * 2 * math.pi / n for k in range(n)])
     d = H['dome']
     rd = H['wall'][2]
     dome = [(h0 + 0.005, rd - 0.008), ((h0 + p0) / 2, rd + 0.004), (p0 - 0.01, rd + 0.022), (p1 - 0.01, rd + 0.012),
@@ -228,27 +124,7 @@ def king(P):
     P.lathe(dome, [(1.0, 'body')], name='dome')
     k0, k1 = H['knop']
     P.lathe([(k0, 0.0)] + P.fit(k0, k1, core=True) + [(k1, 0.0)], [(1.0, 'gold')], name='knop')
-    cross(P, k1 - 0.005, 1.0)
-
-
-def cross(P, h0, h1, depth=0.024):
-    """the king's cross pattee, its front outline from the picture extruded and bevelled"""
-    import numpy as np
-    import cv2
-    pic = P.pic
-    m = pic.mask.copy() if hasattr(pic, 'mask') else None
-    r0 = int(pic.row(h0))
-    sub = (m > 0).astype(np.uint8)
-    sub[r0:, :] = 0
-    cs, _ = cv2.findContours(sub * 255, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    c = cv2.approxPolyDP(max(cs, key=cv2.contourArea).astype(np.float32), 0.8, True)[:, 0, :]
-    pts = [pic.at(float(py), float(px)) for px, py in c]
-    n = len(pts)
-    V = [(x, -depth / 2, h) for x, h in pts] + [(x, depth / 2, h) for x, h in pts]
-    F = [list(range(n))[::-1], list(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    ob = bl.make('cross', V, F, [P.m('cross')], smooth=False)
-    bv = ob.modifiers.new('b', 'BEVEL'); bv.width = 0.006; bv.segments = 3
-    P.add(ob)
+    P.cross(k1 - 0.005, 1.0)
 
 
 BRP = {
@@ -297,8 +173,8 @@ def rook(P):
         P.meridian(sgn * 0.78, t0 + 0.005, t1 - 0.005, 'gold', 0.005, body='tower')
     tip, shoulder, top, w = H['banner']
     banner = [(-w, top), (w, top), (w, shoulder), (0.0, tip), (-w, shoulder)]
-    plate(P, banner, 'enamel', depth=0.007, body='tower', wire=0.006)
-    fleur(P, shoulder + 0.015, top - 0.057, 0.075, 'gold', body='tower')
+    P.plate(banner, 'enamel', depth=0.007, body='tower', wire=0.006)
+    P.fleur(shoulder + 0.015, top - 0.057, 0.075, 'gold', body='tower')
     h0, h1 = H['head']
     head = [p for p in P.fit(h0, 1.0) if p[0] <= 0.99]
     R = head[-1][1]
