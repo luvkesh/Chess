@@ -7,7 +7,7 @@ from sets import fantasy as live
 SCULPT = True
 SIDED = set('kqbnrp')
 SQUARE = 0.94
-SEEDS = {}
+SEEDS = {'br': 7}   # seed 42 gave the black rook as a broken skin
 TURN = {}
 HEIGHTS = live.HEIGHTS
 # the live set's gold tone lifts the gold leaf (without it the dark army's gold reads copper); a touch of blue on the
