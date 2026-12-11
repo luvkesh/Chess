@@ -7,7 +7,7 @@ import hero
 SCULPT = True
 SIDED = set('kqbnrp')
 SQUARE = 0.94
-SEEDS = {'wk': 1234}
+SEEDS = {}
 TURN = {}
 # jade is polished and a little translucent; gold and gems shine
 LOOK = {
