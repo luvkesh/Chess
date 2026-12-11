@@ -932,6 +932,42 @@ def _spread(img, filled):
     return img[i[0], i[1]]
 
 
+# ------------------------------------------------------------------ modelled pieces
+# group 3's finish for a set that gives PALETTE (body, gold, light, light's rim) and no MATERIALS
+FINISH = [(0.16, 0.0, 0.0), (0.2, 1.0, 0.0), (0.35, 0.0, 0.85)]
+
+
+def _materials(mod):
+    """{side: [material, ...]} for a set's modelled pieces (see turn.mat): its MATERIALS, or
+    its PALETTE in group 3's form"""
+    if hasattr(mod, 'MATERIALS'):
+        return mod.MATERIALS
+    out = {}
+    for s, p in getattr(mod, 'PALETTE', {}).items():
+        out[s] = [{'colour': tuple(map(float, p[i])), 'rough': FINISH[i][0], 'metal': FINISH[i][1], 'glow': FINISH[i][2],
+                   'rim': tuple(map(float, p[3])) if i == 2 and len(p) > 3 else None} for i in range(3)]
+    return out
+
+
+def _paint_model(S, P, lab_heat, mats):
+    """the colours (n, 3) and material indices (n) of surface points P of a modelled piece"""
+    import turn
+    lab, heat = lab_heat
+    idx = np.rint(S.index(np.asarray(P, np.float64))).astype(int)
+    for a in range(3):
+        idx[a] = np.clip(idx[a], 0, lab.shape[a] - 1)
+    raw = lab[idx[0], idx[1], idx[2]].astype(np.int16)
+    L = np.clip(raw, 0, len(mats) - 1)
+    hh = heat[idx[0], idx[1], idx[2]]
+    col = np.array([m['colour'] for m in mats], np.float32)[L]
+    for i, m in enumerate(mats):
+        if m.get('rim') is not None:
+            g = L == i
+            col[g] = np.array(m['rim'], np.float32) * (1 - hh[g, None]) + np.array(m['colour'], np.float32) * hh[g, None]
+    L[raw == turn.PICTURE] = -1               # painted from the pictures (Shape.free)
+    return col, L
+
+
 # ------------------------------------------------------------------ a set
 def pieces(sid, mod, caps, log=print):
     """build.py's work for a sculpted set: the pieces' meshes (thinned to the 'show' budget and
@@ -952,13 +988,31 @@ def pieces(sid, mod, caps, log=print):
     # where the light ones do (a recoloured copy, not a new drawing)
     shape_from = getattr(mod, 'SHAPE_FROM', {})
     every = mod.refs() if only and shape_from else refs
+    # pieces the set models itself (turn.py: crisp turned, squared and faceted shapes painted in
+    # their materials): MODELS = {type or side+type: fn(ref) -> Shape}; the rest from pictures
+    models, labs, made = getattr(mod, 'MODELS', {}), {}, {}
     for s in refs:
         for t in kit.TYPES:
             o = shape_from.get(s, s)
+            fn = models.get(s + t) or models.get(o + t) or models.get(t)
+            if fn:
+                if (fn, o, t) not in made:
+                    try:
+                        G = fn(every[o][t])
+                    except tsg.Missing as e:          # it stands on a part the free model makes
+                        todo.append('%s-%s %s' % (o, t, e))
+                        continue
+                    made[fn, o, t] = (G.volume(),) + tuple(G.labels())
+                    del G
+                vols[s, t], lab, heat = made[fn, o, t]
+                labs[s, t] = (lab, heat)
+                continue
             try:
                 vols[s, t] = tsg.volume(every[o][t].crop, every[o][t].mask, seeds.get(o + t, tsg.SEED))[0]
             except tsg.Missing as e:
                 todo.append('%s-%s %s' % (o, t, e))
+    made = None
+    mats = _materials(mod)
     if todo:
         raise SystemExit('%s: %d shape(s) are not made yet (%s).\nMake them with:  ~/.cache/chackmate/pv/bin/python tools/model/tsg.py\nand build again.'
                          % (sid, len(todo), ', '.join(todo)))
@@ -972,7 +1026,9 @@ def pieces(sid, mod, caps, log=print):
             r = refs[s][t]
             say = lambda m, s=s, t=t: log(sid, s, t, m)
             S = Solid(vols.pop((s, t)), r.height(), log=say)
-            cam, k, cx, cy, _ = find_camera(S, r.mask, log=say)
+            # a modelled piece stands as it was drawn: its front faces the picture, so the camera
+            # is only raised, not turned (a turn would set a blade where a gem should be)
+            cam, k, cx, cy, _ = find_camera(S, r.mask, span=0 if (s, t) in labs else 35, log=say)
             tn = math.radians(turn.get(s + t, turn.get(t, 0)))
             S.turn = tn - cam.az
             cam = Camera(tn, cam.el)
@@ -981,7 +1037,7 @@ def pieces(sid, mod, caps, log=print):
             behind = Picture(S, r.crop, r.mask, cam, front.k, front.cx, front.cy, name='through', bend=False, behind=True, rank=0.5, spare=True)
             behind.flow = front.flow
             ps = [front, behind]
-            for rnd in sorted({v[2] for v in ROUND}) if words else ():
+            for rnd in sorted({v[2] for v in ROUND}) if words and (s, t) not in labs else ():
                 got = []
                 for name, deg, _ in [v for v in ROUND if v[2] == rnd]:
                     try:
@@ -1014,6 +1070,7 @@ def pieces(sid, mod, caps, log=print):
         col = np.zeros((H, W, 3), np.float32)
         nrm = np.zeros((H, W, 3), np.float32)
         filled = np.zeros((H, W), bool)
+        fix = np.full((H, W), -1, np.int16)          # a modelled texel's material, -1 elsewhere
         for t in kit.TYPES:
             rows, cols, P, N = texels(obs[t])
             S = solids[s, t]
@@ -1022,7 +1079,16 @@ def pieces(sid, mod, caps, log=print):
             # where the volume has no clear slope (deep inside a fold) the mesh's own normal stands
             weak = slope < 20
             Nv[weak] = N[weak]
-            c, seen = paint(P, Nv, pics[s, t], cell=S.q)
+            if (s, t) in labs:
+                c, L = _paint_model(S, P, labs.pop((s, t)), mats[s])
+                seen = np.ones(len(P), bool)
+                pic = L < 0
+                if pic.any():
+                    # a part the free model made (a horse's head on a modelled plinth): from its pictures
+                    c[pic], seen[pic] = paint(P[pic], Nv[pic], pics[s, t], cell=S.q)
+                fix[rows, cols] = L
+            else:
+                c, seen = paint(P, Nv, pics[s, t], cell=S.q)
             col[rows, cols] = c
             nrm[rows, cols] = Nv
             filled[rows, cols] = True
@@ -1034,6 +1100,25 @@ def pieces(sid, mod, caps, log=print):
         nrm = _spread(nrm, filled)
         log(sid, s, 'atlas %.0f%% used' % (100 * filled.mean()))
         atlas[s], mr[s], glow[s] = materials(col, look)
+        if (fix >= 0).any():
+            # modelled surface: its own colours and finish, not read back from the colours
+            fix = _spread(fix, filled)
+            # natural wear: a soft cloud of polish and fine scratches in the finish (a glossy
+            # surface shows them in its reflections), a breath of the cloud in the colour; none
+            # on gems and glass. Kept faint: under the room's warm lights a strong scratch on
+            # glossy enamel reads as a fleck of gold paint, on gilt as a dark streak
+            wr = kit.wear(H, W, 11 if s == 'w' else 12, 0.6)
+            for i, m in enumerate(mats[s]):
+                hit = fix == i
+                if not hit.any():
+                    continue
+                k = m.get('wear', 0.0 if m['rough'] < 0.05 else 1.0) * (24 if m['metal'] > 0.5 else 12)
+                cloud = 1 + 0.05 * np.clip(wr[hit], -0.2, 0.2)[:, None] * min(k, 1)
+                atlas[s][hit] = np.clip(col[hit].astype(np.float32) * cloud, 0, 255).astype(np.uint8)
+                mr[s][hit, 1] = np.clip(m['rough'] * 255 + wr[hit] * k, 0, 255).astype(np.uint8)
+                mr[s][hit, 0] = int(round(m['metal'] * 255))
+                mr[s][hit, 2] = 0
+                glow[s][hit] = np.clip(col[hit].astype(np.float32) * m['glow'], 0, 255).astype(np.uint8)
         # the normal map is in the game's frame: Blender (x, y, z) -> game (x, z, -y), as R, G, B
         g = np.stack([nrm[..., 0], nrm[..., 2], -nrm[..., 1]], -1)
         normal[s] = np.clip(g[..., ::-1] * 127.5 + 127.5, 0, 255).astype(np.uint8)
