@@ -1421,6 +1421,182 @@ class Piece:
             self.add(make('bezel', V, F, [self.m(bezel)], smooth=cut in ('oval', 'round'), sharp=40))
 
     # ------------------------------------------------------------ the finished piece
+    # ------------------------------------------------------------ ornaments (from the royal and jewel sets)
+    def blob(self, c, frame, radii, mat, n=16):
+        """an ellipsoid (a carved lobe, a pearl, a drop) at c; frame (T, N, U); radii along them"""
+        T, N, U = frame
+        a, b, h = radii
+        V, F = [], []
+        us, vs = n, n // 2
+        for j in range(vs + 1):
+            th = math.pi * j / vs - math.pi / 2
+            for i in range(us):
+                ph = 2 * math.pi * i / us
+                x, y, z = math.cos(th) * math.cos(ph), math.cos(th) * math.sin(ph), math.sin(th)
+                V.append(tuple(c + T * (a * x) + N * (b * y) + U * (h * z)))
+        for j in range(vs):
+            for i in range(us):
+                i2 = (i + 1) % us
+                F.append((j * us + i, j * us + i2, (j + 1) * us + i2, (j + 1) * us + i))
+        return self.add(make('blob', V, F, [self.m(mat)]))
+
+    def surf(self, h, phi, out=0.0, body='body'):
+        """the point on a turned part at height h, angle phi, pushed out by `out`"""
+        Pn, N, _, _ = self.frame(h, phi, body)
+        return Pn + N * out
+
+    def lobes(self, h, n, a, b, c, mat='body', body='body', phase=0.0, out=0.0, sink=0.78):
+        """n carved lobes round a band at height h: each an ellipsoid half sunk into the surface"""
+        for k in range(n):
+            phi = phase + k * 2 * math.pi / n
+            Pn, N, T, U = self.frame(h, phi, body)
+            self.blob(Pn + N * (b * (1 - 2 * sink) + out), (T, N, U), (a, b, c), mat)
+
+    def fluted(self, prof, h0, h1, n, depth, mat='body', end=0.012, segs=256):
+        """a fluted column between h0 and h1: n concave channels round it (true geometry), each
+        rounding off at its ends over `end`; the turned parts above and below meet its rims"""
+        hs = [h for h, _ in prof if h0 < h < h1]
+        hs = [h0] + hs + [h1]
+        V, F = [], []
+        for h in hs:
+            R = radius(prof, h)
+            e = min(1.0, (h - h0) / end, (h1 - h) / end)
+            e = e * e * (3 - 2 * e)
+            for i in range(segs):
+                phi = 2 * math.pi * i / segs
+                u = (phi * n / (2 * math.pi)) % 1.0
+                d = depth * e * max(0.0, math.sin(math.pi * min(1.0, max(0.0, (u - 0.08) / 0.84)))) ** 0.7
+                r = R - d
+                V.append((r * math.sin(phi), -r * math.cos(phi), h))
+        for j in range(len(hs) - 1):
+            for i in range(segs):
+                i2 = (i + 1) % segs
+                F.append((j * segs + i, j * segs + i2, (j + 1) * segs + i2, (j + 1) * segs + i))
+        return self.add(make('flutes', V, F, [self.m(mat)], smooth=True, sharp=60))
+
+    def fluted_body(self, prof, spans, cuts):
+        """the turned body (lathe(prof, spans)) with fluted stretches cut into it: cuts
+        [(h0, h1, n, depth)], each made by fluted() and spliced between turned parts"""
+        edges = [prof[0][0]]
+        for a, b, *_ in cuts:
+            edges += [a, b]
+        edges.append(prof[-1][0])
+        parts = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
+        for i, (a, b) in enumerate(parts):
+            seg = [(h, r) for h, r in prof if a <= h <= b]
+            if seg[0][0] > a:
+                seg.insert(0, (a, radius(prof, a)))
+            if seg[-1][0] < b:
+                seg.append((b, radius(prof, b)))
+            self.lathe(seg, [(t, m) for t, m in spans if t > a] or [(1.0, spans[-1][1])], name='body' if i == 0 else f'body{i}',
+                       close=(i == 0, i == len(parts) - 1))
+        self.bodies['body'] = {'prof': prof, 'sides': 0, 'phase': 0.0}
+        for a, b, n, d in cuts:
+            self.fluted(prof, a, b, n, d)
+
+    def leaf(self, h0, h1, phi, half_w, mat='gold', depth=0.006, body='body', lean=0.0, vein=True, shape=0.7, nv=24, nu=9):
+        """an acanthus leaf raised on a turned part: from h0 up to its tip at h1 at angle phi,
+        half_w its half width (heights, round the surface), a central vein; lean bends its tip
+        sideways (radians)"""
+        V, F = [], []
+        R = max(self.r((h0 + h1) / 2, body), 0.02)
+        for top in (0, 1):
+            for i in range(nv):
+                v = i / (nv - 1)
+                w = half_w * math.sin(math.pi * min(v, 0.999)) ** shape * (1 - 0.3 * v)
+                for j in range(nu):
+                    u = -1 + 2 * j / (nu - 1)
+                    h = h0 + v * (h1 - h0)
+                    ph = phi + (u * w) / R + lean * v ** 2
+                    bump = depth * (1 - u * u) ** 0.5 * math.sin(math.pi * min(v, 0.999)) ** 0.3
+                    V.append(tuple(self.surf(h, ph, (bump if top else 0.0) - depth * 0.3, body=body)))
+        off = nv * nu
+        for i in range(nv - 1):
+            for j in range(nu - 1):
+                a = i * nu + j
+                F.append((off + a, off + a + 1, off + a + nu + 1, off + a + nu))
+                F.append((a, a + nu, a + nu + 1, a + 1))
+        ob = self.add(make('leaf', V, F, [self.m(mat)]))
+        if vein:
+            self.tube([self.surf(h0 + v * (h1 - h0), phi + lean * v ** 2, depth * 0.9, body=body) for v in np.linspace(0.05, 0.9, 16)],
+                   mat, depth * 0.35)
+        return ob
+
+    def scroll(self, h, phi, size, mat='gold', wire=0.0035, body='body', turns=1.4, flip=1):
+        """a C-scroll of gold wire on a part: a spiral curling in, centred at height h, angle phi"""
+        R = max(self.r(h, body), 0.02)
+        pts = []
+        for t in np.linspace(0, 1, 40):
+            a = flip * (2 * math.pi * turns * t)
+            rr = size * (1 - 0.75 * t)
+            pts.append(self.surf(h + rr * math.sin(a), phi + rr * math.cos(a) / R, wire * 0.4, body=body))
+        return self.tube(pts, mat, wire)
+
+    def gold_rows(self, h0, h1, share=0.45, band=0.3, step=0.004, min_len=0.008, sat=90, hue=(8, 34), body='body'):
+        """spans for self.lathe read from the picture: each height's middle strip (band x the outline's
+        half width either side of the axis) is gold where more than `share` of it is saturated
+        yellow-orange; runs shorter than min_len are merged into their neighbours"""
+        pic = self.pic
+        hsv = cv2.cvtColor(pic.crop, cv2.COLOR_BGR2HSV)
+        hs = np.arange(h0, h1 + 1e-9, step)
+        lab = []
+        for h in hs:
+            r = int(round(float(pic.row(h))))
+            w = max(2, int(pic.width(h) * pic.px() * band))
+            a = int(pic.axis)
+            px = hsv[max(r - 1, 0):r + 2, max(a - w, 0):a + w + 1].reshape(-1, 3)
+            mk = pic.mask[max(r - 1, 0):r + 2, max(a - w, 0):a + w + 1].reshape(-1) > 0
+            px = px[mk]
+            g = ((px[:, 0] >= hue[0]) & (px[:, 0] <= hue[1]) & (px[:, 1] >= sat) & (px[:, 2] > 50)).mean() if len(px) else 0
+            lab.append('gold' if g > share else body)
+        runs = []
+        for h, l in zip(hs, lab):
+            if runs and runs[-1][1] == l:
+                runs[-1][0] = h
+            else:
+                runs.append([h, l])
+        changed = True
+        while changed and len(runs) > 1:
+            changed = False
+            prev = h0
+            for i, (top, l) in enumerate(runs):
+                if top - prev < min_len:
+                    if i + 1 < len(runs):
+                        runs.pop(i)
+                    else:
+                        runs[i - 1][0] = top
+                        runs.pop(i)
+                    changed = True
+                    break
+                prev = top
+        runs[-1][0] = 1.0
+        return [(t, l) for t, l in runs]
+
+    def plate(self, h0, h1, thick, mat='body'):
+        """a flat part (a cross, a finial's blade) cut from the picture's outline above height h0
+        up to h1, `thick` deep, its edges rounded: built as the outline extruded through y"""
+        pic = self.pic
+        r0, r1 = int(pic.row(h1)) - 2, int(math.ceil(pic.row(h0)))
+        m = np.zeros_like(pic.mask)
+        m[max(r0, 0):r1 + 1] = pic.mask[max(r0, 0):r1 + 1]
+        m = cv2.GaussianBlur(m, (0, 0), 1.0)
+        cons, _ = cv2.findContours((m > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        c = max(cons, key=cv2.contourArea)[:, 0, :].astype(float)[::2]
+        pts = [pic.at(r, col) for col, r in c]
+        n = len(pts)
+        V = [(x, -thick / 2, h) for x, h in pts] + [(x, thick / 2, h) for x, h in pts]
+        F = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+        for i in range(n):
+            j = (i + 1) % n
+            F.append((i, j, n + j, n + i))
+        ob = make('plate', V, F, [self.m(mat)], smooth=False)
+        bv = ob.modifiers.new('round', 'BEVEL')
+        bv.width = min(thick * 0.3, 0.008)
+        bv.segments = 3
+        ob.modifiers.new('tri', 'TRIANGULATE')          # n-gon caps made safe for the bevel
+        ob.modifiers.move(1, 0)
+        return self.add(evaluated(ob))
+
     def done(self):
         """every part joined into one object (materials kept per face)"""
         obs = []
