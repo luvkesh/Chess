@@ -3,11 +3,12 @@ pics/lumen-ref, from the hero pictures): glazed ivory porcelain and midnight ena
 gold (bronze for Void), and light shining from inside (amber for Light, blue for Void).
   /opt/bv/bin/python tools/model/bl.py lumen_bl OUT.jpg r w"""
 import math
+import os
 
 import bl
 
 
-GROW = 0.014   # the cut-outs' soft edges sit about a pixel outside the traced outline
+GROW = 0.0    # extra radius on every traced outline (the check now lays the render at the camera's own scale)
 
 
 def fit(P, h0, h1, tol=0.003, grow=GROW):
@@ -16,10 +17,13 @@ def fit(P, h0, h1, tol=0.003, grow=GROW):
     return [(h, r + grow if r > 0 else r) for h, r in bl.smooth(P.fit(h0, h1), tol)]
 
 PICS = 'tools/model/pics/lumen-ref'
-# the camera looks down on each piece by its own angle (they stand at different depths on the
-# owner's board picture); found by sweeping the check
-TILT = {'wr': 14.0, 'wq': 8.0, 'wb': 8.0, 'wp': 12.0, 'w': 12.0,
-        'br': 18.0, 'bq': 12.0, 'bb': 14.0, 'bp': 10.0, 'b': 16.0}
+TILT = 6.0
+# a near camera fits the lineup best (swept 12-11: (5, 1.1) beats every far tilt on all eight)
+EYE = (5.0, 1.1)
+if os.environ.get('EYE_SWEEP'):      # a near camera (distance, height) for every piece, to sweep
+    EYE = tuple(float(x) for x in os.environ['EYE_SWEEP'].split(','))
+if os.environ.get('TILT_SWEEP'):     # one angle for every piece, to sweep for the best
+    TILT, EYE = float(os.environ['TILT_SWEEP']), None
 # the check render keeps a saturated glow its colour
 VIEW = {'view': 'Standard', 'look': 'None', 'exposure': -1.3}
 
@@ -53,25 +57,8 @@ PALETTE = {'w': {'light': [(40, 150, 255), (90, 200, 255), (20, 120, 240), (140,
                  'body': [(40, 26, 18), (70, 50, 40), (20, 14, 10), (110, 90, 80)]}}
 
 
-def rib(P, phi, h0, h1, w, out, mat, body='body', foot=None, n=40, shift=0.0):
-    """a square pilaster up a turned part at angle phi: w wide across, standing `out` proud of
-    the surface (foot: (up to h, extra) flares it out in a curve to `extra` more at its foot),
-    flat faced, sharp edged"""
-    s, c = math.sin(phi), math.cos(phi)
-    V, F = [], []
-    for i in range(n + 1):
-        h = h0 + (h1 - h0) * i / n
-        o = out + (foot[1] * ((foot[0] - h) / (foot[0] - h0)) ** 2 if foot and h <= foot[0] else 0.0)
-        r0 = P.r(h, body) - 0.02
-        r1 = P.r(h, body) + o
-        for r in (r0, r1):
-            for u in (shift - w / 2, shift + w / 2):
-                V.append((r * s + u * c, -r * c + u * s, h))
-    for i in range(n):
-        a, b = 4 * i, 4 * (i + 1)
-        F += [(a, a + 1, b + 1, b), (a + 2, b + 2, b + 3, a + 3), (a, b, b + 2, a + 2), (a + 1, a + 3, b + 3, b + 1)]
-    F += [(0, 2, 3, 1), (4 * n, 4 * n + 1, 4 * n + 3, 4 * n + 2)]
-    return P.add(bl.make('rib', V, F, [P.m(mat)], smooth=True, sharp=30))
+def rib(P, phi, h0, h1, w, out, mat, body='body', foot=None, shift=0.0):
+    return P.pilaster(phi, h0, h1, w, out, mat, body=body, foot=foot, shift=shift)
 
 
 def plate(P, hw, h0, h1, phi, mat, body='body', out=0.002, rows=36, cols=8):
@@ -222,7 +209,7 @@ def table(pts):
 
 # a queen's blade, half its angle by height: narrow at the foot, meeting its neighbours at the waist,
 # drawn to a sharp point at the top
-BLADE = table([(0.11, 0.3), (0.3, 0.42), (0.45, 0.5), (0.6, 0.44), (0.72, 0.4), (0.8, 0.26), (0.86, 0.0)])
+BLADE = table([(0.11, 0.34), (0.3, 0.42), (0.45, 0.5), (0.6, 0.46), (0.72, 0.44), (0.82, 0.3), (0.88, 0.0)])
 
 
 def queen(P):
@@ -231,17 +218,17 @@ def queen(P):
     a big stone at the front and a tall crystal on top. The front is a gap showing the core"""
     b = P.side == 'b'
     P.lathe(bl.groove(fit(P, 0.0, 0.12, grow=0.004), 0.1, 0.006, 0.003), [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
-    out = fit(P, 0.1, 0.72, 0.025, grow=0.0 if P.side == 'w' else 0.01)
+    out = fit(P, 0.1, 0.72, 0.012, grow=0.0 if P.side == 'w' else 0.01)
     # above 0.72 the outline is the crown's rim seen from above: the blades sweep on out to their tips
-    rt = max(r for h, r in fit(P, 0.72, 0.9, 0.012)) + 0.015
+    rt = max(r for h, r in fit(P, 0.72, 0.92, 0.012))
     r7 = bl.radius(out, 0.72)
-    out = out + [(0.72 + 0.16 * t, r7 + (rt - r7) * t ** 1.3) for t in (0.25, 0.5, 0.75, 1.0)]
+    out = out + [(0.76, r7 + 0.7 * (rt - r7)), (0.8, rt), (0.84, rt), (0.88, rt - 0.012)]
     P.lathe([(0.1, 0.08), (0.14, 0.062), (0.5, 0.055), (0.6, 0.065), (0.72, 0.06), (0.74, 0.0)], [(1.0, 'core')], name='core')
     for k in range(6):
         a = math.pi / 6 + k * math.pi / 3
         shell(P, out, a, BLADE, 0.11, 0.62, 'blade', name='blade', ang=True, curl=0.3, cols=16)
-        shell(P, out, a, BLADE, 0.6, 0.86, 'crowngold', name='bladetop', ang=True, curl=0.3, cols=16, rows=24)
-        shell(P, out, a, lambda h: BLADE(h) * 1.06 + 0.012 * min(1.0, (0.86 - h) / 0.1), 0.11, 0.86, curl=0.3, cols=16, mat= 'gold', inset=0.004, thick=0.012, name='piping', ang=True)
+        shell(P, out, a, BLADE, 0.6, 0.88, 'crowngold', name='bladetop', ang=True, curl=0.3, cols=16, rows=24)
+        shell(P, out, a, lambda h: BLADE(h) * 1.06 + 0.012 * min(1.0, (0.88 - h) / 0.1), 0.11, 0.88, curl=0.3, cols=16, mat= 'gold', inset=0.004, thick=0.012, name='piping', ang=True)
     # inner crown: a cup of six pointed leaves, gold rimmed, the front one carrying the stone
     inner = [(0.58, 0.06), (0.8, 0.15)]
     P.lathe([(0.56, 0.0), (0.56, 0.065), (0.6, 0.075), (0.62, 0.0)], [(1.0, 'leaf')], name='cup')
@@ -251,7 +238,7 @@ def queen(P):
     P.gem_at(Vector((0.0, -rg, 0.665)), 0.0, 0.045, 0.07, 'amber', lean=0.2, cut='rhombus', bezel='gold')
     for h in (0.2, 0.3, 0.42, 0.52):
         plate(P, diamond(h - 0.025, h + 0.025, 0.012), h - 0.025, h + 0.025, 0.0, 'light', body='core', out=0.003)
-    P.lathe([(0.7, 0.0), (0.72, 0.025), (0.86, 0.058), (1.0, 0.0)], [(1.0, 'crystal')], name='crystal', sides=6)
+    P.lathe([(0.7, 0.0), (0.72, 0.03), (0.86, 0.074), (1.0, 0.0)], [(1.0, 'crystal')], name='crystal', sides=6)
 
 
 BBLADE = table([(0.11, 0.32), (0.25, 0.45), (0.38, 0.5), (0.48, 0.36), (0.56, 0.0)])
