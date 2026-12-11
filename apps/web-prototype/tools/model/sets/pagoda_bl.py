@@ -292,6 +292,7 @@ for _s in MATS.values():
     _s.setdefault('cloth', _bl.mat((35, 30, 160), 0.55))
     _s.setdefault('black', _bl.mat((18, 18, 22), 0.35, coat=0.4, wear=0.2))
     _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
+SEEDS = {'wk': 7}   # side+type -> another start for the free model where its first shape came out poor
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 for _t in ['k', 'q', 'n']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'body'), (1.0, 'gold')], PAINT))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'body'), (1.0, 'gold')], PAINT, seed=SEEDS.get(P.side + P.t)))

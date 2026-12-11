@@ -63,7 +63,7 @@ def paint(P, ob, names):
         poly.material_index = idx[m]
 
 
-def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None):
+def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None, seed=None):
     """the plinth (spans as fractions of its own height: [(share, material)]) and the figure on it"""
     top = cut or plinth_top(P, hi=hi)
     print(f'    plinth top {top:.3f}', flush=True)
@@ -71,7 +71,7 @@ def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=
     # a socle the figure stands in: fills any seam where the free model's feet stop short
     soc = [(h, r * 0.97) for h, r in P.fit(top - 0.01, top + 0.06, iters=8, tol=1.5)]
     P.lathe([(top - 0.01, 0.0)] + soc + [(top + 0.06, 0.0)], [(1.0, spans[-1][1] if P.side == 'w' else 'body')], name='socle')
-    ob = P.figure(cut=top - 0.015, smooth=smooth, depth=depth, iters=iters or 5)
+    ob = P.figure(cut=top - 0.015, smooth=smooth, depth=depth, iters=iters or 5, seed=seed)
     paint(P, ob, names or {'gold': 'gold'})
     if rod:
         rods(P, rod)
@@ -87,7 +87,9 @@ def rods(P, spans, mat='gold', side=1):
     pic = P.pic
     m = pic.mask > 127
     px = pic.px()
-    for h0, h1 in spans:
+    for sp in spans:
+        h0, h1 = sp[:2]
+        side = sp[2] if len(sp) > 2 else 1
         rows, mids, wids = [], [], []
         for h in np.linspace(h0, h1, 24):
             r = int(round(float(pic.row(h, 0.0))))
