@@ -22,7 +22,7 @@ MATS = {'w': {'gold': _GOLD, 'bronze': _BRONZE, 'navy': bl.mat((80, 40, 20), 0.5
               'wood': bl.mat((40, 70, 110), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8),
               'crystal': bl.mat((255, 200, 140), 0.05, glass=0.9, glow=1.5)},
         'b': {'gold': _GOLD, 'bronze': _IRON, 'navy': bl.mat((60, 34, 20), 0.55),
-              'snow': bl.mat((150, 150, 155), 0.7), 'steel': bl.mat((150, 155, 160), 0.25, 1.0),
+              'snow': bl.mat((150, 150, 155), 0.7), 'iron': bl.mat((40, 40, 46), 0.4, 0.9), 'steel': bl.mat((150, 155, 160), 0.25, 1.0),
               'wood': bl.mat((30, 45, 70), 0.6), 'proxy': bl.mat((128, 128, 128), 0.8),
               'crystal': bl.mat((255, 190, 120), 0.05, glass=0.9, glow=2.0), 'red': bl.mat((40, 40, 150), 0.5)}}
 # how the picture's colours show (BGR samples per class), for tracing the knot band
@@ -246,6 +246,57 @@ def wr(P):
     emblem(P, *shield(P, 215, 72, 31, front(P, 215, 72, 0.01), face='iron'))
 
 
+def orb(P, row, col, r_px, depth, mat='crystal', frame='gold'):
+    """a glowing orb in a gold ring frame on the staff's head"""
+    c = at(P, row, col, depth)
+    R = r_px / P.pic.px()
+    bl.bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=R * 0.72, location=c)
+    obj(P, bl.bpy.context.active_object, mat)
+    P.tube([bl.Vector((c.x + R * math.cos(a), c.y, c.z + R * math.sin(a))) for a in
+            [2 * math.pi * k / 96 for k in range(97)]], frame, 0.006, closed=True)
+
+
+def axe(P, top, bot, col, head_box, depth, haft='wood', head='steel'):
+    """a bearded axe: the haft and a flat crescent head (head_box: rows and cols of the blade)"""
+    P.tube([at(P, bot, col, depth), at(P, top, col, depth)], haft, 0.007)
+    r0, r1, c0, c1 = head_box
+    a, b = at(P, r0, c0, depth), at(P, r1, c0, depth)
+    e = at(P, (r0 + r1) / 2, c1, depth)
+    m = at(P, (r0 + r1) / 2, col, depth)
+    pts = [a, e, b, m]
+    V = [(p.x, p.y + dy, p.z) for p in pts for dy in (-0.004, 0.004)]
+    F = [(0, 2, 4, 6), (1, 7, 5, 3), (0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 7, 6), (6, 7, 1, 0)]
+    P.add(bl.make('axehead', V, F, [P.m(head)], sharp=30))
+
+
+def bk(P):
+    top = plinth(P)
+    proxy(P, top)
+    sword(P, 272, 163, 118, 110, 8, 25, depth=front(P, 118, 110, row1=272))
+
+
+def bb(P):
+    top = plinth(P)
+    proxy(P, top)
+    d = front(P, 40, 36, row1=268)
+    staff(P, 48, 268, 31, 41, depth=d)
+    orb(P, 30, 26, 21, d)
+
+
+def bp(P):
+    top = plinth(P)
+    proxy(P, top)
+    axe(P, 45, 145, 38, (45, 75, 38, 25), front(P, 45, 38, row1=145))
+    emblem(P, *shield(P, 80, 75, 24, front(P, 80, 75, 0.02), face='iron'), cls='red')
+
+
+def br(P):
+    top = plinth(P)
+    proxy(P, top)
+    banner(P, 9, 30, 120, (38, 110, 10, 45), depth=0.05, cloth='red')
+    banner(P, 124, 0, 80, (5, 75, 124, 152), depth=0.05, cloth='red')
+
+
 def wp(P):
     top = plinth(P)
     proxy(P, top)
@@ -259,4 +310,4 @@ def figure(P):
 
 
 MODELS = {t: figure for t in 'kqbnrp'}
-MODELS.update({'wp': wp, 'wk': wk, 'wb': wb, 'wr': wr})
+MODELS.update({'wp': wp, 'wk': wk, 'wb': wb, 'wr': wr, 'bk': bk, 'bb': bb, 'bp': bp, 'br': br})
