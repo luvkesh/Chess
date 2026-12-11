@@ -198,4 +198,36 @@ def rook(P):
            'gold', 0.0062)
 
 
-MODELS = {'q': queen, 'r': rook}
+def _gold(pic, c_min=52.0, min_area=0.0004):
+    """the picture's gold on a figure: strongly coloured gold-hued pixels (the mane's gilded
+    strands, the collar) in pieces big enough to be a part (min_area of the picture), specks
+    and the warm shading of the ivory left out"""
+    L = pic.lab()
+    a, b = L[..., 1] - 128.0, L[..., 2] - 128.0
+    hue = np.degrees(np.arctan2(b, a))
+    m = ((np.hypot(a, b) > c_min) & (hue > 40) & (hue < 85) & (pic.dmask > 0)).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros(n, bool)
+    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= min_area * m.size
+    return keep[lab].astype(np.uint8)
+
+
+def knight(P):
+    fr = P.pic.front
+    # the turned foot: gold plinth (two rings), marble bell, marble neck, the big gold ring
+    base = bl.groove(P.fit(0.0, fr(0.272)), fr(0.026), 0.006, 0.004)
+    P.lathe(base, [(fr(0.057), 'gold'), (fr(0.212), 'body'), (fr(0.262), 'gold'), (1.0, 'body')])
+    # the horse: the free model's shape of the picture, warped onto the cut-out's outline; gold
+    # where the picture's mane, collar and eye are gold
+    P.figure(cut=0.25, gold=_gold(P.pic), smooth=12)
+    # the bell's fleur-de-lis and scrolls
+    box = (0.07, 0.19, -0.09, 0.09)
+    P.relief(None, None, box, 'gold', depth=0.007, mask=P.pic.emblem(box, mirror=True), repeat=2, min_px=6, close=0)
+    scroll = P.pic.emblem((0.07, 0.2, -0.33, 0.33), smooth=0.6)
+    P.wire(P.lines(None, None, (0.07, 0.2, -0.33, 0.33), min_px=5, mask=scroll, exclude=[(0.07, 0.2, -0.09, 0.09)]),
+           'gold', 0.006)
+
+
+MODELS = {'q': queen, 'r': rook, 'n': knight}

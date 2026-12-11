@@ -173,7 +173,7 @@ def rook(P):
         P.meridian(sgn * 0.78, t0 + 0.005, t1 - 0.005, 'gold', 0.005, body='tower')
     tip, shoulder, top, w = H['banner']
     banner = [(-w, top), (w, top), (w, shoulder), (0.0, tip), (-w, shoulder)]
-    P.plate(banner, 'enamel', depth=0.007, body='tower', wire=0.006)
+    P.panel(banner, 'enamel', depth=0.007, body='tower', wire=0.006)
     P.fleur(shoulder + 0.015, top - 0.057, 0.075, 'gold', body='tower')
     h0, h1 = H['head']
     head = [p for p in P.fit(h0, 1.0) if p[0] <= 0.99]

@@ -102,7 +102,7 @@ def rook(P):
     d = P.seen(0.45) - 0.45
     win = [(-0.058, 0.34 + d), (0.058, 0.34 + d), (0.058, 0.56 + d), (0.0, 0.63 + d), (-0.058, 0.56 + d)]
     for k in range(4):
-        P.plate(win, 'lamp', depth=0.003, border='gold', wire=0.008, n=24, phis=[-0.6 + k * math.pi / 2])
+        P.panel(win, 'lamp', depth=0.003, border='gold', wire=0.008, n=24, phis=[-0.6 + k * math.pi / 2])
         P.meridian(-0.6 + k * math.pi / 2, 0.345 + d, 0.6 + d, 'gold', 0.004, proud=0.9)
         for hh in (0.45 + d, 0.53 + d):
             P.tube([tuple(P.frame(hh, -0.6 + k * math.pi / 2 + u * 0.27, 'body', out=0.006)[0]) for u in (-1, -0.5, 0, 0.5, 1)],

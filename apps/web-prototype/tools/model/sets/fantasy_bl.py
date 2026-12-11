@@ -113,7 +113,7 @@ def rook(P):
     niche = [(-0.055, 0.46), (0.055, 0.46), (0.055, 0.74)] + \
         [(0.055 * math.cos(t), 0.74 + 0.06 * math.sin(t)) for t in [i * math.pi / 10 for i in range(1, 10)]] + [(-0.055, 0.74)]
     for k in range(6):
-        P.plate(niche, 'niche', depth=0.004, border='gold', wire=0.0065, n=30, phis=[k * math.pi / 3])
+        P.panel(niche, 'niche', depth=0.004, border='gold', wire=0.0065, n=30, phis=[k * math.pi / 3])
     P.notches('body', 0.94, [math.pi / 8 + k * math.pi / 4 for k in range(8)], 0.075, inner=R - 0.045)
 
 
