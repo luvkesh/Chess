@@ -4335,7 +4335,7 @@
       '<div id="coach-slot"></div><div class="moves-wrap" id="moves-wrap"><ol class="moves" id="moves" aria-label="' + t('play.hud.played') + '"></ol></div>' +
       '<form id="move-form" class="move-form" autocomplete="off"><label class="sr" for="move-input">' + t('play.hud.type') + '</label><input id="move-input" class="text-in" placeholder="' + esc(moveHint(G.g.pos)) + '" spellcheck="false" autocapitalize="off"><button class="btn small">' + t('common.nav.play') + '</button></form></aside>' +
       '<div class="actionbar glass" id="actionbar">' +
-      (online ? '' : '<button class="btn" id="g-undo">' + icon('undo') + '<span class="lbl">' + t('play.btn.undo') + '</span></button>') +
+      (online && !G.setup.undoOnce ? '' : '<button class="btn" id="g-undo">' + icon('undo') + '<span class="lbl">' + t(online ? 'online.takeBack' : 'play.btn.undo') + '</span></button>') +
       (online ? '' : '<button class="btn" id="g-hint">' + icon('hint') + '<span class="lbl">' + t('play.btn.hint') + '</span></button>') +
       (G.kind === 'ai' ? '<button class="btn coach-btn" id="g-coach" aria-haspopup="menu" aria-label="' + t('play.btn.coachLabel', { coach: COACH.name }) + '"><img class="portrait" src="' + face(COACH) + '" alt=""><span class="lbl">' + t('play.btn.coach') + '</span></button>' : '') +
       '<span class="sep"></span>' +
@@ -5066,7 +5066,8 @@
 
   function undo() {
     const G = state.game, g = G.g;
-    if (G.kind === 'online' || !g.moves.length || g.ended || G.busy) return;
+    if (G.kind === 'online') { if (ChacklateNet.canUndo && ChacklateNet.canUndo()) ChacklateNet.send({ type: 'undo' }); return; }
+    if (!g.moves.length || g.ended || G.busy) return;
     G.request++; G.thinking = false;
     if (G.kind === 'ai') { g.undo(); if (g.moves.length && g.pos.side !== G.human) g.undo(); } else g.undo();
     // the coach's looks and studies of the moves taken back belong to another game now
@@ -5622,7 +5623,7 @@
     // buttons
     const done = !!g.outcome;
     const set = (id, dis) => { const b = $(id); if (b) b.disabled = dis; };
-    set('g-undo', !g.moves.length || done || G.busy || G.kind === 'online' || !!G.setup.dojo);
+    set('g-undo', G.kind === 'online' ? !(window.ChacklateNet && ChacklateNet.canUndo && ChacklateNet.canUndo()) : !g.moves.length || done || G.busy || !!G.setup.dojo);
     set('g-hint', !humanTurn());
     if ($('g-hint')) $('g-hint').hidden = G.kind === 'ai' && !CFG().on;
     if ($('g-coach')) $('g-coach').hidden = !CFG().on;
@@ -5771,12 +5772,131 @@
     const link = window.ChacklateNet && ChacklateNet.link ? ChacklateNet.link() : 'unavailable';
     return link === 'ready' ? '' : '<p class="fine center">' + t(link === 'connecting' ? 'play.fr.connecting' : 'play.fr.unreachable') + '</p>';
   };
-  // Play Online: a timed game against someone waiting for the same clock.
+  // ----- online tables
+  // A table's rules (Play a Friend's Create a table, Host an Online Table): the clock, the way to
+  // play, and whether each player may take back one move.
+  const tapOn = () => { AU.unlock(); AU.play('tap'); };
+  const ONLINE_RULES = () => (window.ChacklateNet && ChacklateNet.rules) || ['standard'];
+  const ruleName = (id) => (id === 'standard' || !variantById(id) ? t('menu.standard') : varName(variantById(id)));
+  const RULE_ICON = { standard: 'pawn', chess960: 'refresh', koth: 'crown', threecheck: 'target', chaturanga: 'journey' };
+  // A gold-edged drop-down: a button that opens a short list. o: { id, icon, label, items: [[value, text, iconName]], multi, pick }
+  // One choice (pick is a value) shows it on the button; many (pick is an array, empty = all) show how many.
+  function ddown(o) {
+    const picked = (v) => (o.multi ? o.pick.includes(v) : o.pick === v);
+    return '<div class="dd' + (o.cls ? ' ' + o.cls : '') + '" id="' + o.id + '"><button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false">' + (o.icon ? icon(o.icon) : '') +
+      (o.label ? '<span class="dd-l">' + esc(o.label) + '</span>' : '') + '<span class="dd-v"></span>' + icon('down', 'dd-chev') + '</button>' +
+      '<div class="dd-pop" hidden>' + (o.head || '') + o.items.map(([v, l, ic]) => '<label><input type="' + (o.multi ? 'checkbox' : 'radio') + '" name="' + o.id + '-v" value="' + esc(v) + '"' + (picked(v) ? ' checked' : '') + '><i class="box"></i>' + (ic ? icon(ic) : '') + '<span>' + esc(l) + '</span></label>').join('') + '</div></div>';
+  }
+  // onChange(values) gets the one value, or the list of ticked values.
+  function wireDdown(root, id, o, onChange) {
+    const dd = root.querySelector('#' + id); if (!dd) return;
+    const btn = dd.querySelector('.dd-btn'), pop = dd.querySelector('.dd-pop'), v = dd.querySelector('.dd-v');
+    const vals = () => [...dd.querySelectorAll('input:checked')].map((i) => i.value);
+    const show = () => {
+      const on = vals();
+      v.textContent = o.multi ? (on.length && on.length < o.items.length ? on.length === 1 ? o.items.find((x) => x[0] === on[0])[1] : t('online.nPicked', { n: on.length }) : '') : (o.items.find((x) => x[0] === on[0]) || [, ''])[1];
+      dd.classList.toggle('set', !!(o.multi && on.length && on.length < o.items.length));
+    };
+    const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); };
+    const away = (e) => { if (!dd.contains(e.target)) close(); };
+    btn.onclick = () => {
+      if (!pop.hidden) return close();
+      root.querySelectorAll('.dd-pop:not([hidden])').forEach((x) => { x.hidden = true; });
+      pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); AU.play('tap');
+      document.addEventListener('pointerdown', away, true);
+    };
+    dd.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); close(); btn.focus(); } });
+    pop.addEventListener('change', () => { show(); if (!o.multi) close(); onChange(o.multi ? vals() : vals()[0]); });
+    show();
+  }
+  const undoChips = (name, pick) => '<div class="seg">' + [[0, 'online.undoNone'], [1, 'online.undoOnce']].map(([v, k]) => '<label><input type="radio" name="' + name + '" value="' + v + '"' + (pick === v ? ' checked' : '') + '><span>' + t(k) + '</span></label>').join('') + '</div>';
+  // The three rows every table is set with, and how to read them back.
+  function tableOpts(pre) {
+    const rules = ONLINE_RULES();
+    return '<div class="opt"><span class="k">' + icon('clock') + t('online.gameClock') + '</span>' + clockChips(pre + 'tc', ONLINE_TCS, '5+3') + '</div>' +
+      '<div class="opt"><span class="k">' + icon('pawn') + t('online.selectRule') + '</span><div class="rule-row">' +
+        ddown({ id: pre + 'rule', items: rules.map((r) => [r, ruleName(r), RULE_ICON[r]]), pick: 'standard', cls: 'grow' }) +
+        '<button type="button" class="linkish" id="' + pre + 'how" hidden>' + icon('scroll') + t('online.howToPlay') + '</button></div></div>' +
+      '<div class="opt"><span class="k">' + icon('undo') + t('online.undoLabel') + '</span>' + undoChips(pre + 'undo', 0) + '</div>' + clockBox('5+3', true);
+  }
+  function wireTableOpts(root, pre) {
+    let rule = 'standard';
+    const how = root.querySelector('#' + pre + 'how');
+    const rules = ONLINE_RULES();
+    wireDdown(root, pre + 'rule', { items: rules.map((r) => [r, ruleName(r)]) }, (v) => { rule = v; how.hidden = v === 'standard'; });
+    how.onclick = () => { const v = variantById(rule); if (v) modal(shHead({ title: varName(v), sub: varText(v, 'tagline') }) + ruleSheet(v) + '<div class="sh-foot"><button class="cta2" data-close>' + t('common.done') + '</button></div>', { cls: 'sheet', x: true }); };
+    wireClockBox(root, pre + 'tc', '5+3');
+    return () => ({ tc: root.querySelector('input[name=' + pre + 'tc]:checked').value, rule, undo: +root.querySelector('input[name=' + pre + 'undo]:checked').value });
+  }
+  // A player in the lobby's list: a piece for their strength, from pawn to king.
+  const RATING_PIECE = (r) => (r < 1400 ? 'p' : r < 1600 ? 'n' : r < 1750 ? 'b' : r < 1900 ? 'r' : r < 2050 ? 'q' : 'k');
+  const tcLabel = (tc) => (/\+0$/.test(tc) ? tc.replace('+0', ' ' + t('menu.min')) : tc.replace('+', ' + '));
+  // Play Online: the open tables in the lobby, to sort, filter and join; host one; or a quick match.
   function worldModal() {
-    const m = modal(shHead({ medals: ART.uiUri('crowns'), title: t('menu.online'), sub: t('play.w.sub') }) +
+    const F = { sort: 'high', cc: [], rule: [], tc: [] };
+    const rules = ONLINE_RULES();
+    const m = modal(shHead({ medals: ART.uiUri('crowns'), title: t('menu.online'), sub: t('online.lobbySub') }) +
+      '<div class="lb-acts"><button class="cta lb-host" id="lb-host">' + uiPic('online') + '<span>' + t('online.hostBtn') + '</span></button>' +
+        '<button class="cta2" id="lb-quick">' + icon('bolt') + ' ' + t('online.quick') + '</button></div>' + onlineStatus() +
+      '<div class="lb-bar">' + ddown({ id: 'lb-sort', icon: 'chart', label: t('online.sortBy'), items: [['high', t('online.sortHigh'), 'trophy'], ['low', t('online.sortLow'), 'trophy'], ['new', t('online.sortNew'), 'refresh']], pick: 'high' }) +
+        '<span class="lb-count" id="lb-count"></span></div>' +
+      '<div class="lb-filters" id="lb-filters"></div>' +
+      '<div class="lb-head" aria-hidden="true"><span>' + t('online.colPlayer') + '</span><span>' + t('online.colRating') + '</span><span>' + t('online.colRule') + '</span><span>' + t('online.colTime') + '</span><span></span></div>' +
+      '<div class="lb-list" id="lb-list" role="list"></div>', { cls: 'sheet wide lobby', x: true, onClose() { off(); } });
+    routedModal('world', null, m);
+    wireDdown(m, 'lb-sort', { items: [['high', t('online.sortHigh')], ['low', t('online.sortLow')], ['new', t('online.sortNew')]] }, (v) => { F.sort = v; draw(); });
+    m.querySelector('#lb-host').onclick = () => { tapOn(); m.close(); hostModal(); };
+    m.querySelector('#lb-quick').onclick = () => { tapOn(); m.close(); quickModal(); };
+    // The filters list only what is on offer: countries with a table open, every rule and clock.
+    let ccs = '';
+    const filters = (list) => {
+      const have = [...new Set(list.map((x) => x.cc).filter(Boolean))].sort();
+      if (have.join() === ccs && m.querySelector('#lb-cc')) return;
+      ccs = have.join();
+      F.cc = F.cc.filter((c) => have.includes(c));
+      const cItems = have.map((c) => [c, ChacklateClub.flag(c) + ' ' + ChacklateClub.countryName(c)]);
+      const rItems = rules.map((r) => [r, ruleName(r), RULE_ICON[r]]), tItems = ONLINE_TCS.map(([v]) => [v, tcLabel(v), CLOCK_ICON(v)]);
+      m.querySelector('#lb-filters').innerHTML = '<span class="lb-funnel">' + icon('search') + '</span>' +
+        ddown({ id: 'lb-cc', icon: 'pin', label: t('online.location'), items: cItems, multi: true, pick: F.cc, head: cItems.length ? '' : '<p class="fine">' + t('online.noCountries') + '</p>' }) +
+        ddown({ id: 'lb-rule', icon: 'pawn', label: t('online.rules'), items: rItems, multi: true, pick: F.rule }) +
+        ddown({ id: 'lb-tc', icon: 'clock', label: t('online.time'), items: tItems, multi: true, pick: F.tc });
+      wireDdown(m, 'lb-cc', { items: cItems, multi: true }, (v) => { F.cc = v; draw(); });
+      wireDdown(m, 'lb-rule', { items: rItems, multi: true }, (v) => { F.rule = v; draw(); });
+      wireDdown(m, 'lb-tc', { items: tItems, multi: true }, (v) => { F.tc = v; draw(); });
+    };
+    const draw = () => {
+      if (!m.isConnected) return;
+      const all = ChacklateNet.tables ? ChacklateNet.tables() : [];
+      filters(all);
+      const list = all.filter((x) => (!F.cc.length || F.cc.includes(x.cc)) && (!F.rule.length || F.rule.includes(x.rule)) && (!F.tc.length || F.tc.includes(x.tc)))
+        .sort((a, b) => (F.sort === 'new' ? b.at - a.at : F.sort === 'low' ? a.rating - b.rating : b.rating - a.rating) || a.code.localeCompare(b.code));
+      m.querySelector('#lb-count').innerHTML = icon('users') + ' ' + t(all.length === 1 ? 'online.tablesOne' : 'online.tablesN', { n: I18N.num(all.length) });
+      m.querySelector('#lb-list').innerHTML = list.length ? list.map((x, i) =>
+        '<div class="lb-row" role="listitem"><span class="lb-av"><img src="' + medal('piece:' + RATING_PIECE(x.rating), i % 2 ? '#2f6f6a' : '#a3294f', i % 2 ? '#173b39' : '#5c1328') + '" alt=""><i class="on" title="' + esc(t('online.here')) + '"></i></span>' +
+        '<span class="lb-who"><b>' + esc(x.name) + '</b><small>' + (x.cc ? ChacklateClub.flag(x.cc) + ' ' + esc(ChacklateClub.countryName(x.cc)) : t('online.anywhere')) + '</small></span>' +
+        '<span class="lb-meta"><span class="lb-r">' + icon('trophy') + I18N.num(x.rating, { useGrouping: false }) + '</span><span class="lb-rule">' + icon(RULE_ICON[x.rule] || 'pawn') + esc(ruleName(x.rule)) + '</span>' +
+        '<span class="lb-tc">' + icon(CLOCK_ICON(x.tc)) + esc(tcLabel(x.tc)) + (x.undo ? '<small>' + t('online.undoOnceShort') + '</small>' : '') + '</span></span>' +
+        '<button class="cta small" data-join="' + esc(x.code) + '" data-peer="' + esc(x.peer) + '" aria-label="' + esc(t('online.joinName', { name: x.name })) + '">' + t('online.join') + '</button></div>').join('')
+        : '<div class="lb-empty">' + uiPic('online') + '<p>' + t(all.length ? 'online.noMatch' : 'online.noTables') + '</p></div>';
+      m.querySelectorAll('[data-join]').forEach((b) => { b.onclick = () => { tapOn(); m.close(); ChacklateNet.joinTable(b.dataset.join, b.dataset.peer); }; });
+    };
+    const off = ChacklateNet.onLobby ? ChacklateNet.onLobby(draw) : () => {};
+    draw();
+    return m;
+  }
+  // Host an Online Table: a public table in the lobby for any player to join.
+  function hostModal() {
+    const m = modal(shHead({ medals: ART.uiUri('medals'), title: t('online.hostTitle'), sub: t('online.hostSub') }) +
+      '<div class="host-pic"><img src="' + medal('piece:k', '#5b3a1c', '#24140a') + '" alt=""></div><div class="sh-rule"></div>' + tableOpts('ht') + onlineStatus() +
+      '<div class="sh-foot"><button class="cta wide" id="ht-go">' + icon('users') + ' ' + t('online.hostBtn') + '</button></div>', { cls: 'sheet', x: true });
+    const read = wireTableOpts(m, 'ht');
+    m.querySelector('#ht-go').onclick = () => { const r = read(); m.close(); ChacklateNet.hostTable(r); };
+  }
+  // Quick match: the first player waiting for the same clock, standard chess.
+  function quickModal() {
+    const m = modal(shHead({ medals: ART.uiUri('crowns'), title: t('online.quick'), sub: t('play.w.sub') }) +
       '<div class="opt"><span class="k">' + icon('clock') + t('play.clock') + '</span>' + clockChips('wtc', ONLINE_TCS, '5+3') + '</div>' + clockBox('5+3', true) + onlineStatus() +
       '<div class="sh-foot"><button class="cta2" data-close>' + t('common.cancel') + '</button><button class="cta" id="w-go">' + icon('globe') + ' ' + t('play.w.title') + '</button></div>', { cls: 'sheet narrow', x: true });
-    routedModal('world', null, m);
     wireClockBox(m, 'wtc', '5+3');
     m.querySelector('#w-go').onclick = () => { const tc = m.querySelector('input[name=wtc]:checked').value; m.close(); ChacklateNet.quickMatch(tc); };
   }
@@ -5789,13 +5909,13 @@
         '<input class="codein" id="fr-code" maxlength="9" placeholder="' + esc(t('menu.fr.codeHint')) + '" autocomplete="off" autocapitalize="characters" aria-label="' + esc(t('menu.fr.enterCode')) + '"><p class="err center" id="fr-err"></p>' + onlineStatus() +
         '<div class="sh-foot"><button class="cta wide" id="fr-join">' + icon('users') + ' ' + t('menu.fr.joinBtn') + '</button></div>'
       : k === 'create'
-        ? '<div class="opt"><span class="k">' + icon('clock') + t('play.clock') + '</span>' + clockChips('frtc', ONLINE_TCS, '5+3') + '</div>' + clockBox('5+3', true) + onlineStatus() +
+        ? tableOpts('fr') + onlineStatus() +
           '<div class="sh-foot"><button class="cta wide" id="fr-create">' + icon('users') + ' ' + t('menu.fr.createBtn') + '</button></div>'
         : '<div class="opt"><span class="k">' + icon('clock') + t('play.clock') + '</span>' + clockChips('lctc', CLOCKS, 'none') + '</div>' + clockBox('none') +
           '<div class="sh-foot"><button class="cta wide" id="fr-local">' + crownIco() + ' ' + t('menu.startGame') + '</button></div>';
     const m = modal('<div class="sh-head"><img class="medals" src="' + ART.uiUri('medals') + '" alt=""><h2>' + t('play.friend') + '</h2><p class="sub" id="fr-sub"></p></div>' +
       '<div class="picktabs" role="tablist">' + [['join', 'join'], ['create', 'create'], ['turns', 'turns']].map(([k, pic]) => '<button type="button" role="tab" data-tab="' + k + '">' + uiPic(pic) + '<span>' + t('menu.fr.' + k) + '</span></button>').join('') + '</div>' +
-      '<div class="sh-rule"></div><div id="fr-panel"></div>', { cls: 'sheet narrow', x: true });
+      '<div class="sh-rule"></div><div id="fr-panel"></div>', { cls: 'sheet', x: true });
     routedModal('friend', null, m);
     const show = (k) => {
       at = k;
@@ -5812,8 +5932,8 @@
         p.querySelector('#fr-code').onkeydown = (e) => { if (e.key === 'Enter') join(); };
         setTimeout(() => p.querySelector('#fr-code').focus({ preventScroll: true }), 30);
       } else if (k === 'create') {
-        wireClockBox(p, 'frtc', '5+3');
-        p.querySelector('#fr-create').onclick = () => { const tc = p.querySelector('input[name=frtc]:checked').value; m.close(); ChacklateNet.createFriend(tc); };
+        const read = wireTableOpts(p, 'fr');
+        p.querySelector('#fr-create').onclick = () => { const r = read(); m.close(); ChacklateNet.createFriend(r); };
       } else {
         wireClockBox(p, 'lctc');
         p.querySelector('#fr-local').onclick = () => { const tc = p.querySelector('input[name=lctc]:checked').value; m.close(); startGame({ mode: 'local', color: 'white', level: 0, tc, fen: '' }); };
@@ -5827,6 +5947,7 @@
   function waitSheet(o) {
     return shHead({ medals: ART.uiUri(o.medals || 'medals'), title: o.title, sub: o.sub }) +
       (o.code ? '<div class="codeline"><span class="k">' + icon('users') + t('menu.fr.tableCode') + '</span><span class="bar-v"></span><span class="code2">' + esc(o.code) + '</span>' + (o.copy ? '<button class="round" id="' + o.copy + '" aria-label="' + t('online.copy') + '" title="' + t('online.copy') + '">' + icon('copy') + '</button>' : '') + '</div>' : '') +
+      (o.opponent ? '<div class="opp-line"><span class="lb-av big"><img src="' + medal('piece:n', '#5b3a1c', '#24140a') + '" alt=""><i class="on"></i></span><span class="bar-v"></span><div><small>' + t('online.opponent') + '</small><b>' + esc(o.opponent) + '</b></div></div>' : '') +
       (o.waiting ? '<div class="waiting"><span class="ring">' + icon('profile') + '</span><p>' + esc(o.waiting) + (o.timer ? ' <span id="sk-t">0:00</span>' : '') + '</p></div>' : '') +
       (o.facts && o.facts.length ? '<div class="sh-rule"></div><h3 class="center sh-sub2">' + t('menu.fr.rules') + '</h3><div class="facts">' + o.facts.map(([ic, v, l]) => '<div><b>' + icon(ic) + esc(v) + '</b><small>' + esc(l) + '</small></div>').join('') + '</div>' : '') +
       '<div class="sh-foot">' + (o.buttons || '') + '</div>';
@@ -7604,12 +7725,13 @@
 
   // ---------------------------------------------------------------- shared API for the online client
   window.ChacklateApp = {
-    E, state, toast, modal, esc, icon, save, go, backToGame, avatarHtml, PG, AU, celebrate, quickPlayOffline, setEntitlements, setSafety, parentGate, waitSheet,
+    E, state, toast, modal, esc, icon, save, go, backToGame, avatarHtml, PG, AU, celebrate, quickPlayOffline, setEntitlements, setSafety, parentGate, waitSheet, crownIco, ruleName,
     // Taps a square by name ("e4"), the same as clicking it on the board. Used by automated tests.
     tap(name) { ctlHooks.onSquare(sqIndex(name)); },
     startOnline(info) {
       // info: { id, color: 'white'|'black', tc, opponent, moves, clock, rating, friend }; friend: a table made with a code
-      startGame({ mode: 'online', color: info.color, level: 0, tc: info.tc, fen: '', online: null, tossBy: info.friend ? (info.opponent && info.opponent.name) || t('online.yourFriend') : '', tossRole: info.friend ? info.toss || 'pick' : '' }, { moves: info.moves || [], human: info.color === 'white' ? WHITE : BLACK });
+      const v = info.rule && info.rule !== 'standard' ? variantById(info.rule) : null;
+      startGame({ mode: 'online', color: info.color, level: 0, tc: info.tc, fen: info.fen || '', n960: info.n960 >= 0 ? info.n960 : undefined, look: v ? variantLook(v) : undefined, undoOnce: info.undo === 1, online: null, tossBy: info.friend ? (info.opponent && info.opponent.name) || t('online.yourFriend') : '', tossRole: info.friend ? info.toss || 'pick' : '' }, { moves: info.moves || [], human: info.color === 'white' ? WHITE : BLACK });
       const G = state.game;
       G.online = { id: info.id, tc: info.tc, opponent: info.opponent, rating: info.rating, clock: info.clock || { w: 0, b: 0, at: performance.now() },
         clockNow() { const c = this.clock; if (!c) return null; const out = { w: c.w, b: c.b }; if (!G.g.outcome && G.g.moves.length >= 2) { const k = G.g.pos.side === WHITE ? 'w' : 'b'; out[k] = Math.max(0, c[k] - (performance.now() - c.at)); } return out; } };
@@ -7627,9 +7749,16 @@
       if (clock) G.online.clock = Object.assign({}, clock, { at: performance.now() });
       const mine = G.g.uciMoves();
       if (mine.join(' ') === moves.join(' ')) { renderHud(); return; }
-      const g = new E.Game(); for (const u of moves) g.playText(u);
-      G.g = g; G.busy = false;
-      view.setBoard(piecesOf(g.pos), capturedFor(g)); refreshHighlights(); renderHud();
+      const g = new E.Game(G.g.startFen); for (const u of moves) g.playText(u);
+      G.g = g; G.busy = false; G.selected = -1; G.pendingMove = null;
+      view.setBoard(piecesOf(g.pos), capturedFor(g)); refreshHighlights(); renderMoves(); renderHud();
+    },
+    // A move taken back at an online table that allows one each: by this player, or by the opponent.
+    onlineUndo(moves, clock, mine) {
+      const G = state.game; if (!G || G.kind !== 'online') return;
+      AU.play('tap');
+      this.onlineSync(moves, clock);
+      toast(mine ? t('online.undoDone') : t('online.undoTheirs', { name: esc(G.online && G.online.opponent ? G.online.opponent.name : t('play.opponent')) }));
     },
     onlineEnd(result, reason, rating) {
       const G = state.game; if (!G || G.kind !== 'online') return;
