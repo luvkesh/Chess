@@ -17,9 +17,10 @@ _GOLD = bl.mat((50, 165, 230), 0.22, 1.0)
 _RUBY = bl.gem((35, 25, 160))
 _EMER = bl.gem((110, 140, 20))
 _AGATE = bl.mat((60, 75, 95), 0.2, coat=0.6)
+_ENAMEL = bl.mat((12, 6, 70), 0.4, coat=0.3)
 _DIAM = bl.gem((235, 235, 230), ior=2.4)
-MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM},
-        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM}}
+MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL},
+        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL}}
 PALETTE = {'w': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(215, 225, 232), (180, 195, 205)],
                  'gem': [(35, 30, 160)], 'dark': [(30, 30, 30)]},
            'b': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(40, 90, 20), (70, 130, 40)],
@@ -91,4 +92,43 @@ def pawn(P):
         P.tube(pts, 'gold', 0.009)
 
 
-MODELS = {'r': rook, 'p': pawn}
+def queen(P):
+    # gold foot, fluted jade bell and waist, jewelled collar, fluted cup, enamelled crown band
+    body = fit(P, 0.0, 0.79, sigma=1.5)
+    P.lathe(bl.groove(body, 0.02, 0.006, 0.004),
+            [(0.035, 'gold'), (0.112, 'body'), (0.12, 'gold'), (0.49, 'body'), (0.512, 'gold'), (0.755, 'body'),
+             (0.762, 'gold'), (0.782, 'enamel'), (1.0, 'gold')])
+    # carved flutes up the waist and round the cup
+    for k in range(16):
+        P.meridian(k * math.pi / 8, 0.13, 0.48, 'body', 0.008)
+    for k in range(24):
+        P.meridian(k * math.pi / 12, 0.63, 0.75, 'body', 0.006)
+    # the crown: a white dome with gold ribs inside eight ruby-enamel points with gold rims
+    top = P.r(0.785)
+    dome = [(0.78, top * 0.75), (0.82, top * 0.68), (0.86, top * 0.45), (0.885, top * 0.15), (0.89, 0.0)]
+    P.lathe(dome, [(1.0, 'body')], name='dome')
+    for k in range(8):
+        P.meridian(k * math.pi / 4 + math.pi / 8, 0.79, 0.885, 'gold', 0.004, body='dome')
+    P.crown(0.782, 0.895, top * 0.96, top * 1.6, 8, 'enamel', rim='gold', shape='flame', width=2 * math.pi / 8 * 0.8,
+            flare=1.3, thick=0.012)
+    for k in range(8):
+        phi = k * math.pi / 4
+        R = top * 1.6
+        P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.895)), phi, 0.012, 0.012, 'gold', cut='round')
+    fin = [(0.885, 0.0), (0.885, 0.015)] + P.fit(0.89, 1.0, core=True)
+    P.lathe(fin, [(0.925, 'gold'), (0.965, 'gem'), (1.0, 'gold')], name='finial')
+    # stones: the emerald medallion at the front, rubies round the swell, the collar's rubies and
+    # emeralds, small stones round the crown band
+    P.gem(P.seen(0.155), 0.0, 0.03, 0.03, 'emerald', cut='round', bezel='gold', rim=0.5, upright=0.6)
+    for phi in (-0.35, 0.35):
+        P.gem(P.seen(0.155), phi, 0.018, 0.022, 'emerald', cut='oval', bezel='gold', upright=0.6)
+    for k in range(6):
+        P.gem(P.seen(0.235), k * math.pi / 3 + math.pi / 6, 0.018, 0.02, 'gem', cut='oval', bezel='gold', upright=0.5)
+        P.gem(P.seen(0.555), k * math.pi / 3, 0.02, 0.024, 'gem', cut='oval', bezel='gold')
+    for k in range(8):
+        P.gem(P.seen(0.50), k * math.pi / 4 + math.pi / 8, 0.016, 0.016, 'emerald', cut='round', bezel='gold')
+    for k in range(18):
+        P.gem(0.772, k * math.pi / 9, 0.008, 0.008, 'gem' if k % 2 else 'diamond', cut='round', bezel='gold', rim=0.4)
+
+
+MODELS = {'q': queen, 'r': rook, 'p': pawn}
