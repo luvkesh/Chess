@@ -39,10 +39,10 @@ MATS = {'w': {'crowngold': _GOLD, 'swirl': _ENAMEL, 'pbase': _GOLD, 'pearl': bl.
               'leaf': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
               'crowngold': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9), 'swirl': bl.mat((150, 140, 135), 0.2, 1.0), 'pbase': _ENAMEL, 'pearl': bl.mat((70, 30, 22), 0.05, coat=1.0, glow=0.05),
               'stone': bl.mat((255, 190, 80), 0.0, glass=1.0, ior=1.77, glow=0.6, wear=0.0), 'amber': _AMBER, 'crystal': bl.mat((255, 170, 60), 0.0, glass=1.0, ior=1.6, glow=0.45, wear=0.0),
-              'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((120, 172, 214), 0.28, 1.0),
+              'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((165, 192, 214), 0.3, 0.7, coat=0.4),
               'panel': bl.mat((80, 30, 10), 0.15, coat=0.9, glow=0.12),
               'heart': bl.mat((255, 210, 120), 0.5, glow=0.9, wear=0.0),
-              'pilaster': bl.mat((70, 66, 64), 0.25, 1.0), 'light': bl.mat((255, 120, 0), 0.4, glow=0.2, wear=0.0),
+              'pilaster': bl.mat((120, 112, 106), 0.25, 1.0), 'light': bl.mat((255, 120, 0), 0.4, glow=0.2, wear=0.0),
               'gem': bl.gem((250, 160, 60))}}
 # how the pictures' colours show (BGR samples per class)
 PALETTE = {'w': {'light': [(40, 150, 255), (90, 200, 255), (20, 120, 240), (140, 225, 255), (30, 110, 220)],
@@ -164,8 +164,18 @@ def rook(P):
             plate(P, diamond(0.505, 0.565, 0.02), 0.505, 0.565, phi, 'light', body='tower', out=0.004)
             plate(P, diamond(0.76, 0.82, 0.018), 0.76, 0.82, k * math.pi / 3, 'light', body='head', out=0.004)
         else:
-            plate(P, lancet(0.25, 0.6, 0.032), 0.25, 0.6, phi, 'light', body='tower')
+            plate(P, lancet(0.24, 0.615, 0.04), 0.24, 0.615, phi, 'gold', body='tower', out=0.001)
+            plate(P, lancet(0.25, 0.6, 0.032), 0.25, 0.6, phi, 'light', body='tower', out=0.003)
             plate(P, lancet(0.27, 0.57, 0.014), 0.27, 0.57, phi, 'heart', body='tower', out=0.004)
+    # the porcelain's gold flecks (Light) / bronze rivets (Void), scattered as the picture shows them
+    import random
+    rnd = random.Random(7)
+    for _ in range(36):
+        h = rnd.uniform(0.74, 0.86) if rnd.random() < 0.45 else rnd.uniform(0.22, 0.64)
+        phi = rnd.uniform(-math.pi, math.pi)
+        d = rnd.uniform(0.004, 0.008)
+        plate(P, diamond(h - d, h + d, d), h - d, h + d, phi, 'gold', body='head' if h > 0.72 else 'tower',
+              out=0.003, rows=4, cols=4)
 
 
 def shell(P, prof, a, hw, h0, h1, mat, thick=0.02, inset=0.0, rows=48, cols=10, name='blade', ang=False, curl=0.0):
