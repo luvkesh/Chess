@@ -18,9 +18,11 @@ _RUBY = bl.gem((35, 25, 160))
 _EMER = bl.gem((110, 140, 20))
 _AGATE = bl.mat((60, 75, 95), 0.2, coat=0.6)
 _ENAMEL = bl.mat((12, 6, 70), 0.4, coat=0.3)
+_CORAL = bl.gem((30, 50, 200))
+_AMETH = bl.gem((120, 40, 90))
 _DIAM = bl.gem((235, 235, 230), ior=2.4)
-MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL},
-        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL}}
+MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH},
+        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH}}
 PALETTE = {'w': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(215, 225, 232), (180, 195, 205)],
                  'gem': [(35, 30, 160)], 'dark': [(30, 30, 30)]},
            'b': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(40, 90, 20), (70, 130, 40)],
@@ -131,4 +133,34 @@ def queen(P):
         P.gem(0.772, k * math.pi / 9, 0.008, 0.008, 'gem' if k % 2 else 'diamond', cut='round', bezel='gold', rim=0.4)
 
 
-MODELS = {'q': queen, 'r': rook, 'p': pawn}
+def bishop(P):
+    # gold foot, fluted jade stem, a jewelled gold collar, the fluted turban, its crown band
+    body = fit(P, 0.0, 0.77, sigma=1.5)
+    P.lathe(bl.groove(body, 0.015, 0.006, 0.004),
+            [(0.032, 'gold'), (0.455, 'body'), (0.56, 'gold'), (0.748, 'body'), (1.0, 'gold')])
+    for k in range(18):
+        P.meridian(k * math.pi / 9, 0.12, 0.45, 'body', 0.008)
+    for k in range(24):
+        P.meridian(k * math.pi / 12, 0.57, 0.745, 'body', 0.007)
+    # the spire above the band and the gold finial
+    spire = fit(P, 0.765, 0.935, sigma=1.0, core=True)
+    P.lathe(spire, [(1.0, 'body')], name='spire')
+    P.lathe([(0.93, 0.0), (0.93, 0.02)] + P.fit(0.935, 1.0, core=True), [(1.0, 'gold')], name='finial')
+    # four gold leaf frames round the spire's foot, a stone in each
+    top = P.r(0.755)
+    P.crown(0.75, 0.865, top * 0.86, top * 0.98, 4, 'gold', rim='gold', shape='arch', width=2 * math.pi / 4 * 0.42,
+            phase=math.pi / 4, flare=1.0, thick=0.01, gem='gem', gem_size=(0.6, 0.6))
+    # the necklace of stones round the stem, dipping at the front
+    for k in range(14):
+        phi = k * math.pi / 7
+        h = 0.175 - 0.035 * math.cos(phi) * (1 if abs(math.sin(phi)) < 0.99 else 0)
+        P.gem(P.seen(h), phi, 0.02, 0.02, 'emerald' if k % 2 == 0 else 'ruby', cut='round', bezel='gold', rim=0.35)
+    for k in range(10):
+        P.gem(P.seen(0.505), k * math.pi / 5, 0.022, 0.022, 'emerald' if k % 2 == 0 else 'ruby', cut='round',
+              bezel='gold', rim=0.3)
+    # the turban's jewel: a ruby over an amethyst, set in gold
+    P.gem(P.seen(0.722), 0.0, 0.026, 0.03, 'ruby', cut='oval', bezel='gold', rim=0.35)
+    P.gem(P.seen(0.655), 0.0, 0.024, 0.032, 'amethyst', cut='oval', bezel='gold', rim=0.35)
+
+
+MODELS = {'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
