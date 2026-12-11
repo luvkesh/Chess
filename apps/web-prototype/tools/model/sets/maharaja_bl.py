@@ -31,6 +31,7 @@ PALETTE = {'w': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body
 
 
 PH, PW = -0.12, 0.85
+BUD, RL, RF = (float(x) for x in os.environ.get('RC', '0.55,1.4,1.3').split(','))
 SHRINK = 0.0045
 
 
@@ -54,10 +55,10 @@ def rook(P):
 
     def bud(v):
         # a lotus bud: straight sides, then a round shoulder to a soft point
-        return max(0.0, 1 - max(0.0, (v - 0.45) / 0.55) ** 1.6) ** 0.7
+        return min(1.0, max(0.0, (1 - v) / (1 - BUD)) ** 0.85)
     # six lotus-bud battlements leaning out a little
-    P.crown(0.80, 0.965, top * 0.98, top * 1.3, 6, 'body', rim=None, shape='arch', width=2 * math.pi / 6 * PW,
-            thick=0.05, phase=PH, flare=2.0)
+    P.crown(0.80, 0.965, top * 0.98, top * RL, 6, 'body', rim=None, shape=bud, width=2 * math.pi / 6 * PW,
+            thick=0.05, phase=PH, flare=RF)
     for k in range(6):
         phi = PH + k * math.pi / 3
         R = top * 1.17
@@ -66,6 +67,9 @@ def rook(P):
     for k in range(6):
         phi = k * math.pi / 3
         P.gem(P.seen(0.19), phi, 0.03, 0.035, 'emerald', bezel='gold')
+        # the carved reeds between the collar's emeralds
+        for d in (-0.12, -0.04, 0.04, 0.12):
+            P.meridian(phi + math.pi / 6 + d, 0.168, 0.222, 'body', 0.007, proud=0.45)
         P.gem(P.seen(0.30), phi + math.pi / 6, 0.017, 0.017, 'gem', cut='round', bezel=None)
         P.gem(P.seen(0.72), phi, 0.03, 0.045, 'emerald', cut='kite', bezel='gold')
 
