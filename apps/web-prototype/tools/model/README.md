@@ -407,7 +407,21 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   put on the part where the front view sees it.
 - `P.relief(PALETTE, 'gold', box, 'gold', depth)`: the picture's shapes of a colour (a
   fleur-de-lis, a shield's border, a crest) raised from a part, outlines and holes kept.
+- `P.knots(h0, h1, n=, body=)`: a Celtic knot band drawn round a turned part (two weaving
+  strands, wires above and below, a wheel medallion at the front) where the picture is too small
+  to trace one.
 - `P.notches(part, h, phis, width, inner=)`: crenels cut through a part (boolean), edges rounded.
+- `P.pilaster(phi, h0, h1, w, out, mat, body=, foot=, shift=)`: a square, flat-faced rib up a part
+  (a rook's pilasters; `shift` for gold strips along its edges, `foot` to flare it out at its foot).
+  `TILT` may be a dict by side and side+type (`{'w': 12, 'bp': 10}`) when pieces stand at different
+  depths in the picture.
+- Ornaments (from the royal and jewel sets): `P.gold_rows(h0, h1)` reads lathe spans from the
+  picture (each height's middle strip gold or body); `P.fluted_body(prof, spans, [(h0, h1, n,
+  depth)])` a turned body with true concave flutes; `P.lobes(h, n, a, b, c)` carved lobes round a
+  band; `P.leaf(h0, h1, phi, half_w)` a raised acanthus leaf with a vein; `P.scroll(h, phi, size)`
+  a C-scroll of wire; `P.blob(c, (T, N, U), radii, mat)` a pearl or bead; `P.plate(h0, 1.0, thick,
+  mat)` a flat cross or star cut from the picture's own outline (a hand-made finial that stops
+  short of the picture's top shows as blue there).
 - `P.tube(points, mat, radius)` and `bl.make(name, verts, faces, ...)` for anything else; any
   bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
   with `P.add(ob)`.
@@ -430,6 +444,17 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   `P.lathe(..., scallop=(n, depth, phase))` (a fluted or lobed body); `P.relief(..., onto=)` and
   `P.wire(..., onto=)` put details on any part, turned or not.
 
+**Knights and figures** (anything carved rather than built: a horse's head, a mitre, a robed
+figure, a breaking wave): `P.figure(cut=, top=, gold=, smooth=)` takes the free model's shape
+of the DETAIL picture (its `-mask.png` from `bl.py mask`; the first run queues it, then
+`~/.cache/chackmate/pv/bin/python tools/model/tsg.py` makes it in 5 to 13 minutes, never beside
+a build), sets it in the piece's frame through the detail picture's registration, warps it
+until its outline is the cut-out's, remeshes it clean and keeps only heights `cut`..`top`, so a
+carved band can sit on a lathed body. `gold`: a 0/1 mask of the detail picture (see `_gold()`
+in navy_bl.py) whose faces take the gold material, both sides alike. Then add what the free
+model softens as real parts: eyes, collar borders and scrolls with `P.wire(..., onto='figure')`
+and `P.relief(..., onto='figure')`. Royal Navy's knight is the worked example (0.981).
+
 **The check** (each piece rendered in Cycles from the picture's camera beside its cut-out):
 
 ```
@@ -445,10 +470,30 @@ stones, bands, lines). Keep comparing side by side and fixing; the owner's bar i
 A small cut-out (under about 200 px wide) may stop near 0.975 when what is left is an even
 one-pixel fringe; say so on the sheet.
 
-**Still to come from the sets lead** (do not wait for them to start modelling): knights and
-figures (the free model's mesh as a base, warped until its outline is the picture's, remeshed
-clean, then detailed), and the game export (game meshes and atlases from the Blender model
-into the pack). Until the export lands, build no packs.
+**The game export** (`blpack.py`), once every piece of both sides passes the check:
+
+```
+/opt/bv/bin/python tools/model/blpack.py <pack> <set>_bl [<set>_bl ...] [--preview DIR]     (from apps/web-prototype)
+```
+
+Each piece is built exactly as the check builds it, set to its game height (`HEIGHTS` in the
+module, in game units: copy them from the set's older module) and to the square, then made
+into its game mesh: one clean skin of the whole model (a voxel remesh, so wires, stones and
+bands become one surface), thinned to the 'show' and 'play' budgets and unwrapped into its
+cell of its side's atlas. The full model is then baked onto it in Cycles: colour (marble veins
+included), roughness, metalness, glow (stones glow a little, so they catch the eye on the
+table) and its shape as an object-space normal map, so filigree, facets and wires the thinned
+mesh lost still catch the light. About 30 seconds a piece; never beside TripoSG. It writes
+`meshes/<pack>.bin`; a set's module may name its game id (`SET = 'navy'`, default: the module
+name without `_bl`). `--only qr` and `--sides w` narrow a trial, `--preview DIR` saves the atlases.
+
+The maps are a real material, not a photograph, so the set's entry in `src/pieces3d.js` gets
+`meshLook: { metal: 1, baked: 0, clearcoat: 0.3 }` (the defaults, 0.3 metal and a tenth of the
+atlas as its own light, suit the older photographed atlases). The game shows a set's modelled
+pieces only when its pack has both sides. To look at it in the game before shipping, name the
+pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
+`TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
+Royal Navy's queen and rook were the first through (2026-12-11).
 
 ## Sets, packs and who has them
 
