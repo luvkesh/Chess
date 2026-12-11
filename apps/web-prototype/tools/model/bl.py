@@ -1889,17 +1889,6 @@ class Piece:
         self.add(ob)
 
 
-    BRP = {
-     'wb': dict(foot=(0.012, 0.085, 0.102), bell=(0.268, 0.292), col=0.535, collar=(0.53, 0.625), mitre=(0.62, 0.925), gem=0.765, fin=0.918),
-     'bb': dict(foot=(0.012, 0.10, 0.125), bell=(0.262, 0.28), col=0.525, collar=(0.52, 0.625), mitre=(0.62, 0.93), gem=0.775, fin=0.93),
-     'wr': dict(foot=(0.012, 0.098, 0.12), base=(0.278, 0.305), tower=(0.30, 0.765), banner=(0.322, 0.43, 0.742, 0.112),
-                head=(0.76, 0.785), cup=0.9, notch=0.935),
-     'br': dict(foot=(0.012, 0.12, 0.145), base=(0.28, 0.30), tower=(0.295, 0.75), banner=(0.30, 0.40, 0.73, 0.13),
-                head=(0.745, 0.77), cup=0.9, notch=0.945),
-     'wp': dict(foot=(0.03, 0.105, 0.125), ring=(0.188, 0.215), col=0.575, collar=(0.57, 0.64), ball=0.635, wide=0.29, wide_h=0.13),
-     'bp': dict(foot=(0.02, 0.15, 0.178), ring=(0.178, 0.178), col=0.565, collar=(0.56, 0.645), ball=0.64, wide=0.0, wide_h=0.0),
-    }
-
     def done(self):
         """every part joined into one object (materials kept per face)"""
         obs = []
