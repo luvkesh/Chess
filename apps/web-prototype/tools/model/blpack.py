@@ -16,8 +16,10 @@ The game reads the maps as a real material, not a photograph: give the set
 meshLook: {metal: 1, baked: 0, clearcoat: <its glaze>} in pieces3d.js (the defaults, 0.3 metal
 and 0.1 of the atlas as its own light, are for the older photographed atlases).
 
-The pack is written to apps/web-prototype/meshes/<pack>.bin. A piece takes about two minutes
-(most of it baking); a set of twelve about half an hour. Never run it beside TripoSG.
+The pack is written to apps/web-prototype/meshes/<pack>.bin; a module's SET names its game id
+(default: the module's name without _bl). A piece takes about 30 seconds (most of it baking),
+a set of twelve about six minutes. Never run it beside TripoSG. Look at a trial in the game
+before shipping (README section 7: a tst<set> pack and shots.js).
 """
 import importlib
 import math
