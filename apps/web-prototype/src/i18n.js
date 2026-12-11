@@ -170,7 +170,7 @@ const ChacklateI18n = (function () {
     return lang.id;
   }
   // Numbers and dates in the language's own style, with the digits children see on the board.
-  const num = (n) => Number(n).toLocaleString(lang.locale);
+  const num = (n, o) => Number(n).toLocaleString(lang.locale, o);
   const date = (d, o) => d.toLocaleDateString(lang.locale, o);
 
   return {
