@@ -116,5 +116,6 @@ for _s in MATS.values():
     _s.setdefault('black', _bl.mat((18, 18, 22), 0.35, coat=0.4, wear=0.2))
     _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
+RODS = {'k': [(0.17, 0.83)], 'p': [(0.38, 0.86)]}     # the staff, the spear shaft
 for _t in ['k', 'q', 'n', 'p']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'band'), (1.0, 'gold')], PAINT))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'band'), (1.0, 'gold')], PAINT, rod=RODS.get(P.t)))

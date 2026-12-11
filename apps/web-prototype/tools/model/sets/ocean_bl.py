@@ -190,4 +190,4 @@ for _s in MATS.values():
     _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 for _t in ['k', 'q', 'b', 'n']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.15, 'gold'), (0.85, 'body'), (1.0, 'gold')], PAINT))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.15, 'gold'), (0.85, 'body'), (1.0, 'gold')], PAINT, hi=0.16))

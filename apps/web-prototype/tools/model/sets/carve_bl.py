@@ -23,7 +23,7 @@ def plinth_top(P, lo=0.05, hi=0.36, win=0.02):
     return float(hs[j])
 
 
-def labels(pic, blur=5.0):
+def labels(pic, blur=7.0):
     """the detail picture's parts by hue: an index into CLASSES per pixel, small specks merged
     into their neighbours (each class's share blurred, the biggest kept)"""
     L = pic.lab().astype(np.float32)
@@ -34,7 +34,7 @@ def labels(pic, blur=5.0):
     cls[(c > 40) & (hue > 45) & (hue < 95) & (l > 35)] = 1                  # gold
     cls[(c > 18) & (hue > 200) & (hue < 300)] = 2                           # enamel blue
     cls[(c > 40) & ((hue < 40) | (hue > 330))] = 3                         # red stones, red cloth
-    cls[(l < 22) & (c < 25)] = 4                                            # black (hair, basalt)
+    cls[(l < 14) & (c < 20)] = 4                                            # black (hair, basalt)
     cls[(c > 18) & (hue > 120) & (hue < 200)] = 5                           # green (emerald, teal)
     share = np.stack([cv2.GaussianBlur((cls == k).astype(np.float32), (0, 0), blur) for k in range(len(CLASSES))])
     return np.argmax(share, 0)
@@ -63,9 +63,9 @@ def paint(P, ob, names):
         poly.material_index = idx[m]
 
 
-def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None):
+def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None):
     """the plinth (spans as fractions of its own height: [(share, material)]) and the figure on it"""
-    top = cut or plinth_top(P)
+    top = cut or plinth_top(P, hi=hi)
     print(f'    plinth top {top:.3f}', flush=True)
     P.lathe(P.fit(0.0, top, iters=12, tol=0.8), [(top * f, m) for f, m in spans[:-1]] + [(1.0, spans[-1][1])], name='drum')
     # a socle the figure stands in: fills any seam where the free model's feet stop short
@@ -73,4 +73,47 @@ def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None):
     P.lathe([(top - 0.01, 0.0)] + soc + [(top + 0.06, 0.0)], [(1.0, spans[-1][1] if P.side == 'w' else 'body')], name='socle')
     ob = P.figure(cut=top - 0.015, smooth=smooth, depth=depth, iters=iters or 5)
     paint(P, ob, names or {'gold': 'gold'})
+    if rod:
+        rods(P, rod)
     return top
+
+
+
+def rods(P, spans, mat='gold', side=1):
+    """staffs, spears and sceptres the free model breaks up: for each (h0, h1) a straight round
+    rod along the middle of the cut-out's outermost run on that side (+1 right, -1 left) of
+    the rows between h0 and h1, as thick as that run (the heads, an ankh or a blade, stay
+    the figure's)"""
+    pic = P.pic
+    m = pic.mask > 127
+    px = pic.px()
+    for h0, h1 in spans:
+        rows, mids, wids = [], [], []
+        for h in np.linspace(h0, h1, 24):
+            r = int(round(float(pic.row(h, 0.0))))
+            if not 0 <= r < m.shape[0]:
+                continue
+            xs = np.nonzero(m[r])[0]
+            if not len(xs):
+                continue
+            runs = np.split(xs, np.nonzero(np.diff(xs) > 1)[0] + 1)
+            if len(runs) < 2:
+                continue                                          # the rod in front of the body here
+            run = runs[-1] if side > 0 else runs[0]
+            rows.append(r)
+            mids.append(run.mean())
+            wids.append(len(run))
+        rows, mids, wids = map(np.array, (rows, mids, wids))
+        thin = wids <= np.percentile(wids, 50) * 1.3
+        if thin.sum() < 3:
+            print(f'    rod {h0:.2f}-{h1:.2f}: not seen apart from the body', flush=True)
+            continue             # rows where the run is the rod alone
+        a, b = np.polyfit(rows[thin], mids[thin], 1)
+        rad = max(0.5 * np.percentile(wids[thin], 25) / px, 0.005)
+        pts = []
+        for h in (h0, h1):
+            r = float(pic.row(h, 0.0))
+            x, hh = pic.at(r, a * r + b, 0.0)
+            pts.append((float(x), 0.0, float(hh)))
+        P.tube(pts, mat, rad, sides=12)
+        print(f'    rod {h0:.2f}-{h1:.2f} r {rad:.4f}', flush=True)
