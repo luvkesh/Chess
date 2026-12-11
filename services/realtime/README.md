@@ -14,6 +14,10 @@ npx wrangler@4 deploy    # prints https://chackmate-rt.<account>.workers.dev
 
 Then set `DEFAULT_URL` in `apps/web-prototype/src/wsroom.js` to `wss://chackmate-rt.<account>.workers.dev`, rebuild the game and publish the site.
 
+## Live
+
+Deployed 2026-12-11 to the owner's Cloudflare account as `chackmate-rt`: `wss://chackmate-rt.luvkesh.workers.dev` (set in `wsroom.js`). Redeploy from this folder with `npx wrangler@4 deploy`.
+
 ## Test
 
 `node test/room.test.js` checks the room rules. For the whole game over a local copy: `npx wrangler@4 dev --port 8787`, then `RT=ws://127.0.0.1:8787 node apps/web-prototype/test/online.e2e.js` after building the game.
