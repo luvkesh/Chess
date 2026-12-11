@@ -6998,7 +6998,8 @@ function ChacklatePieces(THREE, K) {
       },
     },
     staunton: {
-      id: 'staunton', name: 'Classic Staunton', era: 'Victorian London', year: '1849', tint: '#1d4a32',
+      id: 'staunton', name: 'Classic Staunton', era: 'Victorian London', year: '1849', tint: '#1d4a32', sided: true,
+      mesh: 'staunton1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'In 1849 a London games maker launched a design so clear that players anywhere could read it at a glance. Boxwood and ebony, turned on a lathe and carved by hand: almost every chess set since has learned from this one.',
       lore: {
         k: 'A ribbed crown and a carved cross. The tallest piece, and the one you must protect.',
@@ -7117,7 +7118,8 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => Object.assign(side === 'w' ? { body: MATS.lattimo() } : { body: MATS.cobalt() }, { trim: MAT.gold('#f0c564') }),
     },
     tsarina: {
-      id: 'tsarina', name: "Tsarina's Treasure", era: 'Imperial Russia', year: 'c. 1900', tint: '#13563a',
+      id: 'tsarina', name: "Tsarina's Treasure", era: 'Imperial Russia', year: 'c. 1900', tint: '#13563a', sided: true,
+      mesh: 'tsarina1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Inspired by the jewellers who made Easter eggs for the Tsars: shimmering white enamel over engraved waves, green malachite from the Ural Mountains, gold, pearls and diamonds. The rooks wear the swallowtail battlements of the Moscow Kremlin.',
       lore: {
         k: 'The Great Imperial Crown: two half-domes, an arch of pearls, a red spinel and a cross.',
