@@ -10,6 +10,7 @@ import bl
 
 PICS = 'tools/model/pics/manhattan-ref'
 TILT = 2.0
+DETAIL = 'tools/model/pics/manhattan'  # the hero pictures, sharper, laid onto the cut-outs for details
 
 _CREAM = bl.mat((168, 196, 222), 0.18, coat=0.6,
                 veins={'colour': (60, 140, 200), 'scale': 0.3, 'width': 0.006, 'amount': 0.2, 'warp': 0.4})
@@ -90,4 +91,145 @@ def fans(P, sides, phase, h0, h1, spread, rays, body='body'):
             P.tube(pts, 'gold', 0.0024)
 
 
-MODELS = {'p': pawn}
+_STEEL = bl.mat((92, 88, 88), 0.34, 0.9)
+for _s, _glow in (('w', bl.mat((50, 150, 20), 0.15, coat=0.6, glow=0.5)), ('b', bl.mat((90, 150, 30), 0.15, coat=0.6, glow=0.5))):
+    MATS[_s]['steel'] = _STEEL
+    MATS[_s]['glow'] = _glow
+    MATS[_s]['lamp'] = bl.mat((30, 130, 240), 0.25, glow=0.7)
+
+
+def rook(P, sq=1.414):
+    """a stepped Deco tower on a turned steel drum: square tiers (a face to the front) that
+    step in as they rise; on each face piers, pointed windows framed in gold (lit amber, green
+    glass), corner pinnacles, a spire on top"""
+    P.lathe(P.fit(0.0, 0.125, iters=14, tol=0.12), [(0.016, 'gold'), (0.105, 'steel'), (1.0, 'gold')], name='drum')
+    # the faces' proud parts (the middle bay, piers) make the outline: the tiers sit back by them
+    prof = wide(P.fit(0.118, 1.0, iters=14, tol=0.08), sq)
+    out = ROOK_OUT[P.side]
+    prof = [(h, r - sq * max([d for a, b, d in out if a <= h <= b] + [0.0])) for h, r in prof]
+    P.lathe(prof, [(1.0, 'body')], sides=4, phase=math.pi / 4)
+    F = Facade(P)
+    (rook_w if P.side == 'w' else rook_b)(P, F)
+    # the drum: gold shields round it, the stone at the front and back
+    n = 12
+    for k in range(n):
+        phi = (k + 0.5) * 2 * math.pi / n
+        P.gem(P.seen(0.06, body='drum'), phi, 0.016, 0.03, 'gold', cut='kite', bezel=None, body='drum')
+    for phi in (0.0, math.pi):
+        P.gem(P.seen(0.06, body='drum'), phi, 0.022, 0.05, 'gem', bezel='gold', body='drum')
+
+
+ROOK_OUT = {'w': [(0.13, 0.298, 0.008), (0.3, 0.81, 0.016)], 'b': [(0.35, 0.62, 0.009)]}
+
+
+class Facade:
+    """parts laid on the four faces of the square tower: x across a face, h up, out from it"""
+
+    def __init__(self, P):
+        self.P = P
+
+    def a(self, h):
+        # the face's distance from the axis; by a step the narrower tier's
+        return min(self.P.r(h - 0.004), self.P.r(h + 0.004)) * math.cos(math.pi / 4)
+
+    def pt(self, k, x, h, d):
+        """face k (0 the front, turning round), x across, h up, d out from the axis"""
+        c, s_ = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
+        X, Y = x, -d
+        return (c * X - s_ * Y, s_ * X + c * Y, h)
+
+    def slab(self, poly, d0, d1, mat, faces=range(4), mirror=False):
+        """a flat prism: the outline poly [(x, h)] (convex), from d0 to d1 out from the axis
+        (None: the face's own surface at the outline's foot)"""
+        for xs in ([1, -1] if mirror else [1]):
+            pts = [(x * xs, h) for x, h in poly]
+            a0 = [self.a(h) - 0.002 if d0 is None else d0 for _, h in pts]
+            front = self.a((min(h for _, h in pts) + max(h for _, h in pts)) / 2) + d1
+            a1 = [front if d0 is None else d1 for _ in pts]
+            a0 = [min(a, b - 0.001) for a, b in zip(a0, a1)]
+            for k in faces:
+                V = [self.pt(k, x, h, a) for (x, h), a in zip(pts, a0)] + [self.pt(k, x, h, a) for (x, h), a in zip(pts, a1)]
+                n = len(pts)
+                Fs = [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
+                self.P.add(bl.make('facade', V, Fs, [self.P.m(mat)], smooth=False))
+
+    def line(self, pts, d, mat, r, faces=range(4), mirror=False, closed=False, flat=False):
+        """a round wire through [(x, h)] standing d out from the face (d out from its surface)"""
+        for xs in ([1, -1] if mirror else [1]):
+            for k in faces:
+                A = self.a((min(h for _, h in pts) + max(h for _, h in pts)) / 2)
+                self.P.tube([self.P_vec(self.pt(k, x * xs, h, (A if flat else self.a(h)) + d)) for x, h in pts], mat, r, closed=closed)
+
+    @staticmethod
+    def P_vec(t):
+        from mathutils import Vector
+        return Vector(t)
+
+    def window(self, x0, x1, h0, h1, apex, mat, frame='gold', bars=(), rails=(), mirror=False, proud=0.0):
+        """a pointed window: glass from h0 to h1 then up to a point at apex, a gold frame round it,
+        gold bars (x) and rails (h) across"""
+        poly = [(x0, h0), (x1, h0), (x1, h1), ((x0 + x1) / 2, apex), (x0, h1)]
+        self.slab(poly, None, 0.002 + proud, mat, mirror=mirror)
+        self.line(poly, 0.004 + proud, frame, 0.0035, mirror=mirror, closed=True, flat=True)
+        for x in bars:
+            top = h1 + (apex - h1) * (1 - abs(x - (x0 + x1) / 2) / ((x1 - x0) / 2))
+            self.line([(x, h0), (x, top)], 0.003 + proud, frame, 0.0022, mirror=mirror, flat=True)
+        for h in rails:
+            self.line([(x0, h0), (x0, h), (x1, h)], 0.003 + proud, frame, 0.0022, mirror=mirror, flat=True)
+
+    def spike(self, x, y, h0, h1, w, mat):
+        """a little four-sided pinnacle at (x, y) on a tier's top, all four corners"""
+        for k in range(4):
+            c, s_ = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
+            X, Y = c * x - s_ * y, s_ * x + c * y
+            V = [(X - w, Y - w, h0), (X + w, Y - w, h0), (X + w, Y + w, h0), (X - w, Y + w, h0), (X, Y, h1)]
+            Fs = [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]
+            self.P.add(bl.make('spike', V, Fs, [self.P.m(mat)], smooth=False))
+
+
+def rook_w(P, F):
+    # the plinth tier: a pointed green window in the middle, piers, gold lamps and studs
+    F.window(-0.035, 0.035, 0.135, 0.27, 0.315, 'glow', bars=(0.0,))
+    F.slab([(0.088, 0.13), (0.108, 0.13), (0.108, 0.298), (0.088, 0.298)], None, 0.008, 'body', mirror=True)
+    F.slab([(0.145, 0.17), (0.152, 0.17), (0.152, 0.215), (0.145, 0.215)], None, 0.004, 'lamp', mirror=True)
+    for x, h in ((0.06, 0.27), (0.15, 0.27), (0.19, 0.27), (0.06, 0.16), (0.19, 0.16)):
+        F.slab([(x - 0.006, h - 0.006), (x + 0.006, h - 0.006), (x + 0.006, h + 0.006), (x - 0.006, h + 0.006)], None, 0.004, 'gold', mirror=True)
+    # the middle bay: a tall frame standing out, lit amber below, green glass above, gold bars
+    F.slab([(-0.075, 0.3), (0.075, 0.3), (0.075, 0.65), (-0.075, 0.65)], None, 0.012, 'body')
+    F.slab([(-0.075, 0.65), (0.075, 0.65), (0.075, 0.78), (0.0, 0.81), (-0.075, 0.78)], None, 0.012, 'body')
+    F.window(-0.05, 0.05, 0.31, 0.64, 0.64, 'glow', bars=(-0.025, 0.0, 0.025), rails=(0.45, 0.55), proud=0.012)
+    F.window(-0.05, 0.05, 0.66, 0.74, 0.79, 'glow', bars=(-0.025, 0.0, 0.025), proud=0.012)
+    F.slab([(-0.049, 0.312), (0.049, 0.312), (0.049, 0.45), (-0.049, 0.45)], None, 0.0155, 'lamp')
+    # the wings: piers each side of the bay, a green slit window in each, pinnacles on top
+    F.slab([(0.082, 0.3), (0.1, 0.3), (0.1, 0.645), (0.082, 0.645)], None, 0.008, 'body', mirror=True)
+    F.window(0.125, 0.155, 0.335, 0.59, 0.625, 'glow', bars=(0.14,), mirror=True)
+    F.spike(0.165, -0.165, 0.645, 0.70, 0.012, 'body')
+    F.spike(0.14, -0.14, 0.8, 0.845, 0.01, 'body')
+    # the upper tier: piers, small windows; the top tier: a green slit; spikes round the spire
+    F.window(0.105, 0.13, 0.67, 0.78, 0.8, 'glow', mirror=True)
+    F.window(-0.018, 0.018, 0.84, 0.905, 0.93, 'glow', bars=(0.0,))
+    F.spike(0.08, -0.08, 0.92, 0.955, 0.008, 'body')
+
+
+def rook_b(P, F):
+    # the plinth tiers: the great gold arch sweeping up the front, gold deco marks
+    for off in (0.0, 0.018, 0.034):
+        pts = [((0.2 - off) * (1 - t) ** 1.6, 0.13 + (0.37 - 0.13 - off * 0.6) * t) for t in np.linspace(0, 1, 16)]
+        F.line(pts, 0.004, 'gold', 0.0045 if off == 0 else 0.0032, mirror=True)
+    for x, h in ((0.12, 0.29), (0.16, 0.2)):
+        F.line([(x - 0.025, h), (x, h + 0.025), (x + 0.025, h)], 0.003, 'gold', 0.0025, mirror=True)
+        F.line([(x, h - 0.02), (x, h + 0.03)], 0.003, 'gold', 0.0025, mirror=True)
+    # three lit bays with gold window bars, piers between them
+    F.window(-0.07, 0.07, 0.36, 0.612, 0.612, 'lamp', bars=(-0.047, -0.023, 0.0, 0.023, 0.047), rails=(0.42, 0.48, 0.54))
+    F.window(-0.055, 0.055, 0.63, 0.66, 0.70, 'lamp', bars=(-0.027, 0.0, 0.027))
+    F.window(0.1, 0.165, 0.37, 0.58, 0.61, 'lamp', bars=(0.122, 0.143), rails=(0.43, 0.5), mirror=True)
+    F.slab([(0.075, 0.35), (0.095, 0.35), (0.095, 0.62), (0.075, 0.62)], None, 0.009, 'body', mirror=True)
+    # pinnacles with steel balls, the upper tier's green slit, tall gold spikes round the spire
+    F.spike(0.14, -0.14, 0.62, 0.7, 0.012, 'body')
+    F.spike(0.112, -0.112, 0.83, 0.88, 0.008, 'gold')
+    F.window(-0.02, 0.02, 0.72, 0.8, 0.83, 'glow', bars=(0.0,))
+    for k in range(4):
+        P.meridian(math.pi / 4 + k * math.pi / 2, 0.36, 0.82, 'gold', 0.0035)
+
+
+MODELS = {'p': pawn, 'r': rook}
