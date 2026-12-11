@@ -26,6 +26,8 @@ A set module (sets/<set>_bl.py):
     import bl
     PICS = 'tools/model/pics/navy-ref'      # <side>-<type>.png and -mask.png, cut from the picture
     TILT = 4.0                              # how far the picture's camera looks down, in degrees
+                                            # (or a dict by side and side+type: {'w': 12, 'bp': 10},
+                                            # where pieces stand at different depths in the picture)
     MATS = {'w': {'marble': bl.mat((222, 228, 234), 0.1, coat=0.6), 'gold': bl.GOLD,
                   'ruby': bl.gem((40, 30, 200))}, 'b': {...}}       # colours BGR, as cv2 reads
     def queen(P):                           # P: a bl.Piece (its picture, materials and parts)
@@ -1334,6 +1336,28 @@ class Piece:
             n = -n
         return loc, n
 
+    def pilaster(self, phi, h0, h1, w, out, mat, body='body', foot=None, shift=0.0, n=40):
+        """a square pilaster (a flat-faced rib) up a turned part at angle phi from h0 to h1: w wide
+        across, its face `out` proud of the surface, sharp edged, following the part's outline.
+        foot (up to h, extra) flares it out in a curve to `extra` more at its foot; shift moves it
+        sideways (heights), as for thin gold strips along a pilaster's edges:
+            P.pilaster(phi, .2, .67, .05, .006, 'marble', body='tower')
+            for s in (-1, 1): P.pilaster(phi, .2, .67, .008, .009, 'gold', body='tower', shift=s * .025)"""
+        sn, cs = math.sin(phi), math.cos(phi)
+        V, F = [], []
+        for i in range(n + 1):
+            h = h0 + (h1 - h0) * i / n
+            o = out + (foot[1] * ((foot[0] - h) / (foot[0] - h0)) ** 2 if foot and h <= foot[0] else 0.0)
+            R = radius(self.bodies[body]['prof'], h)
+            for r in (R - 0.02, R + o):
+                for u in (shift - w / 2, shift + w / 2):
+                    V.append((r * sn + u * cs, -r * cs + u * sn, h))
+        for i in range(n):
+            a, b = 4 * i, 4 * (i + 1)
+            F += [(a, a + 1, b + 1, b), (a + 2, b + 2, b + 3, a + 3), (a, b, b + 2, a + 2), (a + 1, a + 3, b + 3, b + 1)]
+        F += [(0, 2, 3, 1), (4 * n, 4 * n + 1, 4 * n + 3, 4 * n + 2)]
+        return self.add(make('pilaster', V, F, [self.m(mat)], smooth=True, sharp=30))
+
     def knots(self, h0, h1, n=14, body='body', mat='gold', strand=0.0042, frame=0.003, medallion=True, spokes=6):
         """a Celtic knot band round a turned part between h0 and h1, drawn rather than traced (for
         a band too small in the picture to read): two strands weaving over and under each other
@@ -2081,7 +2105,7 @@ def main():
     mod = importlib.import_module('sets.' + mod_name)
     types = sys.argv[3] if len(sys.argv) > 3 else ''.join(t for t in 'kqbnrp' if t in mod.MODELS or any(k[1:] == t for k in mod.MODELS))
     sides = sys.argv[4] if len(sys.argv) > 4 else 'wb'
-    tilt = getattr(mod, 'TILT', 0.0)
+    tilts = getattr(mod, 'TILT', 0.0)
     eye = getattr(mod, 'EYE', None)            # a near camera (distance, height) instead of TILT
     tiles, scores = [], []
     tmp = os.environ.get('BL_TMP', '/tmp/bl-check')
@@ -2095,6 +2119,7 @@ def main():
             dpath = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{side}-{t}{e}') for e in ('.png', '.jpg')]
             dpath = [d_ for d_ in dpath if os.path.exists(d_) and os.path.exists(os.path.splitext(d_)[0] + '-mask.png')]
             eye_ = eye.get(side) if isinstance(eye, dict) else eye
+            tilt = (tilts.get(side + t, tilts.get(side, 0.0)) if isinstance(tilts, dict) else tilts)
             pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt, detail=dpath[0] if dpath else None,
                       straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
                       eye=eye_)
