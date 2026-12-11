@@ -1447,7 +1447,9 @@ def main():
     tiles, scores = [], []
     tmp = os.environ.get('BL_TMP', '/tmp/bl-check')
     os.makedirs(tmp, exist_ok=True)
-    for side in sides:
+    tilts = tilt if isinstance(tilt, dict) else {}       # TILT = {'w': .., 'b': ..}: a lineup where
+    for side in sides:                                   # the two armies stand at different depths
+        tilt = tilts.get(side, tilt) if tilts else tilt
         for t in types:
             fn = mod.MODELS.get(side + t) or mod.MODELS.get(t)
             if not fn:
