@@ -310,22 +310,28 @@ def slope(prof, h, dh=0.004):
 
 
 # ---------------------------------------------------------------------------- the picture
+def _axis(mask, top, bot):
+    """a cut-out's axis column: the middle of its foot rows (the lowest eighth), as a median"""
+    rows = range(bot - int((bot - top) * 0.12), bot - 1)
+    cs = [(np.nonzero(mask[r])[0].min() + np.nonzero(mask[r])[0].max()) / 2 for r in rows if mask[r].any()]
+    return float(np.median(cs))
+
+
 class Pic:
     """a piece's cut-out from the reference picture: crop (BGR), mask, its rows top..bot, the axis
     column, and the camera's tilt. Heights (0 foot, 1 top) map to rows through the tilted view:
     a point at height h, depth y (toward the camera negative) shows at screen height
     h cos(tilt) + y sin(tilt), the foot's front edge lowest, the top highest."""
 
-    def __init__(self, path, tilt=0.0):
+    def __init__(self, path, tilt=0.0, detail=None, straighten=False):
         self.crop = cv2.imread(path)
         m = cv2.imread(path[:-4] + '-mask.png', cv2.IMREAD_GRAYSCALE)
         self.mask = (m > 127).astype(np.uint8) * 255
+        if straighten:
+            self._straighten()
         ys, xs = np.nonzero(self.mask)
         self.top, self.bot = int(ys.min()), int(ys.max())
-        rows = range(self.bot - int((self.bot - self.top) * 0.12), self.bot - 1)
-        cs = [(np.nonzero(self.mask[r])[0].min() + np.nonzero(self.mask[r])[0].max()) / 2
-              for r in rows if self.mask[r].any()]
-        self.axis = float(np.median(cs))
+        self.axis = _axis(self.mask, self.top, self.bot)
         self.tilt = math.radians(tilt)
         self.hw = self._halfwidths()
         # the foot's and the top's radius (heights): the front edge of the foot shows below its
@@ -334,6 +340,67 @@ class Pic:
         H = self.bot - self.top
         self.foot = self.hw[max(self.bot - max(2, int(0.03 * H)), 0)] / H
         self.crest = self.hw[self.top:self.top + max(3, int(0.03 * H))].max() / H
+        # where details are read: the cut-out itself (f = 1), or a sharper picture of the same
+        # piece laid onto it, f times finer (register())
+        self.f, self.dcrop, self.dmask = 1, self.crop, self.mask
+        if detail:
+            self.register(detail)
+
+    def _straighten(self):
+        """a drawn design that leans (a foot's middle a few pixels off its tower's): each row's
+        middle fitted with one smooth curve (rows with an arm or a held thing left out) and every
+        row slid so that curve stands upright over the foot. For turned pieces, not figures."""
+        ys, _ = np.nonzero(self.mask)
+        top, bot = int(ys.min()), int(ys.max())
+        rows, cs = [], []
+        for r in range(top, bot + 1):
+            c = np.nonzero(self.mask[r])[0]
+            if len(c) > 3:
+                rows.append(r)
+                cs.append((c.min() + c.max()) / 2)
+        rows, cs = np.array(rows, float), np.array(cs)
+        keep = np.ones(len(rows), bool)
+        for _ in range(5):
+            p = np.polyfit(rows[keep], cs[keep], 2)
+            res = cs - np.polyval(p, rows)
+            keep = np.abs(res) < 2.5 * max(np.std(res[keep]), 0.5)
+        H, W = self.mask.shape
+        shift = np.polyval(p, float(bot)) - np.polyval(p, np.arange(H, dtype=float))
+        mx = (np.arange(W, dtype=np.float32)[None, :] - shift[:, None].astype(np.float32))
+        my = np.repeat(np.arange(H, dtype=np.float32)[:, None], W, 1)
+        self.crop = cv2.remap(self.crop, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        self.mask = (cv2.remap(self.mask, mx, my, cv2.INTER_LINEAR) > 127).astype(np.uint8) * 255
+        self.lean = float(shift[top])                  # pixels the top was moved
+
+    def register(self, path, f=None):
+        """a sharper picture of the same piece (a hero picture drawn from this cut-out, with its
+        own -mask.png) laid onto the cut-out f times finer: scaled and placed by the two outlines,
+        then fitted (an affine ECC on the softened masks). The lines, reliefs and colour classes
+        are then read from it, while the outline and the IoU stay the cut-out's. Use it where the
+        reference is too small to show a detail; what the reference does show must still match it."""
+        d = cv2.imread(path)
+        dm = (cv2.imread(os.path.splitext(path)[0] + '-mask.png', cv2.IMREAD_GRAYSCALE) > 127).astype(np.uint8) * 255
+        ys, _ = np.nonzero(dm)
+        Td, Bd = int(ys.min()), int(ys.max())
+        Ad = _axis(dm, Td, Bd)
+        f = f or max(1, int(round((Bd - Td) / max(self.bot - self.top, 1))))
+        Hc, Wc = self.mask.shape[0] * f, self.mask.shape[1] * f
+        s = (self.bot - self.top) * f / max(Bd - Td, 1)            # canvas pixels per detail pixel
+        W = np.float32([[1 / s, 0, Ad - self.axis * f / s], [0, 1 / s, Td - self.top * f / s]])
+        tmpl = cv2.GaussianBlur(cv2.resize(self.mask, (Wc, Hc), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255, (0, 0), 2 * f)
+        inp = cv2.GaussianBlur(dm.astype(np.float32) / 255, (0, 0), 2 * f / s)
+        try:
+            _, W = cv2.findTransformECC(tmpl, inp, W, cv2.MOTION_AFFINE,
+                                        (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6), None, 5)
+        except cv2.error:
+            pass                                                  # keep the outlines' placing
+        flags = cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP
+        self.dcrop = cv2.warpAffine(d, W, (Wc, Hc), flags=flags, borderMode=cv2.BORDER_REPLICATE)
+        self.dmask = (cv2.warpAffine(dm, W, (Wc, Hc), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP) > 127).astype(np.uint8) * 255
+        self.f = f
+        for k in ('_lab',):
+            self.__dict__.pop(k, None)
+        return W
 
     def _halfwidths(self):
         """each row's half width about the axis (pixels): the nearer side where the two differ a
@@ -412,16 +479,23 @@ class Pic:
         hs = np.arange(h0, h1 + 1e-9, step)
         return [(float(h), float(max(r, 0.0))) for h, r in zip(hs, self.width(hs, core))]
 
-    # colours
+    # colours (read from the detail picture when there is one: f times the cut-out's pixels)
     def lab(self):
         if not hasattr(self, '_lab'):
-            self._lab = cv2.cvtColor(self.crop, cv2.COLOR_BGR2LAB).astype(np.float32)
+            self._lab = cv2.cvtColor(self.dcrop, cv2.COLOR_BGR2LAB).astype(np.float32)
         return self._lab
+
+    def box(self, h0, h1, x0, x1, y=0.0):
+        """the detail picture's rows and columns (slices) of a box in heights (x across)"""
+        f = self.f
+        r0, r1 = int(self.row(h1, y) * f), int(math.ceil(self.row(h0, y) * f))
+        c0, c1 = int(self.col(x0) * f), int(math.ceil(self.col(x1) * f))
+        return slice(max(r0, 0), max(r1 + 1, 0)), slice(max(c0, 0), max(c1 + 1, 0))
 
     def classes(self, palette, light=0.25):
         """each pixel's nearest palette colour ({name: BGR as it shows in the picture}), judged
         mostly by hue and chroma (a and b in Lab) so a highlight or a shadow of gold stays gold;
-        -1 outside the cut-out"""
+        -1 outside the cut-out. On the detail picture's pixels (f x the cut-out's)."""
         L = self.lab()
         names = list(palette)
         ds = []
@@ -430,7 +504,7 @@ class Pic:
             P = cv2.cvtColor(np.array([samples], np.uint8), cv2.COLOR_BGR2LAB)[0].astype(np.float32)
             ds.append(np.min(np.stack([((L[..., 1:] - p[1:]) ** 2).sum(-1) + light * (L[..., 0] - p[0]) ** 2 for p in P], -1), -1))
         out = np.argmin(np.stack(ds, -1), -1).astype(np.int32)
-        out[self.mask == 0] = -1
+        out[self.dmask == 0] = -1
         return names, out
 
 
@@ -444,6 +518,7 @@ class Piece:
         self.bodies = {}            # name -> profile, sides, phase of each turned part (to place things on it)
         self.objs = {}              # name -> its object
         self._m = {}
+        self._spots, self._bvh = {}, {}
 
     def m(self, name):
         if name not in self._m:
@@ -454,11 +529,12 @@ class Piece:
     def trace(self, h0, h1, step=0.0015, core=False):
         return self.pic.trace(h0, h1, step, core)
 
-    def fit(self, h0, h1, iters=8, rate=0.8, keep=(), core=False, step=0.0015):
+    def fit(self, h0, h1, iters=8, rate=0.8, keep=(), core=False, step=0.0015, tol=0.3):
         """the outline between h0 and h1 traced, then corrected until a turned body seen from the
         picture's tilted camera has the picture's outline (the tilt shows the tops of discs and the
         front of the foot, which a plain trace takes for width). keep: height ranges left as
-        traced; core: trace only the run through the axis."""
+        traced; core: trace only the run through the axis; tol: the smoothing allowed (pixels:
+        raise it to 1-2 for a soft drawn design whose outline wobbles, or a polished body shows rings)."""
         from scipy.ndimage import gaussian_filter1d
         prof = self.trace(h0, h1, step, core)
         for _ in range(2):
@@ -480,7 +556,7 @@ class Piece:
             for a, b in keep:
                 fix[(hs >= a) & (hs <= b)] = 0
             rs = np.maximum(rs + fix, 0.0)
-        return smooth(list(zip(hs, rs)), 0.3 / self.pic.px())
+        return smooth(list(zip(hs, rs)), tol / self.pic.px())
 
     # ------------------------------------------------------------ parts
     def add(self, ob):
@@ -735,19 +811,36 @@ class Piece:
             U, N = (U * math.cos(lean) + N * math.sin(lean)), (N * math.cos(lean) - U * math.sin(lean))
         self._gem(P, N, T, U, half_w, half_h, mat, cut, bezel)
 
-    def wire(self, lines, mat, radius=0.0035, body='body', repeat=2, mirror=False, proud=0.35, smooth_px=1.5):
+    def wire(self, lines, mat, radius=0.0035, body='body', repeat=2, mirror=False, proud=0.35, smooth_px=1.5, onto=None):
         """gold lines from the picture as raised round wire on a turned part: lines are polylines
         in picture pixels [(col, row)] (from lines()) or in heights [(x, h)] (given as
         heights=True by passing floats < 2). Each point is put on the part where the front view
         sees it (the camera's tilt allowed for). repeat: copies round the axis (2: the back shows
-        the front's pattern); mirror: also the picture's lines mirrored across the axis."""
+        the front's pattern); mirror: also the picture's lines mirrored across the axis. onto: any
+        part(s) by name instead of a turned body (each point cast from the camera onto it)."""
         from scipy.ndimage import gaussian_filter1d
-        prof = self.bodies[body]['prof']
         out = []
         for line in lines:
             L = np.array(line, float)
+            if onto is not None:
+                if L.max() <= 2.0:                    # heights -> pixels (front, depth 0)
+                    L = np.array([(self.pic.col(x), float(self.pic.row(h))) for x, h in L])
+                if len(L) >= 5 and smooth_px:
+                    L = np.stack([gaussian_filter1d(L[:, 0], smooth_px, mode='nearest'),
+                                  gaussian_filter1d(L[:, 1], smooth_px, mode='nearest')], 1)
+                for Lv in [L] + ([L * (-1, 1) + (2 * self.pic.axis, 0)] if mirror else []):
+                    for k in range(repeat if repeat > 1 else 1):
+                        rot = Matrix.Rotation(k * 2 * math.pi / max(repeat, 1), 3, 'Z')
+                        pts = []
+                        for c, r in Lv:
+                            Pn, N = self.project(c, r, onto)
+                            pts.append(rot @ (Pn + N * radius * (proud - 0.5) * 2))
+                        if len(pts) >= 2:
+                            out.append(self.tube(pts, mat, radius))
+                continue
+            prof = self.bodies[body]['prof']
             if L.max() > 2.0:                         # pixels -> heights
-                L = np.array([self.place(c, r, body)[:2] for c, r in L])
+                L = np.array([self._spot(c, r, body)[:2] for c, r in L])
             if len(L) >= 5 and smooth_px:
                 s = smooth_px
                 L = np.stack([gaussian_filter1d(L[:, 0], s, mode='nearest'), gaussian_filter1d(L[:, 1], s, mode='nearest')], 1)
@@ -777,37 +870,36 @@ class Piece:
 
     def lines(self, palette, cls, box, min_px=6, thin=True, exclude=()):
         """the picture's lines of one colour class inside box (h0, h1, x0, x1 in heights; x
-        across) as polylines in picture pixels [(col, row)], longest first: the class's pixels
-        thinned to their middle lines and walked end to end"""
+        across) as polylines in the cut-out's pixels [(col, row)], longest first: the class's
+        pixels thinned to their middle lines and walked end to end (on the detail picture when
+        the Pic has one, so a fine line stays a line)"""
         from skimage.morphology import skeletonize
+        f = self.pic.f
         names, C = self.pic.classes(palette)
         m = np.isin(C, [names.index(c) for c in ([cls] if isinstance(cls, str) else cls)])
-        if exclude:
-            for a, b, c, d in exclude:
-                m[max(int(self.pic.row(b)), 0):int(math.ceil(self.pic.row(a))) + 1,
-                  max(int(self.pic.col(c)), 0):int(math.ceil(self.pic.col(d))) + 1] = False
-        h0, h1, x0, x1 = box
-        rr0, rr1 = int(self.pic.row(h1)), int(math.ceil(self.pic.row(h0)))
-        cc0, cc1 = int(self.pic.col(x0)), int(math.ceil(self.pic.col(x1)))
+        for a, b, c, d in exclude:
+            m[self.pic.box(a, b, c, d)] = False
         keep = np.zeros_like(m)
-        keep[max(rr0, 0):rr1 + 1, max(cc0, 0):cc1 + 1] = True
+        keep[self.pic.box(*box)] = True
         m &= keep
-        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((2, 2), np.uint8)) > 0
+        k = max(2, f + 1)
+        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((k, k), np.uint8)) > 0
         sk = skeletonize(m) if thin else m
-        return walk(sk, min_px)
+        return [[(c / f, r / f) for c, r in line] for line in walk(sk, min_px * f)]
 
     def ribs(self, palette, cls, h0, h1, x0=-1.0, x1=0.0, gap=3, min_share=0.25, exclude=()):
         """the picture's near-vertical lines of one colour class between heights h0 and h1 (and x0
         to x1 across), followed row by row: each row's runs of the class (their middles) joined to
         the line they continue. Lines covering at least min_share of the rows come back as
         polylines in picture pixels [(col, row)], ready for wire() (mirror=True for the other side)."""
+        f = self.pic.f
         names, C = self.pic.classes(palette)
         m = C == names.index(cls)
         for a, b, c, d in exclude:
-            m[max(int(self.pic.row(b)), 0):int(math.ceil(self.pic.row(a))) + 1,
-              max(int(self.pic.col(c)), 0):int(math.ceil(self.pic.col(d))) + 1] = False
-        rt, rb = int(math.ceil(self.pic.row(h1))), int(self.pic.row(h0))
-        ca, cb = int(self.pic.col(x0)), int(math.ceil(self.pic.col(x1)))
+            m[self.pic.box(a, b, c, d)] = False
+        rt, rb = int(math.ceil(self.pic.row(h1) * f)), int(self.pic.row(h0) * f)
+        ca, cb = int(self.pic.col(x0) * f), int(math.ceil(self.pic.col(x1) * f))
+        gap *= f
         tracks = []                                   # [[(col, row), ...], last_row]
         for r in range(rt, rb + 1):
             row = m[r, max(ca, 0):cb + 1]
@@ -820,7 +912,7 @@ class Piece:
                     start = None
             used = set()
             for c in runs:
-                best, bd = None, 3.0
+                best, bd = None, 3.0 * f
                 for ti, tr in enumerate(tracks):
                     if ti in used or r - tr[1] > gap:
                         continue
@@ -835,40 +927,46 @@ class Piece:
                     tracks[best][1] = r
                     used.add(best)
         need = min_share * (rb - rt)
-        return [t[0] for t in tracks if t[0][-1][1] - t[0][0][1] >= need]
+        return [[(c / f, r / f) for c, r in t[0]] for t in tracks if t[0][-1][1] - t[0][0][1] >= need]
 
     def relief(self, palette, cls, box, mat, depth=0.008, body='body', exclude=(), min_px=12, sink=0.35,
-               repeat=1, mirror=False, bevel=0.35, close=2, holes=30):
+               repeat=1, mirror=False, bevel=0.35, close=2, holes=30, onto=None, mask=None, fine=1.25):
         """the picture's shapes of one colour class inside box (h0, h1, x0, x1, in heights) raised
         from a part: their outlines (holes kept) filled, `depth` thick, edges rounded, wrapped on
         the part where the front view sees them. A fleur-de-lis, a shield's border, a crest.
-        repeat: copies round the axis; mirror: the shapes mirrored across the axis too."""
-        names, C = self.pic.classes(palette)
-        m = np.isin(C, [names.index(c) for c in ([cls] if isinstance(cls, str) else cls)]).astype(np.uint8)
-        h0, h1, x0, x1 = box
+        body: the turned part they sit on; onto: any part(s) by name instead (a shield, a banner, a
+        knight's head: each point is cast from the picture's camera onto it). repeat: copies round
+        the axis; mirror: the shapes mirrored across the axis too. mask: a ready 0/1 mask on the
+        detail picture's pixels instead of the colour class (from shape() or drawn)."""
+        f = self.pic.f
+        if mask is None:
+            names, C = self.pic.classes(palette)
+            m = np.isin(C, [names.index(c) for c in ([cls] if isinstance(cls, str) else cls)]).astype(np.uint8)
+        else:
+            m = (np.asarray(mask) > 0).astype(np.uint8)
         keep = np.zeros_like(m)
-        keep[max(int(self.pic.row(h1, -0.3)), 0):int(math.ceil(self.pic.row(h0, -0.3))) + 1,
-             max(int(self.pic.col(x0)), 0):int(math.ceil(self.pic.col(x1))) + 1] = 1
+        keep[self.pic.box(*box, y=-0.3)] = 1
         m &= keep
         for a, b, c, d in exclude:
-            m[max(int(self.pic.row(b, -0.3)), 0):int(math.ceil(self.pic.row(a, -0.3))) + 1,
-              max(int(self.pic.col(c)), 0):int(math.ceil(self.pic.col(d))) + 1] = 0
+            m[self.pic.box(a, b, c, d, y=-0.3)] = 0
         if close:
-            m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((close, close), np.uint8))
+            k = close * f
+            m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
         n, lab, st, _ = cv2.connectedComponentsWithStats(m)
         for i in range(1, n):
-            if st[i, cv2.CC_STAT_AREA] < min_px:
+            if st[i, cv2.CC_STAT_AREA] < min_px * f * f:
                 m[lab == i] = 0
         if holes:
             # holes smaller than `holes` pixels are highlights or shadows, not openings
             n, lab, st, _ = cv2.connectedComponentsWithStats(1 - m, connectivity=4)
             for i in range(1, n):
                 x_, y_, w_, h_, a_ = st[i]
-                if a_ < holes and x_ > 0 and y_ > 0 and x_ + w_ < m.shape[1] and y_ + h_ < m.shape[0]:
+                if a_ < holes * f * f and x_ > 0 and y_ > 0 and x_ + w_ < m.shape[1] and y_ + h_ < m.shape[0]:
                     m[lab == i] = 1
-        # outlines traced on a 4x finer, softened copy: smooth curves, not pixel stairs
-        f = 4
-        m4 = cv2.GaussianBlur(cv2.resize(m.astype(np.float32), None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR), (0, 0), 1.6)
+        # outlines traced at four times the cut-out's pixels, softened: smooth curves, not stairs
+        g = max(1, int(math.ceil(4 / f)))
+        F_ = f * g                                           # traced pixels per cut-out pixel
+        m4 = cv2.GaussianBlur(cv2.resize(m.astype(np.float32), None, fx=g, fy=g, interpolation=cv2.INTER_LINEAR), (0, 0), 0.4 * F_)
         m4 = (m4 > 0.5).astype(np.uint8)
         cons, _ = cv2.findContours(m4, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
         cu = bpy.data.curves.new('relief', 'CURVE')
@@ -877,45 +975,124 @@ class Piece:
         cu.extrude = 1.0
         cu.bevel_depth = bevel
         cu.bevel_resolution = 2
+        step = max(1, int(round(F_ * 0.75)))
         for c in cons:
             c = c[:, 0, :].astype(float)
-            if len(c) < 8:
+            if len(c) < 2 * F_:
                 continue
-            c = c[::3]
+            c = c[::step]
             sp = cu.splines.new('POLY')
             sp.points.add(len(c) - 1)
             for i, (x, y) in enumerate(c):
-                sp.points[i].co = ((x + 0.5) / f - 0.5, -((y + 0.5) / f - 0.5), 0.0, 1.0)
+                sp.points[i].co = ((x + 0.5) / F_ - 0.5, -((y + 0.5) / F_ - 0.5), 0.0, 1.0)
             sp.use_cyclic_u = True
         cob = bpy.data.objects.new('relief', cu)
         bpy.context.collection.objects.link(cob)
         dg = bpy.context.evaluated_depsgraph_get()
         me = bpy.data.meshes.new_from_object(cob.evaluated_get(dg))
         bpy.data.objects.remove(cob, do_unlink=True)
+        # the filled faces cut into fine triangles (no edge longer than `fine` of the cut-out's
+        # pixels across), so a shape wrapped on a curved part follows it and doesn't cut through
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        for _ in range(10):
+            long_ = [e for e in bm.edges if math.hypot(*(e.verts[0].co - e.verts[1].co).xy) > fine]
+            if not long_:
+                break
+            bmesh.ops.subdivide_edges(bm, edges=long_, cuts=1)
+            bmesh.ops.triangulate(bm, faces=[f_ for f_ in bm.faces if len(f_.verts) > 3])
+        bm.to_mesh(me)
+        bm.free()
         V = np.array([v.co[:] for v in me.vertices])
         F = [list(p.vertices) for p in me.polygons]
         bpy.data.meshes.remove(me)
         if not len(V):
             return []
         zmin, zmax = V[:, 2].min(), V[:, 2].max()
-        spot = {}
-        for col, row in np.unique(np.round(V[:, :2], 3), axis=0):
-            spot[(col, row)] = self.place(col, -row, body)
         made = []
         for mir in ([1, -1] if mirror else [1]):
             for k in range(repeat):
+                rot = Matrix.Rotation(k * 2 * math.pi / repeat, 3, 'Z')
                 out = []
                 for v in V:
-                    x, h, phi = spot[(round(v[0], 3), round(v[1], 3))]
+                    col, row = v[0], -v[1]
                     if mir < 0:
-                        phi = self.on_front(-x, h, body)
-                    phi += k * 2 * math.pi / repeat
-                    Pn, N, _, _ = self.frame(h, phi, body)
+                        col = 2 * self.pic.axis - col
                     t = (v[2] - zmin) / max(zmax - zmin, 1e-9)
-                    out.append(tuple(Pn + N * (depth * t - sink * depth)))
+                    if onto is not None:
+                        Pn, N = self.project(col, row, onto)
+                    else:
+                        x, h, phi = self._spot(col, row, body)
+                        Pn, N, _, _ = self.frame(h, phi, body)
+                    out.append(tuple(rot @ (Pn + N * (depth * t - sink * depth))))
                 FF = F if mir > 0 else [f_[::-1] for f_ in F]
                 made.append(self.add(make('relief', out, FF, [self.m(mat)], sharp=50)))
         return made
+
+    def _spot(self, col, row, body):
+        """place() remembered per pixel spot (a relief's points share their spots)"""
+        key = (round(col, 3), round(row, 3), body)
+        if key not in self._spots:
+            self._spots[key] = self.place(col, row, body)
+        return self._spots[key]
+
+    # ------------------------------------------------------------ any part, seen from the camera
+    def surface(self, onto):
+        """parts (a name in objs, an object, or a list of them) as one ray-cast tree with their
+        smooth (split) normals, cached until the parts change"""
+        from mathutils.bvhtree import BVHTree
+        names = [onto] if isinstance(onto, (str, bpy.types.Object)) else list(onto)
+        obs = [self.objs[n] if isinstance(n, str) else n for n in names]
+        key = tuple(o.name for o in obs)
+        if key in self._bvh:
+            return self._bvh[key]
+        dg = bpy.context.evaluated_depsgraph_get()
+        V, T, NN = [], [], []
+        for ob in obs:
+            ev = ob.evaluated_get(dg)
+            me = ev.to_mesh()
+            me.calc_loop_triangles()
+            M = ob.matrix_world
+            Mn = M.to_3x3().inverted().transposed()
+            base = len(V)
+            V.extend(M @ v.co for v in me.vertices)
+            for lt in me.loop_triangles:
+                T.append(tuple(base + i for i in lt.vertices))
+                NN.append([(Mn @ Vector(n)).normalized() for n in lt.split_normals])
+            ev.to_mesh_clear()
+        self._bvh[key] = (BVHTree.FromPolygons(V, T), V, T, NN)
+        return self._bvh[key]
+
+    def ray(self, col, row):
+        """the picture camera's ray through a pixel: (origin in front of the piece, direction)"""
+        t = self.pic.tilt
+        x, h = self.pic.at(row, col, -3.0)
+        return Vector((x, -3.0, h)), Vector((0.0, math.cos(t), -math.sin(t)))
+
+    def project(self, col, row, onto):
+        """a picture pixel cast from the camera onto part(s) `onto`: (point, smooth normal facing
+        the camera) where the ray first meets them; a ray that misses (a shape's edge past the
+        part's) takes the part's nearest point to where the ray passes it"""
+        from mathutils.geometry import barycentric_transform
+        bvh, V, T, NN = self.surface(onto)
+        o, d = self.ray(col, row)
+        loc, _, i, _ = bvh.ray_cast(o, d)
+        if loc is None:
+            # the ray's nearest pass to the part: try along it
+            best = None
+            for s in np.linspace(0.0, 6.0, 121):
+                q = o + d * float(s)
+                hit = bvh.find_nearest(q)
+                if hit[0] is not None and (best is None or hit[3] < best[3]):
+                    best = hit
+            loc, _, i, _ = best
+        a, b, c = (V[j] for j in T[i])
+        w = barycentric_transform(loc, a, b, c, Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+        n = (NN[i][0] * w[0] + NN[i][1] * w[1] + NN[i][2] * w[2]).normalized()
+        if n.dot(d) > 0:
+            n = -n
+        return loc, n
 
     def notches(self, body, h, phis, width, inner=0.0, round_=0.0025):
         """crenels: a notch cut down to height h through a part at each angle in phis, `width`
@@ -1151,11 +1328,18 @@ def studio(tilt, height=1.0, res=720, aspect=0.75):
     return cam
 
 
-def render(path, tilt, res=720, aspect=0.75):
+def render(path, tilt, res=720, aspect=0.75, view=None):
     """the scene's piece rendered from the picture's camera to path (RGBA png); returns the
-    camera's (ortho scale, centre height, resolution) for mapping"""
+    camera's (ortho scale, centre height, resolution) for mapping. view: the colour management
+    to use instead of AgX Medium High Contrast, {'view': 'Standard', 'look': 'None', 'exposure':
+    -0.5} (a set module's VIEW): AgX turns bright saturated light (a glowing amber window) toward
+    white and peach, Standard keeps its colour."""
     cam = studio(tilt, 1.0, res, aspect)
     sc = bpy.context.scene
+    if view:
+        sc.view_settings.view_transform = view.get('view', sc.view_settings.view_transform)
+        sc.view_settings.look = view.get('look', 'None')
+        sc.view_settings.exposure = view.get('exposure', 0.0)
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
     return cam.data.ortho_scale, 0.5, (sc.render.resolution_x, sc.render.resolution_y)
@@ -1172,10 +1356,17 @@ def check(pic, path, tilt, out_path=None, label=''):
     k = (bot - top) / (pic.bot - pic.top)
     # the picture scaled onto the render: its top and bottom rows on the render's, its axis on x = 0
     W, H = rgba.shape[1], rgba.shape[0]
-    M_ = np.float32([[k, 0, W / 2 - pic.axis * k], [0, k, top - pic.top * k]])
-    pmask = cv2.warpAffine(pm.astype(np.uint8) * 255, M_, (W, H), flags=cv2.INTER_LINEAR) > 127
+    # the axis is read from the foot's rows to a pixel or so: the picture may slide sideways a
+    # few of the render's pixels to the place it fits best
+    best = None
+    for dx in np.arange(-8.0, 8.5, 0.5):
+        M_ = np.float32([[k, 0, W / 2 - pic.axis * k + dx], [0, k, top - pic.top * k]])
+        pmask = cv2.warpAffine(pm.astype(np.uint8) * 255, M_, (W, H), flags=cv2.INTER_LINEAR) > 127
+        iou = (alpha & pmask).sum() / max((alpha | pmask).sum(), 1)
+        if best is None or iou > best[0]:
+            best = (iou, M_, pmask)
+    iou, M_, pmask = best
     pimg = cv2.warpAffine(pic.crop, M_, (W, H), flags=cv2.INTER_CUBIC, borderValue=(40, 40, 40))
-    iou = (alpha & pmask).sum() / max((alpha | pmask).sum(), 1)
     bgc = np.array([40, 40, 40], np.float32)
     a = rgba[..., 3:4].astype(np.float32) / 255
     rend = (rgba[..., :3].astype(np.float32) * a + bgc * (1 - a)).astype(np.uint8)
@@ -1217,9 +1408,34 @@ def ruler(path, out, tilt=0.0, scale=3.0):
     cv2.imwrite(out, canvas)
 
 
+def cutmask(path, out=None):
+    """a -mask.png for a picture of one piece standing in the middle (a detail picture, a hero):
+    Segment Anything (ViT-B, cached) prompted with points down the middle and the four corners as
+    background, small holes filled. Check it by eye before use."""
+    os.environ.setdefault('SAM_REPO', 'Xenova/sam-vit-base')
+    import sam
+    img = cv2.imread(path)
+    H, W = img.shape[:2]
+    m = sam.cut(img, pos=[(W // 2, int(H * 0.5)), (W // 2, int(H * 0.72))],
+                neg=[(4, 4), (W - 5, 4), (4, H - 5), (W - 5, H - 5)])
+    m = (m > 127).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(1 - m, connectivity=4)
+    for i in range(1, n):
+        x_, y_, w_, h_, a_ = st[i]
+        if a_ < 0.002 * H * W and x_ > 0 and y_ > 0 and x_ + w_ < W and y_ + h_ < H:
+            m[lab == i] = 1
+    out = out or os.path.splitext(path)[0] + '-mask.png'
+    cv2.imwrite(out, m * 255)
+    return out
+
+
 def main():
     if sys.argv[1] == 'ruler':
         ruler(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)
+        return
+    if sys.argv[1] == 'mask':
+        for p_ in sys.argv[2:]:
+            print(cutmask(p_))
         return
     mod_name, out = sys.argv[1], sys.argv[2]
     os.chdir(os.path.dirname(os.path.dirname(M)))      # apps/web-prototype
@@ -1237,12 +1453,15 @@ def main():
             if not fn:
                 continue
             reset()
-            pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt)
+            dpath = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{side}-{t}{e}') for e in ('.png', '.jpg')]
+            dpath = [d_ for d_ in dpath if os.path.exists(d_) and os.path.exists(os.path.splitext(d_)[0] + '-mask.png')]
+            pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt, detail=dpath[0] if dpath else None,
+                      straighten=getattr(mod, 'STRAIGHTEN', False))
             P = Piece(pic, mod.MATS[side], side, t)
             fn(P)
             P.done()
             path = os.path.join(tmp, f'{mod_name}-{side}{t}.png')
-            render(path, math.radians(tilt))
+            render(path, math.radians(tilt), view=getattr(mod, 'VIEW', None))
             iou, tile = check(pic, path, math.radians(tilt), label=f'{side}{t}')
             scores.append((side + t, iou))
             tiles.append(cv2.resize(tile, (int(tile.shape[1] * 560 / tile.shape[0]), 560)))

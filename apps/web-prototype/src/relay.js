@@ -16,6 +16,9 @@
 
   // Every online game is timed, ten minutes a side at most.
   const TIME_CONTROLS = ['3+2', '5+0', '5+3', '10+0'];
+  // The ways to play a table can be set to: chess and the four variations the shared engine plays
+  // with ordinary pieces (Xiangqi has its own board and stays on one device).
+  const RULES = ['standard', 'chess960', 'koth', 'threecheck', 'chaturanga'];
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const FIRST_MOVE_MS = 30000;   // each side has this long for its first move, or the game is called off
   const TOSS_MS = 15000;         // a friend's table adds this for the pick-a-hand before the first move
@@ -27,6 +30,7 @@
 
   // link: 'connecting' until the page's live room answers, then 'ready', or 'unavailable' for good.
   let link = 'connecting', linkWaiters = [];
+  const lobbyFns = new Set();
   let lobby = null, ready = false, game = null, seek = null, hosting = null, waitModal = null, ticker = null;
 
   // ---------------------------------------------------------------- the link
@@ -37,16 +41,23 @@
     // so it says so at once and the online cards show Coming soon.
     let framed = true;
     try { framed = window.top !== window.self; } catch (e) { framed = true; }
-    if (!framed && !window.claude) return setLink('unavailable');
-    // The page's runtime arrives a moment after load, or never when the file is opened on its own.
-    for (let i = 0; i < 20 && !c; i++) {
-      const g = window.claude;
-      if (g && typeof g.use === 'function') c = g;
-      else await new Promise((r) => setTimeout(r, 500));
+    // On its own site the page meets players through the Chackmate relay (wsroom.js) instead.
+    const RT = window.ChacklateRT;
+    if (!framed && !window.claude) {
+      if (!RT || !RT.url()) return setLink('unavailable');
+      try { lobby = await RT.lobby(); } catch (e) { lobby = null; }
+      if (!lobby) return setLink('unavailable');
+    } else {
+      // The page's runtime arrives a moment after load, or never when the file is opened on its own.
+      for (let i = 0; i < 20 && !c; i++) {
+        const g = window.claude;
+        if (g && typeof g.use === 'function') c = g;
+        else await new Promise((r) => setTimeout(r, 500));
+      }
+      if (!c) return setLink('unavailable');
+      try { lobby = await c.use('room'); } catch (e) { lobby = null; }
+      if (!lobby) return setLink('unavailable');
     }
-    if (!c) return setLink('unavailable');
-    try { lobby = await c.use('room'); } catch (e) { lobby = null; }
-    if (!lobby) return setLink('unavailable');
     lobby.onConnection((on) => {
       const was = ready; ready = on;
       if (on) { setLink('ready'); clubCard(); }
@@ -54,7 +65,7 @@
     }, () => { ready = false; setLink('unavailable'); });
     // A room that never says it is connected is as good as none.
     setTimeout(() => { if (link === 'connecting') setLink('unavailable'); }, 15000);
-    lobby.onPeers(() => { if (seek) matchmake(); });
+    lobby.onPeers(() => { if (seek) matchmake(); for (const f of [...lobbyFns]) { try { f(); } catch (e) { /* a closed list */ } } });
     clearInterval(ticker);
     ticker = setInterval(tick, 250);
   }
@@ -103,6 +114,19 @@
   const parseTc = (tc) => { const [m, s] = tc.split('+').map(Number); return { base: m * 60000, inc: s * 1000 }; };
   // The rating pool of a time control, as the server counts it.
   const poolFor = (tc) => { const { base, inc } = parseTc(tc); const est = base / 1000 + 40 * inc / 1000; return est < 180 ? 'bullet' : est < 480 ? 'blitz' : 'rapid'; };
+  // A table's rules: the clock, the way to play and whether each player may take back one move.
+  // Anything another page sends is checked against these lists before it is used.
+  const tableRules = (o) => { o = o && typeof o === 'object' ? o : { tc: o }; return { tc: TIME_CONTROLS.includes(o.tc) ? o.tc : '5+3', rule: RULES.includes(o.rule) ? o.rule : 'standard', undo: o.undo === 1 ? 1 : 0 }; };
+  const goodRules = (o) => !!o && TIME_CONTROLS.includes(o.tc) && RULES.includes(o.rule) && (o.undo === 0 || o.undo === 1);
+  // Where a game starts: Chess960 deals one of its 960 back rows (never number 518, the usual start).
+  function startFen(rule, n960) {
+    const E = A().E;
+    if (rule === 'chess960') return E.chess960Fen(n960);
+    return rule === 'standard' ? E.START_FEN : E.VARIANTS[rule].start;
+  }
+  const deal960 = () => { let n = Math.floor(Math.random() * 959); if (n >= 518) n++; return n; };
+  const good960 = (rule, n) => (rule === 'chess960' ? Number.isInteger(n) && n >= 0 && n < 960 : n === undefined || n === null || n === -1);
+  const facts = (r) => [['bolt', r.tc.replace('+', ' + '), t('play.clock')], ['pawn', A().ruleName(r.rule), t('menu.gameType')], ['undo', t(r.undo ? 'online.undoOnce' : 'online.undoNone'), t('online.undoLabel')]];
 
   // One online game at a time: a new table or search waits until the one on the board is over.
   function busy() {
@@ -146,51 +170,102 @@
     const at = (peer) => { const p = peers.find((x) => x.peer === peer); const v = p && p.presence && p.presence.seek && p.presence.seek.at; return Number.isFinite(v) ? v : 0; };
     const code = 'W' + (hash([me + ':' + at(me), other + ':' + at(other)].sort().join('|')).toString(36).toUpperCase() + 'XXXXX').slice(0, 5);
     seek.pairing = other;
-    meet(code, seek.tc, me < other, other, true);
+    meet(code, { tc: seek.tc, rule: 'standard', undo: 0, host: me < other, expect: other, kind: 'world' });
   }
 
-  // ---------------------------------------------------------------- friend codes
-  function createFriend(tc) {
+  // ---------------------------------------------------------------- tables
+  // A friend's table is private: only its code brings someone in. An online table is listed in
+  // the lobby for anyone to join. Both wait until the two players have pressed Start.
+  function createFriend(rules) { return openTable(rules, 'friend'); }
+  function hostTable(rules) { return openTable(rules, 'table'); }
+  function openTable(rules, kind) {
     if (busy()) return true;
-    if (!ready) return needLink(() => createFriend(tc));
-    tc = TIME_CONTROLS.includes(tc) ? tc : '5+3';
+    if (!ready) return needLink(() => openTable(rules, kind));
     cancelAll();
-    const code = newCode();
-    meet(code, tc, true, null, false);
+    meet(newCode(), Object.assign(tableRules(rules), { host: true, expect: null, kind }));
   }
-  function joinFriend(code) {
+  function joinFriend(code) { return joinAt(code, null, 'friend'); }
+  // A table from the lobby's list: its host's page, and its code.
+  function joinTable(code, peer) { return joinAt(code, peer, 'table'); }
+  function joinAt(code, peer, kind) {
     if (busy()) return true;
-    if (!ready) return needLink(() => joinFriend(code));
+    if (!ready) return needLink(() => joinAt(code, peer, kind));
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     cancelAll();
-    meet(code, null, false, null, false);
+    meet(code, { host: false, expect: peer || null, kind });
   }
 
-  // Opens the game room and waits for the other player. The host picks colours and starts.
-  async function meet(code, tc, host, expect, world) {
+  // The open tables in the lobby, for Play Online's list: only what checks out, never this page's own.
+  function tables() {
+    if (!lobby) return [];
+    let peers = [];
+    try { peers = lobby.peers(); } catch (e) { return []; }
+    const out = [], seen = new Set();
+    for (const p of peers) {
+      const tb = p.presence && p.presence.table, c = (p.presence && p.presence.club) || {};
+      if (p.isMe || p.kind !== 'viewer' || !tb || typeof tb !== 'object' || typeof tb.code !== 'string' || !/^[A-Z0-9]{6}$/.test(tb.code) || seen.has(tb.code) || !goodRules(tb)) continue;
+      seen.add(tb.code);
+      const r = c.r && typeof c.r === 'object' ? c.r[poolFor(tb.tc)] : null;
+      out.push({ peer: p.peer, code: tb.code, tc: tb.tc, rule: tb.rule, undo: tb.undo, at: Number.isFinite(tb.at) ? tb.at : 0,
+        name: clean(c.name), cc: typeof c.cc === 'string' && /^[A-Z]{2}$/.test(c.cc) ? c.cc : null, rating: Number.isFinite(r) ? Math.max(400, Math.min(2400, Math.round(r))) : 1500 });
+    }
+    return out;
+  }
+  // Play Online's list redraws whenever someone opens, fills or closes a table.
+  function onLobby(fn) { lobbyFns.add(fn); return () => lobbyFns.delete(fn); }
+  // The lobby lists this page's online table while it waits for a player, and drops it once one sits down.
+  function listTable(h, on) {
+    if (!lobby || h.kind !== 'table') return;
+    lobby.presence({ table: on ? { code: h.code, tc: h.tc, rule: h.rule, undo: h.undo, at: h.since } : null }).catch(() => {});
+  }
+
+  // Opens the game room and waits for the other player. The host deals the colours and starts.
+  // o: { tc, rule, undo, host, expect, kind: 'friend' | 'table' | 'world' }
+  async function meet(code, o) {
+    const world = o.kind === 'world';
     let room;
     try { room = await lobby.join('cm-' + code.toLowerCase()); } catch (e) { room = null; }
-    if (!room) { if (world) { if (seek) { seek.tried.add(expect); seek.pairing = null; } return; } return A().toast(t('online.roomFail'), 'bad'); }
+    if (!room) { if (world) { if (seek) { seek.tried.add(o.expect); seek.pairing = null; } return; } return A().toast(t('online.roomFail'), 'bad'); }
     const me = myPeer(room) || myPeer(lobby);
-    const h = { code, tc, host, expect, world, room, me, since: Date.now(), unsub: null };
+    const h = { code, tc: o.tc || null, rule: o.rule || 'standard', undo: o.undo || 0, host: o.host, expect: o.expect, kind: o.kind, world, room, me, since: Date.now(), unsub: null, opp: null, oppName: '', myReady: false };
     hosting = h;
     const cc = Club() ? Club().card() : {};
-    room.presence({ role: host ? 'host' : 'guest', name: nickname(), tc: tc || null, cid: cc.cid || null, cc: cc.cc || null, r: cc.r || null }).catch(() => {});
-    if (!world && host) {
-      showWait(A().waitSheet({ title: t('menu.fr.waitTitle'), sub: t('online.shareSub', { tc }), code, copy: 'fc-copy', waiting: t('menu.fr.waiting'),
-        facts: [['bolt', tc.replace('+', ' + '), t('play.clock')], ['pawn', t('menu.standard'), t('menu.gameType')]], buttons: '<button class="cta2" data-close>' + t('common.cancel') + '</button>' }),
-      (m) => { m.querySelector('#fc-copy').onclick = () => { try { navigator.clipboard.writeText(code); A().toast(t('online.copied')); } catch (e) { /* clipboard blocked */ } }; });
-    } else if (!world) {
-      showWait(A().waitSheet({ title: t('online.joining', { code }), code, waiting: t('online.waiting'), buttons: '<button class="cta2" data-close>' + t('common.cancel') + '</button>' }));
-    }
+    room.presence(Object.assign({ role: o.host ? 'host' : 'guest', name: nickname(), cid: cc.cid || null, cc: cc.cc || null, r: cc.r || null, ready: null },
+      o.host ? { tc: h.tc, rule: h.rule, undo: h.undo } : { tc: null })).catch(() => {});
+    if (!world && o.host) { hostWaits(h); listTable(h, true); }
+    else if (!world) showWait(A().waitSheet({ medals: h.kind === 'table' ? 'crowns' : 'medals', title: t('online.joining', { code }), code, waiting: t('online.waiting'), buttons: '<button class="cta2" data-close>' + t('common.cancel') + '</button>' }));
     h.unsub = room.onPeers(() => lookAtRoom(h));
     lookAtRoom(h);
-    // A worldwide partner who never turns up is skipped; a friend's code with nobody behind it is reported.
-    if (world || !host) setTimeout(() => {
-      if (hosting !== h || (game && !game.ended)) return;
-      if (world) { hosting = null; if (h.unsub) h.unsub(); room.leave().catch(() => {}); if (seek) { seek.tried.add(expect); seek.pairing = null; matchmake(); } return; }
-      cancelAll(); A().toast(t('online.noGame', { code }), 'bad');
+    // A worldwide partner who never turns up is skipped; a code with nobody behind it is reported.
+    if (world || !o.host) setTimeout(() => {
+      if (hosting !== h || h.opp || (game && !game.ended)) return;
+      if (world) { hosting = null; if (h.unsub) h.unsub(); room.leave().catch(() => {}); if (seek) { seek.tried.add(o.expect); seek.pairing = null; matchmake(); } return; }
+      cancelAll(); A().toast(t(h.kind === 'table' ? 'online.tableGone' : 'online.noGame', { code }), 'bad');
     }, world ? 8000 : 12000);
+  }
+
+  // The host's card while the table is empty: the code to share, the rules, Start not yet possible.
+  function hostWaits(h) {
+    const table = h.kind === 'table';
+    showWait(A().waitSheet({ medals: table ? 'crowns' : 'medals', title: t(table ? 'online.tableWaitTitle' : 'menu.fr.waitTitle'), sub: t(table ? 'online.tableWaitSub' : 'online.shareSub2'), code: h.code, copy: table ? null : 'fc-copy',
+      waiting: t(table ? 'online.tableWaiting' : 'menu.fr.waiting'), facts: facts(h),
+      buttons: '<button class="cta2" data-close>' + t('common.cancel') + '</button><button class="cta" disabled>' + A().crownIco() + ' ' + t('menu.startGame') + '</button>' }),
+    (m) => { const b = m.querySelector('#fc-copy'); if (b) b.onclick = () => { try { navigator.clipboard.writeText(h.code); A().toast(t('online.copied')); } catch (e) { /* clipboard blocked */ } }; });
+  }
+  // Both players see who sat down and the rules, and press Start; the game begins when both have.
+  function bothSeated(h) {
+    showWait(A().waitSheet({ medals: h.kind === 'table' ? 'crowns' : 'medals', title: t('online.joinedTitle'), sub: t('online.joinedSub'), code: h.code, opponent: h.oppName, facts: facts(h),
+      buttons: '<button class="cta2" data-close>' + t('common.cancel') + '</button><button class="cta" id="tb-start">' + A().crownIco() + ' ' + t('menu.startGame') + '</button>' }),
+    (m) => {
+      const b = m.querySelector('#tb-start');
+      b.onclick = () => {
+        A().AU.play('tap');
+        h.myReady = true;
+        b.disabled = true; b.textContent = t('online.readyWait', { name: h.oppName });
+        h.room.presence({ ready: true }).catch(() => {});
+        lookAtRoom(h);
+      };
+    });
   }
 
   function lookAtRoom(h) {
@@ -198,40 +273,71 @@
     const peers = h.room.peers().filter((p) => !(p.isMe && p.sameTab) && p.kind === 'viewer');
     if (h.host) {
       const guest = peers.find((p) => p.presence && p.presence.role === 'guest' && (!h.expect || p.peer === h.expect));
-      if (!guest) return;
-      const meWhite = Math.random() < 0.5;
-      // One of the two friends, drawn at random, picks a hand; the other watches them pick.
-      const start = { id: h.code + '-' + Date.now().toString(36), tc: h.tc, white: meWhite ? h.me : guest.peer, black: meWhite ? guest.peer : h.me, picker: Math.random() < 0.5 ? h.me : guest.peer };
-      h.room.presence({ start }).catch(() => {});
-      begin(h, start, guest);
+      if (h.world) { if (guest) deal(h, guest); return; }
+      if (!guest) {
+        // The player who sat down left again: the table is open once more.
+        if (h.opp) { h.opp = null; h.myReady = false; h.room.presence({ ready: null }).catch(() => {}); hostWaits(h); listTable(h, true); }
+        return;
+      }
+      if (h.opp !== guest.peer) { h.opp = guest.peer; h.oppName = clean(guest.presence.name); h.myReady = false; listTable(h, false); bothSeated(h); }
+      if (h.myReady && guest.presence.ready === true) deal(h, guest);
       return;
     }
-    const host = peers.find((p) => p.presence && p.presence.role === 'host');
-    const s = host && host.presence.start;
-    if (s && typeof s === 'object' && TIME_CONTROLS.includes(s.tc) && (s.white === h.me || s.black === h.me) && typeof s.id === 'string' && !(game && game.id === s.id.slice(0, 40))) begin(h, { id: s.id.slice(0, 40), tc: s.tc, white: s.white, black: s.black, picker: s.picker === h.me || s.picker === host.peer ? s.picker : host.peer }, host);
-    else if (host && s && !(s.white === h.me || s.black === h.me)) { cancelAll(); A().toast(t('online.started'), 'bad'); }
+    const host = peers.find((p) => p.presence && p.presence.role === 'host' && (!h.expect || p.peer === h.expect));
+    if (!host) { if (h.opp) { cancelAll(); A().toast(t('online.hostLeft'), 'bad'); } return; }
+    const hp = host.presence;
+    const s = hp.start;
+    if (s && typeof s === 'object') {
+      const r = { tc: s.tc, rule: s.rule || 'standard', undo: s.undo || 0 };
+      if ((s.white === h.me || s.black === h.me) && goodRules(r) && good960(r.rule, s.n960) && typeof s.id === 'string' && !(game && game.id === s.id.slice(0, 40)))
+        return begin(h, { id: s.id.slice(0, 40), tc: r.tc, rule: r.rule, n960: r.rule === 'chess960' ? s.n960 : -1, undo: r.undo, white: s.white, black: s.black, picker: s.picker === h.me || s.picker === host.peer ? s.picker : host.peer }, host);
+      if (!(s.white === h.me || s.black === h.me)) { cancelAll(); A().toast(t('online.started'), 'bad'); }
+      return;
+    }
+    // The host's table: its rules, and Start for this player too.
+    if (!h.world && !h.opp) {
+      const r = { tc: hp.tc, rule: hp.rule || 'standard', undo: hp.undo || 0 };
+      if (!goodRules(r)) return;
+      Object.assign(h, r);
+      h.opp = host.peer; h.oppName = clean(hp.name);
+      bothSeated(h);
+    }
+  }
+
+  // The host deals: colours at random, a Chess960 row, and which friend picks a hand.
+  function deal(h, guest) {
+    const meWhite = Math.random() < 0.5;
+    const start = { id: h.code + '-' + Date.now().toString(36), tc: h.tc, rule: h.rule, undo: h.undo, n960: h.rule === 'chess960' ? deal960() : -1,
+      white: meWhite ? h.me : guest.peer, black: meWhite ? guest.peer : h.me, picker: Math.random() < 0.5 ? h.me : guest.peer };
+    h.room.presence({ start }).catch(() => {});
+    begin(h, start, guest);
   }
 
   function begin(h, start, opp) {
     closeWait(true);
     if (game && game.unsub) game.unsub();   // the last game's room stops talking to this one
     if (h.world) lobby.presence({ seek: null }).catch(() => {});
+    listTable(h, false);
     seek = null; hosting = null;
     if (h.unsub) h.unsub();
     const color = start.white === h.me ? 'white' : 'black';
     const { base, inc } = parseTc(start.tc);
     const op = opp.presence || {};
-    // A friend's code puts each player on the other's friends list; a world game is rated on this device.
-    if (!h.world && Club()) Club().addFriend({ cid: op.cid, name: op.name, cc: op.cc, r: op.r });
+    // A friend's code puts each player on the other's friends list; games with players from the
+    // lobby (quick match or an online table) are rated on this device.
+    const rated = h.kind !== 'friend';
+    if (!rated && Club()) Club().addFriend({ cid: op.cid, name: op.name, cc: op.cc, r: op.r });
     game = {
-      id: start.id, room: h.room, me: h.me, opp: opp.peer, color, mine: color === 'white' ? 'w' : 'b', tc: start.tc, inc, world: h.world,
+      id: start.id, room: h.room, me: h.me, opp: opp.peer, color, mine: color === 'white' ? 'w' : 'b', tc: start.tc, inc, world: rated,
+      rule: start.rule || 'standard', n960: start.n960, fen: startFen(start.rule || 'standard', start.n960), undo: start.undo === 1 ? 1 : 0, myUndo: false, oppUndo: false,
       moves: [], clock: { w: base, b: base }, turnAt: performance.now(), startedAt: performance.now(), seen: {}, oppAway: 0, emoteN: 0, lastEmote: 0, ended: false,
-      toss: h.world ? null : start.picker === h.me ? 'pick' : 'watch',
+      toss: h.kind === 'friend' ? start.picker === h.me ? 'pick' : 'watch' : null,
       oppRating: op.r && typeof op.r === 'object' ? op.r[poolFor(start.tc)] : undefined,
     };
     game.unsub = h.room.onPeers(() => fromOpponent());
-    h.room.presence({ game: game.id, moves: '', clock: game.clock, end: null, drawOffer: null, drawAccept: null, emote: null, toss: null }).catch(() => {});
-    A().startOnline({ id: game.id, color, tc: start.tc, friend: !h.world, toss: game.toss, opponent: { name: clean(opp.presence && opp.presence.name), label: t(h.world ? 'online.worldPlayer' : 'online.yourFriend') }, moves: [], clock: clockMsg() });
+    h.room.presence({ game: game.id, moves: '', clock: game.clock, end: null, drawOffer: null, drawAccept: null, emote: null, toss: null, undo: null, ready: null }).catch(() => {});
+    A().startOnline({ id: game.id, color, tc: start.tc, friend: h.kind === 'friend', toss: game.toss, rule: game.rule, fen: game.fen, n960: game.n960, undo: game.undo,
+      opponent: { name: clean(opp.presence && opp.presence.name), label: t(h.kind === 'friend' ? 'online.yourFriend' : 'online.worldPlayer') }, moves: [], clock: clockMsg() });
     fromOpponent();
   }
 
@@ -254,6 +360,14 @@
       game.clock[side] = t;
     }
     game.turnAt = now;
+  }
+  // Both pages cut the moves back to the same ply; the clock of the side that was thinking stops
+  // where it stood, and the side to move now thinks from here.
+  function takeBack(to) {
+    if (running()) { const side = toMove(); game.clock[side] = left(side); }
+    game.moves = game.moves.slice(0, to);
+    game.turnAt = performance.now();
+    game.myDrawOffer = -1; game.seen.drawOffer = -1;
   }
   function publish() {
     game.room.presence({ moves: game.moves.join(' '), clock: { w: Math.round(game.clock.w), b: Math.round(game.clock.b) } }).catch(() => {});
@@ -278,11 +392,21 @@
     if (game.oppAway) { game.awayMs = (game.awayMs || 0) + (Date.now() - game.oppAway); game.oppAway = 0; app.onlineStatus({ opponentAway: false }); }
     const s = p.presence || {};
     if (s.game !== game.id) return;
-    // Their move: exactly one more than we have, theirs to make, and legal.
     const theirs = typeof s.moves === 'string' && s.moves ? s.moves.split(' ') : [];
+    // Their one take-back, when the table allows it: their own last move (and our reply to it, if
+    // we already made one), so it is their turn again on a position both pages have played.
+    if (game.undo && !game.oppUndo && !game.over && s.undo && typeof s.undo === 'object' && Number.isInteger(s.undo.to)) {
+      const to = s.undo.to, n = game.moves.length;
+      if (to >= 0 && to < n && to >= n - 2 && theirs.length === to && theirs.join(' ') === game.moves.slice(0, to).join(' ') && (to % 2 === 0 ? 'w' : 'b') !== game.mine) {
+        game.oppUndo = true;
+        takeBack(to);
+        app.onlineUndo(game.moves, clockMsg(), false);
+      }
+    }
+    // Their move: exactly one more than we have, theirs to make, and legal.
     if (theirs.length === game.moves.length + 1 && toMove() !== game.mine && theirs.slice(0, -1).join(' ') === game.moves.join(' ')) {
       const uci = theirs[theirs.length - 1];
-      const g = new app.E.Game();
+      const g = new app.E.Game(game.fen);
       for (const u of game.moves) g.playText(u);
       if (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci) && g.playText(uci)) {
         game.moves = theirs;
@@ -314,7 +438,7 @@
     const e = s.end;
     if (e && typeof e === 'object') {
       const theyLose = game.mine === 'w' ? '1-0' : '0-1';
-      const g = new app.E.Game(); for (const u of game.moves) g.playText(u);
+      const g = new app.E.Game(game.fen); for (const u of game.moves) g.playText(u);
       // A game can be called off only before both sides have moved; a draw on time only when
       // this side's own clock shows that side out of time (it then calls it itself).
       const early = game.moves.length < 2;
@@ -332,7 +456,7 @@
       return;
     }
     if (left(side) <= (side === game.mine ? 0 : -FLAG_GRACE_MS)) {
-      const g = new (A().E.Game)(); for (const u of game.moves) g.playText(u);
+      const g = new (A().E.Game)(game.fen); for (const u of game.moves) g.playText(u);
       g.timeout(side === 'w' ? A().E.WHITE : A().E.BLACK);
       game.clock[side] = 0;
       return finish(g.outcome.result, g.outcome.reason, false);
@@ -379,13 +503,23 @@
         game.seen.myToss = true;
         game.room.presence({ toss: { hand: m.hand } }).catch(() => {});
         return;
+      case 'undo': {
+        if (!game.undo || game.myUndo || game.over) return;
+        const n = game.moves.length, to = toMove() === game.mine ? n - 2 : n - 1;   // back to before this player's last move
+        if (to < 0) return;
+        game.myUndo = true;
+        takeBack(to);
+        game.room.presence({ moves: game.moves.join(' '), clock: { w: Math.round(game.clock.w), b: Math.round(game.clock.b) }, undo: { to } }).catch(() => {});
+        A().onlineUndo(game.moves, clockMsg(), true);
+        return;
+      }
       case 'sync': return;
     }
   }
 
   // ---------------------------------------------------------------- waiting modals
   function showWait(html, wire) {
-    closeWait();
+    closeWait(true);   // one card replaces another: the table stays open
     const m = A().modal(html, { sticky: true, cls: 'sheet narrow', onClose() { clearInterval(m.timer); if (waitModal === m) waitModal = null; if (!m.matched) cancelAll(); } });
     waitModal = m;
     if (wire) wire(m);
@@ -393,7 +527,7 @@
   function closeWait(matched) { if (waitModal) { const m = waitModal; m.matched = !!matched; waitModal = null; m.close(); } }
   function cancelAll() {
     if (seek) { seek = null; if (lobby) lobby.presence({ seek: null }).catch(() => {}); }
-    if (hosting) { const h = hosting; hosting = null; if (h.unsub) h.unsub(); h.room.leave().catch(() => {}); }
+    if (hosting) { const h = hosting; hosting = null; listTable(h, false); if (h.unsub) h.unsub(); h.room.leave().catch(() => {}); }
     closeWait(true);
   }
   // A reload or a new game drops a finished or abandoned room.
@@ -403,7 +537,7 @@
   const EMOTE_IDS = ['hello', 'luck', 'nice', 'wow', 'think', 'gg'];
   const relay = {
     available: () => ready,
-    quickMatch, createFriend, joinFriend, send,
+    quickMatch, createFriend, joinFriend, hostTable, joinTable, send,
     report() { A().toast(t('online.reported')); },
   };
   // The server when it is connected, the room when it is not.
@@ -414,6 +548,14 @@
     // 'ready', 'connecting' or 'unavailable': whether codes and world games can work on this page.
     link: () => (serverOn() ? 'ready' : link),
     timeControls: TIME_CONTROLS,
+    rules: RULES,
+    // Play Online's lobby: the open tables, and a call whenever the list may have changed.
+    tables: () => (serverOn() ? [] : tables()),
+    onLobby,
+    hostTable(r) { if (!serverOn()) relay.hostTable(r); },
+    joinTable(code, peer) { if (!serverOn()) relay.joinTable(code, peer); },
+    // Whether this player may still take a move back in the online game on the board.
+    canUndo: () => !!(game && !game.ended && !game.over && game.undo && !game.myUndo && game.moves.length >= (toMove() === game.mine ? 2 : 1)),
     quickMatch(tc) { const p = pick(); return p ? p.quickMatch(tc) : false; },
     createFriend(tc) { const p = pick(); if (p) p.createFriend(tc); },
     joinFriend(code) { const p = pick(); if (p) p.joinFriend(code); },
