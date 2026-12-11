@@ -7,7 +7,8 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, lobes, leaf, scroll, fluted, _blob, _surf  # noqa: F401
+from regency_bl import body, recentre, soft, lobes, leaf, scroll, fluted, gold_rows, _blob, _surf  # noqa: F401
+from staunton_bl import plate
 
 PICS = 'tools/model/pics/tsarina-ref'
 TILT = 8.0
@@ -71,13 +72,16 @@ def king(P):
     ribs(P, 0.34, 0.78, 8, 0.0035, phase=math.pi / 8)
     P.ring(0.53, 0.016, mat='gold', out=0.004)
     gems(P, 0.53, 16, 0.008, mat='stone', cut='round')
-    cross(P, 0.86, 1.0, 0.055)
+    P.tube([(0, 0, 0.84), (0, 0, 0.88)], 'gold', 0.01)
+    plate(P, 0.865, 1.0, 0.026, 'gold')
+    hc = 0.865 + 0.6 * (1.0 - 0.865)
+    P.gem_at(bl.Vector((0, -0.014, hc)), 0.0, 0.014, 0.014, 'gem', cut='round')
 
 
 def queen(P):
     recentre(P)
     prof = fit(P, 0.0, 0.7)
-    P.lathe(prof, [(0.025, 'gold'), (0.075, 'body'), (0.09, 'gold'), (0.54, 'body'), (1.0, 'gold')])
+    P.lathe(prof, gold_rows(P, 0.0, 0.7, hue=(0, 30), sat=60))
     pearls(P, 0.08, 28, 0.006)
     # pearl-studded oval frames on the vase, front and back and the sides
     for k in range(4):
@@ -89,7 +93,7 @@ def queen(P):
             _blob(P, Pn + N * 0.007, (T, N, U), (0.0055,) * 3, 'pearl', n=10)
     # the jewelled collar, the fluted dome, the pearl finial
     gems(P, 0.58, 6, 0.02, mat='stone')
-    dome = fit(P, 0.69, 0.95)
+    dome = soft(P.fit(0.69, 0.95, tol=2.0), 6)
     P.lathe(dome, [(1.0, 'gold' if P.side == 'w' else 'body')], name='dome')
     ribs(P, 0.7, 0.94, 20, 0.006, body='dome')
     pearls(P, 0.705, 22, 0.006, body='dome')
@@ -100,7 +104,7 @@ def queen(P):
 def bishop(P):
     recentre(P)
     prof = fit(P, 0.0, 0.66)
-    P.lathe(prof, [(0.03, 'gold'), (0.08, 'body'), (0.53, 'body'), (0.57, 'gold'), (0.6, 'body'), (1.0, 'gold')])
+    P.lathe(prof, gold_rows(P, 0.0, 0.66, hue=(0, 30), sat=60))
     pearls(P, 0.06, 28, 0.006)
     for k in range(4):
         phi = k * math.pi / 2
@@ -110,8 +114,8 @@ def bishop(P):
         P.tube([_surf(P, 'body', h, phi, 0.002) for h in np.linspace(0.12, 0.5, 20)], 'gold', 0.004)
     pearls(P, 0.555, 20, 0.007)
     for k in range(8):
-        leaf(P, 0.6, 0.7, k * math.pi / 4, 0.04, depth=0.01)
-    egg = soft(P.fit(0.66, 0.93), 5)
+        leaf(P, 0.6, 0.69, k * math.pi / 4, 0.035, depth=0.006)
+    egg = soft(P.fit(0.66, 0.93, tol=2.0), 8)
     P.lathe(egg, [(1.0, 'body')], name='egg')
     ribs(P, 0.68, 0.92, 8, 0.004, body='egg')
     for k in range(8):
@@ -143,18 +147,14 @@ def rook(P):
 def pawn(P):
     recentre(P)
     prof = fit(P, 0.0, 0.68)
-    P.lathe(prof, [(0.02, 'gold'), (0.1, 'body'), (0.18, 'body'), (0.47, 'body'), (0.5, 'gold'), (0.66, 'body'),
-                   (1.0, 'gold')])
+    body(P, prof, gold_rows(P, 0.0, 0.68, hue=(0, 30), sat=60), [(0.2, 0.46, 18, 0.014), (0.53, 0.65, 18, 0.009)])
     pearls(P, 0.025, 34, 0.006)
     for k in range(8):
         phi = k * math.pi / 4
         scroll(P, 0.14, phi - 0.1, 0.026, flip=1)
         scroll(P, 0.14, phi + 0.1, 0.026, flip=-1)
-    for k in range(16):
-        P.meridian(k * math.pi / 8, 0.19, 0.46, 'body', 0.007, proud=0.1)
-        P.meridian(k * math.pi / 8, 0.52, 0.65, 'body', 0.006, proud=0.1)
     pearls(P, 0.485, 24, 0.0065)
-    egg = soft(P.fit(0.67, 0.92), 5)
+    egg = soft(P.fit(0.67, 0.92, tol=2.0), 8)
     P.lathe(egg, [(1.0, 'body')], name='egg')
     ribs(P, 0.69, 0.9, 8, 0.004, body='egg')
     fin = [(0.91, 0.0)] + P.fit(0.92, 1.0, core=True)
