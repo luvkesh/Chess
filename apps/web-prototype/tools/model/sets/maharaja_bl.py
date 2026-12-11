@@ -13,7 +13,7 @@ TILT = float(os.environ.get('TILT', '6.0'))
 _WJADE = bl.mat((205, 222, 232), 0.18, coat=0.6,
                 veins={'colour': (170, 200, 215), 'scale': 0.3, 'width': 0.015, 'amount': 0.35, 'warp': 0.4})
 _GJADE = bl.mat((22, 52, 6), 0.15, coat=0.6,
-                veins={'colour': (40, 85, 20), 'scale': 0.3, 'width': 0.015, 'amount': 0.35, 'warp': 0.4})
+                veins={'colour': (32, 70, 14), 'scale': 0.3, 'width': 0.012, 'amount': 0.2, 'warp': 0.4})
 _GOLD = bl.mat((50, 165, 230), 0.22, 1.0)
 _RUBY = bl.mat((10, 3, 105), 0.06, 0.35, coat=1.0)
 _EMER = bl.gem((110, 140, 20))
@@ -62,16 +62,27 @@ def rook(P):
     for k in range(6):
         phi = PH + k * math.pi / 3
         R = top * 1.17
-        P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.958)), phi, 0.024, 0.024, 'gem', cut='round')
+        if P.side == 'w':
+            P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.958)), phi, 0.024, 0.024, 'gem', cut='round')
+        else:
+            # the green rook's petals are tipped in gold
+            P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.95)), phi, 0.03, 0.022, 'gold', cut='oval')
     # the stones: emeralds round the fluted collar, rubies on the ring, ruby-emerald drops under the rim
     for k in range(6):
         phi = k * math.pi / 3
-        P.gem(P.seen(0.19), phi, 0.03, 0.035, 'emerald', bezel='gold')
-        # the carved reeds between the collar's emeralds
-        for d in (-0.12, -0.04, 0.04, 0.12):
-            P.meridian(phi + math.pi / 6 + d, 0.168, 0.222, 'body', 0.007, proud=0.45)
+        if P.side == 'w':
+            P.gem(P.seen(0.19), phi, 0.03, 0.035, 'emerald', bezel='gold')
+            # the carved reeds between the collar's emeralds
+            for d in (-0.12, -0.04, 0.04, 0.12):
+                P.meridian(phi + math.pi / 6 + d, 0.168, 0.222, 'body', 0.007, proud=0.45)
+        else:
+            # round emeralds in gold, gold leaves either side
+            P.gem(P.seen(0.19), phi, 0.024, 0.024, 'emerald', cut='round', bezel='gold', rim=0.45)
+            for d in (-1, 1):
+                P.gem(P.seen(0.19), phi + d * 0.2, 0.026, 0.01, 'gold', cut='oval', bezel=None)
         P.gem(P.seen(0.30), phi + math.pi / 6, 0.017, 0.017, 'gem', cut='round', bezel=None)
-        P.gem(P.seen(0.72), phi, 0.03, 0.045, 'emerald', cut='kite', bezel='gold')
+        P.gem(P.seen(0.72), phi, 0.03, 0.045, 'emerald' if P.side == 'w' else 'gem', cut='kite' if P.side == 'w' else 'oval',
+              bezel='gold')
 
 
 def pawn(P):
