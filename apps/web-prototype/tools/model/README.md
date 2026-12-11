@@ -412,6 +412,24 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
   with `P.add(ob)`.
 
+**More of the kit** (all in `bl.py`; the docstrings say more):
+- Pictures: `DETAIL = 'tools/model/pics/<set>'` reads lines, gold and emblems off the sharper
+  hero picture laid onto the cut-out (`Pic.register`; its `-mask.png` from `bl.py mask PIC`);
+  `STRAIGHTEN = True` stands a leaning cut-out upright; turned pieces are evened side to side
+  where Segment Anything bit into one side (`TURNED = False` to stop it).
+- The camera: `TILT` (degrees down, a far camera) or `EYE = (distance, height)` in piece
+  heights for a near one (Royal Navy's lineup is `(6.0, 0.15)`: a regular crown then shows its
+  front points higher than its side ones, as that picture does). A dict per side works too.
+  `P.pic.front(h)` turns a ruler reading on the front of a part into its true height.
+- Finding things in the picture: `P.pic.salient()` (gold by its contrast with what is round it,
+  which colour classes miss on warm-shaded ivory), `P.pic.emblem(box, mirror=True)` (an
+  emblem's shape in a box, cleaned and made symmetric), `P.lines(..., mask=)`.
+- Parts: `P.crown_wall(h0, valley, peak, r0, r1, n, gem='gem', radius=, bottom=)` (a crown of
+  rhombus points, each a stone in a gold frame wrapped onto the wall; `radius` a function of
+  height, e.g. the picture's own width where the points stand on the outline);
+  `P.lathe(..., scallop=(n, depth, phase))` (a fluted or lobed body); `P.relief(..., onto=)` and
+  `P.wire(..., onto=)` put details on any part, turned or not.
+
 **The check** (each piece rendered in Cycles from the picture's camera beside its cut-out):
 
 ```
@@ -419,9 +437,13 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
 ```
 
 Each row: the cut-out | the render | the outlines over each other (red: the model only, blue:
-the picture only) with the IoU. A piece is done at **IoU >= 0.985 with every visible detail of
-the picture present** (count the crown points, stones, bands, lines). Keep comparing side by
-side and fixing; the owner's bar is about 99%.
+the picture only) with the IoU, and under each score the height bands that miss most (red and
+blue, left and right). The picture is laid on the render by the camera's own scale, so a part
+made too short shows as a miss where it is instead of stretching the rest. A piece is done at
+**IoU >= 0.985 with every visible detail of the picture present** (count the crown points,
+stones, bands, lines). Keep comparing side by side and fixing; the owner's bar is about 99%.
+A small cut-out (under about 200 px wide) may stop near 0.975 when what is left is an even
+one-pixel fringe; say so on the sheet.
 
 **Still to come from the sets lead** (do not wait for them to start modelling): knights and
 figures (the free model's mesh as a base, warped until its outline is the picture's, remeshed
