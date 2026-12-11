@@ -470,8 +470,30 @@ stones, bands, lines). Keep comparing side by side and fixing; the owner's bar i
 A small cut-out (under about 200 px wide) may stop near 0.975 when what is left is an even
 one-pixel fringe; say so on the sheet.
 
-**Still to come from the sets lead** (do not wait for it to start modelling): the game export
-(game meshes and atlases from the Blender model into the pack). Until it lands, build no packs.
+**The game export** (`blpack.py`), once every piece of both sides passes the check:
+
+```
+/opt/bv/bin/python tools/model/blpack.py <pack> <set>_bl [<set>_bl ...] [--preview DIR]     (from apps/web-prototype)
+```
+
+Each piece is built exactly as the check builds it, set to its game height (`HEIGHTS` in the
+module, in game units: copy them from the set's older module) and to the square, then made
+into its game mesh: one clean skin of the whole model (a voxel remesh, so wires, stones and
+bands become one surface), thinned to the 'show' and 'play' budgets and unwrapped into its
+cell of its side's atlas. The full model is then baked onto it in Cycles: colour (marble veins
+included), roughness, metalness, glow (stones glow a little, so they catch the eye on the
+table) and its shape as an object-space normal map, so filigree, facets and wires the thinned
+mesh lost still catch the light. About 30 seconds a piece; never beside TripoSG. It writes
+`meshes/<pack>.bin`; a set's module may name its game id (`SET = 'navy'`, default: the module
+name without `_bl`). `--only qr` and `--sides w` narrow a trial, `--preview DIR` saves the atlases.
+
+The maps are a real material, not a photograph, so the set's entry in `src/pieces3d.js` gets
+`meshLook: { metal: 1, baked: 0, clearcoat: 0.3 }` (the defaults, 0.3 metal and a tenth of the
+atlas as its own light, suit the older photographed atlases). The game shows a set's modelled
+pieces only when its pack has both sides. To look at it in the game before shipping, name the
+pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
+`TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
+Royal Navy's queen and rook were the first through (2026-12-11).
 
 ## Sets, packs and who has them
 
