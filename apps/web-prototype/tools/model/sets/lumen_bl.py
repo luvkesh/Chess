@@ -10,14 +10,16 @@ import bl
 GROW = 0.014   # the cut-outs' soft edges sit about a pixel outside the traced outline
 
 
-def fit(P, h0, h1, tol=0.003):
+def fit(P, h0, h1, tol=0.003, grow=GROW):
     """P.fit smoothed harder: the design pictures' soft, glowing edges make the traced outline
     wobble row to row, which a polished body shows as rings"""
-    return [(h, r + GROW if r > 0 else r) for h, r in bl.smooth(P.fit(h0, h1), tol)]
+    return [(h, r + grow if r > 0 else r) for h, r in bl.smooth(P.fit(h0, h1), tol)]
 
 PICS = 'tools/model/pics/lumen-ref'
-# the design pictures look down on the pieces (a crown's back rim shows well above its front)
-TILT = {'w': 15.0, 'b': 22.0}
+# the camera looks down on each piece by its own angle (they stand at different depths on the
+# owner's board picture); found by sweeping the check
+TILT = {'wr': 14.0, 'wq': 8.0, 'wb': 8.0, 'wp': 12.0, 'w': 12.0,
+        'br': 18.0, 'bq': 12.0, 'bb': 14.0, 'bp': 10.0, 'b': 16.0}
 # the check render keeps a saturated glow its colour
 VIEW = {'view': 'Standard', 'look': 'None', 'exposure': -1.3}
 
@@ -26,9 +28,20 @@ _IVORY = bl.mat((226, 232, 238), 0.1, coat=0.8,
 _ENAMEL = bl.mat((34, 22, 16), 0.1, coat=0.9)
 _GOLD = bl.mat((70, 170, 236), 0.2, 1.0)
 _BRONZE = bl.mat((60, 120, 186), 0.24, 1.0)
-MATS = {'w': {'body': _IVORY, 'gold': _GOLD, 'crown': _IVORY, 'pilaster': _IVORY, 'light': bl.mat((0, 120, 255), 0.6, glow=0.45, wear=0.0),
+_AMBER = bl.mat((50, 175, 255), 0.0, glass=1.0, ior=1.77, glow=0.5, wear=0.0)
+MATS = {'w': {'pbase': _GOLD, 'pearl': bl.mat((222, 226, 230), 0.08, coat=1.0),
+              'leaf': _GOLD, 'core': _GOLD, 'blade': _IVORY, 'stone': _AMBER, 'amber': _AMBER,
+              'crystal': bl.mat((40, 170, 255), 0.1, glow=0.5, wear=0.0),
+              'body': _IVORY, 'gold': _GOLD, 'crown': _IVORY, 'pilaster': _IVORY, 'panel': _IVORY,
+              'heart': bl.mat((70, 215, 255), 0.5, glow=0.8, wear=0.0), 'light': bl.mat((0, 120, 255), 0.6, glow=0.45, wear=0.0),
               'gem': bl.gem((40, 150, 250))},
-        'b': {'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((196, 200, 204), 0.22, 1.0),
+        'b': {'core': bl.mat((255, 140, 30), 0.4, glow=0.5, wear=0.0), 'blade': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
+              'leaf': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
+              'pbase': _ENAMEL, 'pearl': bl.mat((70, 30, 22), 0.05, coat=1.0, glow=0.05),
+              'stone': bl.mat((255, 190, 80), 0.0, glass=1.0, ior=1.77, glow=0.6, wear=0.0), 'amber': _AMBER, 'crystal': bl.mat((255, 170, 60), 0.1, glow=0.6, wear=0.0),
+              'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((175, 198, 215), 0.25, 1.0),
+              'panel': bl.mat((80, 30, 10), 0.15, coat=0.9, glow=0.12),
+              'heart': bl.mat((255, 235, 190), 0.5, glow=0.9, wear=0.0),
               'pilaster': bl.mat((70, 66, 64), 0.25, 1.0), 'light': bl.mat((255, 120, 0), 0.4, glow=0.2, wear=0.0),
               'gem': bl.gem((250, 160, 60))}}
 # how the pictures' colours show (BGR samples per class)
@@ -129,7 +142,7 @@ def rook(P):
     P.lathe(bl.groove(fit(P, 0.0, 0.21), 0.125, 0.008, 0.004),
             [(0.02, 'gold'), (0.12, 'body'), (0.13, 'gold'), (0.195, 'body'), (1.0, 'gold')])
     tw = fit(P, 0.2, 0.68, 0.005)
-    P.lathe([(0.19, tw[0][1])] + tw, [(1.0, 'body')], name='tower')
+    P.lathe([(0.19, tw[0][1])] + tw, [(1.0, 'panel')], name='tower')
     for k in range(6):
         phi = ph + k * math.pi / 3
         rib(P, phi, 0.2, 0.67, 0.05, 0.006, 'pilaster', body='tower')
@@ -141,16 +154,159 @@ def rook(P):
     head = [(0.715, hd[0][1])] + hd + [(1.0, R), (1.0, R - 0.035), (0.83, R - 0.035), (0.83, 0.0)]
     P.lathe(head, [(0.735, 'gold'), (1.0, 'crown')], name='head')
     P.lathe([(0.832, 0.0), (0.832, 0.45 * R), (0.836, 0.45 * R), (0.836, 0.0)], [(1.0, 'light')], name='pool')
-    P.notches('head', 0.89, [math.pi / 6 + k * math.pi / 3 for k in range(6)], 0.14, inner=R - 0.035)
+    P.notches('head', 0.89, [math.pi / 6 + k * math.pi / 3 for k in range(6)], 0.155, inner=R - 0.035)
     for k in range(6):
         phi = ph + math.pi / 6 + k * math.pi / 3           # the panels
         if b:
             plate(P, lancet(0.22, 0.49, 0.012), 0.22, 0.49, phi, 'light', body='tower')
+            plate(P, lancet(0.23, 0.48, 0.005), 0.23, 0.48, phi, 'heart', body='tower', out=0.004)
             plate(P, arch(0.2, 0.26, 0.04), 0.2, 0.26, phi, 'light', body='tower')
             plate(P, diamond(0.505, 0.565, 0.02), 0.505, 0.565, phi, 'light', body='tower', out=0.004)
             plate(P, diamond(0.76, 0.82, 0.018), 0.76, 0.82, k * math.pi / 3, 'light', body='head', out=0.004)
         else:
             plate(P, lancet(0.25, 0.6, 0.032), 0.25, 0.6, phi, 'light', body='tower')
+            plate(P, lancet(0.27, 0.57, 0.014), 0.27, 0.57, phi, 'heart', body='tower', out=0.004)
 
 
-MODELS = {'r': rook}
+def shell(P, prof, a, hw, h0, h1, mat, thick=0.02, inset=0.0, rows=48, cols=10, name='blade', ang=False, curl=0.0):
+    """a curved blade round the axis centred at angle a, from h0 to h1: its outer face on the
+    profile `prof` (less `inset`), hw(h) its half width across in heights (an angle where the
+    body is thin; ang: hw gives half its angle instead), thick deep; made as a surface given depth by Solidify"""
+    V, F = [], []
+    for i in range(rows + 1):
+        h = h0 + (h1 - h0) * i / rows
+        r = max(bl.radius(prof, h) - inset, 0.01)
+        A = max(hw(h), 1e-4) if ang else min(max(hw(h), 1e-4) / r, 0.5)
+        for jj in range(cols + 1):
+            u = -1 + 2 * jj / cols
+            phi = a + A * u
+            rr = r * (1 - curl * min(1.0, A / 0.4) * u * u)   # curl: its edges turned in toward the axis
+            V.append((rr * math.sin(phi), -rr * math.cos(phi), h))
+    for i in range(rows):
+        for jj in range(cols):
+            q = i * (cols + 1) + jj
+            F.append((q, q + 1, q + cols + 2, q + cols + 1))
+    ob = bl.make(name, V, F, [P.m(mat)], smooth=True, outward=False)
+    m = ob.modifiers.new('solid', 'SOLIDIFY')
+    m.thickness = thick
+    m.offset = -1.0
+    return P.add(ob)
+
+
+def blade_w(h0, h1, w, tip=0.12):
+    """a blade's half width: w along its run, drawn to a point over its top `tip`"""
+    return lambda h: w * min(1.0, max(0.0, (h1 - h) / tip)) ** 0.8
+
+
+def table(pts):
+    """a function of height from (h, value) points, straight between them"""
+    def f(h):
+        if h <= pts[0][0]:
+            return pts[0][1]
+        for (h0, v0), (h1, v1) in zip(pts, pts[1:]):
+            if h <= h1:
+                return v0 + (v1 - v0) * (h - h0) / (h1 - h0)
+        return pts[-1][1]
+    return f
+
+
+# a queen's blade, half its angle by height: narrow at the foot, meeting its neighbours at the waist,
+# drawn to a sharp point at the top
+BLADE = table([(0.11, 0.3), (0.3, 0.42), (0.45, 0.5), (0.6, 0.44), (0.72, 0.4), (0.8, 0.26), (0.86, 0.0)])
+
+
+def queen(P):
+    """the owner's queen: a disc plinth, a lit core, six curved blades (gold edged) waisted like
+    an hourglass and opening at the top into a crown of points, inner crown points between them,
+    a big stone at the front and a tall crystal on top. The front is a gap showing the core"""
+    b = P.side == 'b'
+    P.lathe(bl.groove(fit(P, 0.0, 0.12, grow=0.004), 0.1, 0.006, 0.003), [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
+    out = fit(P, 0.1, 0.72, 0.025, grow=0.0 if P.side == 'w' else 0.01)
+    # above 0.72 the outline is the crown's rim seen from above: the blades sweep on out to their tips
+    rt = max(r for h, r in fit(P, 0.72, 0.9, 0.012)) + 0.015
+    r7 = bl.radius(out, 0.72)
+    out = out + [(0.72 + 0.16 * t, r7 + (rt - r7) * t ** 1.3) for t in (0.25, 0.5, 0.75, 1.0)]
+    P.lathe([(0.1, 0.08), (0.14, 0.062), (0.5, 0.055), (0.6, 0.065), (0.72, 0.06), (0.74, 0.0)], [(1.0, 'core')], name='core')
+    for k in range(6):
+        a = math.pi / 6 + k * math.pi / 3
+        shell(P, out, a, BLADE, 0.11, 0.86, 'blade', name='blade', ang=True, curl=0.3, cols=16)
+        shell(P, out, a, lambda h: BLADE(h) * 1.06 + 0.012 * min(1.0, (0.86 - h) / 0.1), 0.11, 0.86, curl=0.3, cols=16, mat= 'gold', inset=0.004, thick=0.012, name='piping', ang=True)
+    # inner crown: a cup of six pointed leaves, gold rimmed, the front one carrying the stone
+    inner = [(0.58, 0.06), (0.8, 0.15)]
+    P.lathe([(0.56, 0.0), (0.56, 0.065), (0.6, 0.075), (0.62, 0.0)], [(1.0, 'leaf')], name='cup')
+    P.crown(0.58, 0.8, 0.06, 0.15, 6, 'leaf', rim='gold', shape='flame', phase=0.0, flare=1.2)
+    from mathutils import Vector
+    rg = bl.radius(inner, 0.665) + 0.012
+    P.gem_at(Vector((0.0, -rg, 0.665)), 0.0, 0.034, 0.055, 'amber', lean=0.2, cut='rhombus', bezel='gold')
+    for h in (0.2, 0.3, 0.42, 0.52):
+        plate(P, diamond(h - 0.025, h + 0.025, 0.012), h - 0.025, h + 0.025, 0.0, 'light', body='core', out=0.003)
+    P.lathe([(0.7, 0.0), (0.72, 0.025), (0.86, 0.058), (1.0, 0.0)], [(1.0, 'crystal')], name='crystal', sides=6)
+
+
+BBLADE = table([(0.11, 0.32), (0.25, 0.45), (0.38, 0.5), (0.48, 0.36), (0.56, 0.0)])
+
+
+def lens(h0, h1, w):
+    """a pointed oval (vesica) from h0 to h1, half width w"""
+    return lambda h: w * math.sin(math.pi * min(1.0, max(0.0, (h - h0) / (h1 - h0)))) ** 0.8 + 1e-4
+
+
+def bishop(P):
+    """the owner's bishop: a disc plinth, a lit core in six waisted blades (as the queen's) that
+    open into short points at the waist, and above them a bud drawn up to a pointed tip, opened
+    at the front round a big lit stone, gold lipped"""
+    from mathutils import Vector
+    P.lathe(bl.groove(fit(P, 0.0, 0.12, grow=0.004), 0.1, 0.006, 0.003), [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
+    low = fit(P, 0.1, 0.52, 0.025, grow=0.0 if P.side == 'w' else 0.01)
+    low = low + [(0.56, bl.radius(low, 0.52) + 0.01)]
+    P.lathe([(0.1, 0.07), (0.14, 0.05), (0.4, 0.04), (0.55, 0.05), (0.58, 0.0)], [(1.0, 'core')], name='core')
+    for k in range(6):
+        a = math.pi / 6 + k * math.pi / 3
+        shell(P, low, a, BBLADE, 0.11, 0.56, 'blade', name='blade', ang=True, curl=0.3, cols=16)
+        shell(P, low, a, lambda h: BBLADE(h) * 1.06 + 0.012 * min(1.0, (0.56 - h) / 0.06), 0.11, 0.56, 'gold',
+              curl=0.3, cols=16, inset=0.004, thick=0.012, name='piping', ang=True)
+    # the bud
+    if P.side == 'w':
+        bud = fit(P, 0.54, 0.97, 0.006, grow=0.004)
+        bud = [(0.53, 0.0), (0.535, bud[0][1] * 0.7)] + bud + [(0.975, 0.0)]
+    else:   # Void's flame leans to the player's right: its outline is not a turned one, drawn here
+        bud = [(0.53, 0.0), (0.535, 0.07), (0.58, 0.12), (0.65, 0.155), (0.72, 0.158), (0.78, 0.14),
+               (0.85, 0.1), (0.92, 0.058), (0.97, 0.022), (1.0, 0.0)]
+    first = len(P.parts)
+    P.lathe(bud, [(1.0, 'blade')], name='bud')
+    # its front opening: gold lips round a lit slot, the stone in it
+    plate(P, lens(0.52, 0.88, 0.05), 0.52, 0.88, 0.0, 'gold', body='bud', out=0.002)
+    plate(P, lens(0.54, 0.86, 0.036), 0.54, 0.86, 0.0, 'light', body='bud', out=0.004)
+    rg = bl.radius(bud, 0.66) + 0.008
+    P.gem_at(Vector((0.0, -rg, 0.66)), 0.0, 0.04, 0.075, 'stone', lean=0.1, cut='rhombus', bezel='gold')
+    if P.side == 'w':   # the gold finial
+        P.lathe([(0.955, 0.0), (0.955, 0.012), (0.975, 0.016), (1.0, 0.0)], [(1.0, 'gold')], name='tip', sides=4)
+    else:               # the lean
+        for ob in P.parts[first:]:
+            for v in ob.data.vertices:
+                t = max(0.0, (v.co.z - 0.55) / 0.45)
+                v.co.x += 0.075 * t * t
+
+
+def pawn(P):
+    """the owner's pawn: a gold (Void: enamel) plinth, a bell with a lit diamond on its front, a
+    collar, and a pearl (Void: midnight glass) with a lit visor slit across its front"""
+    b = P.side == 'b'
+    g = 0.004 if P.side == 'w' else -0.004
+    P.lathe(fit(P, 0.0, 0.21, 0.01, grow=g), [(0.02, 'gold'), (0.185, 'pbase'), (1.0, 'gold')])
+    P.lathe(fit(P, 0.2, 0.56, 0.02, grow=g), [(1.0, 'body')], name='bell')
+    P.lathe(fit(P, 0.55, 0.63, 0.01, grow=g), [(0.585, 'gold'), (1.0, 'body')], name='collar')
+    # the ball: a true sphere as wide as the outline's widest, its top at the piece's top
+    rb = max(r for _, r in fit(P, 0.62, 1.0, grow=g - 0.004))
+    cz = 1.0 - rb
+    P.lathe([(cz + rb * math.cos(math.pi * (1 - i / 32)), rb * math.sin(math.pi * i / 32) + (1e-4 if 0 < i < 32 else 0.0))
+             for i in range(33)], [(1.0, 'pearl')], name='ball')
+    plate(P, diamond(0.28, 0.44, 0.04), 0.28, 0.44, 0.0, 'gold', body='bell', out=0.002)
+    plate(P, diamond(0.29, 0.43, 0.03), 0.29, 0.43, 0.0, 'light', body='bell', out=0.004)
+    plate(P, diamond(0.06, 0.15, 0.025), 0.06, 0.15, 0.0, 'light', out=0.003)
+    c, hh = 0.715, 0.026
+    plate(P, lambda h: 0.11 * math.sqrt(max(0.0, 1 - ((h - c) / hh) ** 2)) + 1e-4, c - hh, c + hh, 0.0, 'heart',
+          body='ball', out=0.003, cols=16)
+
+
+MODELS = {'r': rook, 'q': queen, 'b': bishop, 'p': pawn}
