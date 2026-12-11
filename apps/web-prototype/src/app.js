@@ -5638,6 +5638,9 @@
     let text;
     if (g.outcome) { const o = g.outcome; text = t(o.result === '1/2-1/2' ? 'play.chip.draw' : o.result === '1-0' ? 'play.chip.whiteWins' : 'play.chip.blackWins') + ' · ' + (REASON_TEXT[o.reason] || ''); }
     else if (G.thinking) { text = t('play.chip.thinking', { name: rival(G).name }); chip.classList.add('thinking'); }
+    // A line that dropped: this page's own, or the opponent's, with the time left to come back.
+    else if (G.kind === 'online' && G.online && G.online.lostUntil) { text = t('play.chip.lost', { time: countdown(G.online.lostUntil) }); chip.classList.add('check'); }
+    else if (G.kind === 'online' && G.online && G.online.opponentAway && G.online.awayUntil) text = t('play.chip.reconnectingIn', { time: countdown(G.online.awayUntil) });
     else if (G.kind === 'online' && g.pos.side !== G.human) text = t(G.online && G.online.opponentAway ? 'play.chip.reconnecting' : 'play.chip.theirMove');
     else {
       text = G.kind === 'local' ? t(g.pos.side === WHITE ? 'play.chip.whiteToMove' : 'play.chip.blackToMove') : t('play.chip.yourMove');
@@ -5968,6 +5971,8 @@
   }
   // The waiting cards of online play (relay.js and net.js draw them through ChacklateApp.waitSheet):
   // o: { medals, title, sub, code, waiting, facts: [[icon, value, label]], buttons }
+  // m:ss until a wall-clock time
+  function countdown(until) { const n = Math.max(0, Math.ceil((until - Date.now()) / 1000)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); }
   function waitSheet(o) {
     return shHead({ medals: ART.uiUri(o.medals || 'medals'), title: o.title, sub: o.sub }) +
       (o.code ? '<div class="codeline"><span class="k">' + icon('users') + t('menu.fr.tableCode') + '</span><span class="bar-v"></span><span class="code2">' + esc(o.code) + '</span>' + (o.copy ? '<button class="round" id="' + o.copy + '" aria-label="' + t('online.copy') + '" title="' + t('online.copy') + '">' + icon('copy') + '</button>' : '') + '</div>' : '') +
