@@ -99,6 +99,7 @@
     coin: '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="3.6" ry="5.4" transform="rotate(30 12 12)"/><path d="M10.2 7.8c1.4 1.6 1.4 6.8 3.6 8.4"/>',
     cc: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6"/>',
     ccOff: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6M3 3l18 18"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     flask: '<path d="M9 3h6M10 3v6.2L4.6 18.4A1.7 1.7 0 0 0 6.1 21h11.8a1.7 1.7 0 0 0 1.5-2.6L14 9.2V3"/><path d="M7.2 14h9.6"/><circle cx="10.5" cy="17.3" r=".8"/><circle cx="13.8" cy="16.6" r=".6"/>',
     board: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18M7.5 3v4.5H3M16.5 21v-4.5H21"/>',
     access: '<circle cx="12" cy="4.5" r="2"/><path d="M4 8.5l8 1.5 8-1.5M12 10v5M12 15l-3.5 6M12 15l3.5 6"/>',
@@ -114,6 +115,29 @@
   const shuffled = (a) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   // arrow and back point the way the page reads, so they turn round in right-to-left languages.
   const icon = (k, cls) => '<svg class="ico ' + (k === 'arrow' || k === 'back' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
+  // Full screen: one round button beside Settings on the menu bar and on every game and lesson
+  // screen. It only shows where the browser can do it for the page (desktop, Android, iPad);
+  // iPhone Safari keeps full screen for videos, so there the button is left out. Esc, or the
+  // browser's own control, leaves full screen too, and every button follows along.
+  const FS = {
+    can: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
+    on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
+    toggle() {
+      const d = document, el = d.documentElement;
+      const run = FS.on() ? (d.exitFullscreen || d.webkitExitFullscreen) : (el.requestFullscreen || el.webkitRequestFullscreen);
+      try { const r = run && run.call(FS.on() ? d : el); if (r && r.catch) r.catch(() => {}); } catch (e) { /* refused: nothing changes */ }
+    },
+    label: () => t(FS.on() ? 'settings.exitFullscreen' : 'settings.fullscreen'),
+    sync() {
+      document.querySelectorAll('[data-fs]').forEach((b) => {
+        b.innerHTML = icon(FS.on() ? 'shrink' : 'expand'); b.setAttribute('aria-label', FS.label()); b.title = FS.label(); b.setAttribute('aria-pressed', String(FS.on()));
+      });
+    },
+  };
+  const fsBtn = () => (FS.can() ? '<button class="round" data-fs aria-pressed="' + FS.on() + '" aria-label="' + FS.label() + '" title="' + FS.label() + '">' + icon(FS.on() ? 'shrink' : 'expand') + '</button>' : '');
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-fs]'); if (b) { AU.play('tap'); FS.toggle(); } });
+  document.addEventListener('fullscreenchange', FS.sync);
+  document.addEventListener('webkitfullscreenchange', FS.sync);
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const netOn = () => !!(window.ChacklateNet && ChacklateNet.available());
   // Online play that cannot work on this page (no game server yet, and not the preview's live room):
@@ -1049,7 +1073,7 @@
       '<div class="tools">' + (state.progress.premium ? '' : '<button class="prem-btn" data-nav="store" aria-label="' + t('common.premium') + '">' + icon('crown') + '<span>' + t('common.premium') + '</span></button>') +
       '<button class="round" id="nv-music" aria-pressed="' + !!state.settings.music + '" aria-label="' + t('settings.music') + '" title="' + t('settings.music') + '">' + icon(state.settings.music ? 'music' : 'musicOff') + '</button>' +
       labsBtn('nv-labs') +
-      '<button class="round" id="nv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button><span class="sep"></span>' +
+      fsBtn() + '<button class="round" id="nv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button><span class="sep"></span>' +
       '<button class="mepill" data-nav="profile" aria-label="' + t('common.nav.yourProfile') + '">' + avatarHtml('sm') + '<span class="who"><b>' + esc(myName()) + '</b><small>' + t('common.level', { n: lv.level }) + '</small></span></button>' +
       '<button class="coinpill" id="nv-coins" aria-label="' + esc(coinCount(state.progress.coins)) + '" title="' + esc(t('common.coins')) + '"><i>' + icon('coin') + '</i><span>' + I18N.num(state.progress.coins) + '</span></button></div>';
     $('tabbar').innerHTML = NAV.map(([k, ic]) => btn(k, ic)).join('');
@@ -2106,7 +2130,7 @@
     mount('<div class="hud-top"><button class="backbtn" id="x-back">' + icon('back') + '<span>' + esc(varName(v)) + '</span></button>' +
       '<div class="status-chip glass" id="x-chip" role="status"></div><span class="spacer"></span>' +
       '<button class="round rb" id="x-rules" aria-label="' + t('play.rules.variant', { name: esc(varName(v)) }) + '"><img src="' + ART.ruleBookUri() + '" alt=""></button>' +
-      '<button class="round" id="x-settings" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      fsBtn() + '<button class="round" id="x-settings" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<div class="player-card glass top" id="x-top"></div><div class="player-card glass bottom" id="x-bottom"></div>' +
       '<aside class="side glass" id="side"><header><b>' + t('play.hud.moves') + '</b></header><div class="moves-wrap" id="moves-wrap"><ol class="moves" id="x-moves" aria-label="' + t('play.hud.played') + '"></ol></div></aside>' +
       '<div class="actionbar glass" id="actionbar">' +
@@ -2298,7 +2322,7 @@
     mount('<div class="hud-top"><button class="backbtn" id="ls-back">' + icon('back') + '<span>' + esc(varName(v)) + '</span></button>' +
       '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + esc(varName(v)) + ' · ' + esc(I18N.text(L.title)) + '</span></div><span class="spacer"></span>' +
       '<button class="round" id="ls-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round" id="ls-voice" data-voice="' + esc(COACH.name) + '"></button>' +
-      labsBtn('ls-labs') + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      labsBtn('ls-labs') + fsBtn() + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
       '<footer><div class="dots" id="ls-dots"></div><div class="grow"></div><button class="btn" id="ls-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ls-next">' + t('common.next') + '</button></footer></aside>');
     $('ls-back').onclick = () => { AU.play('tap'); goBack(() => go('variant', 'xiangqi')); };
@@ -4327,7 +4351,7 @@
       '<div class="title" id="g-mode"></div><div class="status-chip glass" id="g-chip" role="status"></div><span class="spacer"></span>' +
       '<button class="round rb" id="g-rules" aria-label="' + t('play.rules.title') + '" aria-expanded="false"><img src="' + ART.ruleBookUri() + '" alt=""></button>' +
       '<button class="round" id="g-music" aria-label="' + t('settings.music') + '" aria-pressed="' + !!state.settings.music + '" title="' + t('settings.music') + '">' + icon(state.settings.music ? 'music' : 'musicOff') + '</button>' +
-      labsBtn('g-labs') + '<button class="round" id="g-settings" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      labsBtn('g-labs') + fsBtn() + '<button class="round" id="g-settings" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<div class="player-card glass top" id="p-top"></div><div class="player-card glass bottom" id="p-bottom"></div>' +
       '<div class="evalbar" id="evalbar" hidden><i id="evalfill"></i></div>' +
       '<aside class="side glass' + (state.settings.sheetOpen ? '' : ' min') + '" id="side"><header><b id="side-title">' + esc(dojo ? dojo.name : t('play.hud.moves')) + '</b><button class="btn small ghost" id="g-copy" title="' + t('play.hud.copyPgn') + '">PGN</button>' +
@@ -5855,7 +5879,7 @@
     const backLabel = arg.live ? t('learn.rv.backGame') : fromGame ? t('learn.rv.backGame') : t('common.back');
     mount('<div class="hud-top"><button class="backbtn" id="rv-back">' + icon('back') + '<span>' + backLabel + '</span></button>' +
       '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + (arg.practice ? t('learn.rv.practiceTitle') : t('learn.rv.title', { name: esc(arg.title || '') })) + '</span></div><span class="spacer"></span>' +
-      '<button class="round" id="rv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      fsBtn() + '<button class="round" id="rv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="side glass wide" id="side"><header><div class="rv-tabs" role="tablist">' +
       '<button role="tab" id="rv-tab-moves" aria-selected="true">' + t('learn.rv.tabMoves') + '</button><button role="tab" id="rv-tab-sum" aria-selected="false" hidden>' + t('learn.rv.tabSummary') + '</button></div><span class="pill" id="rv-depth"></span></header>' +
       '<div id="rv-body" class="rv-body"><div class="progress-ring">' + faceImg(COACH) + '<div>' + t('learn.rv.looking') + '</div><div class="bar"><i id="rv-prog" style="width:0%"></i></div></div></div></aside>' +
@@ -6171,7 +6195,7 @@
   // The three phases of chess: a lesson in parts with its own screen (src/course.js).
   let course = null;
   const courseScreen = (l, arg) => {
-    course = course || ChackmateCourse({ E, view, $, esc, t, icon, AU, data: CHACKLATE_PHASES, state, mount, face, faceImg, COACH, go, goBack, settingsModal, voiceIcon, setVoice,
+    course = course || ChackmateCourse({ E, view, $, esc, t, icon, AU, fsBtn, data: CHACKLATE_PHASES, state, mount, face, faceImg, COACH, go, goBack, settingsModal, voiceIcon, setVoice,
       piecesOf, sqIndex, kingSquare, splitTargets, choosePromotion, quickMove, setHooks, shuffled, job, save, PG, LESSONS, stars, celebrate, guideSay, guideLines: GUIDE.lines,
       text: (s) => I18N.text(s), reduced: () => REDUCED() || !state.settings.animations });
     return course(l, arg);
@@ -6226,7 +6250,7 @@
     mount('<div class="hud-top"><button class="backbtn" id="ls-back">' + icon('back') + '<span>' + esc(toGame ? t('learn.rv.backGame') : era ? eraName(era) : vr ? I18N.text(vr.name) : trn || fromTr ? t('learn.sub.trainers') : t('common.nav.learn')) + '</span></button>' +
       '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span>' + (test ? t('common.nav.learn') : trn ? t('learn.sub.trainers') : own ? esc(eraName(era)) : vr ? esc(I18N.text(vr.name)) : t('learn.ls.chapter', { n: L.chapter })) + ' · ' + esc(I18N.text(L.title)) + '</span></div><span class="spacer"></span>' +
       '<button class="round" id="ls-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round" id="ls-voice" data-voice="' + esc(guide.name) + '"></button>' +
-      labsBtn('ls-labs') + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      labsBtn('ls-labs') + fsBtn() + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
       '<footer><div class="dots" id="ls-dots"></div><div class="grow"></div><button class="btn" id="ls-prev" aria-label="' + t('common.back') + '">' + icon('prev') + '</button><button class="btn primary" id="ls-next">' + t('common.next') + '</button></footer></aside>');
     const leaveTo = () => (toGame && state.game === toGame ? backToGame() : era ? go('era', era.id) : test && arg.from === 'home' ? go('home') : vr ? go('variant', vr.id) : trn || fromTr ? go('trainers') : go('learn'));
@@ -6753,7 +6777,7 @@
     view.setAttract(false);
     mount('<div class="hud-top"><button class="backbtn" id="dr-back">' + icon('back') + '<span>' + t('learn.labTitle') + '</span></button>' +
       '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + esc(o.eco) + ' · ' + esc(o.name) + '</span></div><span class="spacer"></span>' +
-      '<button class="round" id="dr-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      fsBtn() + '<button class="round" id="dr-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
       '<footer><button class="btn" id="dr-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button><button class="btn" id="dr-reset">' + icon('refresh') + ' ' + t('learn.dr.restart') + '</button><div class="grow"></div><button class="btn primary" id="dr-play" hidden>' + icon('play') + ' ' + t('learn.rv.fromHere') + '</button></footer></aside>');
@@ -6913,7 +6937,7 @@
     };
     mount('<div class="hud-top"><button class="backbtn" id="pz-back">' + icon('back') + '<span>' + esc(era ? eraName(era) : t('learn.sub.puzzles')) + '</span></button>' +
       '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span>' + esc(arg.title || t('learn.sub.puzzles')) + '</span></div><span class="spacer"></span>' +
-      '<div class="pill glass pz-streak" id="pz-streak"></div><div class="pill glass" id="pz-rating"></div><button class="round" id="pz-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      '<div class="pill glass pz-streak" id="pz-streak"></div><div class="pill glass" id="pz-rating"></div>' + fsBtn() + '<button class="round" id="pz-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="pz-eyebrow">' + t('learn.pz.puzzle') + '</div><h3 id="pz-title">' + t('learn.pz.find') + '</h3>' + (SET ? '<div class="pz-prog" id="pz-prog"><span class="bar"><i></i></span><small></small></div>' : '') + '</div></header><div class="content" id="pz-content"></div>' +
       '<footer><div class="dots" id="pz-dots"></div><button class="btn" id="pz-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button>' + (j ? '' : '<button class="btn" id="pz-sol">' + icon('eye') + ' ' + t('learn.pz.solution') + '</button>') +
       '<div class="grow"></div><button class="btn primary" id="pz-next" hidden>' + t('learn.pz.next') + '</button></footer></aside>');
@@ -7184,7 +7208,7 @@
       '<div class="pill glass mini-stats" id="mn-stats" aria-live="polite"></div>' +
       '<button class="round" id="mn-help" aria-label="' + t('minis.howTo') + '" title="' + t('minis.howTo') + '">' + icon('scroll') + '</button>' +
       '<button class="round" id="mn-again" aria-label="' + t('minis.again') + '" title="' + t('minis.again') + '">' + icon('refresh') + '</button>' +
-      '<button class="round" id="mn-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
+      fsBtn() + '<button class="round" id="mn-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass mini-panel"><header><img src="' + miniArt(g) + '" alt=""><div><div class="eyebrow" id="mn-eyebrow"></div><h3 id="mn-title"></h3></div></header>' +
       '<div class="content"><div id="mn-body"></div><div class="mini-timer" id="mn-timer" hidden><i></i></div><div id="mn-fb"></div></div>' +
       '<footer><span id="mn-tools"></span><div class="grow"></div><button class="btn primary" id="mn-main" hidden></button></footer></aside>');
