@@ -29,7 +29,7 @@ _ENAMEL = bl.mat((34, 22, 16), 0.1, coat=0.9)
 _GOLD = bl.mat((70, 170, 236), 0.2, 1.0)
 _BRONZE = bl.mat((60, 120, 186), 0.24, 1.0)
 _AMBER = bl.mat((50, 175, 255), 0.0, glass=1.0, ior=1.77, glow=0.5, wear=0.0)
-MATS = {'w': {'pbase': _GOLD, 'pearl': bl.mat((222, 226, 230), 0.08, coat=1.0),
+MATS = {'w': {'swirl': _ENAMEL, 'pbase': _GOLD, 'pearl': bl.mat((222, 226, 230), 0.08, coat=1.0),
               'leaf': _GOLD, 'core': _GOLD, 'blade': _IVORY, 'stone': _AMBER, 'amber': _AMBER,
               'crystal': bl.mat((40, 170, 255), 0.1, glow=0.5, wear=0.0),
               'body': _IVORY, 'gold': _GOLD, 'crown': _IVORY, 'pilaster': _IVORY, 'panel': _IVORY,
@@ -37,9 +37,9 @@ MATS = {'w': {'pbase': _GOLD, 'pearl': bl.mat((222, 226, 230), 0.08, coat=1.0),
               'gem': bl.gem((40, 150, 250))},
         'b': {'core': bl.mat((255, 140, 30), 0.4, glow=0.5, wear=0.0), 'blade': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
               'leaf': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
-              'pbase': _ENAMEL, 'pearl': bl.mat((70, 30, 22), 0.05, coat=1.0, glow=0.05),
+              'swirl': bl.mat((150, 140, 135), 0.2, 1.0), 'pbase': _ENAMEL, 'pearl': bl.mat((70, 30, 22), 0.05, coat=1.0, glow=0.05),
               'stone': bl.mat((255, 190, 80), 0.0, glass=1.0, ior=1.77, glow=0.6, wear=0.0), 'amber': _AMBER, 'crystal': bl.mat((255, 170, 60), 0.1, glow=0.6, wear=0.0),
-              'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((175, 198, 215), 0.25, 1.0),
+              'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((120, 172, 214), 0.28, 1.0),
               'panel': bl.mat((80, 30, 10), 0.15, coat=0.9, glow=0.12),
               'heart': bl.mat((255, 210, 120), 0.5, glow=0.9, wear=0.0),
               'pilaster': bl.mat((70, 66, 64), 0.25, 1.0), 'light': bl.mat((255, 120, 0), 0.4, glow=0.2, wear=0.0),
@@ -234,7 +234,7 @@ def queen(P):
     # inner crown: a cup of six pointed leaves, gold rimmed, the front one carrying the stone
     inner = [(0.58, 0.06), (0.8, 0.15)]
     P.lathe([(0.56, 0.0), (0.56, 0.065), (0.6, 0.075), (0.62, 0.0)], [(1.0, 'leaf')], name='cup')
-    P.crown(0.58, 0.8, 0.06, 0.15, 6, 'leaf', rim='gold', shape='flame', phase=0.0, flare=1.2)
+    P.crown(0.56, 0.84, 0.07, 0.17, 6, 'leaf', rim='gold', shape='flame', phase=0.0, flare=1.1, thick=0.014)
     from mathutils import Vector
     rg = bl.radius(inner, 0.665) + 0.012
     P.gem_at(Vector((0.0, -rg, 0.665)), 0.0, 0.034, 0.055, 'amber', lean=0.2, cut='rhombus', bezel='gold')
@@ -274,6 +274,13 @@ def bishop(P):
                (0.85, 0.1), (0.92, 0.058), (0.97, 0.022), (1.0, 0.0)]
     first = len(P.parts)
     P.lathe(bud, [(1.0, 'blade')], name='bud')
+    # two side petals curling round the bud, gold edged
+    for sg in (-1, 1):
+        a = sg * 1.0
+        pet = lambda h: 0.55 * math.sin(math.pi * min(1.0, max(0.0, (h - 0.54) / 0.4))) ** 0.6
+        shell(P, bud, a, pet, 0.54, 0.94, 'swirl', inset=-0.016, thick=0.012, name='petal', ang=True, curl=0.25, cols=16)
+        shell(P, bud, a, lambda h: pet(h) * 1.08 + 0.01, 0.54, 0.94, 'gold', inset=-0.012, thick=0.01, name='petalrim',
+              ang=True, curl=0.25, cols=16)
     # its front opening: gold lips round a lit slot, the stone in it
     plate(P, lens(0.52, 0.88, 0.05), 0.52, 0.88, 0.0, 'gold', body='bud', out=0.002)
     plate(P, lens(0.54, 0.86, 0.036), 0.54, 0.86, 0.0, 'light', body='bud', out=0.004)
