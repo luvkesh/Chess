@@ -92,10 +92,10 @@ def fans(P, sides, phase, h0, h1, spread, rays, body='body'):
 
 
 _STEEL = bl.mat((92, 88, 88), 0.34, 0.9)
-for _s, _glow in (('w', bl.mat((50, 150, 20), 0.15, coat=0.6, glow=0.5)), ('b', bl.mat((90, 150, 30), 0.15, coat=0.6, glow=0.5))):
+for _s, _glow in (('w', bl.mat((30, 110, 0), 0.1, coat=0.8, glow=0.12)), ('b', bl.mat((60, 110, 0), 0.1, coat=0.8, glow=0.12))):
     MATS[_s]['steel'] = _STEEL
     MATS[_s]['glow'] = _glow
-    MATS[_s]['lamp'] = bl.mat((30, 130, 240), 0.25, glow=0.7)
+    MATS[_s]['lamp'] = bl.mat((0, 130, 255), 0.3, glow=0.16)
 
 
 def rook(P, sq=1.414):
@@ -107,7 +107,8 @@ def rook(P, sq=1.414):
     prof = wide(P.fit(0.118, 1.0, iters=14, tol=0.08), sq)
     out = ROOK_OUT[P.side]
     prof = [(h, r - sq * max([d for a, b, d in out if a <= h <= b] + [0.0])) for h, r in prof]
-    P.lathe(prof, [(1.0, 'body')], sides=4, phase=math.pi / 4)
+    P.lathe(prof, [(0.93, 'body'), (1.0, 'glow')] if P.side == 'w' else [(0.87, 'body'), (1.0, 'gold')],
+            sides=4, phase=math.pi / 4)
     F = Facade(P)
     (rook_w if P.side == 'w' else rook_b)(P, F)
     # the drum: gold shields round it, the stone at the front and back
@@ -165,12 +166,17 @@ class Facade:
         from mathutils import Vector
         return Vector(t)
 
-    def window(self, x0, x1, h0, h1, apex, mat, frame='gold', bars=(), rails=(), mirror=False, proud=0.0):
+    def window(self, x0, x1, h0, h1, apex, mat, frame='gold', bars=(), rails=(), mirror=False, proud=0.0, surround=None):
         """a pointed window: glass from h0 to h1 then up to a point at apex, a gold frame round it,
         gold bars (x) and rails (h) across"""
         poly = [(x0, h0), (x1, h0), (x1, h1), ((x0 + x1) / 2, apex), (x0, h1)]
+        e = 0.009
+        if surround:
+            # the dark gold-edged recess the glass sits in
+            self.slab([(x0 - e, h0 - e), (x1 + e, h0 - e), (x1 + e, h1), ((x0 + x1) / 2, apex + e * 1.6), (x0 - e, h1)],
+                      None, 0.001 + proud, surround, mirror=mirror)
         self.slab(poly, None, 0.002 + proud, mat, mirror=mirror)
-        self.line(poly, 0.004 + proud, frame, 0.0035, mirror=mirror, closed=True, flat=True)
+        self.line(poly, 0.004 + proud, frame, 0.0042, mirror=mirror, closed=True, flat=True)
         for x in bars:
             top = h1 + (apex - h1) * (1 - abs(x - (x0 + x1) / 2) / ((x1 - x0) / 2))
             self.line([(x, h0), (x, top)], 0.003 + proud, frame, 0.0022, mirror=mirror, flat=True)
@@ -189,7 +195,7 @@ class Facade:
 
 def rook_w(P, F):
     # the plinth tier: a pointed green window in the middle, piers, gold lamps and studs
-    F.window(-0.035, 0.035, 0.135, 0.27, 0.315, 'glow', bars=(0.0,))
+    F.window(-0.035, 0.035, 0.135, 0.27, 0.315, 'glow', bars=(0.0,), surround='base')
     F.slab([(0.088, 0.13), (0.108, 0.13), (0.108, 0.298), (0.088, 0.298)], None, 0.008, 'body', mirror=True)
     F.slab([(0.145, 0.17), (0.152, 0.17), (0.152, 0.215), (0.145, 0.215)], None, 0.004, 'lamp', mirror=True)
     for x, h in ((0.06, 0.27), (0.15, 0.27), (0.19, 0.27), (0.06, 0.16), (0.19, 0.16)):
@@ -197,17 +203,17 @@ def rook_w(P, F):
     # the middle bay: a tall frame standing out, lit amber below, green glass above, gold bars
     F.slab([(-0.075, 0.3), (0.075, 0.3), (0.075, 0.65), (-0.075, 0.65)], None, 0.012, 'body')
     F.slab([(-0.075, 0.65), (0.075, 0.65), (0.075, 0.78), (0.0, 0.81), (-0.075, 0.78)], None, 0.012, 'body')
-    F.window(-0.05, 0.05, 0.31, 0.64, 0.64, 'glow', bars=(-0.025, 0.0, 0.025), rails=(0.45, 0.55), proud=0.012)
-    F.window(-0.05, 0.05, 0.66, 0.74, 0.79, 'glow', bars=(-0.025, 0.0, 0.025), proud=0.012)
+    F.window(-0.05, 0.05, 0.31, 0.64, 0.64, 'glow', bars=(-0.025, 0.0, 0.025), rails=(0.45, 0.55), proud=0.012, surround='base')
+    F.window(-0.05, 0.05, 0.66, 0.74, 0.79, 'glow', bars=(-0.025, 0.0, 0.025), proud=0.012, surround='base')
     F.slab([(-0.049, 0.312), (0.049, 0.312), (0.049, 0.45), (-0.049, 0.45)], None, 0.0155, 'lamp')
     # the wings: piers each side of the bay, a green slit window in each, pinnacles on top
     F.slab([(0.082, 0.3), (0.1, 0.3), (0.1, 0.645), (0.082, 0.645)], None, 0.008, 'body', mirror=True)
-    F.window(0.125, 0.155, 0.335, 0.59, 0.625, 'glow', bars=(0.14,), mirror=True)
+    F.window(0.125, 0.155, 0.335, 0.59, 0.625, 'glow', bars=(0.14,), mirror=True, surround='base')
     F.spike(0.165, -0.165, 0.645, 0.70, 0.012, 'body')
     F.spike(0.14, -0.14, 0.8, 0.845, 0.01, 'body')
     # the upper tier: piers, small windows; the top tier: a green slit; spikes round the spire
-    F.window(0.105, 0.13, 0.67, 0.78, 0.8, 'glow', mirror=True)
-    F.window(-0.018, 0.018, 0.84, 0.905, 0.93, 'glow', bars=(0.0,))
+    F.window(0.105, 0.13, 0.67, 0.78, 0.8, 'glow', mirror=True, surround='base')
+    F.window(-0.018, 0.018, 0.84, 0.905, 0.93, 'glow', bars=(0.0,), surround='base')
     F.spike(0.08, -0.08, 0.92, 0.955, 0.008, 'body')
 
 
