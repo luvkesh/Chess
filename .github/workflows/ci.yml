@@ -29,6 +29,8 @@ jobs:
         run: node packages/content/test/content.test.js
       - name: One style guide (no page styles, tokens once, no duplicate files)
         run: node packages/style/test/style.test.js
+      - name: Live tables relay rules
+        run: node services/realtime/test/room.test.js
 
   web:
     name: Web game (progress, voice, build)

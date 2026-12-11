@@ -177,12 +177,23 @@ def evaluated(ob):
     return out
 
 
-def spin(prof, segs=SEGS, phase=0.0, close=(True, True)):
+def scallop_f(phi, scallop):
+    """the radius share at angle phi of a body of n convex leaves (seams at phase + k 2pi/n
+    sunk by `depth`): (n, depth, phase)"""
+    n, depth, phase = scallop
+    return 1.0 - depth * (1.0 - np.sqrt(np.abs(np.sin(n * (np.asarray(phi) - phase) / 2.0))))
+
+
+def spin(prof, segs=SEGS, phase=0.0, close=(True, True), scallop=None):
     """a profile [(h, r)] (bottom to top) turned round the axis: vertices, faces and each face's
-    profile segment. Points on the axis (r ~ 0) become one vertex; open ends are closed flat."""
+    profile segment. Points on the axis (r ~ 0) become one vertex; open ends are closed flat.
+    scallop: (n, depth, phase) leaves round it, the seams sunk (scallop_f)."""
     prof = [(float(h), max(float(r), 0.0)) for h, r in prof]
     ph = phase + np.arange(segs) * 2 * np.pi / segs
     s, c = np.sin(ph), -np.cos(ph)
+    if scallop:
+        k = scallop_f(ph, scallop)
+        s, c = s * k, c * k
     V, rings = [], []
     for h, r in prof:
         if r < 1e-5:
@@ -310,9 +321,11 @@ def slope(prof, h, dh=0.004):
 
 
 # ---------------------------------------------------------------------------- the picture
-def _axis(mask, top, bot):
-    """a cut-out's axis column: the middle of its foot rows (the lowest eighth), as a median"""
-    rows = range(bot - int((bot - top) * 0.12), bot - 1)
+def _axis(mask, top, bot, whole=False):
+    """a cut-out's axis column: the middle of its foot rows (the lowest eighth), as a median; whole:
+    of all its rows from 5 to 95 % of its height (a turned piece, every row centred alike)"""
+    rows = range(top + int((bot - top) * 0.05), bot - int((bot - top) * 0.05)) if whole else \
+        range(bot - int((bot - top) * 0.12), bot - 1)
     cs = [(np.nonzero(mask[r])[0].min() + np.nonzero(mask[r])[0].max()) / 2 for r in rows if mask[r].any()]
     return float(np.median(cs))
 
@@ -323,15 +336,24 @@ class Pic:
     a point at height h, depth y (toward the camera negative) shows at screen height
     h cos(tilt) + y sin(tilt), the foot's front edge lowest, the top highest."""
 
-    def __init__(self, path, tilt=0.0, detail=None, straighten=False):
+    def __init__(self, path, tilt=0.0, detail=None, straighten=False, turned=False, eye=None):
         self.crop = cv2.imread(path)
+        # eye: (distance, height) of a perspective camera in piece heights, looking level with
+        # its view shifted up or down (verticals stay vertical), instead of the tilted far camera
+        self.eye = tuple(eye) if eye else None
         m = cv2.imread(path[:-4] + '-mask.png', cv2.IMREAD_GRAYSCALE)
         self.mask = (m > 127).astype(np.uint8) * 255
         if straighten:
             self._straighten()
         ys, xs = np.nonzero(self.mask)
         self.top, self.bot = int(ys.min()), int(ys.max())
-        self.axis = _axis(self.mask, self.top, self.bot)
+        self.axis = _axis(self.mask, self.top, self.bot, whole=turned)
+        if turned:
+            # a turned piece is the same on both sides: where the cut-out takes a bite out of one
+            # side (Segment Anything loses a filigree edge against a busy background), that side
+            # takes the other side's width
+            self._repair()
+            self.axis = _axis(self.mask, self.top, self.bot, whole=True)
         self.tilt = math.radians(tilt)
         self.hw = self._halfwidths()
         # the foot's and the top's radius (heights): the front edge of the foot shows below its
@@ -345,6 +367,38 @@ class Pic:
         self.f, self.dcrop, self.dmask = 1, self.crop, self.mask
         if detail:
             self.register(detail)
+
+    def _repair(self):
+        """rows that are one solid run (no crenel or crown gap) are made even on both sides at the
+        wider side's width, unless that width is a spike against its neighbours (a speck of the
+        background or a neighbour stuck on)"""
+        from scipy.ndimage import median_filter
+        H = self.mask.shape[0]
+        w = np.zeros(H)
+        one = np.zeros(H, bool)
+        m = cv2.morphologyEx(self.mask, cv2.MORPH_CLOSE, np.ones((1, 4), np.uint8))
+        ax = int(round(self.axis))
+        for r in range(self.top, self.bot + 1):
+            c = np.nonzero(m[r])[0]
+            if not len(c) or not m[r, ax]:
+                continue
+            L = R = ax
+            while L > 0 and m[r, L - 1]:
+                L -= 1
+            while R < m.shape[1] - 1 and m[r, R + 1]:
+                R += 1
+            # the run through the axis holds nearly all the row (bits beyond it are the bite's crumbs)
+            one[r] = (R - L + 1) >= 0.85 * len(c)
+            w[r] = max(self.axis - L + 0.5, R - self.axis + 0.5)
+        wm = median_filter(w, 11, mode='nearest')
+        self.repaired = 0
+        for r in range(self.top, self.bot + 1):
+            if not one[r] or w[r] > 1.05 * wm[r]:
+                continue
+            x0, x1 = int(round(self.axis - w[r] + 0.5)), int(round(self.axis + w[r] - 0.5))
+            if (self.mask[r, max(x0, 0):x1 + 1] == 0).any():
+                self.mask[r, max(x0, 0):x1 + 1] = 255
+                self.repaired += 1
 
     def _straighten(self):
         """a drawn design that leans (a foot's middle a few pixels off its tower's): each row's
@@ -416,10 +470,34 @@ class Pic:
                     out[r] = (a + b) / 2 if abs(a - b) < 0.12 * max(a, b) else min(a, b)
         return out
 
-    # screen units: s (height of the piece on screen, foot front edge 0 .. top 1)
+    # screen units (heights): a point (x, h) at depth y (toward the camera negative) shows at
+    # sx, sy. The far tilted camera: sx = x, sy = h cos(tilt) + y sin(tilt). The near camera
+    # (eye = (D, e)): sx = x k, sy = e + (h - e) k with k = D / (D + y), so the side contour
+    # (y = 0) reads true heights and widths, and nearer things show bigger and further from the
+    # eye's height: the front of a foot below the eye lower, the front of a crown above it higher.
+    def scale(self, y):
+        """how much bigger a thing at depth y shows than one on the axis's plane"""
+        if self.eye:
+            return self.eye[0] / (self.eye[0] + np.asarray(y, float))
+        return np.ones_like(np.asarray(y, float))
+
+    def sy(self, h, y=0.0):
+        if self.eye:
+            e = self.eye[1]
+            return e + (np.asarray(h, float) - e) * self.scale(y)
+        return np.asarray(h, float) * math.cos(self.tilt) + np.asarray(y, float) * math.sin(self.tilt)
+
+    def ends(self):
+        """the screen heights of the lowest and highest points: the foot's front edge (back edge
+        for an eye below it) and the top's back edge (front edge for an eye below the top)"""
+        lo = min(float(self.sy(0.0, -self.foot)), float(self.sy(0.0, self.foot)))
+        hi = max(float(self.sy(1.0, -self.crest)), float(self.sy(1.0, self.crest)))
+        return lo, hi
+
     def span(self):
-        """screen extent of the piece (heights): from the foot's front edge to the top's back edge"""
-        return math.cos(self.tilt) + (self.foot + self.crest) * math.sin(self.tilt)
+        """screen extent of the piece (heights)"""
+        lo, hi = self.ends()
+        return hi - lo
 
     def px(self):
         """pixels per height"""
@@ -427,18 +505,32 @@ class Pic:
 
     def row(self, h, y=0.0):
         """the picture row of a point at height h and depth y"""
-        sy = h * math.cos(self.tilt) + y * math.sin(self.tilt) + self.foot * math.sin(self.tilt)
-        return self.bot - sy * self.px()
+        r = self.bot - (self.sy(h, y) - self.ends()[0]) * self.px()
+        return float(r) if np.ndim(r) == 0 else r
 
-    def col(self, x):
-        return self.axis + x * self.px()
+    def col(self, x, y=0.0):
+        c = self.axis + np.asarray(x, float) * self.scale(y) * self.px()
+        return float(c) if np.ndim(c) == 0 else c
 
     def at(self, row, col, y=0.0):
         """picture pixel -> (x, h) of a point at depth y"""
         k = self.px()
-        x = (col - self.axis) / k
-        sy = (self.bot - row) / k - self.foot * math.sin(self.tilt)
-        return x, (sy - y * math.sin(self.tilt)) / math.cos(self.tilt)
+        sx = (col - self.axis) / k
+        sy = (self.bot - row) / k + self.ends()[0]
+        if self.eye:
+            e, s_ = self.eye[1], float(self.scale(y))
+            return sx / s_, e + (sy - e) / s_
+        return sx, (sy - y * math.sin(self.tilt)) / math.cos(self.tilt)
+
+    def front(self, h):
+        """the true height of a band edge read off the ruler at the front middle of a part: the
+        camera shows the front of a part off its side contour (the tilted camera lower by radius
+        x tan(tilt); the near one further from the eye's height). Piece.seen() does the same
+        exactly for a part already made."""
+        if self.eye:
+            e = self.eye[1]
+            return float(e + (h - e) * float(self.scale(-self.width(h))) ** -1)
+        return float(h + self.width(h) * math.tan(self.tilt))
 
     def smooth_hw(self):
         """the rows' half widths (pixels) with the pixel steps smoothed out (a median, then a
@@ -491,6 +583,62 @@ class Pic:
         r0, r1 = int(self.row(h1, y) * f), int(math.ceil(self.row(h0, y) * f))
         c0, c1 = int(self.col(x0) * f), int(math.ceil(self.col(x1) * f))
         return slice(max(r0, 0), max(r1 + 1, 0)), slice(max(c0, 0), max(c1 + 1, 0))
+
+    def salient(self, margin=12.0, win=0.05, hue=(35.0, 95.0), min_c=28.0):
+        """thin raised details that stand out from the part around them: pixels whose chroma rises
+        `margin` above the median chroma within `win` heights around them (and whose hue angle in
+        Lab lies in `hue`, gold's by default, and chroma is at least min_c). Where the colour
+        classes fail: warm-shaded ivory reads as gold in its shadows, but a gold fleur, border or
+        scroll is still more saturated than the ivory right round it. A 0/1 mask on the detail
+        picture's pixels, for relief(mask=...) and lines(mask=...)."""
+        L = self.lab()
+        a, b = L[..., 1] - 128.0, L[..., 2] - 128.0
+        C = np.hypot(a, b)
+        k = max(3, int(win * self.px() * self.f) | 1)
+        bg = cv2.medianBlur(np.clip(C, 0, 255).astype(np.uint8), min(k, 255)).astype(np.float32)
+        m = (C - bg > margin) & (C >= min_c)
+        if hue:
+            hh = np.degrees(np.arctan2(b, a))
+            m &= (hh >= hue[0]) & (hh <= hue[1])
+        m &= self.dmask > 0
+        return m.astype(np.uint8)
+
+    def emblem(self, box, mirror=False, smooth=1.0, scale=2.0, holes=3):
+        """one raised shape of the picture (a fleur-de-lis, a crest, scrolls) as a solid 0/1 mask on
+        the detail picture's pixels: inside box (h0, h1, x0, x1, heights), the pixels more
+        saturated than an Otsu threshold of the box's chroma (gold or enamel against marble or
+        lacquer), holes under `holes` cut-out pixels filled, the outline softened by `smooth`
+        cut-out pixels. mirror:
+        the shape is symmetric about its own middle column, so each side fills the other's
+        highlights (a polished emblem's brightest spots are nearly white and fall out)."""
+        L = self.lab()
+        C = np.hypot(L[..., 1] - 128.0, L[..., 2] - 128.0)
+        sl = self.box(*box)
+        c8 = np.clip(C[sl] * scale, 0, 255).astype(np.uint8)
+        _, m = cv2.threshold(c8, 0, 1, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        m &= (self.dmask[sl] > 0).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((self.f + 1, self.f + 1), np.uint8))
+        if mirror and m.any():
+            # the mirror line where the shape and its mirror image agree best
+            c0 = np.average(np.arange(m.shape[1]), weights=m.sum(0))
+            best = None
+            for mid in np.arange(c0 - 0.12 * m.shape[1], c0 + 0.12 * m.shape[1], 0.5):
+                M_ = np.float32([[-1, 0, 2 * mid], [0, 1, 0]])
+                mm = cv2.warpAffine(m, M_, (m.shape[1], m.shape[0]), flags=cv2.INTER_NEAREST)
+                sc = (m & mm).sum() / max((m | mm).sum(), 1)
+                if best is None or sc > best[0]:
+                    best = (sc, mm)
+            m = m | best[1]
+        n, lab, st, _ = cv2.connectedComponentsWithStats(1 - m, connectivity=4)
+        for i in range(1, n):
+            x_, y_, w_, h_, a_ = st[i]
+            if a_ < holes * self.f * self.f and x_ > 0 and y_ > 0 and x_ + w_ < m.shape[1] and y_ + h_ < m.shape[0]:
+                m[lab == i] = 1
+        if smooth:
+            m = (cv2.GaussianBlur(m.astype(np.float32), (0, 0), smooth * self.f) > 0.5).astype(np.uint8)
+        out = np.zeros(self.dmask.shape, np.uint8)
+        out[sl] = m
+        return out
 
     def classes(self, palette, light=0.25):
         """each pixel's nearest palette colour ({name: BGR as it shows in the picture}), judged
@@ -563,17 +711,25 @@ class Piece:
         self.parts.append(ob)
         return ob
 
-    def lathe(self, prof, spans, name='body', segs=None, sides=0, phase=0.0, round_=0.0, close=(True, True)):
+    def lathe(self, prof, spans, name='body', segs=None, sides=0, phase=0.0, round_=0.0, close=(True, True), scallop=None):
         """a turned part from a profile; spans [(up to height, material)] bottom to top give each
         stretch its material (the last one runs to the top). sides > 0: a faceted (flat-sided)
-        part with that many faces, phase turning it (0: a corner to the front... see phase)."""
+        part with that many faces, phase turning it (0: a corner to the front... see phase).
+        scallop: (n, depth, phase): n convex leaves round it, their seams sunk by depth (a share
+        of the radius); the profile is widened so its outline still matches the picture's."""
         if round_:
             prof = fillet(prof, round_)
         tops = [h for h, _ in spans[:-1]]
         prof = split(prof, tops)
+        if scallop:
+            a = np.linspace(0, np.pi, 2001)
+            k = float(np.max(scallop_f(a, scallop) * np.sin(a)))
+            prof = [(h, r / k) for h, r in prof]
         n = sides or segs or self.segs
+        if scallop and not sides:
+            n = max(n, 32 * scallop[0])
         ph = phase if sides else 0.0
-        V, F, seg = spin(prof, n, ph, close)
+        V, F, seg = spin(prof, n, ph, close, scallop)
         names = [s for _, s in spans]
         mats = [self.m(s) for s in dict.fromkeys(names)]
         idx = {s: i for i, s in enumerate(dict.fromkeys(names))}
@@ -592,7 +748,7 @@ class Piece:
             else:
                 hm.append(which((prof[i][0] + prof[i + 1][0]) / 2 - 1e-9))
         ob = make(name, V, F, mats, hm, smooth=True, sharp=(30 if sides else 50))
-        self.bodies[name] = {'prof': prof, 'sides': sides, 'phase': ph}
+        self.bodies[name] = {'prof': prof, 'sides': sides, 'phase': ph, 'scallop': scallop}
         self.objs[name] = ob
         return self.add(ob)
 
@@ -617,7 +773,7 @@ class Piece:
             N = Vector((nr * math.sin(fc), -nr * math.cos(fc), nz))
             T = Vector((math.cos(fc), math.sin(fc), 0.0))
         else:
-            r = R
+            r = R * (float(scallop_f(phi, b['scallop'])) if b.get('scallop') else 1.0)
             L = math.hypot(1.0, k)
             nr, nz = 1.0 / L, -k / L
             N = Vector((nr * math.sin(phi), -nr * math.cos(phi), nz))
@@ -670,10 +826,11 @@ class Piece:
         return self.add(make('ring', V, F, [self.m(mat)]))
 
     def gem(self, h, phi, half_w, half_h, mat, cut='rhombus', body='body', bezel='gold', rim=0.18, rise=0.35, tilt=0.0,
-            upright=0.0):
+            upright=0.0, out=0.0):
         """a faceted gem set on a turned part at height h, angle phi: 'rhombus' (a diamond on its
         point, as Royal Navy's), 'kite', 'oval' or 'round'. half_w, half_h: its half size (heights);
-        bezel: the metal setting round it (None for none); rise: the crown's height against its width."""
+        bezel: the metal setting round it (None for none); rise: the crown's height against its width;
+        upright: turned toward facing straight out (0..1); out: set that far proud of the surface."""
         P, N, T, U = self.frame(h, phi, body)
         if upright:
             # turned toward level (0: lying on the surface, 1: facing straight out): a stone the
@@ -686,6 +843,7 @@ class Piece:
         if tilt:
             U = (U * math.cos(tilt) + N * math.sin(tilt)).normalized()
             N = T.cross(U).normalized()
+        P = P + N * out                     # standing proud (a stone set upright on a bulging part)
         self._gem(P, N, T, U, half_w, half_h, mat, cut, bezel, rim, rise)
         return P
 
@@ -760,6 +918,80 @@ class Piece:
                 self.gem_at(Vector((Rm * math.sin(phi), -Rm * math.cos(phi), hc)), phi, half_w, half_h, gem,
                             lean=math.atan2(r1 - r0, h1 - h0) * 0.8)
         return made
+
+    def crown_wall(self, h0, valley, peak, r0, r1, n, mat='body', rim='gold', phase=0.0, flare=2.0, thick=0.012,
+                   gem=None, frame_r=0.0045, rim_r=0.005, gem_share=0.82, curl=0.0, radius=None, gem_rise=0.2,
+                   bottom=None):
+        """a crown as one wall round the axis with a zigzag top: n points (the first at phi = phase)
+        rising from the valleys at height `valley` to their tips at `peak`, the wall standing from
+        h0 at radius r0 and leaning out to r1 at the tips (as height ** flare; curl bends the tips
+        out further). Each point is a rhombus: its upper edges are the zigzag, its lower ones
+        mirror them down to 2 valley - peak; with `gem` a stone fills it in a gold frame (frame_r)
+        and the wall's top edge carries a gold rim (rim_r). The wall's own material shows in the
+        triangles between the rhombi's feet; bottom: their lower corners' height instead (a
+        rhombus longer below than above). radius: the wall's radius as a function of height
+        instead of r0, r1 and flare, e.g. the picture's own width where the points stand on the
+        outline (Pic.width). (Royal Navy's queen: eight ruby rhombi.)"""
+        per = 2 * math.pi / n
+        K = 24
+
+        def top(phi):
+            u = ((phi - phase) / per) % 1.0
+            return valley + (peak - valley) * abs(1.0 - 2.0 * u)
+
+        def R(h):
+            v = max(0.0, (h - h0) / (peak - h0))
+            if radius is not None:
+                return radius(h) + curl * v ** 4
+            return r0 + (r1 - r0) * v ** flare + curl * v ** 4
+
+        def at(phi, h, d=0.0):
+            r = R(h) - d
+            return Vector((r * math.sin(phi), -r * math.cos(phi), h))
+        phis = [phase + i * per / K for i in range(n * K)]
+        vs = np.linspace(0.0, 1.0, 20)
+        V, F = [], []
+        for d in (0.0, thick):
+            for phi in phis:
+                for v in vs:
+                    V.append(tuple(at(phi, h0 + v * (top(phi) - h0), d)))
+        nv, npf = len(vs), len(phis)
+
+        def ix(d, i, j):
+            return d * npf * nv + (i % npf) * nv + j
+        for i in range(npf):
+            for j in range(nv - 1):
+                F.append((ix(0, i, j), ix(0, i + 1, j), ix(0, i + 1, j + 1), ix(0, i, j + 1)))
+                F.append((ix(1, i, j), ix(1, i, j + 1), ix(1, i + 1, j + 1), ix(1, i + 1, j)))
+            F.append((ix(0, i, nv - 1), ix(0, i + 1, nv - 1), ix(1, i + 1, nv - 1), ix(1, i, nv - 1)))
+            F.append((ix(0, i, 0), ix(1, i, 0), ix(1, i + 1, 0), ix(0, i + 1, 0)))
+        self.add(make('crown', V, F, [self.m(mat)], sharp=40))
+        if rim:
+            edge = [at(phi, top(phi), -rim_r * 0.3) for phi in phis]
+            self.tube(edge + [edge[0]], rim, rim_r)
+        if gem:
+            bot = 2 * valley - peak if bottom is None else bottom
+            for k in range(n):
+                pc = phase + k * per
+                corners = [(pc, peak), (pc + per / 2, valley), (pc, bot), (pc - per / 2, valley)]
+                line = []
+                for (pa, ha), (pb, hb) in zip(corners, corners[1:] + corners[:1]):
+                    for t in np.linspace(0, 1, 10, endpoint=False):
+                        line.append(at(pa + (pb - pa) * t, ha + (hb - ha) * t, -frame_r * 0.4))
+                self.tube(line + [line[0]], 'gold', frame_r)
+                # the stone: a faceted rhombus wrapped onto the wall (u round it, v up it, d out of
+                # it), its girdle inside the frame and its table standing out `gem_rise` x its half width
+                Rv = R(valley)
+                up, down = (peak - valley) * gem_share, (valley - bot) * gem_share
+                half_w, half_h = Rv * per / 2 * gem_share, (up + down) / 2
+
+                def wrap(u, v, d, pc=pc):
+                    h = valley + v * (up if v > 0 else down) / half_h
+                    dr = (R(h + 0.002) - R(h - 0.002)) / 0.004
+                    n_ = Vector((math.sin(pc + u / Rv), -math.cos(pc + u / Rv), -dr)).normalized()
+                    return at(pc + u / Rv, h) + n_ * d
+                self._gem(at(pc, valley), None, None, None, half_w, half_h, gem, 'rhombus', None, 0.0, gem_rise, at=wrap)
+        return self.objs.setdefault('crown', self.parts[-1])
 
     def tube(self, pts, mat, radius, sides=10, closed=False):
         """a round wire through 3D points (a gold rim, a filigree line)"""
@@ -868,15 +1100,18 @@ class Piece:
             pts.append(Pn + N * radius * (proud - 0.5) * 2)
         return self.tube(pts, mat, radius)
 
-    def lines(self, palette, cls, box, min_px=6, thin=True, exclude=()):
+    def lines(self, palette, cls, box, min_px=6, thin=True, exclude=(), mask=None):
         """the picture's lines of one colour class inside box (h0, h1, x0, x1 in heights; x
         across) as polylines in the cut-out's pixels [(col, row)], longest first: the class's
         pixels thinned to their middle lines and walked end to end (on the detail picture when
         the Pic has one, so a fine line stays a line)"""
         from skimage.morphology import skeletonize
         f = self.pic.f
-        names, C = self.pic.classes(palette)
-        m = np.isin(C, [names.index(c) for c in ([cls] if isinstance(cls, str) else cls)])
+        if mask is None:
+            names, C = self.pic.classes(palette)
+            m = np.isin(C, [names.index(c) for c in ([cls] if isinstance(cls, str) else cls)])
+        else:
+            m = np.asarray(mask) > 0
         for a, b, c, d in exclude:
             m[self.pic.box(a, b, c, d)] = False
         keep = np.zeros_like(m)
@@ -1066,6 +1301,10 @@ class Piece:
 
     def ray(self, col, row):
         """the picture camera's ray through a pixel: (origin in front of the piece, direction)"""
+        if self.pic.eye:
+            D, e = self.pic.eye
+            x, h = self.pic.at(row, col, 0.0)
+            return Vector((0.0, -D, e)), Vector((x, D, h - e)).normalized()
         t = self.pic.tilt
         x, h = self.pic.at(row, col, -3.0)
         return Vector((x, -3.0, h)), Vector((0.0, math.cos(t), -math.sin(t)))
@@ -1130,7 +1369,10 @@ class Piece:
         self.objs[body] = new
         return new
 
-    def _gem(self, P, N, T, U, half_w, half_h, mat, cut='rhombus', bezel='gold', rim=0.18, rise=0.35):
+    def _gem(self, P, N, T, U, half_w, half_h, mat, cut='rhombus', bezel='gold', rim=0.18, rise=0.35, at=None):
+        """a faceted stone: girdle (half_w across T, half_h along U) round P, its table `rise` x its
+        smaller half size out along N. at(u, v, d): the stone's own frame wrapped onto a curved
+        surface instead of the flat one (crown_wall sets its stones so, flush with the wall)"""
         k = 32 if cut in ('oval', 'round') else 4
         if cut == 'rhombus':
             girdle = [(0, -1), (1, 0), (0, 1), (-1, 0)]
@@ -1145,7 +1387,7 @@ class Piece:
         n = len(g)
 
         def put(u, v, d):
-            V.append(tuple(P + T * float(u) + U * float(v) + N * float(d)))
+            V.append(tuple(at(float(u), float(v), float(d)) if at else P + T * float(u) + U * float(v) + N * float(d)))
             return len(V) - 1
         base = [put(u, v, -0.4 * size) for u, v in g]
         gird = [put(u, v, 0.08 * size) for u, v in g]
@@ -1168,7 +1410,8 @@ class Piece:
                 row = []
                 for u, v in g:
                     row.append(len(V))
-                    V.append(tuple(P + T * float(u * s_) + U * float(v * s_) + N * float(d)))
+                    V.append(tuple(at(float(u * s_), float(v * s_), float(d)) if at else
+                                   P + T * float(u * s_) + U * float(v * s_) + N * float(d)))
                 idx.append(row)
             idx.append(idx[0])
             for a_, b_ in zip(idx, idx[1:]):
@@ -1251,26 +1494,38 @@ def silhouette(prof, pic, segs=240, sub=3, lo=None, hi=None):
     n = pic.mask.shape[0] * 4 + 8
     out = np.zeros(n)
     ri = np.clip(np.round(rows).astype(int), 0, n - 1)
-    np.maximum.at(out, ri.ravel(), np.abs(X).ravel())
+    np.maximum.at(out, ri.ravel(), np.abs(X * pic.scale(Y)).ravel())
     # a row of pixels covers +-2 quarter rows
     from scipy.ndimage import maximum_filter1d
     return maximum_filter1d(out, 5)
 
 
 # ---------------------------------------------------------------------------- check renders
-def studio(tilt, height=1.0, res=720, aspect=0.75):
-    """camera (orthographic, looking down `tilt` radians) and a soft studio light like a product
+def studio(tilt, height=1.0, res=720, aspect=0.75, eye=None):
+    """camera (orthographic, looking down `tilt` radians; or with eye = (distance, height) a near
+    one looking level, its view shifted to the piece) and a soft studio light like a product
     picture's: a big warm key from the upper left, a fill from the right, two rims behind"""
     sc = bpy.context.scene
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     sc.collection.objects.link(cam)
     sc.camera = cam
-    cam.data.type = 'ORTHO'
-    cam.data.ortho_scale = 1.18 * height
-    d = 20.0
     cz = 0.5 * height
-    cam.location = (0.0, -d * math.cos(tilt), cz + d * math.sin(tilt))
-    cam.rotation_euler = (math.pi / 2 - tilt, 0.0, 0.0)
+    if eye:
+        D, e = eye
+        cam.data.type = 'PERSP'
+        cam.data.sensor_fit = 'VERTICAL'
+        cam.data.sensor_height = 36.0
+        view = 1.18 * height                          # the view's height on the axis's plane
+        cam.data.lens = D * 36.0 / view
+        cam.data.shift_y = (cz - e * height) / view / max(1.0, aspect)
+        cam.location = (0.0, -D * height, e * height)
+        cam.rotation_euler = (math.pi / 2, 0.0, 0.0)
+    else:
+        cam.data.type = 'ORTHO'
+        cam.data.ortho_scale = 1.18 * height
+        d = 20.0
+        cam.location = (0.0, -d * math.cos(tilt), cz + d * math.sin(tilt))
+        cam.rotation_euler = (math.pi / 2 - tilt, 0.0, 0.0)
     cam.data.clip_end = 100
     w = bpy.data.worlds.new('studio')
     sc.world = w
@@ -1280,10 +1535,10 @@ def studio(tilt, height=1.0, res=720, aspect=0.75):
     tc = nt.nodes.new('ShaderNodeTexCoord')
     sep = nt.nodes.new('ShaderNodeSeparateXYZ')
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].position = 0.3
     ramp.color_ramp.elements[0].color = (0.09, 0.06, 0.035, 1)      # a warm polished table below
-    ramp.color_ramp.elements[1].position = 0.75
-    ramp.color_ramp.elements[1].color = (0.32, 0.27, 0.22, 1)
+    ramp.color_ramp.elements[1].position = 0.52
+    ramp.color_ramp.elements[1].color = (1.0, 0.75, 0.45, 1)         # a warm bright room above: polished gold shows it
     mapr = nt.nodes.new('ShaderNodeMapRange')
     mapr.inputs['From Min'].default_value = -1
     mapr.inputs['From Max'].default_value = 1
@@ -1307,12 +1562,14 @@ def studio(tilt, height=1.0, res=720, aspect=0.75):
         ob.rotation_euler = dvec.to_track_quat('-Z', 'Y').to_euler()
         ob.visible_camera = False
         return ob
-    light('key', 'AREA', 900, 3.0, (-3.0, -3.5, 3.2), (1.0, 0.86, 0.7))
-    light('fill', 'AREA', 260, 3.0, (3.5, -3.0, 1.2), (1.0, 0.9, 0.8))
-    light('rimL', 'AREA', 500, 1.2, (-2.2, 2.6, 2.2), (1.0, 0.9, 0.78))
-    light('rimR', 'AREA', 500, 1.2, (2.4, 2.4, 2.0), (1.0, 0.9, 0.78))
-    light('top', 'AREA', 220, 2.0, (0.0, -0.5, 4.0))
-    light('bounce', 'AREA', 160, 4.0, (0.0, -2.0, -1.5), (1.0, 0.8, 0.55))
+    # set against the owner's Royal Navy lineup (2026-12-11, colour by colour where the model has
+    # each material): a strong warm key, little fill, so marble keeps its shading as the pictures'
+    light('key', 'AREA', 1000, 3.0, (-3.0, -3.5, 3.2), (1.0, 0.86, 0.7))
+    light('fill', 'AREA', 60, 3.0, (3.5, -3.0, 1.2), (1.0, 0.9, 0.8))
+    light('rimL', 'AREA', 400, 1.2, (-2.2, 2.6, 2.2), (1.0, 0.9, 0.78))
+    light('rimR', 'AREA', 400, 1.2, (2.4, 2.4, 2.0), (1.0, 0.9, 0.78))
+    light('top', 'AREA', 40, 2.0, (0.0, -0.5, 4.0))
+    light('bounce', 'AREA', 40, 4.0, (0.0, -2.0, -1.5), (1.0, 0.8, 0.55))
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
     sc.cycles.samples = 48
@@ -1325,16 +1582,17 @@ def studio(tilt, height=1.0, res=720, aspect=0.75):
     sc.render.film_transparent = True
     sc.view_settings.view_transform = 'AgX'
     sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.view_settings.exposure = -0.7
     return cam
 
 
-def render(path, tilt, res=720, aspect=0.75, view=None):
+def render(path, tilt, res=720, aspect=0.75, view=None, eye=None):
     """the scene's piece rendered from the picture's camera to path (RGBA png); returns the
     camera's (ortho scale, centre height, resolution) for mapping. view: the colour management
     to use instead of AgX Medium High Contrast, {'view': 'Standard', 'look': 'None', 'exposure':
     -0.5} (a set module's VIEW): AgX turns bright saturated light (a glowing amber window) toward
     white and peach, Standard keeps its colour."""
-    cam = studio(tilt, 1.0, res, aspect)
+    cam = studio(tilt, 1.0, res, aspect, eye)
     sc = bpy.context.scene
     if view:
         sc.view_settings.view_transform = view.get('view', sc.view_settings.view_transform)
@@ -1342,29 +1600,35 @@ def render(path, tilt, res=720, aspect=0.75, view=None):
         sc.view_settings.exposure = view.get('exposure', 0.0)
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
-    return cam.data.ortho_scale, 0.5, (sc.render.resolution_x, sc.render.resolution_y)
+    return 1.18, 0.5, (sc.render.resolution_x, sc.render.resolution_y)
 
 
-def check(pic, path, tilt, out_path=None, label=''):
+def check(pic, path, tilt, out_path=None, label='', view=1.18, centre=0.5):
     """the render at path (from render()) beside the picture's cut-out at the same scale, the two
-    outlines over each other, and their IoU"""
+    outlines over each other, and their IoU. The picture is laid on the render by the camera:
+    its heights at the render's scale (view: the render's height in piece heights, centre: the
+    height the camera centres on), its foot row on the foot's, its axis on the middle, so a part
+    made too short (a finial, a cross) shows as a miss where it is and does not stretch the rest.
+    The axis and the foot row are read to a pixel or so: the picture may slide a few of the
+    render's pixels each way to where it fits best."""
     rgba = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     alpha = rgba[..., 3] > 127
-    ys, xs = np.nonzero(alpha)
-    top, bot = ys.min(), ys.max()
     pm = pic.mask > 0
-    k = (bot - top) / (pic.bot - pic.top)
-    # the picture scaled onto the render: its top and bottom rows on the render's, its axis on x = 0
     W, H = rgba.shape[1], rgba.shape[0]
-    # the axis is read from the foot's rows to a pixel or so: the picture may slide sideways a
-    # few of the render's pixels to the place it fits best
+    ppu = H / view                                   # render pixels per height (on the axis's plane)
+    k = ppu / pic.px()
+    c0 = centre if pic.eye else centre * math.cos(pic.tilt)
+    tx = W / 2 - pic.axis * k
+    ty = H / 2 - (pic.bot / pic.px() + pic.ends()[0] - c0) * ppu
     best = None
-    for dx in np.arange(-8.0, 8.5, 0.5):
-        M_ = np.float32([[k, 0, W / 2 - pic.axis * k + dx], [0, k, top - pic.top * k]])
-        pmask = cv2.warpAffine(pm.astype(np.uint8) * 255, M_, (W, H), flags=cv2.INTER_LINEAR) > 127
-        iou = (alpha & pmask).sum() / max((alpha | pmask).sum(), 1)
-        if best is None or iou > best[0]:
-            best = (iou, M_, pmask)
+    pm8 = pm.astype(np.uint8) * 255
+    for dy in np.arange(-3.0, 3.5, 0.5):
+        for dx in np.arange(-4.0, 4.5, 0.5):
+            M_ = np.float32([[k, 0, tx + dx], [0, k, ty + dy]])
+            pmask = cv2.warpAffine(pm8, M_, (W, H), flags=cv2.INTER_LINEAR) > 127
+            iou = (alpha & pmask).sum() / max((alpha | pmask).sum(), 1)
+            if best is None or iou > best[0]:
+                best = (iou, M_, pmask)
     iou, M_, pmask = best
     pimg = cv2.warpAffine(pic.crop, M_, (W, H), flags=cv2.INTER_CUBIC, borderValue=(40, 40, 40))
     bgc = np.array([40, 40, 40], np.float32)
@@ -1380,6 +1644,34 @@ def check(pic, path, tilt, out_path=None, label=''):
     if out_path:
         cv2.imwrite(out_path, tile)
     return iou, tile
+
+
+def misses(tile, step=0.04, top_n=4):
+    """where a check's outlines part (from check()'s tile): per band of height `step`, the share
+    of the two outlines' union that only the model covers (red) and only the picture covers
+    (blue), each split left/right of the axis; the `top_n` worst bands, worst first. A band
+    that is all red or all blue on both sides is a width or height to fix; one side only, a lean
+    or an axis; red and blue together, a shape (a point too high, a flare too late)."""
+    W = tile.shape[1] // 3
+    ov = tile[:, 2 * W:]
+    red = (ov == (60, 60, 230)).all(-1)
+    blue = (ov == (230, 120, 40)).all(-1)
+    grey = (ov == (200, 200, 200)).all(-1)
+    U = max(int(red.sum() + blue.sum() + grey.sum()), 1)
+    rows = np.nonzero(red | blue | grey)[0]
+    if not len(rows):
+        return []
+    top, bot = rows.min(), rows.max()
+    cx = W // 2
+    out = []
+    for h0 in np.arange(0.0, 1.0, step):
+        sl = slice(max(int(bot - (h0 + step) * (bot - top)), 0), int(bot - h0 * (bot - top)) + 1)
+        r_, b_ = red[sl], blue[sl]
+        out.append((round(float(h0), 3), round(float(h0 + step), 3),
+                    100 * r_[:, :cx].sum() / U, 100 * r_[:, cx:].sum() / U,
+                    100 * b_[:, :cx].sum() / U, 100 * b_[:, cx:].sum() / U))
+    out.sort(key=lambda b: -sum(b[2:]))
+    return [b for b in out[:top_n] if sum(b[2:]) > 0.05]
 
 
 # ---------------------------------------------------------------------------- command line
@@ -1444,6 +1736,7 @@ def main():
     types = sys.argv[3] if len(sys.argv) > 3 else ''.join(t for t in 'kqbnrp' if t in mod.MODELS or any(k[1:] == t for k in mod.MODELS))
     sides = sys.argv[4] if len(sys.argv) > 4 else 'wb'
     tilt = getattr(mod, 'TILT', 0.0)
+    eye = getattr(mod, 'EYE', None)            # a near camera (distance, height) instead of TILT
     tiles, scores = [], []
     tmp = os.environ.get('BL_TMP', '/tmp/bl-check')
     os.makedirs(tmp, exist_ok=True)
@@ -1457,17 +1750,22 @@ def main():
             reset()
             dpath = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{side}-{t}{e}') for e in ('.png', '.jpg')]
             dpath = [d_ for d_ in dpath if os.path.exists(d_) and os.path.exists(os.path.splitext(d_)[0] + '-mask.png')]
+            eye_ = eye.get(side) if isinstance(eye, dict) else eye
             pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt, detail=dpath[0] if dpath else None,
-                      straighten=getattr(mod, 'STRAIGHTEN', False))
+                      straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
+                      eye=eye_)
             P = Piece(pic, mod.MATS[side], side, t)
             fn(P)
             P.done()
             path = os.path.join(tmp, f'{mod_name}-{side}{t}.png')
-            render(path, math.radians(tilt), view=getattr(mod, 'VIEW', None))
+            render(path, math.radians(tilt), view=getattr(mod, 'VIEW', None), eye=eye_)
             iou, tile = check(pic, path, math.radians(tilt), label=f'{side}{t}')
             scores.append((side + t, iou))
             tiles.append(cv2.resize(tile, (int(tile.shape[1] * 560 / tile.shape[0]), 560)))
             print(side + t, f'IoU {iou:.3f}', flush=True)
+            for h0, h1, rl, rr, bl_, br in misses(tile):
+                print(f'    h {h0:.2f}-{h1:.2f}: model only {rl + rr:.2f}% (L {rl:.2f} R {rr:.2f}), '
+                      f'picture only {bl_ + br:.2f}% (L {bl_:.2f} R {br:.2f})', flush=True)
     if tiles:
         W = max(t.shape[1] for t in tiles)
         tiles = [np.pad(t, ((0, 0), (0, W - t.shape[1]), (0, 0))) for t in tiles]
