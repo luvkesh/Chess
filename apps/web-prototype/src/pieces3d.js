@@ -7641,7 +7641,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('fm-black', { map: TEX.marble('#151416', '#a8864a', { scale: 2.4, sharp: 7, strength: 0.55, cloud: 0.1 }), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }), mane: phys('fm-black-mane', { map: TEX.marble('#18171a', '#c09048', { scale: 3.5, sharp: 4, strength: 0.8, cloud: 0.1 }), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }), trim: MAT.gold('#e2b45a'), orb: phys('fm-smoke', { color: '#2c2a2e', metalness: 0.25, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8 }), gem: MATS.diamond() }),
     },
     sapphire: {
-      mesh: 'classic1', meshLook: { b: { clearcoat: 0.45, env: 0.95 } },
+      // true 3D: every piece shaped by TripoSG from its hero picture (tools/model/sets/sapphire_sculpt.py)
+      mesh: 'sapphire', face: 'viewer', meshLook: { clearcoat: 0 },
       id: 'sapphire', name: 'Royal Ivory & Sapphire', era: 'A king\'s mountain tower', year: 'Once upon a time', tint: '#1d2c6e',
       story: 'Made for a king whose tower looked out over snowy mountains. Ivory faces royal blue, both laid with gold and set with sapphires, and the rooks carry the king\'s shield with a golden lily.',
       lore: {

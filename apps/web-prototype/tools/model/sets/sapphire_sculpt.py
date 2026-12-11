@@ -7,7 +7,7 @@ from sets import sapphire as live
 SCULPT = True
 SIDED = set('kqbnrp')
 SQUARE = 0.94
-SEEDS = {}
+SEEDS = {}   # seed 7 tried for the blue pawn and rook (2026-12-11): worse than 42
 TURN = {}
 HEIGHTS = live.HEIGHTS
 # the live set's gold tone lifts the gold leaf (without it the dark army's gold reads copper); a touch of blue on the
