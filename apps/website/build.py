@@ -196,13 +196,27 @@ def beside(key):
     return key.startswith(('item-', 'fx-')) or key in BESIDE
 
 
+def web_packs():
+    """The game's web list (apps/web-prototype/build.py; the owner gave the web about 20 sets in true
+    3D on 2026-12-10, and every other set shows its coded pieces there): the mesh packs the web
+    game's page carries, and the packs it leaves off (CHACKLATE_OFF). Read from that built page,
+    so the site shows each set as the web game does; build the game first."""
+    page = (game / 'dist' / 'chackmate.html').read_text()
+
+    def const(name):
+        m = re.search(r'\bconst %s = ([^;]*);' % name, page)
+        assert m, '%s is not in the game page: run python3 apps/web-prototype/build.py first' % name
+        return json.loads(m.group(1))
+    return set(const('CHACKLATE_PACKS')), const('CHACKLATE_OFF')
+
+
 def preview_packs(out):
-    """The modelled sets' mesh packs beside the preview page, every one in tools/model/pack.py's
-    version 2 as meshes/<pack>.wasm (the name the live table asks for first, since artifacts serve
-    no .bin), with each texture 2048 px wide or more at half size. The preview's host caps a
-    published version at 256 MB, and the sculpted sets' maps (4096 x 2048 colour, 2048 x 1024
-    normal, roughness and glow) are most of each pack; the game and the site the game server
-    serves keep the full maps. Trial packs (tst*) stay out."""
+    """The mesh packs the web game carries (web_packs) beside the preview page, every one in
+    tools/model/pack.py's version 2 as meshes/<pack>.wasm (the name the live table asks for first,
+    since artifacts serve no .bin), with each texture 2048 px wide or more at half size. The
+    preview's host caps a published version at 256 MB, and the sculpted sets' maps (4096 x 2048
+    colour, 2048 x 1024 normal, roughness and glow) are most of each pack; the game and the site
+    the game server serves keep the full maps."""
     import io
     import sys
     from PIL import Image   # the preview alone needs Pillow and numpy
@@ -220,8 +234,9 @@ def preview_packs(out):
         return buf.getvalue(), 'image/webp'
 
     (out / 'meshes').mkdir(exist_ok=True)
+    web = web_packs()[0]
     files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
-    for f in sorted({f.stem: f for f in files if not f.name.startswith('tst')}.values()):
+    for f in sorted({f.stem: f for f in files if f.stem in web}.values()):
         sets = packs.read_pack(str(f))
         for d in sets.values():
             for side in ('w', 'b'):
@@ -438,6 +453,8 @@ def build(target):
            'jongclub': 'data:image/svg+xml;base64,' + base64.b64encode((ads_dir / 'jongclub-wordmark.svg').read_bytes()).decode(),
            'aertrip': 'data:image/svg+xml;base64,' + base64.b64encode((ads_dir / 'aertrip-logo.svg').read_bytes()).decode()}
     scene = 'const CHACKLATE_ADS = %s;\n' % json.dumps(ads, separators=(',', ':')) + scene
+    # the sets the web game shows in their coded pieces, so the live table does not ask for their packs
+    scene = 'const CHACKLATE_OFF = %s;\n' % json.dumps(web_packs()[1], separators=(',', ':')) + scene
     assert '</script' not in scene.lower()
     # Tooltips are the game's own, so the site's bubbles look and behave the same.
     tips = EXPORTS.sub('', (game / 'src' / 'tips.js').read_text())
