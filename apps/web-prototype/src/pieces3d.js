@@ -7469,15 +7469,15 @@ function ChacklatePieces(THREE, K) {
     },
     sunshadow: {
       id: 'sunshadow', name: 'Sun Kingdom & Shadow Legion', era: 'A storybook land in the clouds', year: 'Once upon a time', tint: '#3a2a6a', sided: true,
-      mesh: 'figures3', meshLook: { clearcoat: 0.6, clearcoatRoughness: 0.1 },
-      story: 'A storybook set from the floating isles. The Sun Kingdom comes in cream, royal blue and gold: a jolly king, a princess, a wizard and sunny villagers. The Shadow Legion comes in midnight purple, with glowing violet magic and grumpy little imps.',
+      mesh: 'sunshadow1', face: 'viewer', meshLook: { clearcoat: 0 },
+      story: 'A storybook set from the floating isles. The Sun Kingdom wears royal blue, cream and gold: a white-bearded king, a princess, a star wizard and loyal guards. The Shadow Legion wears deep purple and gold, with horned lords, hooded mages and grinning imps.',
       lore: {
-        k: 'White: the jolly Sun King with his golden sceptre. Black: the Shadow King in a horned crown, a violet crystal in his hand.',
-        q: 'White: the princess in a blue and cream gown and a golden crown. Black: the shadow sorceress with her crystal ball.',
-        b: 'White: the court wizard in a hat full of stars. Black: a hooded mage with glowing eyes.',
-        n: 'White: a round pony with a golden mane. Black: a little shadow dragon with bat wings.',
-        r: 'White: a castle turret with a blue roof. Black: a dark spire with spikes.',
-        p: 'White: a villager in a sunflower hat. Black: a grumpy shadow imp.',
+        k: 'White: the white-bearded Sun King in red and blue robes, holding a golden sceptre. Black: the Shadow King in horned armour of purple and gold.',
+        q: 'White: the princess in a pink and blue gown and a golden crown. Black: the shadow sorceress with a glowing violet potion.',
+        b: 'White: the court wizard in a tall blue mitre, with a golden staff. Black: a hooded mage in purple robes under a golden halo.',
+        n: 'White: a golden winged steed in blue armour. Black: a purple shadow beast with golden horns and mane.',
+        r: 'White: a stone castle turret with a blue cone roof. Black: a black tower studded with gold and violet gems.',
+        p: 'White: a castle guard in a blue tunic and golden helmet. Black: a grinning purple imp with curly golden horns.',
       },
       pieces: SUNKING, piecesB: SHADOW,
       mats: (side) => (side === 'w'
