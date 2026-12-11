@@ -1,6 +1,8 @@
 // Two players on two "devices" (two pages) play through the page's live room: a friend code
 // game to checkmate with a reaction, worldwide matchmaking with a resignation, and a game lost
 // on time. Run after the build: node apps/web-prototype/test/online.e2e.js
+// With RT=ws://127.0.0.1:8787 the pages are a plain site meeting through a local copy of the
+// public relay (services/realtime: `npx wrangler dev`) instead of the stand-in room.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -16,11 +18,12 @@ const fake = fs.readFileSync(path.join(__dirname, 'fake-room.js'), 'utf8');
   const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript('window.__SHOT = true;');
-  await ctx.addInitScript(fake);
+  const RT = process.env.RT || '';
+  if (!RT) await ctx.addInitScript(fake);
   const open = async () => {
     const p = await ctx.newPage();
     p.on('pageerror', (e) => console.error('page error:', e.message));
-    await p.goto(url);
+    await p.goto(url + (RT ? '?rt=' + RT : ''));
     await p.waitForFunction(() => window.ChacklateNet && ChacklateNet.available() && ChacklateNet.mode() === 'room', null, { timeout: 20000 });
     // Pages here share one browser's storage; give each its own Club id, as separate devices have.
     // A new player is offered the placement test once, on Home; say "skip" so it can't cover the cards.

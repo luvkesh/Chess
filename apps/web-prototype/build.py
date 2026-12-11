@@ -37,6 +37,7 @@ SCRIPTS = [
     src / 'progress.js',
     src / 'audio.js',
     src / 'net.js',
+    src / 'wsroom.js',
     src / 'relay.js',
     src / 'places.js',
     src / 'club.js',
