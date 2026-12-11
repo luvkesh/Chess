@@ -91,14 +91,15 @@ def fans(P, sides, phase, h0, h1, spread, rays, body='body'):
             P.tube(pts, 'gold', 0.0024)
 
 
-_STEEL = bl.mat((92, 88, 88), 0.34, 0.9)
+_STEEL = bl.mat((60, 56, 56), 0.36, 0.9)
 for _s, _glow in (('w', bl.mat((30, 110, 0), 0.1, coat=0.8, glow=0.12)), ('b', bl.mat((60, 110, 0), 0.1, coat=0.8, glow=0.12))):
     MATS[_s]['steel'] = _STEEL
     MATS[_s]['glow'] = _glow
-    MATS[_s]['lamp'] = bl.mat((0, 130, 255), 0.3, glow=0.16)
+    MATS[_s]['emerald'] = bl.gem((80, 150, 30), 1.58)
+    MATS[_s]['lamp'] = bl.mat((90, 190, 245), 0.6, glow=0.35, wear=0.0)
 
 
-def rook(P, sq=1.414):
+def rook(P, sq=1.38):
     """a stepped Deco tower on a turned steel drum: square tiers (a face to the front) that
     step in as they rise; on each face piers, pointed windows framed in gold (lit amber, green
     glass), corner pinnacles, a spire on top"""
@@ -117,7 +118,7 @@ def rook(P, sq=1.414):
         phi = (k + 0.5) * 2 * math.pi / n
         P.gem(P.seen(0.06, body='drum'), phi, 0.016, 0.03, 'gold', cut='kite', bezel=None, body='drum')
     for phi in (0.0, math.pi):
-        P.gem(P.seen(0.06, body='drum'), phi, 0.022, 0.05, 'gem', bezel='gold', body='drum')
+        P.gem(P.seen(0.06, body='drum'), phi, 0.022, 0.05, 'emerald', bezel='gold', body='drum')
 
 
 ROOK_OUT = {'w': [(0.13, 0.298, 0.008), (0.3, 0.81, 0.016)], 'b': [(0.35, 0.62, 0.009)]}
@@ -222,9 +223,14 @@ def rook_b(P, F):
     for off in (0.0, 0.018, 0.034):
         pts = [((0.2 - off) * (1 - t) ** 1.6, 0.13 + (0.37 - 0.13 - off * 0.6) * t) for t in np.linspace(0, 1, 16)]
         F.line(pts, 0.004, 'gold', 0.0045 if off == 0 else 0.0032, mirror=True)
-    for x, h in ((0.12, 0.29), (0.16, 0.2)):
-        F.line([(x - 0.025, h), (x, h + 0.025), (x + 0.025, h)], 0.003, 'gold', 0.0025, mirror=True)
-        F.line([(x, h - 0.02), (x, h + 0.03)], 0.003, 'gold', 0.0025, mirror=True)
+    # deco sunbursts either side of the arch, gold edges along every step
+    for x, h in ((0.135, 0.27), (0.17, 0.175)):
+        for t in np.linspace(-1, 1, 5):
+            F.line([(x, h), (x + 0.03 * math.sin(t * 1.1), h + 0.04 * math.cos(t * 1.1))], 0.003, 'gold', 0.0022, mirror=True)
+        F.line([(x - 0.032, h), (x + 0.032, h)], 0.003, 'gold', 0.0025, mirror=True)
+    for h in (0.148, 0.248, 0.347, 0.617, 0.697, 0.827):
+        a = F.a(h - 0.006)
+        F.line([(-a, h - 0.004), (a, h - 0.004)], 0.002, 'gold', 0.003)
     # three lit bays with gold window bars, piers between them
     F.window(-0.07, 0.07, 0.36, 0.612, 0.612, 'lamp', bars=(-0.047, -0.023, 0.0, 0.023, 0.047), rails=(0.42, 0.48, 0.54))
     F.window(-0.055, 0.055, 0.63, 0.66, 0.70, 'lamp', bars=(-0.027, 0.0, 0.027))
