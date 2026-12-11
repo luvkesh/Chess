@@ -1,0 +1,165 @@
+"""Olympian Marble modelled in Blender (bl.py) to its design pictures (pics/olympian, the design
+the owner was shown): white Pentelic marble and black veined marble with gilded bronze.
+  /opt/bv/bin/python tools/model/bl.py olympian_bl OUT.jpg r w"""
+import math
+
+import bl
+
+PICS = '/tmp/claude-0/ref/olympian'
+TILT = 6.0
+
+_WHITE = bl.mat((214, 226, 234), 0.25, coat=0.3,
+                veins={'colour': (170, 190, 205), 'scale': 0.3, 'width': 0.01, 'amount': 0.35, 'warp': 0.35})
+_BLACK = bl.mat((20, 19, 19), 0.15, coat=0.6,
+                veins={'colour': (70, 70, 74), 'scale': 0.3, 'width': 0.006, 'amount': 0.08, 'warp': 0.35})
+_GOLD = bl.mat((95, 205, 240), 0.25, 1.0)
+_BRONZE = bl.mat((60, 160, 215), 0.35, 1.0)
+MATS = {'w': {'body': _WHITE, 'gold': _GOLD, 'gem': _GOLD, 'bronze': _BRONZE, 'ink': bl.mat((40, 40, 45), 0.5)},
+        'b': {'body': _BLACK, 'gold': _GOLD, 'gem': _GOLD, 'bronze': _BRONZE, 'ink': bl.mat((12, 12, 12), 0.3)}}
+PALETTE = {'w': {'gold': [(40, 150, 225), (25, 105, 190), (90, 200, 245), (30, 110, 170), (60, 170, 220)],
+                 'body': [(200, 212, 226), (170, 190, 215), (225, 232, 240)], 'dark': [(15, 50, 80), (40, 80, 110), (10, 35, 60)]},
+           'b': {'gold': [(40, 150, 225), (25, 105, 190), (90, 200, 245), (30, 110, 170)],
+                 'body': [(30, 28, 28), (60, 58, 58), (15, 15, 15)], 'dark': [(15, 50, 80), (40, 80, 110), (10, 35, 60)]}}
+
+
+def flutes(P, h0, h1, n, radius, body='body', phase=0.0, skip=()):
+    for k in range(n):
+        a = phase + k * 2 * math.pi / n
+        if any(abs(math.remainder(a - b, 2 * math.pi)) < 1.2 * math.pi / n for b in skip):
+            continue
+        P.meridian(a, h0, h1, 'body', radius, body=body, proud=0.45)
+
+
+def block(P, phi, r0, r1, half_w, h0, h1, mat='body', bevel=0.006, name='merlon'):
+    """a squared block standing on a part at angle phi, from radius r0 out to r1, half_w across"""
+    n = bl.Vector((math.sin(phi), -math.cos(phi), 0.0))
+    t = bl.Vector((math.cos(phi), math.sin(phi), 0.0))
+    V = [tuple(t * u + n * v + bl.Vector((0, 0, z))) for u in (-half_w, half_w) for v in (r0, r1) for z in (h0, h1)]
+    F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    ob = bl.make(name, V, F, [P.m(mat)], [0] * 6, smooth=False)
+    if bevel:
+        b = ob.modifiers.new('round', 'BEVEL')
+        b.width = bevel
+        b.segments = 2
+        ob = bl.evaluated(ob)
+    return P.add(ob)
+
+
+def rook(P):
+    pal = PALETTE[P.side]
+    # stepped plinth with two gold bands, torus, then the fluted drum
+    P.lathe(P.fit(0.0, 0.215), [(0.04, 'body'), (0.06, 'gold'), (0.145, 'body'), (0.165, 'gold'), (1.0, 'body')])
+    P.lathe([(h, max(r - 0.024, 0.0)) for h, r in P.fit(0.212, 0.705)], [(1.0, 'body')], name='drum')
+    piers = [0.0, math.pi]
+    flutes(P, 0.235, 0.7, 24, 0.028, body="drum", phase=math.pi / 24, skip=piers)
+    rd = P.r(0.45, 'drum')
+    for a in piers:
+        block(P, a, rd - 0.02, rd + 0.022, 0.035, 0.225, 0.7, bevel=0.004, name='pier')
+    # frieze: gold band with the Greek key in relief, then the collar
+    P.lathe(P.fit(0.7, 0.81), [(0.725, 'body'), (0.797, 'gold'), (1.0, 'body')], name='frieze')
+    # the frieze: a row of square gold cells, each holding a carved key
+    rf = P.r(0.76, 'frieze')
+    for k in range(40):
+        a = k * 2 * math.pi / 40
+        block(P, a, rf - 0.01, rf + 0.006, 0.004, 0.728, 0.792, mat='bronze', bevel=0.0, name='cell')
+        block(P, a + math.pi / 40, rf - 0.01, rf + 0.004, 0.012, 0.745, 0.775, mat='bronze', bevel=0.002, name='key')
+    head = P.fit(0.805, 0.895)
+    R = head[-1][1]
+    P.lathe(head + [(0.9, R - 0.01), (0.9, 0.0)], [(1.0, 'body')], name='head')
+    # six square merlons, one to the front, standing a little proud of the ring
+    for k in range(6):
+        block(P, k * math.pi / 3, R - 0.09, R + 0.02, 0.075, 0.89, 1.0)
+
+
+def cross(P, h0, h1, arm0, arm1, half_arm, half_stem, depth=0.016):
+    block(P, 0.0, -depth, depth, half_stem, h0, h1, mat='gold', bevel=0.004, name='cross')
+    for sgn in (-1, 1):
+        c = sgn * (half_stem + half_arm) / 2
+        V = [(c + u * (half_arm - half_stem) / 2, v, z) for u in (-1, 1) for v in (-depth * 0.96, depth * 0.96)
+             for z in (arm0, arm1)]
+        F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        ob = bl.make('arm', V, F, [P.m('gold')], [0] * 6, smooth=False)
+        b = ob.modifiers.new('round', 'BEVEL')
+        b.width = 0.004
+        b.segments = 2
+        P.add(bl.evaluated(ob))
+
+
+def shaft(P, h0, h1, n, radius, name='shaft'):
+    """a fluted column: the outline brought in so the flutes' ridges, not the core, make the edge"""
+    P.lathe([(h, max(r - 0.85 * radius, 0.0)) for h, r in P.fit(h0, h1)], [(1.0, 'body')], name=name)
+    flutes(P, h0 + 0.008, h1 - 0.008, n, radius, body=name)
+
+
+def king(P):
+    pal = PALETTE[P.side]
+    # stepped plinth: carved gold foot, marble step, a gold bead, the upper step
+    P.lathe(P.fit(0.0, 0.135), [(0.022, 'gold'), (1.0, 'body')])
+    P.ring(0.072, 0.01, mat='gold', out=0.003)
+    shaft(P, 0.13, 0.515, 22, 0.011)
+    P.relief(pal, 'dark', (-0.03, 0.025, -0.3, 0.3), 'ink', depth=0.003, repeat=2, min_px=6)
+    # carved band: a dark-inked meander below a moulded ring, the disc it carries
+    P.lathe(P.fit(0.51, 0.6), [(1.0, 'body')], name='band')
+    P.relief(pal, 'dark', (0.515, 0.58, -0.16, 0.16), 'ink', depth=0.004, body='band', repeat=2, min_px=6)
+    # the drum and its gold laurel wreath, the dome and its neck
+    drum = [(h, r - (0.012 if 0.685 <= h <= 0.75 else 0.0)) for h, r in P.fit(0.6, 0.85)]
+    P.lathe(drum, [(0.684, 'body'), (0.752, 'gold'), (1.0, 'body')], name='drum')
+    P.relief(pal, 'gold', (0.66, 0.76, -0.14, 0.14), 'gold', depth=0.012, body='drum', repeat=2, min_px=10)
+    cross(P, 0.845, 1.0, 0.897, 0.943, 0.075, 0.022)
+
+
+def queen(P):
+    pal = PALETTE[P.side]
+    P.lathe(P.fit(0.0, 0.155), [(0.018, 'gold'), (0.084, 'body'), (0.096, 'gold'), (1.0, 'body')])
+    shaft(P, 0.15, 0.545, 22, 0.011)
+    # Corinthian capital: astragal, bell, abacus; the leaves in relief
+    P.lathe(P.fit(0.54, 0.7), [(1.0, 'body')], name='capital')
+    P.relief(pal, 'body', (0.56, 0.69, -0.18, 0.18), 'body', depth=0.01, body='capital', repeat=4, min_px=30)
+    P.relief(pal, 'gold', (0.56, 0.69, -0.18, 0.18), 'gold', depth=0.012, body='capital', repeat=2, min_px=8)
+    # the cup and the crown on it
+    cup = P.fit(0.7, 0.845)
+    R = cup[-1][1]
+    P.lathe(cup + [(0.85, R - 0.004), (0.85, R - 0.014), (0.8, 0.0)], [(1.0, 'body')], name='cup')
+    # the crown: a white scalloped rim with a gold bead, gold points with round tips
+    P.crown(0.838, 0.9, R - 0.012, R + 0.006, 10, 'body', rim=None, shape='arch', width=2 * math.pi / 10 * 0.98,
+            thick=0.012, flare=1.0)
+    P.ring(0.842, 0.01, body='cup', mat='gold', out=0.002)
+    P.crown(0.86, 0.95, R - 0.004, 0.168, 10, 'gold', rim=None, shape='flame', width=0.12, thick=0.012, flare=1.0)
+    for k in range(10):
+        a = k * math.pi / 5
+        rr = 0.168 - 0.006
+        P.gem_at(bl.Vector((rr * math.sin(a), -rr * math.cos(a), 0.945)), a, 0.014, 0.016, 'gold', cut='round',
+                 bezel=None)
+    P.lathe([(0.86, 0.0), (0.86, 0.05)] + P.fit(0.88, 1.0, core=True), [(1.0, 'gold')], name='finial')
+
+
+def bishop(P):
+    pal = PALETTE[P.side]
+    P.lathe(P.fit(0.0, 0.155), [(0.024, 'gold'), (1.0, 'body')])
+    shaft(P, 0.15, 0.47, 18, 0.013)
+    P.lathe(P.fit(0.465, 0.59), [(0.508, 'gold'), (0.535, 'body'), (0.575, 'gold' if P.side == 'w' else 'body'),
+                                (1.0, 'body')], name='collar')
+    cap = 0.835 if P.side == 'b' else 0.92
+    P.lathe(P.fit(0.585, 0.925), [(cap, 'body'), (1.0, 'gold')], name='mitre')
+    P.relief(pal, 'gold', (0.6, cap, -0.12, 0.12), 'gold', depth=0.008, body='mitre', repeat=1, min_px=20)
+    P.lathe([(0.915, 0.0), (0.915, 0.02)] + P.fit(0.93, 1.0, core=True), [(1.0, 'gold')], name='spike')
+
+
+def pawn(P):
+    pal = PALETTE[P.side]
+    P.lathe(P.fit(0.0, 0.245), [(0.065, 'gold'), (0.145, 'body'), (0.175, 'gold'), (1.0, 'body')])
+    shaft(P, 0.24, 0.535, 16, 0.014)
+    P.lathe(P.fit(0.53, 0.625), [(0.565, 'gold'), (0.575, 'body'), (1.0, 'gold')], name='saucer')
+    c, rb = 0.812, 0.19
+    ball = [(c - rb * math.cos(t), rb * math.sin(t)) for t in [0.6 + i * (math.pi - 0.6) / 60 for i in range(61)]]
+    ball = [(0.625, 0.0), (0.625, ball[0][1])] + ball
+    P.lathe(ball, [(1.0, 'body')], name='ball')
+    # gold drops: under the saucer on the white column, round the ball on both
+    if P.side == 'w':
+        for k in range(10):
+            P.gem(0.465, k * math.pi / 5, 0.014, 0.026, 'gold', cut='oval', body='shaft', bezel=None, rise=0.8)
+    for k in range(12):
+        P.gem(0.832, k * math.pi / 6, 0.028, 0.02, 'gold', cut='oval', body='ball', bezel=None, rise=0.9)
+
+
+MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
