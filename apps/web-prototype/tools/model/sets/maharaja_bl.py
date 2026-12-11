@@ -7,22 +7,23 @@ import math
 import bl
 
 PICS = 'tools/model/pics/maharaja-ref'
-TILT = 6.0
+import os
+TILT = float(os.environ.get('TILT', '6.0'))
 
 _WJADE = bl.mat((205, 222, 232), 0.18, coat=0.6,
                 veins={'colour': (170, 200, 215), 'scale': 0.3, 'width': 0.015, 'amount': 0.35, 'warp': 0.4})
 _GJADE = bl.mat((40, 90, 20), 0.15, coat=0.7,
                 veins={'colour': (70, 140, 50), 'scale': 0.3, 'width': 0.015, 'amount': 0.45, 'warp': 0.4})
 _GOLD = bl.mat((50, 165, 230), 0.22, 1.0)
-_RUBY = bl.gem((35, 25, 160))
+_RUBY = bl.mat((10, 3, 105), 0.06, 0.35, coat=1.0)
 _EMER = bl.gem((110, 140, 20))
 _AGATE = bl.mat((60, 75, 95), 0.2, coat=0.6)
-_ENAMEL = bl.mat((12, 6, 70), 0.4, coat=0.3)
-_CORAL = bl.gem((30, 50, 200))
+_ENAMEL = bl.mat((8, 2, 72), 0.22, 0.6)
+_CORAL = bl.mat((20, 25, 170), 0.06, 0.3, coat=1.0)
 _AMETH = bl.gem((120, 40, 90))
 _DIAM = bl.gem((235, 235, 230), ior=2.4)
-MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH},
-        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH}}
+MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'green': _GJADE},
+        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'green': _EMER}}
 PALETTE = {'w': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(215, 225, 232), (180, 195, 205)],
                  'gem': [(35, 30, 160)], 'dark': [(30, 30, 30)]},
            'b': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(40, 90, 20), (70, 130, 40)],
@@ -96,7 +97,7 @@ def pawn(P):
 
 def queen(P):
     # gold foot, fluted jade bell and waist, jewelled collar, fluted cup, enamelled crown band
-    body = fit(P, 0.0, 0.79, sigma=1.5)
+    body = fit(P, 0.0, 0.79, sigma=0.8)
     P.lathe(bl.groove(body, 0.02, 0.006, 0.004),
             [(0.035, 'gold'), (0.112, 'body'), (0.12, 'gold'), (0.49, 'body'), (0.512, 'gold'), (0.755, 'body'),
              (0.762, 'gold'), (0.782, 'enamel'), (1.0, 'gold')])
@@ -111,24 +112,31 @@ def queen(P):
     P.lathe(dome, [(1.0, 'body')], name='dome')
     for k in range(8):
         P.meridian(k * math.pi / 4 + math.pi / 8, 0.79, 0.885, 'gold', 0.004, body='dome')
-    P.crown(0.782, 0.895, top * 0.96, top * 1.6, 8, 'enamel', rim='gold', shape='flame', width=2 * math.pi / 8 * 0.8,
-            flare=1.3, thick=0.012)
+    def leaf(v):
+        # a petal: narrow at the band, widest below the middle, a long point
+        return (0.55 + 0.45 * math.sin(math.pi * min(v * 1.4, 1.0))) * max(0.0, 1 - v ** 1.8)
+    import os
+    CR, FL, WD = (float(x) for x in os.environ.get('QC', '1.45,1.1,0.75').split(','))
+    P.crown(0.782, 0.895, top * 0.96, top * CR, 8, 'enamel', rim='gold', shape='flame', width=2 * math.pi / 8 * WD,
+            flare=FL, thick=0.012, gem='gem', gem_size=(0.4, 0.3))
     for k in range(8):
         phi = k * math.pi / 4
-        R = top * 1.6
+        R = top * CR
         P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.895)), phi, 0.012, 0.012, 'gold', cut='round')
     fin = [(0.885, 0.0), (0.885, 0.015)] + P.fit(0.89, 1.0, core=True)
     P.lathe(fin, [(0.925, 'gold'), (0.965, 'gem'), (1.0, 'gold')], name='finial')
     # stones: the emerald medallion at the front, rubies round the swell, the collar's rubies and
     # emeralds, small stones round the crown band
-    P.gem(P.seen(0.155), 0.0, 0.03, 0.03, 'emerald', cut='round', bezel='gold', rim=0.5, upright=0.6)
+    P.relief(PALETTE['w'], 'gold', (0.11, 0.205, -0.09, 0.09), 'gold', depth=0.006, min_px=10)
+    P.gem(P.seen(0.155), 0.0, 0.028, 0.028, 'emerald', cut='round', bezel='gold', rim=0.4, upright=0.6)
     for phi in (-0.35, 0.35):
         P.gem(P.seen(0.155), phi, 0.018, 0.022, 'emerald', cut='oval', bezel='gold', upright=0.6)
     for k in range(6):
-        P.gem(P.seen(0.235), k * math.pi / 3 + math.pi / 6, 0.018, 0.02, 'gem', cut='oval', bezel='gold', upright=0.5)
+        P.gem(P.seen(0.235), k * math.pi / 3 + math.pi / 6, 0.016, 0.018, 'gem', cut='oval', bezel='gold', upright=0.5,
+              rise=0.2)
         P.gem(P.seen(0.555), k * math.pi / 3, 0.02, 0.024, 'gem', cut='oval', bezel='gold')
     for k in range(8):
-        P.gem(P.seen(0.50), k * math.pi / 4 + math.pi / 8, 0.016, 0.016, 'emerald', cut='round', bezel='gold')
+        P.gem(P.seen(0.50), k * math.pi / 4 + math.pi / 8, 0.015, 0.015, 'emerald', cut='round', bezel='gold', rise=0.2)
     for k in range(18):
         P.gem(0.772, k * math.pi / 9, 0.008, 0.008, 'gem' if k % 2 else 'diamond', cut='round', bezel='gold', rim=0.4)
 
@@ -163,4 +171,47 @@ def bishop(P):
     P.gem(P.seen(0.655), 0.0, 0.024, 0.032, 'amethyst', cut='oval', bezel='gold', rim=0.35)
 
 
-MODELS = {'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def _bar(P, x0, x1, z0, z1, d, mat, bevel=0.006):
+    """a bevelled gold bar in the picture plane (the cross's arms)"""
+    V = [(x, y, z) for x in (x0, x1) for y in (-d, d) for z in (z0, z1)]
+    F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    ob = P.add(bl.make('bar', V, F, [P.m(mat)], smooth=True))
+    mod = ob.modifiers.new('bevel', 'BEVEL')
+    mod.width, mod.segments, mod.harden_normals = bevel, 5, False
+    return ob
+
+
+def king(P):
+    # gold rope foot, the carved drum, a cushion, the fluted column, the carved capital, a ring of
+    # rubies, the jade bell, a gold ring, the ribbed onion dome and the gold cross
+    body = fit(P, 0.0, 0.615, sigma=1.0)
+    P.lathe(body, [(0.012, 'gold'), (0.607, 'body'), (1.0, 'gold')])
+    for k in range(20):
+        P.meridian(k * math.pi / 10, 0.31, 0.44, 'body', 0.007)
+    for k in range(28):
+        P.meridian(k * math.pi / 14, 0.215, 0.255, 'gold', 0.003)
+    # the gold rope round the foot's rim
+    P.ring(0.008, 0.008, mat='gold')
+    # the onion dome above its gold ring
+    dome = fit(P, 0.62, 0.82, sigma=1.0)
+    P.lathe(dome, [(1.0, 'body')], name='dome')
+    P.ring(0.618, 0.009, mat='gold', body='body')
+    for k in range(24):
+        P.meridian(k * math.pi / 12, 0.63, 0.815, 'gold', 0.003, body='dome')
+    # the cross
+    _bar(P, -0.0155, 0.0155, 0.80, 0.994, 0.015, 'gold', bevel=0.011)
+    _bar(P, -0.067, 0.067, 0.899, 0.942, 0.0151, 'gold', bevel=0.011)
+    # rubies round the ring under the bell, emeralds on the bell and the drum
+    for k in range(14):
+        P.gem(P.seen(0.507), k * math.pi / 7, 0.016, 0.016, 'gem', cut='round', bezel='gold', rim=0.3, rise=0.12)
+    for k in range(6):
+        P.gem(P.seen(0.575), k * math.pi / 3 + math.pi / 6, 0.016, 0.02, 'emerald', cut='oval', bezel='gold')
+    # the carving: green jade leaves and gold scrolls on the drum, scrolls on the band and capital
+    pal = dict(PALETTE['w'], green=[(40, 110, 50), (30, 80, 40), (70, 150, 90)])
+    P.relief(pal, 'green', (0.05, 0.205, -0.3, 0.3), 'green', depth=0.008, repeat=2, min_px=20)
+    P.wire(P.lines(pal, ['gold', 'dark'], (0.05, 0.205, -0.3, 0.3), min_px=8), 'gold', radius=0.0028, repeat=2)
+    P.wire(P.lines(pal, ['gold', 'dark'], (0.26, 0.305, -0.2, 0.2), min_px=6), 'gold', radius=0.0025, repeat=2)
+    P.wire(P.lines(pal, ['gold', 'dark'], (0.445, 0.495, -0.25, 0.25), min_px=6), 'gold', radius=0.0025, repeat=2)
+
+
+MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
