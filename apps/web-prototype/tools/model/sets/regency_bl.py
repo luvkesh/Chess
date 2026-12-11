@@ -267,19 +267,24 @@ def king(P):
     for k in range(24):
         Pn, N, T, U = P.frame(0.74, k * math.pi / 12)
         _blob(P, Pn + N * 0.004, (T, N, U), (0.007, 0.007, 0.007), 'gold')
-    # the crown: arches up from the band to the orb, points between them
+    # the crown: a flared gold cup, eight open points standing round its rim, four arches
+    # rising inside them to the orb
     R0 = bl.radius(prof, 0.758)
-    for k in range(8):
-        phi = k * math.pi / 4
+    cup = [(0.752, 0.0), (0.752, R0 - 0.004), (0.775, R0 + 0.012), (0.795, R0 + 0.026), (0.8, R0 + 0.026),
+           (0.8, R0 + 0.012), (0.78, R0 - 0.01), (0.78, 0.0)]
+    P.lathe(bl.fillet(cup, 0.003), [(1.0, 'gold')], name='cup')
+    P.ring(0.797, 0.008, body='cup', mat='gold', out=0.0, r=R0 + 0.026)
+    fret(P, 0.798, 0.885, R0 + 0.022, R0 + 0.03, 8, 0.17, curl=0.012, wire=0.0065)
+    for k in range(4):
+        phi = k * math.pi / 2 + math.pi / 4
         pts = []
-        for t in np.linspace(0, 1, 32):
-            R = (R0 + 0.035 * math.sin(math.pi * min(t / 0.6, 1.0))) * (1 - t ** 3) + 0.012
-            h = 0.76 + 0.135 * math.sin(math.pi * t / 2) ** 0.7
+        for t in np.linspace(0, 1, 30):
+            R = (R0 + 0.012) * math.cos(math.pi * t / 2) ** 0.8 + 0.008
+            h = 0.8 + 0.1 * math.sin(math.pi * t / 2) ** 1.3
             pts.append((R * math.sin(phi), -R * math.cos(phi), h))
-        P.tube(pts, 'gold', 0.0085)
-    fret(P, 0.758, 0.865, R0 - 0.004, R0 + 0.02, 8, 0.12, phase=math.pi / 8, tines=False, curl=0.012)
-    cap = [(0.755, 0.0), (0.755, R0 - 0.03), (0.8, R0 - 0.045), (0.85, R0 - 0.07), (0.88, 0.04), (0.9, 0.0)]
-    P.lathe(cap, [(1.0, 'body')], name='cap')
+        P.tube(pts, 'gold', 0.008)
+    cap = [(0.78, 0.0), (0.78, R0 - 0.02), (0.82, R0 - 0.035), (0.86, R0 - 0.07), (0.885, 0.025), (0.895, 0.0)]
+    P.lathe(cap, [(1.0, 'gold')], name='cap')
     # the orb and the cross
     P.lathe([(0.895, 0.0), (0.895, 0.02), (0.905, 0.028), (0.918, 0.022), (0.925, 0.0)], [(1.0, 'gold')], name='orb')
     P.tube([(0, 0, 0.92), (0, 0, 1.0)], 'gold', 0.011)
@@ -347,14 +352,25 @@ def rook(P):
     pal = PALETTE[P.side]
     prof = fit(P, 0.0, 0.86)
     body(P, prof, [(0.02, 'gold'), (0.7, 'body'), (1.0, 'body')], [])
-    # acanthus leaves round the column's foot
+    # acanthus leaves round the column's foot, curling out
     for k in range(10):
         phi = k * math.pi / 5
-        Pn, N, T, U = P.frame(0.3, phi)
-        _blob(P, Pn - N * 0.01, (T, N, U), (0.045, 0.028, 0.08), 'body')
-    # arched panels up the column, gold lines in them
+        leaf(P, 0.2, 0.37, phi, 0.06, mat='body', depth=0.03, vein=False, shape=0.5)
+        leaf(P, 0.21, 0.31, phi + math.pi / 10, 0.04, mat='body', depth=0.022, vein=False, shape=0.5)
+    # arched panels up the column: raised frames, a gold scroll pair and a pearl in each
     for k in range(10):
-        P.meridian(k * math.pi / 5 + math.pi / 10, 0.38, 0.66, 'body', 0.008)
+        a = k * math.pi / 5 + math.pi / 10
+        w = 0.135
+        side = [(h, a - w) for h in np.linspace(0.37, 0.63, 12)]
+        arch = [(0.63 + 0.035 * math.sin(math.pi * t), a - w + 2 * w * t) for t in np.linspace(0, 1, 14)]
+        side2 = [(h, a + w) for h in np.linspace(0.63, 0.37, 12)]
+        P.tube([_surf(P, 'body', h, ph, 0.002) for h, ph in side + arch + side2], 'body', 0.0055)
+        for hh in (0.43, 0.53):
+            scroll(P, hh, a - 0.05, 0.024, wire=0.0042, flip=1)
+            scroll(P, hh, a + 0.05, 0.024, wire=0.0042, flip=-1)
+        P.tube([_surf(P, 'body', h, a + 0.02 * math.sin(h * 60), 0.002) for h in np.linspace(0.39, 0.6, 20)], 'gold', 0.0042)
+        Pn, N, T, U = P.frame(0.6, a)
+        _blob(P, Pn + N * 0.004, (T, N, U), (0.008, 0.008, 0.008), 'pearl')
     # the bead ring and the battlements
     for k in range(24):
         Pn, N, T, U = P.frame(0.735, k * math.pi / 12)
@@ -362,7 +378,7 @@ def rook(P):
     R = bl.radius(prof, 0.85)
     top = [(0.855, 0.0), (0.855, R), (1.0, R), (1.0, R - 0.05), (0.92, R - 0.05), (0.92, 0.0)]
     P.lathe(top, [(1.0, 'body')], name='top')
-    P.notches('top', 0.925, [k * math.pi / 5 + math.pi / 10 for k in range(10)], 0.06, inner=R - 0.05, round_=0.008)
+    P.notches('top', 0.925, [k * math.pi / 6 + math.pi / 12 for k in range(12)], 0.05, inner=R - 0.05, round_=0.008)
 
 
 MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
