@@ -163,28 +163,32 @@ def rook(P):
     P.lathe(P.fit(0.905, 1.0, iters=10, tol=0.15), [(1.0, 'gold')], name='finial')
 
 
-def petal(P, phi, h0, h1, half, thick, mat, name='petal', tip=0.1, edge='gold', prof=None):
-    """a leaf of a tulip: part of the turned outline (the picture's own reach at each height)
-    spanning `half` radians either side of phi, `thick` deep, closing to a point over its top
-    `tip` of height; a gold wire round its edge"""
+def petal(P, phi, h0, h1, half, thick, mat, name='petal', tip=0.1, edge='gold', prof=None, round_=0.0):
+    """a leaf of a tulip (or a lobe of a cape): part of a turned outline (the picture's own reach
+    at each height, or prof) spanning `half` radians either side of phi, `thick` deep, closing to
+    a point over its top `tip` of height, its foot rounded up by round_ at the sides; a gold
+    wire round its edge"""
     prof = prof or P.fit(h0, h1, iters=10, tol=0.2)
     hs = np.array([h for h, _ in prof])
     rs = np.array([r for _, r in prof])
-    nH, nA = 40, 16
-    H = np.linspace(h0, h1, nH)
-    R = np.interp(H, hs, rs)
-    V, F = [], []
+    nH, nA = 40, 17
 
     def ang(h):
         return half * min(1.0, max(0.0, (h1 - h) / tip)) ** 0.7
 
-    for side, dr in ((0, 0.0), (1, -thick)):
-        for h, r in zip(H, R):
-            a = ang(h)
+    def at(i, j, dr=0.0, out=0.0):
+        u = -1 + 2 * j / (nA - 1)
+        hb = h0 + round_ * u * u
+        h = hb + (h1 - hb) * i / (nH - 1)
+        r = max(float(np.interp(h, hs, rs)) + dr + out, 0.004)
+        t = phi + u * ang(h)
+        return (r * math.sin(t), -r * math.cos(t), h)
+
+    V, F = [], []
+    for dr in (0.0, -thick):
+        for i in range(nH):
             for j in range(nA):
-                t = phi - a + 2 * a * j / (nA - 1)
-                rr = max(r + dr, 0.004)
-                V.append((rr * math.sin(t), -rr * math.cos(t), h))
+                V.append(at(i, j, dr))
     n = nH * nA
     idx = lambda s_, i, j: s_ * n + i * nA + j
     for i in range(nH - 1):
@@ -198,12 +202,8 @@ def petal(P, phi, h0, h1, half, thick, mat, name='petal', tip=0.1, edge='gold', 
         F.append([idx(0, nH - 1, j), idx(0, nH - 1, j + 1), idx(1, nH - 1, j + 1), idx(1, nH - 1, j)])
     ob = P.add(bl.make(name, V, F, [P.m(mat)], smooth=True, sharp=60))
     if edge:
-        for sgn in (-1, 1):
-            pts = []
-            for h, r in zip(H, R):
-                t = phi + sgn * ang(h)
-                pts.append(Vector(((r + 0.001) * math.sin(t), -(r + 0.001) * math.cos(t), h)))
-            P.tube(pts, edge, 0.0035)
+        rim = [at(i, 0, out=0.001) for i in range(nH - 1, -1, -1)] + [at(0, j, out=0.001) for j in range(1, nA - 1)] + [at(i, nA - 1, out=0.001) for i in range(nH)]
+        P.tube([Vector(p) for p in rim], edge, 0.0035)
     return ob
 
 
@@ -239,4 +239,47 @@ def bishop(P):
     P.lathe([(0.97, 0.0), (0.975, 0.01), (1.0, 0.0)], [(1.0, 'gold')], name='spire')
 
 
-MODELS = {'r': rook, 'b': bishop}
+def pleat(ob, h0, h1, n, amp, phase=0.0):
+    """folds pressed into a turned part between h0 and h1: n pleats, amp of its radius"""
+    for v in ob.data.vertices:
+        x, y, z = v.co
+        if h0 <= z <= h1:
+            r = math.hypot(x, y)
+            if r < 1e-6:
+                continue
+            phi = math.atan2(x, -y)
+            fade = math.sin(math.pi * (z - h0) / (h1 - h0)) ** 0.3
+            k = 1 + amp * fade * math.cos(n * phi + phase)
+            v.co = (x * k, y * k, z)
+    ob.data.update()
+
+
+def pawn(P):
+    w = P.side == 'w'
+    # the drum and its cap
+    P.lathe(P.fit(0.0, 0.205, iters=12, tol=0.8),
+            [(0.13, 'gold'), (0.19, 'body'), (1.0, 'gold')] if w else [(0.02, 'gold'), (0.12, 'body'), (0.135, 'gold'), (0.19, 'body'), (1.0, 'gold')], name='drum')
+    quatrefoils(P, 'drum', 0.065, 10, 0.02)
+    # the robe: a pleated skirt flaring over the drum, a smooth gown rising to the neck, and over
+    # it a cape of four hanging lobes, open at the front
+    skirt = P.fit(0.2, 0.345, iters=10, tol=1.5) + [(0.35, 0.2)]
+    sk = P.lathe([(h, r * (0.98 if w else 1.02)) for h, r in skirt], [(0.3, 'red' if w else 'body'), (1.0, 'red' if w else 'body')], name='skirt')
+    pleat(sk, 0.2, 0.345, 16, 0.035)
+    P.tube([Vector((0.29 * math.sin(t), -0.29 * math.cos(t), 0.205)) for t in np.linspace(0, 2 * math.pi, 65)[:-1]], 'gold', 0.004, closed=True)
+    gown = [(h, r * 0.82) for h, r in P.fit(0.2, 0.62, iters=10, tol=2.0)] + [(0.66, 0.11)]
+    P.lathe(gown, [(0.36, 'red' if w else 'lamp'), (1.0, 'red' if w else 'body')], name='body')
+    lo = 0.355 if w else 0.33
+    lobe = [(h, r + 0.002) for h, r in P.fit(lo, 0.62, iters=10, tol=1.5)]
+    for phi in (0.96, -0.96, math.pi - 0.96, -math.pi + 0.96):
+        petal(P, phi, lobe[0][0], lobe[-1][0], 0.55, 0.012, 'body', name='lobe', tip=0.02, prof=lobe, round_=0.04)
+    # the ruff at the neck, the gold dish, the ball
+    P.lathe(P.fit(0.6, 0.7, iters=12, tol=1.0), [(0.62, 'gold'), (1.0, 'body')], name='ruff')
+    P.lathe(P.fit(0.68, 0.815, iters=12, tol=0.8), [(1.0, 'gold')], name='dish')
+    R, c = 0.156, 0.843
+    P.lathe([(c - R * math.cos(t), R * math.sin(t)) for t in np.linspace(0.25, math.pi, 30)], [(1.0, 'body')], name='ball')
+    P.lathe([(0.99, 0.0), (0.992, 0.012), (1.0, 0.0)], [(1.0, 'gold')], name='knob')
+    if not w:
+        P.gem(P.seen(0.79, body='dish'), 0.0, 0.035, 0.05, 'gold', cut='kite', bezel=None, body='dish', upright=1.0)
+
+
+MODELS = {'r': rook, 'b': bishop, 'p': pawn}
