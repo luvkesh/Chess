@@ -5,6 +5,9 @@ gold (bronze for Void), and light shining from inside (amber for Light, blue for
 import math
 import os
 
+import cv2
+import numpy as np
+
 import bl
 
 
@@ -323,3 +326,42 @@ def pawn(P):
 
 
 MODELS = {'r': rook, 'q': queen, 'b': bishop, 'p': pawn}
+
+
+DETAIL = 'tools/model/pics/lumen-detail'   # lineup crops 3x (white) and the hero pictures (black)
+
+
+def _gold(pic, c_min=40.0, min_area=0.0003):
+    """the picture's gold on a figure: strongly coloured gold-hued pixels in pieces big enough
+    to be a part; specks and warm shading left out"""
+    L = pic.lab()
+    a, b = L[..., 1] - 128.0, L[..., 2] - 128.0
+    hue = np.degrees(np.arctan2(b, a))
+    m = ((np.hypot(a, b) > c_min) & (hue > 40) & (hue < 90) & (pic.dmask > 0)).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros(n, bool)
+    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= min_area * m.size
+    return keep[lab].astype(np.uint8)
+
+
+def knight(P):
+    w = P.side == 'w'
+    top = 0.2 if w else 0.25
+    base = fit(P, 0.0, top + 0.03, tol=0.006)
+    spans = ([(0.05, 'gold'), (0.17, 'body'), (top - 0.01, 'gold'), (1.0, 'body')] if w else
+             [(0.03, 'gold'), (0.14, 'body'), (0.155, 'gold'), (top - 0.01, 'body'), (1.0, 'gold')])
+    P.lathe(base, spans)
+    P.figure(cut=top - 0.01, gold=_gold(P.pic), smooth=12)
+
+
+def king(P):
+    w = P.side == 'w'
+    top = 0.1 if w else 0.12
+    base = fit(P, 0.0, top + 0.03, tol=0.006)
+    P.lathe(base, [(0.03, 'gold'), (top - 0.015, 'body'), (1.0, 'gold')])
+    P.figure(cut=top - 0.01, gold=_gold(P.pic), smooth=10)
+
+
+MODELS.update({'n': knight, 'k': king})
