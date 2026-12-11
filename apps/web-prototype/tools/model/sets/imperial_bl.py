@@ -16,8 +16,8 @@ DETAIL = os.path.expanduser('~/.cache/chackmate-world/imperial')
 
 _WHITE = bl.mat((214, 226, 234), 0.25, coat=0.3,
                 veins={'colour': (150, 180, 200), 'scale': 0.3, 'width': 0.01, 'amount': 0.4, 'warp': 0.35})
-_PORPHYRY = bl.mat((38, 24, 105), 0.2, coat=0.6,
-                   veins={'colour': (60, 50, 150), 'scale': 0.08, 'width': 0.004, 'amount': 0.5, 'warp': 0.6})
+_PORPHYRY = bl.mat((30, 16, 72), 0.2, coat=0.6,
+                   veins={'colour': (55, 40, 120), 'scale': 0.08, 'width': 0.004, 'amount': 0.4, 'warp': 0.6})
 _GOLD = bl.mat((95, 205, 240), 0.25, 1.0)
 _BRONZE = bl.mat((60, 160, 215), 0.35, 1.0)
 MATS = {'w': {'body': _WHITE, 'gold': _GOLD, 'gem': _GOLD, 'bronze': _BRONZE},
