@@ -608,6 +608,7 @@ def chart(ob, fine=None, smooth=0.6, steep=0.3, small=0.0015, specks=40.0):
     speck = tex < specks
     a, b = part[pairs[:, 0]], part[pairs[:, 1]]
     folded = 0
+    anchor = np.full(nf, -1, np.int32)                 # a folded speck's face: the face it joins
     for x, y in ((0, 1), (1, 0)):
         px, py = (a, b) if x == 0 else (b, a)
         sel = np.nonzero(speck[px] & ~speck[py])[0]
@@ -624,6 +625,8 @@ def chart(ob, fine=None, smooth=0.6, steep=0.3, small=0.0015, specks=40.0):
                 continue
             k = int(np.nonzero(F[fy] == shared[0])[0][0])
             uv[part == patch] = uv[fy, k]
+            # (a speck folded into one folded before it takes that one's face)
+            anchor[part == patch] = anchor[fy] if anchor[fy] >= 0 else fy
             speck[patch] = False
             folded += 1
     loops = np.zeros(len(me.polygons), np.int64)
@@ -631,6 +634,9 @@ def chart(ob, fine=None, smooth=0.6, steep=0.3, small=0.0015, specks=40.0):
     out = np.zeros((len(me.loops), 2), np.float32)
     out[(loops[:, None] + np.arange(3)).ravel()] = uv.reshape(-1, 2)
     me.uv_layers[0].data.foreach_set('uv', out.ravel())
+    if (anchor >= 0).any():
+        at = me.attributes.get('anchor') or me.attributes.new('anchor', 'INT', 'FACE')
+        at.data.foreach_set('value', anchor)
     me.update()
     return int(part.max()) + 1 - folded
 
@@ -678,6 +684,32 @@ def pack(obs, margin=MARGIN, size=ATLAS):
         uv /= (w, h)
         ob.data.uv_layers[0].data.foreach_set('uv', uv.ravel())
         ob.data.update()
+        _stick(ob)
+
+
+def _stick(ob):
+    """the specks chart() folded into a neighbouring patch, set on the middle of the face each
+    joins, where that face lies in the packed atlas. Folded to a point, a speck is an island of
+    no size of its own: the packer puts it anywhere (every speck of a piece on a few spots in
+    the gaps between patches) and it takes whatever colour lies there: gold flecks on enamel,
+    pale ones on a dark figure (up to 9 in 100 of a piece's triangles: Cocoa and Gilt's creased
+    king, Forest's knight)"""
+    me = ob.data
+    at = me.attributes.get('anchor')
+    if at is None:
+        return
+    a = np.zeros(len(me.polygons), np.int32)
+    at.data.foreach_get('value', a)
+    me.attributes.remove(at)
+    sel = np.nonzero(a >= 0)[0]
+    if len(sel):
+        ls = np.zeros(len(me.polygons), np.int64)
+        me.polygons.foreach_get('loop_start', ls)
+        uv = _uvs(ob)
+        mid = uv[ls[a[sel]][:, None] + np.arange(3)].mean(1)
+        uv[ls[sel][:, None] + np.arange(3)] = mid[:, None, :]
+        me.uv_layers[0].data.foreach_set('uv', uv.ravel())
+        me.update()
 
 
 def texels(ob, size=ATLAS):

@@ -275,6 +275,17 @@ VIEWS=low,pieces TRIAL=tst LOOK='{"clearcoat":0}' SET='{"face":"viewer"}' node t
   full scale and the rest finer or coarser by what can be seen of it, so the front lands at
   about 0.85 of the picture's own resolution. A soft picture gives a soft piece: the hero
   picture is the limit.
+- **Specks**: a patch of under 40 texels gets no place of its own in the atlas; its triangles
+  sit on the middle of the face they join and take that face's colour. Packs built before
+  11 Dec 2026 left them as points the packer set anywhere, so 2 to 5 in 100 of a set's
+  triangles (up to 13 in 100 of one piece) took the colour of some other part: gold flecks on
+  Cocoa and Gilt's enamel, pale ones on Forest's knight, worst on creased and noisy shapes.
+  Rebuild such a pack, or repair it as it is with
+  `python3 tools/model/pack.py specks meshes/<pack>.bin`: it moves only those triangles onto
+  the faces they touch (the pictures and every other triangle stay as they were, and a second
+  run moves none). It touches only sets sculpt.py made (the ones with a normal map): a set
+  kit.py built may map a whole face to one point of its atlas on purpose. Every sculpted pack
+  on main was repaired this way on 11 Dec 2026.
 - **Metalness is written to blue**, where three.js reads it. Packs built before 4 Dec 2026
   kept it in red only, so their metal renders as metalness 0 until they are rebuilt; a rebuild
   shows gold, brass and chrome as metal, at the strength the set's `meshLook.metal` gives
