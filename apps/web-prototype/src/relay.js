@@ -22,7 +22,11 @@
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const FIRST_MOVE_MS = 30000;   // each side has this long for its first move, or the game is called off
   const TOSS_MS = 15000;         // a friend's table adds this for the pick-a-hand before the first move
-  const AWAY_MS = 60000;         // an opponent who leaves for this long loses the game
+  const AWAY_MS = (window.__SHOT && window.__awayMs) || 60000;   // an opponent who leaves for this long loses the game (tests shorten it)
+  // A player whose line drops, or who closes or reloads the page, may come back to the game for this
+  // long (a little less than AWAY_MS, so both pages agree on who lost when nobody comes back).
+  const RESUME_MS = AWAY_MS - 5000;
+  const SAVE_KEY = 'chackmate.online.';   // + the player's id for the game: two tabs may each play one
   const FLAG_GRACE_MS = 3000;    // how far past zero an opponent's clock runs here before we call it
   const LATENCY_MS = 2000;       // the most an opponent's own clock report may give back for the network
   const ADJ = ['Brave', 'Clever', 'Happy', 'Swift', 'Quiet', 'Lucky', 'Bright', 'Gentle', 'Bold', 'Merry', 'Sunny', 'Witty', 'Calm', 'Jolly', 'Kind', 'Nimble'];
@@ -60,7 +64,7 @@
     }
     lobby.onConnection((on) => {
       const was = ready; ready = on;
-      if (on) { setLink('ready'); clubCard(); }
+      if (on) { setLink('ready'); clubCard(); setTimeout(offerResume, 300); }
       if (was !== on && A() && ['home', 'play'].includes(A().state.screen) && !serverOn() && !document.querySelector('.modal')) A().go(A().state.screen);
     }, () => { ready = false; setLink('unavailable'); });
     // A room that never says it is connected is as good as none.
@@ -227,10 +231,10 @@
     try { room = await lobby.join('cm-' + code.toLowerCase()); } catch (e) { room = null; }
     if (!room) { if (world) { if (seek) { seek.tried.add(o.expect); seek.pairing = null; } return; } return A().toast(t('online.roomFail'), 'bad'); }
     const me = myPeer(room) || myPeer(lobby);
-    const h = { code, tc: o.tc || null, rule: o.rule || 'standard', undo: o.undo || 0, host: o.host, expect: o.expect, kind: o.kind, world, room, me, since: Date.now(), unsub: null, opp: null, oppName: '', myReady: false };
+    const h = { pid: newPid(), code, tc: o.tc || null, rule: o.rule || 'standard', undo: o.undo || 0, host: o.host, expect: o.expect, kind: o.kind, world, room, me, since: Date.now(), unsub: null, opp: null, oppName: '', myReady: false };
     hosting = h;
     const cc = Club() ? Club().card() : {};
-    room.presence(Object.assign({ role: o.host ? 'host' : 'guest', name: nickname(), cid: cc.cid || null, cc: cc.cc || null, r: cc.r || null, ready: null },
+    room.presence(Object.assign({ role: o.host ? 'host' : 'guest', pid: h.pid, name: nickname(), cid: cc.cid || null, cc: cc.cc || null, r: cc.r || null, ready: null },
       o.host ? { tc: h.tc, rule: h.rule, undo: h.undo } : { tc: null })).catch(() => {});
     if (!world && o.host) { hostWaits(h); listTable(h, true); }
     else if (!world) showWait(A().waitSheet({ medals: h.kind === 'table' ? 'crowns' : 'medals', title: t('online.joining', { code }), code, waiting: t('online.waiting'), buttons: '<button class="cta2" data-close>' + t('common.cancel') + '</button>' }));
@@ -328,17 +332,146 @@
     const rated = h.kind !== 'friend';
     if (!rated && Club()) Club().addFriend({ cid: op.cid, name: op.name, cc: op.cc, r: op.r });
     game = {
-      id: start.id, room: h.room, me: h.me, opp: opp.peer, color, mine: color === 'white' ? 'w' : 'b', tc: start.tc, inc, world: rated,
+      id: start.id, room: h.room, me: h.me, opp: opp.peer, pid: h.pid, oppPid: goodPid(op.pid) ? op.pid : null, code: h.code,
+      oppName: clean(op.name), oppLabel: h.kind === 'friend' ? 'online.yourFriend' : 'online.worldPlayer', color, mine: color === 'white' ? 'w' : 'b', tc: start.tc, inc, world: rated,
       rule: start.rule || 'standard', n960: start.n960, fen: startFen(start.rule || 'standard', start.n960), undo: start.undo === 1 ? 1 : 0, myUndo: false, oppUndo: false,
       moves: [], clock: { w: base, b: base }, turnAt: performance.now(), startedAt: performance.now(), seen: {}, oppAway: 0, emoteN: 0, lastEmote: 0, ended: false,
       toss: h.kind === 'friend' ? start.picker === h.me ? 'pick' : 'watch' : null,
       oppRating: op.r && typeof op.r === 'object' ? op.r[poolFor(start.tc)] : undefined,
     };
     game.unsub = h.room.onPeers(() => fromOpponent());
+    watchLine(game);
     h.room.presence({ game: game.id, moves: '', clock: game.clock, end: null, drawOffer: null, drawAccept: null, emote: null, toss: null, undo: null, ready: null }).catch(() => {});
     A().startOnline({ id: game.id, color, tc: start.tc, friend: h.kind === 'friend', toss: game.toss, rule: game.rule, fen: game.fen, n960: game.n960, undo: game.undo,
-      opponent: { name: clean(opp.presence && opp.presence.name), label: t(h.kind === 'friend' ? 'online.yourFriend' : 'online.worldPlayer') }, moves: [], clock: clockMsg() });
+      opponent: { name: game.oppName, label: t(game.oppLabel) }, moves: [], clock: clockMsg() });
+    keep();
     fromOpponent();
+  }
+
+  // ---------------------------------------------------------------- coming back to a game
+  // The game on the board is written down on this device after every change, so a dropped line, a
+  // reload or a closed tab can pick it up again within RESUME_MS. Each player has an id for the game
+  // (pid) in its presence: a page that comes back has a new peer id, and the other side knows it by that.
+  const newPid = () => 'g' + Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => (b % 36).toString(36)).join('');
+  const goodPid = (v) => typeof v === 'string' && /^g[a-z0-9]{9}$/.test(v);
+  function keep(left) {
+    if (!game || game.ended) return;
+    try {
+      localStorage.setItem(SAVE_KEY + game.pid, JSON.stringify({ v: 1, at: Date.now(), left: left || 0, id: game.id, code: game.code, pid: game.pid, opp: game.oppPid, oppPeer: game.opp,
+        oppName: game.oppName, oppLabel: game.oppLabel, color: game.color, tc: game.tc, world: game.world, rule: game.rule, n960: game.n960, undo: game.undo,
+        myUndo: game.myUndo, oppUndo: game.oppUndo, moves: game.moves, clock: { w: Math.round(game.clock.w), b: Math.round(game.clock.b) },
+        turnWall: Date.now() - (performance.now() - game.turnAt), emoteN: game.emoteN, seenEmote: game.seen.emote || 0, oppRating: game.oppRating }));
+    } catch (e) { /* storage blocked: the game just cannot come back after a reload */ }
+  }
+  function dropSaved(pid) { try { localStorage.removeItem(SAVE_KEY + (pid || game.pid)); } catch (e) { /* storage blocked */ } }
+  // The games saved on this device that no open tab is playing, newest first.
+  function savedGames() {
+    let keys = [];
+    try { keys = Object.keys(localStorage).filter((k) => k.startsWith(SAVE_KEY)); } catch (e) { keys = []; }
+    const out = [];
+    for (const k of keys) {
+      const s = readSaved(k);
+      // Still being played in another tab of this browser (it writes every few seconds).
+      if (s && (s.left || Date.now() - s.at >= 6000)) out.push(s);
+    }
+    return out.sort((x, y) => (y.left || y.at) - (x.left || x.at));
+  }
+  // A saved game, when it is one this page can trust.
+  function readSaved(key) {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object' || s.v !== 1 || !goodPid(s.pid) || key !== SAVE_KEY + s.pid) { try { localStorage.removeItem(key); } catch (e) { /* blocked */ } return null; }
+    const r = { tc: s.tc, rule: s.rule, undo: s.undo };
+    const ok = typeof s.id === 'string' && s.id.length <= 40 && typeof s.code === 'string' && /^[A-Z2-9]{4,12}$/.test(s.code) && goodPid(s.pid) && (s.opp === null || goodPid(s.opp)) &&
+      (s.color === 'white' || s.color === 'black') && goodRules(r) && good960(s.rule, s.n960) && Array.isArray(s.moves) && s.moves.length < 1200 &&
+      s.moves.every((u) => typeof u === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)) && s.clock && Number.isFinite(s.clock.w) && Number.isFinite(s.clock.b) &&
+      Number.isFinite(s.at) && Number.isFinite(s.turnWall);
+    if (!ok) { dropSaved(s.pid); return null; }
+    return s;
+  }
+  // The page's own line to the game room: lost, the player has RESUME_MS to get it back.
+  function watchLine(g) {
+    const r = g.room;
+    if (r && typeof r.onConnection === 'function') g.lineUnsub = r.onConnection((on) => { if (game === g) lineIs(on); });
+  }
+  function lineIs(on) {
+    if (!game || game.ended) return;
+    if (!on && !game.lostAt) { game.lostAt = Date.now(); game.meAway = { from: game.lostAt, to: 0 }; }
+    else if (on && game.lostAt) { game.lostAt = 0; if (game.meAway) game.meAway.to = Date.now(); publish(); }
+    status();
+  }
+  addEventListener('offline', () => lineIs(false));
+  addEventListener('online', () => { if (game && game.room && (typeof game.room.connected !== 'function' || game.room.connected())) lineIs(true); });
+  // The countdowns on the board's status line: this page's own line, and the opponent's.
+  function status() {
+    if (!game || game.ended) return;
+    A().onlineStatus({ lostUntil: game.lostAt ? game.lostAt + RESUME_MS : 0, opponentAway: !!game.oppAway, awayUntil: game.oppAway ? game.oppAway + AWAY_MS : 0 });
+  }
+
+  // On a new page: the game left behind, to come back to or give up, while there is time.
+  let offered = false;
+  function offerResume() {
+    if (offered || (game && !game.ended) || hosting) return;
+    const list = savedGames();
+    // Games nobody came back to in time are lost; the newest one still open is offered.
+    for (const x of list) if (Date.now() - (x.left || x.at) > RESUME_MS) expired(x);
+    const s = list.find((x) => Date.now() - (x.left || x.at) <= RESUME_MS);
+    if (!s) return;
+    const leftAt = s.left || s.at;
+    offered = true;
+    const until = leftAt + RESUME_MS;
+    const left = () => { const n = Math.max(0, Math.ceil((until - Date.now()) / 1000)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+    const m = A().modal(A().waitSheet({ medals: s.world ? 'crowns' : 'medals', title: t('online.resumeTitle'), sub: t('online.resumeSub'), opponent: clean(s.oppName),
+      waiting: t('online.resumeLeft'), timer: true,
+      buttons: '<button class="cta2" id="rs-resign">' + t('play.btn.resign') + '</button><button class="cta" id="rs-go">' + A().crownIco() + ' ' + t('online.resumeBtn') + '</button>' }),
+    { sticky: true, cls: 'sheet narrow resume', onClose() { clearInterval(m.timer); } });
+    const draw = () => {
+      const el = m.querySelector('#sk-t'); if (el) el.textContent = left();
+      if (Date.now() > until) { m.close(); expired(s); }
+    };
+    m.timer = setInterval(draw, 500); draw();
+    m.querySelector('#rs-go').onclick = () => { A().AU.play('tap'); m.close(); resume(s, false); };
+    m.querySelector('#rs-resign').onclick = () => { A().AU.play('tap'); m.close(); resume(s, true); };
+  }
+  // Nobody came back in time: the game is lost, and a rated one counts.
+  function expired(s) {
+    dropSaved(s.pid);
+    if (s.world && s.moves.length >= 2 && Club()) Club().rated(poolFor(s.tc), s.oppRating, 0);
+    if (Date.now() - (s.left || s.at) < 86400000) A().toast(t(s.moves.length >= 2 ? 'online.resumeGone' : 'online.resumeOff'), 'bad');
+  }
+  async function resume(s, resign) {
+    if (Date.now() - (s.left || s.at) > RESUME_MS) return expired(s);
+    const app = A(), E = app.E;
+    const fen = startFen(s.rule, s.n960);
+    const g = new E.Game(fen);
+    if (!s.moves.every((u) => g.playText(u))) { dropSaved(s.pid); return; }
+    let room = null;
+    try { room = await lobby.join('cm-' + s.code.toLowerCase()); } catch (e) { room = null; }
+    if (Date.now() - (s.left || s.at) > RESUME_MS) { if (room) room.leave().catch(() => {}); return expired(s); }
+    if (!room) { app.toast(t('online.roomFail'), 'bad'); offered = false; setTimeout(offerResume, 1500); return; }
+    if (game && game.unsub) game.unsub();
+    const { base, inc } = parseTc(s.tc);
+    const most = base + 600 * inc;
+    const clock = { w: Math.min(most, Math.max(0, s.clock.w)), b: Math.min(most, Math.max(0, s.clock.b)) };
+    game = {
+      id: s.id, room, me: myPeer(room) || myPeer(lobby), opp: typeof s.oppPeer === 'string' ? s.oppPeer : null, pid: s.pid, oppPid: s.opp, code: s.code,
+      oppName: clean(s.oppName), oppLabel: s.oppLabel === 'online.yourFriend' ? s.oppLabel : 'online.worldPlayer', color: s.color, mine: s.color === 'white' ? 'w' : 'b',
+      tc: s.tc, inc, world: !!s.world, rule: s.rule, n960: s.n960, fen, undo: s.undo, myUndo: !!s.myUndo, oppUndo: !!s.oppUndo,
+      moves: s.moves.slice(), clock, turnAt: performance.now() - Math.max(0, Date.now() - s.turnWall), startedAt: performance.now(),
+      seen: { toss: true, myToss: true, emote: Number.isInteger(s.seenEmote) ? s.seenEmote : 0, emoteAt: Date.now(), drawOffer: -1 }, oppAway: 0,
+      emoteN: Number.isInteger(s.emoteN) ? s.emoteN : 0, lastEmote: 0, ended: false, toss: null, myDrawOffer: -1,
+      oppRating: Number.isFinite(s.oppRating) ? s.oppRating : undefined, meAway: { from: s.left || s.at, to: Date.now() }, lostAt: 0,
+    };
+    game.unsub = room.onPeers(() => fromOpponent());
+    watchLine(game);
+    room.presence({ role: null, start: null, pid: game.pid, name: nickname(), game: game.id, moves: game.moves.join(' '), clock: { w: Math.round(clock.w), b: Math.round(clock.b) },
+      end: null, drawOffer: null, drawAccept: null, emote: null, toss: null, undo: null, ready: null }).catch(() => {});
+    app.startOnline({ id: game.id, color: game.color, tc: game.tc, friend: false, rule: game.rule, fen, n960: game.n960, undo: game.undo,
+      opponent: { name: game.oppName, label: t(game.oppLabel) }, moves: game.moves.slice(), clock: clockMsg() });
+    keep();
+    fromOpponent();
+    if (resign) return send({ type: 'resign' });
+    app.toast(t('online.resumed'));
   }
 
   // ---------------------------------------------------------------- the game
@@ -370,6 +503,7 @@
     game.myDrawOffer = -1; game.seen.drawOffer = -1;
   }
   function publish() {
+    keep();
     game.room.presence({ moves: game.moves.join(' '), clock: { w: Math.round(game.clock.w), b: Math.round(game.clock.b) } }).catch(() => {});
   }
 
@@ -383,13 +517,21 @@
     if (G.g.outcome) boardOver(G.g.outcome);
   }
 
-  function oppPeer() { return game.room.peers().find((p) => p.peer === game.opp); }
+  // The opponent: by the peer that sat down, or, after they came back on a new page, by their game id.
+  function oppPeer() {
+    const ps = game.room.peers().filter((p) => !p.isMe);
+    if (game.oppPid) {
+      const back = ps.find((p) => p.presence && p.presence.pid === game.oppPid && p.presence.game === game.id);
+      if (back) { game.opp = back.peer; return back; }
+    }
+    return ps.find((p) => p.peer === game.opp);
+  }
   function fromOpponent() {
     if (!game || game.ended) return;
     const p = oppPeer();
     const app = A();
-    if (!p) { if (!game.oppAway) { game.oppAway = Date.now(); app.onlineStatus({ opponentAway: true }); } return; }
-    if (game.oppAway) { game.awayMs = (game.awayMs || 0) + (Date.now() - game.oppAway); game.oppAway = 0; app.onlineStatus({ opponentAway: false }); }
+    if (!p) { if (!game.oppAway) { game.oppAway = Date.now(); status(); } return; }
+    if (game.oppAway) { game.awayMs = (game.awayMs || 0) + (Date.now() - game.oppAway); game.oppAway = 0; status(); }
     const s = p.presence || {};
     if (s.game !== game.id) return;
     const theirs = typeof s.moves === 'string' && s.moves ? s.moves.split(' ') : [];
@@ -401,6 +543,7 @@
         game.oppUndo = true;
         takeBack(to);
         app.onlineUndo(game.moves, clockMsg(), false);
+        keep();
       }
     }
     // Their move: exactly one more than we have, theirs to make, and legal.
@@ -413,6 +556,7 @@
         const side = game.mine === 'w' ? 'b' : 'w';
         pressed(s.clock && Number.isFinite(s.clock[side]) ? s.clock[side] : undefined);
         app.onlineMove(uci, clockMsg());
+        keep();
         const G = app.state.game;
         if (G && G.g.outcome) return boardOver(G.g.outcome);
       }
@@ -442,13 +586,24 @@
       // A game can be called off only before both sides have moved; a draw on time only when
       // this side's own clock shows that side out of time (it then calls it itself).
       const early = game.moves.length < 2;
-      if (e.result === theyLose && (['resignation', 'timeout'].includes(e.reason) || (e.reason === 'aborted' && early))) finish(e.result, e.reason, true);
+      const iLose = game.mine === 'w' ? '0-1' : '1-0';
+      // This page was away (line down, or closed) for about as long as the limit: their word that it was too long counts.
+      const wasAway = game.meAway && ((game.meAway.to || Date.now()) - game.meAway.from >= RESUME_MS - 10000) && Date.now() - game.meAway.from < 3 * AWAY_MS;
+      if (e.result === theyLose && e.reason === 'disconnected') finish(e.result, 'abandoned', true);
+      else if (e.result === iLose && e.reason === 'abandoned' && wasAway) finish(e.result, 'disconnected', true);
+      else if (e.result === theyLose && (['resignation', 'timeout'].includes(e.reason) || (e.reason === 'aborted' && early))) finish(e.result, e.reason, true);
       else if (e.result === '1/2-1/2' && ((e.reason === 'aborted' && early) || (e.reason === 'timeout-insufficient' && running() && left(toMove()) <= 0) || (e.reason === g.claimable()))) finish(e.result, e.reason, true);
     }
   }
 
+  let lastKeep = 0, lastStatus = 0;
   function tick() {
     if (!game || game.ended || game.over) return;
+    // This page's line has been down too long: the game is lost (or called off before it began).
+    if (game.lostAt && Date.now() - game.lostAt > RESUME_MS) return running() ? finish(game.mine === 'w' ? '0-1' : '1-0', 'disconnected', false) : finish('1/2-1/2', 'aborted', false);
+    if ((game.lostAt || game.oppAway) && Date.now() - lastStatus >= 1000) { lastStatus = Date.now(); status(); }
+    // a heartbeat, so another tab can tell this game is still being played here
+    if (Date.now() - lastKeep > 2000) { lastKeep = Date.now(); keep(); }
     const now = performance.now();
     const side = toMove();
     if (!running()) {
@@ -470,6 +625,8 @@
   function finish(result, reason, fromThem) {
     if (!game || game.ended) return;
     game.ended = true;
+    dropSaved();
+    if (game.lineUnsub) game.lineUnsub();
     if (!fromThem) game.room.presence({ end: { result, reason } }).catch(() => {});
     game.room.presence({ start: null, role: null }).catch(() => {});   // nobody can join this game again
     let rating = null;
@@ -511,6 +668,7 @@
         takeBack(to);
         game.room.presence({ moves: game.moves.join(' '), clock: { w: Math.round(game.clock.w), b: Math.round(game.clock.b) }, undo: { to } }).catch(() => {});
         A().onlineUndo(game.moves, clockMsg(), true);
+        keep();
         return;
       }
       case 'sync': return;
@@ -530,8 +688,8 @@
     if (hosting) { const h = hosting; hosting = null; listTable(h, false); if (h.unsub) h.unsub(); h.room.leave().catch(() => {}); }
     closeWait(true);
   }
-  // A reload or a new game drops a finished or abandoned room.
-  window.addEventListener('pagehide', () => { if (game && !game.ended) send({ type: 'resign' }); });
+  // A reload or a closed tab keeps the game: the player has RESUME_MS to come back to it.
+  window.addEventListener('pagehide', () => { if (game && !game.ended) keep(Date.now()); });
 
   // ---------------------------------------------------------------- one face for the app
   const EMOTE_IDS = ['hello', 'luck', 'nice', 'wow', 'think', 'gg'];

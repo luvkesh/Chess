@@ -17,7 +17,8 @@ const fake = fs.readFileSync(path.join(__dirname, 'fake-room.js'), 'utf8');
   const url = 'http://127.0.0.1:' + srv.address().port + '/';
   const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await ctx.addInitScript('window.__SHOT = true;');
+  // a player who drops out may come back for 15 seconds here (55 in the game), and loses at 20 (60)
+  await ctx.addInitScript('window.__SHOT = true; window.__awayMs = 20000;');
   const RT = process.env.RT || '';
   if (!RT) await ctx.addInitScript(fake);
   const open = async () => {
@@ -162,6 +163,48 @@ const fake = fs.readFileSync(path.join(__dirname, 'fake-room.js'), 'utf8');
   await LB.evaluate(() => ChacklateNet.send({ type: 'resign' }));
   await outcome(LW); await outcome(LB);
   console.log('ok lobby table: listed, filtered, joined, Three-check, one take-back each');
+
+  // 6. Coming back: a reloaded page and a closed tab pick the game up again; a player who never
+  // comes back loses once the time is up, and the next visit says so.
+  const h = await open(), i = await open();
+  await h.evaluate(() => ChacklateNet.createFriend({ tc: '5+3', rule: 'standard', undo: 0 }));
+  const code3 = await (await h.waitForSelector('.code2')).textContent();
+  await i.evaluate((x) => ChacklateNet.joinFriend(x), code3);
+  await startBoth(h, i);
+  await inGame(h); await inGame(i);
+  let [RW, RB] = (await color(h)) === 'white' ? [h, i] : [i, h];
+  await play(RW, RB, 'e2e4'); await play(RB, RW, 'e7e5');
+  // White reloads: Black sees the countdown, White is offered the game back
+  await RW.reload();
+  await RB.waitForFunction(() => /Opponent away · 0:\d\d/.test(document.getElementById('g-chip').textContent), null, { timeout: 10000 });
+  await RW.waitForSelector('#rs-go', { timeout: 20000 });
+  assert.match(await RW.textContent('.modal'), /Time left to come back/);
+  await RW.click('#rs-go');
+  await inGame(RW);
+  assert.strictEqual(await color(RW), 'white');
+  assert.strictEqual(await moves(RW), 'e2e4 e7e5');
+  await play(RW, RB, 'g1f3');
+  await RB.waitForFunction(() => !/away/.test(document.getElementById('g-chip').textContent), null, { timeout: 10000 });
+  await play(RB, RW, 'b8c6');
+  console.log('ok reload and resume');
+  // Black closes the tab and opens the game again in a new one
+  await RB.close();
+  RB = await open();
+  await RB.waitForSelector('#rs-go', { timeout: 20000 });
+  await RB.click('#rs-go');
+  await inGame(RB);
+  assert.strictEqual(await color(RB), 'black');
+  assert.strictEqual(await moves(RB), 'e2e4 e7e5 g1f3 b8c6');
+  await play(RW, RB, 'f1b5'); await play(RB, RW, 'a7a6');
+  console.log('ok closed tab, game picked up in a new tab');
+  // Black leaves for good: White wins once the time is up, and Black's next visit is told.
+  await RB.close();
+  const gone = await outcome(RW).catch(() => null) || await outcome(RW);
+  assert.deepStrictEqual([gone.result, gone.reason], ['1-0', 'abandoned']);
+  const back = await open();
+  await back.waitForFunction(() => /ended while you were away/.test(document.body.textContent), null, { timeout: 15000 });
+  assert.strictEqual(await back.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chackmate.online.')).length), 0);
+  console.log('ok no reconnect in time: the game is lost, and the next visit says so');
 
   // 5. A page with no live room (a downloaded file) still offers the buttons and says why they cannot work.
   const lone = await browser.newContext({ viewport: { width: 1280, height: 800 } });
