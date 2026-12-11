@@ -16,8 +16,7 @@ DETAIL = 'tools/model/pics/falcon-ref'       # the design pictures themselves (f
 
 _PEARL = bl.mat((222, 226, 228), 0.15, coat=0.7,
                 veins={'colour': (170, 180, 190), 'scale': 0.2, 'width': 0.01, 'amount': 0.5, 'warp': 0.5})
-_NIGHT = bl.mat((40, 26, 20), 0.15, coat=0.85,
-                veins={'colour': (110, 70, 50), 'scale': 0.2, 'width': 0.008, 'amount': 0.4, 'warp': 0.5})
+_NIGHT = bl.mat((40, 26, 20), 0.15, coat=0.85)   # smooth night-blue lacquer, as in the design
 _GOLD = bl.mat((80, 180, 230), 0.2, 1.0)
 MATS = {'w': {'body': _PEARL, 'gold': _GOLD, 'gem': bl.gem((40, 30, 180))},
         'b': {'body': _NIGHT, 'gold': _GOLD, 'gem': bl.gem((40, 30, 180))}}
@@ -80,7 +79,7 @@ def pawn(P):
 
 
 def knight(P):
-    horse(P, 0.3)
+    horse(P, 0.3, c_min=25.0)
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

@@ -8,11 +8,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/peacock-ref'
 TILT = 8.0
 STRAIGHTEN = True
+DETAIL = 'tools/model/pics/peacock-ref'       # the design pictures themselves (figure() needs them)
 
 _IVORY = bl.mat((215, 232, 240), 0.15, coat=0.7)
 _TEAL = bl.mat((80, 78, 6), 0.12, coat=0.9,
@@ -83,4 +84,13 @@ def pawn(P):
     P.plate(top + 0.01, 1.0, 0.02, 'gold')
 
 
-MODELS = {'b': bishop, 'r': rook, 'p': pawn}
+def king(P):
+    """the crowned peacock on its turned foot, carved as a figure from the design picture"""
+    horse(P, 0.2)
+
+
+def queen(P):
+    """the crowned peahen, a figure from the design picture over a low plinth"""
+    horse(P, 0.04 if P.side == 'w' else 0.08)
+
+MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}

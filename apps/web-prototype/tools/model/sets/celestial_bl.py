@@ -8,11 +8,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/celestial-ref'
 TILT = 8.0
 STRAIGHTEN = True
+DETAIL = 'tools/model/pics/celestial-ref'       # the design pictures themselves (figure() needs them)
 
 _MOON = bl.mat((235, 238, 240), 0.15, coat=0.7,
                veins={'colour': (190, 200, 215), 'scale': 0.25, 'width': 0.01, 'amount': 0.4, 'warp': 0.5})
@@ -145,4 +146,8 @@ def pawn(P):
     finial_star(P, hc + Rb, 0.04)
 
 
-MODELS = {'k': king, 'b': bishop, 'r': rook, 'p': pawn}
+def queen(P):
+    """the robed star queen: a figure from the design picture over its turned plinth"""
+    horse(P, 0.12 if P.side == 'w' else 0.05)
+
+MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}

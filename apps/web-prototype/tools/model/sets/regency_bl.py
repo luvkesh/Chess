@@ -276,7 +276,7 @@ def knight(P):
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
 
 
-def gold_mask(pic, c_min=35.0, hue=(40, 85), min_area=0.0004):
+def gold_mask(pic, c_min=35.0, hue=(40, 85), min_area=0.0015):
     """the picture's gold on a figure (navy_bl._gold with this set's chroma and hue range):
     strongly coloured gold pixels in parts big enough to be a part, specks left out"""
     import cv2
@@ -285,7 +285,8 @@ def gold_mask(pic, c_min=35.0, hue=(40, 85), min_area=0.0004):
     h = np.degrees(np.arctan2(b, a))
     m = ((np.hypot(a, b) > c_min) & (h > hue[0]) & (h < hue[1]) & (pic.dmask > 0)).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    m = cv2.medianBlur(m * 255, 7) // 255          # whole parts (mane, collar), not speckle
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     keep = np.zeros(n, bool)
     keep[1:] = st[1:, cv2.CC_STAT_AREA] >= min_area * m.size
