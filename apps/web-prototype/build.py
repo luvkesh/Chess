@@ -116,15 +116,47 @@ parts.append("const CHACKLATE_XQ_FONT = 'data:font/ttf;base64,%s';" % base64.b64
 # pack goes beside the page as <pack>.wasm: artifacts serve only known file types, and .wasm is
 # the one that is served as raw bytes (it is not WebAssembly; the page reads it as an ArrayBuffer).
 # Trial packs (tst*) are copied beside the page for tools/model/shots.js but stay out of the list and the id.
+# Which sets are on the web in 3D. The owner gave the web game room for about 20 sets in true 3D
+# (2026-12-10: the free sets, the nine Journey sets and the eight unlocked by level 10, and Forest);
+# every set keeps its mesh: line for the app, and a set whose pack is not on the page shows its
+# coded pieces on the web (the page is told, CHACKLATE_OFF, so it does not ask for the pack).
+WEB = {'regency', 'staunton', 'pharaoh', 'olympian', 'imperial', 'maharaja', 'dynasty', 'murano', 'ruby-pearl',
+       'tsarina', 'manhattan', 'sarsen', 'marble', 'norse', 'robots', 'harappa', 'inca', 'sunshadow', 'cocoa-gilt',
+       'forest'}
+# Packs already live on the web for sets outside the 20. They stay until one of the 20 needs the
+# room: the sets lead takes one off (and tells its thread) when a new pack of the 20 would not fit.
+KEEP = {'navy', 'elemental1', 'lumen1', 'classic1', 'glass1', 'figures2', 'india1', 'sounion'}
+
+
+def set_packs(js):
+    """{set id: pack} from the game's sets: each mesh: line belongs to the set opened above it"""
+    out, cur = {}, None
+    for line in js.splitlines():
+        m = re.match(r"^\s{2,8}'?([a-z][\w-]*)'?:\s*\{", line)
+        if m:
+            cur = m.group(1)
+        for p in re.findall(r"\bmesh:\s*'([A-Za-z0-9_-]+)'", line):
+            out[cur] = p
+    return out
+
+
+uses = set_packs((src / 'pieces3d.js').read_text())
+web = {p for sid, p in uses.items() if sid in WEB} | (KEEP & set(uses.values()))
 every, packs = {}, {}
 for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob('*.bin')):
-    every[f.stem] = f
-    if not f.name.startswith('tst'):
-        packs[f.stem] = f
+    if f.name.startswith('tst'):
+        every[f.stem] = f
+    elif f.stem in web:
+        every[f.stem] = packs[f.stem] = f
+    else:
+        print('pack %s: %s, kept off the web page' % (f.name, 'for %s, not on the web' % ', '.join(sorted(k for k, v in uses.items() if v == f.stem))
+                                                       if f.stem in uses.values() else 'no set points at it'))
+off = sorted(set(uses.values()) - set(packs))
 look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'world3d.js', 'scene.js')) + (content / 'catalog.json').read_bytes()
                     + b''.join(packs[k].read_bytes() for k in sorted(packs))).hexdigest()[:12]
 parts.append("const CHACKLATE_LOOK_ID = '%s';" % look)
 parts.append('const CHACKLATE_PACKS = %s;' % json.dumps({k: f.suffix[1:] for k, f in sorted(packs.items())}, separators=(',', ':')))
+parts.append('const CHACKLATE_OFF = %s;' % json.dumps(off, separators=(',', ':')))
 # The crest (the rendered gold knight, shared with the website), inlined so the game stays one file.
 parts.append("const CHACKLATE_CREST = 'data:image/webp;base64,%s';" % base64.b64encode((src / 'crest.webp').read_bytes()).decode())
 # Menu pictures rendered from the game's 3D pieces and era paintings (tools/shoot-art.js, then
@@ -174,8 +206,8 @@ print(out, len(html))
 import shutil
 served = lambda f: f.stem + ('.wasm' if f.suffix == '.bin' else f.suffix)
 for stale in sorted((out.parent / 'meshes').glob('*')) if (out.parent / 'meshes').exists() else []:
-    if stale.stem in every and stale.name != served(every[stale.stem]):
-        stale.unlink()      # a pack that moved from .txt to .bin: only the one the page asks for stays
+    if stale.stem not in every or stale.name != served(every[stale.stem]):
+        stale.unlink()      # a pack that moved from .txt to .bin, or left the web: only what the page asks for stays
 for f in (every[k] for k in sorted(every)):
     (out.parent / 'meshes').mkdir(exist_ok=True)
     shutil.copyfile(f, out.parent / 'meshes' / served(f))

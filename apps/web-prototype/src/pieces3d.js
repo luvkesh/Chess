@@ -7435,7 +7435,7 @@ function ChacklatePieces(THREE, K) {
     },
     lumen: {
       id: 'lumen', name: 'Light and Void', era: 'A citadel in the sky', year: 'Far in the future', tint: '#1a2440',
-      mesh: 'lumen1', meshLook: { clearcoat: 0.8, clearcoatRoughness: 0.06, metal: 0.8, glow: 1.3 },
+      mesh: 'lumen1', face: 'viewer', meshLook: { clearcoat: 0, glow: 1.3 },
       story: 'Two armies from a citadel floating above the clouds. Light is pearl-white marble veined in gold and lit amber; Void is black glass lit electric blue. Look for the glowing diamond every piece carries at its foot.',
       lore: {
         k: 'A robed sentinel in a crowned helm with a glowing visor, under a double chevron.',
@@ -7503,7 +7503,7 @@ function ChacklatePieces(THREE, K) {
     },
     dino: {
       id: 'dino', name: 'Dino Kingdom', era: 'Long, long ago', year: '66 million years ago', tint: '#6a3a12', sided: true,
-      mesh: 'figures2', meshLook: { clearcoat: 0.3, b: { clearcoat: 0 } },
+      mesh: 'dino1', face: 'viewer', meshLook: { clearcoat: 0 },
       story: 'Made for the table in Dinosaur Valley, under the smoking volcano. White is carved from fossil bone with amber and ferns, and black is dark lava stone with glowing cracks.',
       lore: {
         k: 'A crowned tyrant lizard king in a royal cape, roaring as loud as he can.',
@@ -7693,7 +7693,7 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('em-green', { map: TEX.marble('#13221c', '#5a8a74', { scale: 2.2, sharp: 8, strength: 0.45, cloud: 0.2 }), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }), trim: MAT.gold('#e2b050'), gem: phys('em-gem', { color: '#12b47e', roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, emissive: '#0a8a5a', emissiveIntensity: 0.35 }), window: phys('em-window', { color: '#ffd890', emissive: '#ffb040', emissiveIntensity: 1.6, roughness: 0.4 }) }),
     },
     pagoda: {
-      mesh: 'classic2', meshLook: { b: { clearcoat: 0.55, env: 1.0 } },
+      mesh: 'pagoda1', face: 'viewer', meshLook: { clearcoat: 0 },
       id: 'pagoda', name: 'Dragon & Pagoda', era: 'A pavilion by a mountain waterfall', year: 'Long ago', tint: '#3a1418',
       story: 'Made for a pavilion high in the mountains, beside a waterfall. Porcelain white with crimson silk faces midnight lacquer with glowing blue, all in gold: an emperor and an empress, dragon knights, lotus-flame bishops and lantern pagodas for rooks.',
       lore: {
@@ -7773,7 +7773,9 @@ function ChacklatePieces(THREE, K) {
   // (CHACKLATE_PACKS); a pack it does not list (a trial) is asked for as .bin, then .txt.
   const PACKS = new Map(), DONE = new Set();
   const MODELLED = new Map();   // set id -> { geo: { 'w.k.show': { slot: geometry } }, tex }
-  const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
+  // a set whose pack the web page leaves out (build.py's web list, CHACKLATE_OFF) shows its coded pieces
+  const OFF = new Set(typeof CHACKLATE_OFF !== 'undefined' ? CHACKLATE_OFF : []);
+  const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && !OFF.has(s.mesh) && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
   // The screenshot tool (tools/model/shots.js with TRIAL=<pack>) stands a set on a trial pack and
   // look, so a rebuilt set is judged in the real game without this table being edited.
   if (typeof window !== 'undefined' && window.__SHOT && window.__TRIAL) for (const id of Object.keys(window.__TRIAL)) if (SETS[id]) Object.assign(SETS[id], window.__TRIAL[id]);
