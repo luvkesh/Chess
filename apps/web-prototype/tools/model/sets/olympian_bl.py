@@ -2,11 +2,14 @@
 the owner was shown): white Pentelic marble and black veined marble with gilded bronze.
   /opt/bv/bin/python tools/model/bl.py olympian_bl OUT.jpg r w"""
 import math
+import os
 
 import bl
 
 PICS = '/tmp/claude-0/ref/olympian'
 TILT = 6.0
+HEIGHTS = {'k': 1.69, 'q': 1.5, 'b': 1.49, 'n': 1.2, 'r': 1.0, 'p': 0.9}   # game units (olympian_sculpt.py)
+DETAIL = os.path.expanduser('~/.cache/chackmate-world/olympian')   # the hero pictures with their masks (TripoSG shapes cached)
 
 _WHITE = bl.mat((214, 226, 234), 0.25, coat=0.3,
                 veins={'colour': (170, 190, 205), 'scale': 0.3, 'width': 0.01, 'amount': 0.35, 'warp': 0.35})
@@ -182,4 +185,24 @@ def pawn(P):
         P.gem(0.832, k * math.pi / 6, 0.028, 0.02, 'gold', cut='oval', body='ball', bezel=None, rise=0.9)
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    from navy_bl import _gold
+    # the turned plinth: carved gold foot, marble steps
+    P.lathe(P.fit(0.0, 0.185), [(0.045, 'gold' if P.side == 'w' else 'body'), (1.0, 'body')])
+    # the horse: the free model's shape of the picture warped onto the cut-out; gold bridle
+    P.figure(cut=0.175, gold=_gold(P.pic, c_min=30.0, min_area=0.0001), smooth=12)
+    # the bridle and the robe's gold hem: the picture's gold lines as raised wire on the horse
+    pal = PALETTE[P.side]
+    P.wire(P.lines(pal, 'gold', (0.2, 0.62, -0.4, 0.4), min_px=10), 'gold', 0.004, onto='figure', repeat=1)
+    # the bridle, read off the white picture (both pictures draw the same one): cheek strap,
+    # noseband running up to the browband
+    D = 2100.0
+    def pts(xy):
+        return [((X - 1042) / D, 1.0 - (Y - 220) / D) for X, Y in xy]
+    bridle = [pts([(940, 320), (942, 450), (938, 600), (932, 780)]),
+              pts([(620, 780), (700, 715), (780, 640), (850, 545), (900, 480), (935, 420)]),
+              pts([(700, 440), (790, 432), (880, 430)])]
+    P.wire(bridle, 'gold', 0.006, onto='figure', repeat=1, smooth_px=0)
+
+
+MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
