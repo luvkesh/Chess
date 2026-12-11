@@ -11,7 +11,7 @@ SCULPT = True
 SIDED = set('kqbnrp')
 # the animals are long: as with Forest's capes, let the widest pieces reach a little past 0.94
 # and check with tools/model/room.py that no two pieces that can meet touch
-SQUARE = 1.0
+SQUARE = 0.95
 SEEDS = {}
 # each piece stands as its picture shows it; the set faces the viewer (face: 'viewer'), so the
 # camel, horse and elephant show their flanks to both players, as on the design sheet
