@@ -433,7 +433,10 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   where Segment Anything bit into one side (`TURNED = False` to stop it).
 - The camera: `TILT` (degrees down, a far camera) or `EYE = (distance, height)` in piece
   heights for a near one (Royal Navy's lineup is `(6.0, 0.15)`: a regular crown then shows its
-  front points higher than its side ones, as that picture does). A dict per side works too.
+  front points higher than its side ones, as that picture does). A dict by side and side+type
+  works too, as for `TILT`; a piece whose picture came from elsewhere (Royal Navy's pawns are cut
+  from their hero pictures: the lineup has none) gets `None` there and falls back to its `TILT`:
+  `EYE = {'w': (6.0, 0.15), 'b': (6.0, 0.15), 'wp': None, 'bp': None}`.
   `P.pic.front(h)` turns a ruler reading on the front of a part into its true height.
 - Finding things in the picture: `P.pic.salient()` (gold by its contrast with what is round it,
   which colour classes miss on warm-shaded ivory), `P.pic.emblem(box, mirror=True)` (an
@@ -470,8 +473,30 @@ stones, bands, lines). Keep comparing side by side and fixing; the owner's bar i
 A small cut-out (under about 200 px wide) may stop near 0.975 when what is left is an even
 one-pixel fringe; say so on the sheet.
 
-**Still to come from the sets lead** (do not wait for it to start modelling): the game export
-(game meshes and atlases from the Blender model into the pack). Until it lands, build no packs.
+**The game export** (`blpack.py`), once every piece of both sides passes the check:
+
+```
+/opt/bv/bin/python tools/model/blpack.py <pack> <set>_bl [<set>_bl ...] [--preview DIR]     (from apps/web-prototype)
+```
+
+Each piece is built exactly as the check builds it, set to its game height (`HEIGHTS` in the
+module, in game units: copy them from the set's older module) and to the square, then made
+into its game mesh: one clean skin of the whole model (a voxel remesh, so wires, stones and
+bands become one surface), thinned to the 'show' and 'play' budgets and unwrapped into its
+cell of its side's atlas. The full model is then baked onto it in Cycles: colour (marble veins
+included), roughness, metalness, glow (stones glow a little, so they catch the eye on the
+table) and its shape as an object-space normal map, so filigree, facets and wires the thinned
+mesh lost still catch the light. About 30 seconds a piece; never beside TripoSG. It writes
+`meshes/<pack>.bin`; a set's module may name its game id (`SET = 'navy'`, default: the module
+name without `_bl`). `--only qr` and `--sides w` narrow a trial, `--preview DIR` saves the atlases.
+
+The maps are a real material, not a photograph, so the set's entry in `src/pieces3d.js` gets
+`meshLook: { metal: 1, baked: 0, clearcoat: 0.3 }` (the defaults, 0.3 metal and a tenth of the
+atlas as its own light, suit the older photographed atlases). The game shows a set's modelled
+pieces only when its pack has both sides. To look at it in the game before shipping, name the
+pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
+`TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
+Royal Navy's queen and rook were the first through (2026-12-11).
 
 ## Sets, packs and who has them
 
