@@ -2409,11 +2409,36 @@ def cutmask(path, out=None, keep=None):
 TRIPO_FRONT = 0
 
 
+GLTF_TRANSFORM = '@gltf-transform/cli@4.1.1'     # npm, fetched by npx on first use
+
+
+def plain_glb(path):
+    """the GLB itself, or, when its geometry is Draco or meshopt compressed (this Blender has
+    neither decoder and refuses such a file), a decoded copy made by glTF-Transform's `copy`
+    (which decodes and writes plain buffers), kept beside it as <name>.plain.glb"""
+    import json
+    import struct
+    import subprocess
+    with open(path, 'rb') as f:
+        head = f.read(20)
+        if head[:4] != b'glTF':
+            return path
+        js = json.loads(f.read(struct.unpack('<I', head[12:16])[0]))
+    if not {'KHR_draco_mesh_compression', 'EXT_meshopt_compression'} & set(js.get('extensionsUsed', [])):
+        return path
+    out = os.path.splitext(path)[0] + '.plain.glb'
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        subprocess.run(['npx', '--yes', GLTF_TRANSFORM, 'copy', path, out + '.part.glb'], check=True,
+                       stdout=subprocess.DEVNULL)
+        os.replace(out + '.part.glb', out)
+    return out
+
+
 def import_glb(path, name='tripo'):
     """a GLB (Tripo's model) as one mesh object with its materials, stood on its foot (z 0),
     1 tall, the foot's middle on the axis"""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
+    bpy.ops.import_scene.gltf(filepath=plain_glb(path))
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == 'MESH']
     for o in meshes:

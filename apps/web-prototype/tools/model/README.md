@@ -563,7 +563,9 @@ fit, the one nearest that front is kept, `bl.TRIPO_FRONT`) and warps it gently u
 outline is the cut-out's: a turned piece ring by ring round its axis, a figure (`turned=False`,
 the default for knights) band by band across the picture. Tripo's sculpt and textures stay
 for everything carved: crowns, crosses, finials, knights, figures, emblems, ornament. `cut=h`
-keeps only what stands above height h, for a crisp part below. Under a
+keeps only what stands above height h, for a crisp part below. A GLB whose geometry is Draco or
+meshopt compressed (this Blender reads neither) is decoded first by glTF-Transform through npx
+(`bl.plain_glb`, a `.plain.glb` beside it); WebP textures import as they are. Under a
 turned piece's lumpy body put a crisp `P.fit` + `P.lathe` (sink touching parts 1 to 2 mm into
 each other: faces that only meet bake to dark rings in the game). Then real materials, judged
 against the picture: gold as true metal in the set's own gold (measured from the picture),
