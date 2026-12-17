@@ -1641,27 +1641,44 @@ class Piece:
         pic = self.pic
         target = pic.mask > 127
         Hm, Wm = target.shape
-        rng = np.random.default_rng(0)
-        # the outline is drawn from (a sample of) the triangles, each filled on its own: the sample's
-        # corners are `sub`, a copy that every turn and warp below moves with the full mesh
+        # the outline is drawn from the triangles, each filled on its own. A big mesh (Tripo's run
+        # to millions) is drawn from a thinned copy instead: every triangle of it, since a sample
+        # of the full mesh's triangles leaves holes in the silhouette. Its corners are `sub`, moved
+        # by every turn and warp below exactly as the full mesh is.
         me.calc_loop_triangles()
         nt = len(me.loop_triangles)
-        tri = np.empty(nt * 3, np.int64)
-        me.loop_triangles.foreach_get('vertices', tri)
-        tri = tri.reshape(nt, 3)
-        if nt > 300000:
-            tri = tri[rng.choice(nt, 300000, replace=False)]
-        used, tri = np.unique(tri, return_inverse=True)
+        pm = me
+        if nt > 120000:
+            tmp = ob.copy()
+            tmp.data = me.copy()
+            bpy.context.collection.objects.link(tmp)
+            dm = tmp.modifiers.new('thin', 'DECIMATE')
+            dm.ratio = 120000 / nt
+            pm = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            m2 = tmp.data
+            bpy.data.objects.remove(tmp)
+            bpy.data.meshes.remove(m2)
+            pm.calc_loop_triangles()
+        sub = np.empty(len(pm.vertices) * 3)
+        pm.vertices.foreach_get('co', sub)
+        sub = sub.reshape(-1, 3)
+        sub[:, 1] *= depth
+        tri = np.empty(len(pm.loop_triangles) * 3, np.int64)
+        pm.loop_triangles.foreach_get('vertices', tri)
         tri = tri.reshape(-1, 3)
-        sub = V[used].copy()
+        if pm is not me:
+            bpy.data.meshes.remove(pm)
         S4 = 4                                                         # sub-pixel steps
 
         def outline(P_):
             c = pic.col(P_[:, 0], P_[:, 1]) * S4
             r = pic.row(P_[:, 2], P_[:, 1]) * S4
-            pts = np.stack([c, r], 1)[tri].round().astype(np.int32).reshape(-1, 3, 1, 2)
+            pts = np.stack([c, r], 1)[tri].round().astype(np.int32)
             img = np.zeros((Hm * S4, Wm * S4), np.uint8)
-            cv2.drawContours(img, list(pts), -1, 1, thickness=-1)
+            # one triangle at a time: OpenCV fills a batch of polygons even-odd, so where the front
+            # and the back overlap on screen a batch would leave holes
+            for p3 in pts:
+                cv2.fillConvexPoly(img, p3, 1)
             img = cv2.resize(img, (Wm, Hm), interpolation=cv2.INTER_AREA)
             return img > 0
 
@@ -1673,28 +1690,51 @@ class Piece:
             ca, sa = math.cos(a), math.sin(a)
             return np.stack([P_[:, 0] * ca - P_[:, 1] * sa, P_[:, 0] * sa + P_[:, 1] * ca, P_[:, 2]], 1)
         if yaw is None:
-            best = max(range(0, 360, 6), key=lambda d: iou(outline(turn(sub, d))))
-            yaw = max(range(best - 5, best + 6), key=lambda d: iou(outline(turn(sub, d))))
+            # Tripo faces its model the way the picture looks (glTF +Z, here -Y: toward the
+            # picture's camera). A turned piece's outline is nearly the same from every side, so
+            # of the yaws that fit about as well as the best, the one nearest that front is kept
+            def off(d):
+                return abs((d - TRIPO_FRONT + 180) % 360 - 180)
+            sc = {d: iou(outline(turn(sub, d))) for d in range(0, 360, 6)}
+            top = max(sc.values())
+            best = min((d for d in sc if sc[d] >= top - 0.004), key=off)
+            sc = {d: iou(outline(turn(sub, d))) for d in range(best - 5, best + 6)}
+            top = max(sc.values())
+            yaw = min((d for d in sc if sc[d] >= top - 0.002), key=off)
         V = turn(V, yaw)
         sub = turn(sub, yaw)
+        dbg = os.environ.get('BL_TRIPO_DEBUG')            # a folder: outline over cut-out, before/after
+
+        def dump(tag):
+            if dbg:
+                os.makedirs(dbg, exist_ok=True)
+                S_ = outline(sub)
+                im = np.zeros(target.shape + (3,), np.uint8)
+                im[S_ & target] = (200, 200, 200)
+                im[S_ & ~target] = (40, 40, 230)              # red: the model only
+                im[~S_ & target] = (230, 120, 40)             # blue: the picture only
+                cv2.imwrite(os.path.join(dbg, f'{self.side}{self.t}-{tag}.png'), im)
+        dump('turned')
         print(f'    tripo {self.side}{self.t}: turned {yaw % 360} deg, outline IoU {iou(outline(sub)):.3f}', flush=True)
         V0, sub0, score0 = V.copy(), sub.copy(), iou(outline(sub))
         if turned:
-            # each height's ring scaled evenly so the side contour is the picture's
+            # each height's ring scaled evenly round the axis until the outline's width there is
+            # the picture's. Widths are read off the two outlines, not from radii: a gem or an
+            # emblem standing out at the front would pass for the width of the whole ring
             hs = np.linspace(0.0, 1.0, 241)
-            want = np.asarray(pic.width(hs), float)
+            rows = np.clip(np.round(np.asarray(pic.row(hs), float)).astype(int), 0, Hm - 1)
             for it in range(iters):
-                rad = np.hypot(sub[:, 0], sub[:, 1])
-                k = np.clip(np.round(sub[:, 2] * 240).astype(int), 0, 240)
-                have = np.zeros(241)
-                for i in range(241):
-                    sel = rad[k == i]
-                    if len(sel) > 8:
-                        have[i] = np.percentile(sel, 99)
-                ok = (have > 1e-3) & (want > 1e-3)
+                S = outline(sub)
                 s = np.ones(241)
-                s[ok] = want[ok] / have[ok]
-                s = np.interp(hs, hs[ok], s[ok]) if ok.any() else s
+                ok = np.zeros(241, bool)
+                for i, rr in enumerate(rows):
+                    a, b = np.nonzero(target[rr])[0], np.nonzero(S[rr])[0]
+                    if len(a) > 2 and len(b) > 2:
+                        s[i] = (a.max() - a.min()) / max(b.max() - b.min(), 1)
+                        ok[i] = True
+                if not ok.any():
+                    break
+                s = np.interp(hs, hs[ok], s[ok])
                 s = gaussian_filter1d(np.clip(s, 0.8, 1.25), 2.0, mode='nearest')
                 s = 1 + (s - 1) * 0.8
                 for P_ in (V, sub):
@@ -1702,26 +1742,37 @@ class Piece:
                     P_[:, 0] *= f_
                     P_[:, 1] *= f_
         else:
-            # the outline moved across the picture: x by height bands, as the cut-out's
+            # a figure (a knight seen side on): each height band's run across the picture is
+            # stretched about its own middle and moved until it spans the cut-out's run
             hs = np.linspace(0.0, 1.0, 241)
+            k_ = pic.px()
+            rows = np.clip(np.round(np.asarray(pic.row(hs), float)).astype(int), 0, Hm - 1)
             for it in range(iters):
                 S = outline(sub)
-                rows = np.asarray(pic.row(hs), float)
-                shift = np.zeros(241)
-                scale = np.ones(241)
-                for i, rr in enumerate(np.clip(np.round(rows).astype(int), 0, Hm - 1)):
+                scale, ca, cb = np.ones(241), np.zeros(241), np.zeros(241)
+                ok = np.zeros(241, bool)
+                for i, rr in enumerate(rows):
                     a, b = np.nonzero(target[rr])[0], np.nonzero(S[rr])[0]
                     if len(a) > 2 and len(b) > 2:
-                        wa, wb = a.max() - a.min(), b.max() - b.min()
-                        scale[i] = np.clip(wa / max(wb, 1), 0.85, 1.18)
-                        shift[i] = ((a.max() + a.min()) - (b.max() + b.min())) / 2 / pic.px()
-                scale = gaussian_filter1d(scale, 2.0, mode='nearest')
-                shift = gaussian_filter1d(shift, 2.0, mode='nearest')
+                        scale[i] = np.clip((a.max() - a.min()) / max(b.max() - b.min(), 1), 0.85, 1.18)
+                        ca[i] = ((a.max() + a.min()) / 2 - pic.axis) / k_
+                        cb[i] = ((b.max() + b.min()) / 2 - pic.axis) / k_
+                        ok[i] = True
+                if not ok.any():
+                    break
+                d = ca - cb
+                scale = np.interp(hs, hs[ok], scale[ok])
+                d = np.interp(hs, hs[ok], d[ok])
+                cb = np.interp(hs, hs[ok], cb[ok])
+                scale = 1 + (gaussian_filter1d(scale, 2.0, mode='nearest') - 1) * 0.8
+                d = gaussian_filter1d(d, 2.0, mode='nearest') * 0.8
+                cb = gaussian_filter1d(cb, 2.0, mode='nearest')
                 for P_ in (V, sub):
-                    mid = np.interp(P_[:, 2], hs, np.zeros(241))
-                    P_[:, 0] = (P_[:, 0] - mid) * np.interp(P_[:, 2], hs, 1 + (scale - 1) * 0.8) + \
-                        np.interp(P_[:, 2], hs, shift * 0.8)
+                    z = P_[:, 2]
+                    mid = np.interp(z, hs, cb)
+                    P_[:, 0] = mid + (P_[:, 0] - mid) * np.interp(z, hs, scale) + np.interp(z, hs, d)
         score = iou(outline(sub))
+        dump('warped')
         if score < score0:
             V, sub, score = V0, sub0, score0                              # the warp did not help: undone
         print(f'    tripo {self.side}{self.t}: warped, outline IoU {score:.3f}', flush=True)
@@ -1742,7 +1793,7 @@ class Piece:
             bm.free()
         for slot in ob.material_slots:
             m_ = slot.material
-            if m_ is None or not m_.use_nodes:
+            if m_ is None or m_.node_tree is None:
                 continue
             bsdf = next((nd for nd in m_.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
             if bsdf is None:
@@ -1762,6 +1813,82 @@ class Piece:
         self.add(ob)
         self.objs[name] = ob
         return ob
+
+    def gild(self, ob, gold=None, hue=(20, 64), sat=0.3, val=0.2, stone=0.12, coat=None, tone=0.6,
+             size=4096):
+        """A Tripo model's colour map read as two materials, so the piece shines as its picture
+        does: its gold (texels of hue `hue` in degrees, saturation and value at least `sat` and
+        `val`) becomes true metal at gold's roughness, toned by `tone` toward the set's gold
+        (`gold`: a mat() spec or BGR, default GOLD) while keeping the map's light and dark; the
+        rest is stone, metal 0, roughness `stone` (polished), under a clear coat `coat`. The new
+        maps (at most `size` texels a side) replace the material's colour, metal and roughness
+        inputs, so the check render and blpack's bake both see them. Returns the gold share of
+        the painted texels (to judge the hue and saturation bounds by)."""
+        spec = gold if isinstance(gold, dict) else mat(gold, 0.22, 1.0) if gold is not None else GOLD
+        share = 0.0
+        for slot in ob.material_slots:
+            m_ = slot.material
+            if m_ is None or m_.node_tree is None:
+                continue
+            nt = m_.node_tree
+            bsdf = next((nd for nd in nt.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None or not bsdf.inputs['Base Color'].links:
+                continue
+            src = bsdf.inputs['Base Color'].links[0].from_node
+            while src.type != 'TEX_IMAGE':                  # through a mix (vertex colour) to the map
+                ins = [i for i in src.inputs if i.links]
+                if not ins:
+                    break
+                src = ins[0].links[0].from_node
+            if src.type != 'TEX_IMAGE' or src.image is None:
+                continue
+            W, H = src.image.size
+            a = np.empty(W * H * 4, np.float32)
+            src.image.pixels.foreach_get(a)                 # an 8-bit map's values as stored (sRGB)
+            rgb = (a.reshape(H, W, 4)[..., :3] * 255 + 0.5).astype(np.uint8)
+            del a
+            k = min(1.0, size / max(W, H))
+            if k < 1:
+                rgb = cv2.resize(rgb, (round(W * k), round(H * k)), interpolation=cv2.INTER_AREA)
+            h_, w_ = rgb.shape[:2]
+            hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+            hh, ss, vv = hsv[..., 0] * 2, hsv[..., 1] / 255, hsv[..., 2] / 255
+            g = ((hh >= hue[0]) & (hh <= hue[1]) & (ss >= sat) & (vv >= val)).astype(np.float32)
+            g = cv2.GaussianBlur(g, (0, 0), 1.0)
+            painted = rgb.max(2) > 4                        # outside the UV islands the map is black
+            share = float(g[painted].mean()) if painted.any() else 0.0
+            f = rgb.astype(np.float32) / 255
+            lum = f @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            sel = g > 0.5
+            med = float(np.median(lum[sel])) if sel.any() else 0.5
+            target = np.array(spec['colour'][::-1], np.float32) / 255
+            shade = np.clip((lum / max(med, 1e-3)) ** 0.6, 0.4, 1.4)[..., None]
+            t_ = (g * tone)[..., None]
+            col = f * (1 - t_) + np.clip(target * shade, 0, 1) * t_
+            rough = stone + (spec['rough'] - stone) * g
+
+            def image(tag, arr, colour):
+                # the colour space first: setting it reloads the image, which drops written pixels
+                im = bpy.data.images.new(f'{m_.name}-{tag}', w_, h_, alpha=False, is_data=not colour)
+                im.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
+                px = np.ones((h_, w_, 4), np.float32)
+                px[..., :3] = arr if arr.ndim == 3 else arr[..., None]
+                im.pixels.foreach_set(px.ravel())
+                im.pack()                                   # kept with the scene as a PNG
+                tx = nt.nodes.new('ShaderNodeTexImage')
+                tx.image = im
+                tx.interpolation = src.interpolation
+                if src.inputs['Vector'].links:              # the same UV map as Tripo's own
+                    nt.links.new(src.inputs['Vector'].links[0].from_socket, tx.inputs['Vector'])
+                return tx.outputs['Color']
+            nt.links.new(image('col', col, True), bsdf.inputs['Base Color'])
+            nt.links.new(image('metal', g, False), bsdf.inputs['Metallic'])
+            nt.links.new(image('rough', rough, False), bsdf.inputs['Roughness'])
+            if coat is not None:
+                bsdf.inputs['Coat Weight'].default_value = coat
+                bsdf.inputs['Coat Roughness'].default_value = 0.04
+        print(f'    gild {self.side}{self.t}: gold {share:.0%} of the map', flush=True)
+        return share
 
     # ------------------------------------------------------------ the finished piece
     # ------------------------------------------------------------ ornaments (from the royal and jewel sets)
@@ -2352,11 +2479,42 @@ def cutmask(path, out=None, keep=None):
     return out
 
 
+# the yaw (degrees) at which a Tripo model, as imported, faces the picture's camera: Tripo builds
+# the model looking the way its input picture looks (glTF +Z), which the import turns to -Y, the
+# side the picture camera stands on. Piece.tripo() keeps the fitting yaw nearest this one.
+TRIPO_FRONT = 0
+
+
+GLTF_TRANSFORM = '@gltf-transform/cli@4.1.1'     # npm, fetched by npx on first use
+
+
+def plain_glb(path):
+    """the GLB itself, or, when its geometry is Draco or meshopt compressed (this Blender has
+    neither decoder and refuses such a file), a decoded copy made by glTF-Transform's `copy`
+    (which decodes and writes plain buffers), kept beside it as <name>.plain.glb"""
+    import json
+    import struct
+    import subprocess
+    with open(path, 'rb') as f:
+        head = f.read(20)
+        if head[:4] != b'glTF':
+            return path
+        js = json.loads(f.read(struct.unpack('<I', head[12:16])[0]))
+    if not {'KHR_draco_mesh_compression', 'EXT_meshopt_compression'} & set(js.get('extensionsUsed', [])):
+        return path
+    out = os.path.splitext(path)[0] + '.plain.glb'
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        subprocess.run(['npx', '--yes', GLTF_TRANSFORM, 'copy', path, out + '.part.glb'], check=True,
+                       stdout=subprocess.DEVNULL)
+        os.replace(out + '.part.glb', out)
+    return out
+
+
 def import_glb(path, name='tripo'):
     """a GLB (Tripo's model) as one mesh object with its materials, stood on its foot (z 0),
     1 tall, the foot's middle on the axis"""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
+    bpy.ops.import_scene.gltf(filepath=plain_glb(path))
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == 'MESH']
     for o in meshes:

@@ -540,21 +540,36 @@ pixel kept), uploaded, and made on the newest H model (H3.5) with PBR textures a
 (`extreme`) and detailed (Ultra) geometry; inputs under 1536 px are upscaled by Tripo first.
 That is $0.75 a try (`--preset hd`, $0.65, for 4K-class textures; `shape`, $0.45, untextured).
 Up to six run at once. Each piece's folder gets `input.png`, `task-<n>.json`, `model-<n>.glb`,
-Tripo's `render-<n>` and `model.glb` (the newest good try); `ledger.tsv` logs every task and
-its cost. Two tries a piece at most without asking the sets lead (`--again --seed N` makes a
-new one); a run stops at `--max-cost`.
+Tripo's `render-<n>` and `model.glb` (a copy of the newest good try: the project files' folder
+takes no symlinks); `ledger.tsv` logs every task and its cost. Two tries a piece at most without
+asking the sets lead (`--again --seed N` makes a new one); a run stops at `--max-cost`. A task
+that was paid for is never sent again: if a run stops before its tasks end (or a download
+fails), `tripo.py fetch OUT` collects them (Tripo keeps the links about a day), and `run` skips
+a piece whose last try was never collected. `tripo.py status OUT` lists every piece's tries.
 
 **Judge Tripo's model before finishing it.** Look at it from the front, both sides and the
-back (Tripo's render plus four turntable renders). Redo a piece (new seed, or a cleaner
+back: Tripo's render plus `/opt/bv/bin/python tools/model/bl.py turntable MODEL.glb OUT.jpg`
+(front, both sides and back in one picture). Redo a piece (new seed, or a cleaner
 picture) when: its outline or proportions differ from the picture; a crown point, cross,
 merlon, stone, band, face, weapon or tail is missing, doubled or fused; a surface is melted,
 lumpy or soft where the picture is crisp; the back or sides are smeared or blank; a turned
 piece is not round. Small lumps on turned bodies are fine: Blender replaces those surfaces.
 
 **Finishing in Blender** (`sets/<set>_bl.py`, section 7's kit; Tripo's model is a part like
-any other): turn and scale it into the piece's frame, flat on its foot, and warp it gently
-until its outline is the cut-out's (as `P.figure` does), keeping Tripo's sculpt and textures
-for everything carved: crowns, crosses, finials, knights, figures, emblems, ornament. Under a
+any other): `TRIPO = '/mnt/project-files/set-remodel/tripo/<set>'` in the module and
+`P.tripo()` in a piece's model stands Tripo's model on its foot at height 1, turns it to face
+the picture's camera (Tripo builds a model looking the way its picture looks; of the yaws that
+fit, the one nearest that front is kept, `bl.TRIPO_FRONT`) and warps it gently until its
+outline is the cut-out's: a turned piece ring by ring round its axis, a figure (`turned=False`,
+the default for knights) band by band across the picture. Tripo's sculpt and textures stay
+for everything carved: crowns, crosses, finials, knights, figures, emblems, ornament. `cut=h`
+keeps only what stands above height h, for a crisp part below. A GLB whose geometry is Draco or
+meshopt compressed (this Blender reads neither) is decoded first by glTF-Transform through npx
+(`bl.plain_glb`, a `.plain.glb` beside it); WebP textures import as they are.
+`P.gild(ob, MATS[side]['gold'], coat=0.5)` reads Tripo's colour map as two materials: its gold
+texels (hue 20-64 degrees, saturation and value at least 0.3 and 0.2; it prints their share, to
+tune the bounds by) become true metal toned toward the set's gold, the rest polished stone under
+a clear coat; the new colour, metal and roughness maps feed both the check render and the bake. Under a
 turned piece's lumpy body put a crisp `P.fit` + `P.lathe` (sink touching parts 1 to 2 mm into
 each other: faces that only meet bake to dark rings in the game). Then real materials, judged
 against the picture: gold as true metal in the set's own gold (measured from the picture),
@@ -566,6 +581,17 @@ the board.
 
 **Before any merge**: a sheet per set, both armies: the owner's picture | the Blender model |
 the game's turntable, and the owner says it matches. The 2026-12-11 merge hold stands until then.
+
+```
+TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' VIEWS=turn \
+    node tools/model/shots.js <set> /tmp/<set>-game        # <side>-<type>-t0/t90/t180/t270.png
+python3 tools/model/tripo.py sheet /mnt/project-files/set-remodel/tripo-inputs/<set> \
+    /mnt/project-files/set-remodel/tripo/<set> SHEET.jpg --game /tmp/<set>-game \
+    [--col 'Blender=/tmp/<set>-bl/{piece}.jpg'] [--sides w]
+```
+
+A row per piece: the picture, Tripo's render, any `--col` (a path with `{piece}`), and the
+game's front, side and back.
 
 ## Sets, packs and who has them
 

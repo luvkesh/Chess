@@ -93,7 +93,7 @@ def _rewire(hi, which):
     undo = []
     for slot in hi.material_slots:
         m = slot.material
-        if m is None or not m.use_nodes:
+        if m is None or m.node_tree is None:
             continue
         nt = m.node_tree
         out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
