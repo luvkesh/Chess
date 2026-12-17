@@ -565,7 +565,11 @@ the default for knights) band by band across the picture. Tripo's sculpt and tex
 for everything carved: crowns, crosses, finials, knights, figures, emblems, ornament. `cut=h`
 keeps only what stands above height h, for a crisp part below. A GLB whose geometry is Draco or
 meshopt compressed (this Blender reads neither) is decoded first by glTF-Transform through npx
-(`bl.plain_glb`, a `.plain.glb` beside it); WebP textures import as they are. Under a
+(`bl.plain_glb`, a `.plain.glb` beside it); WebP textures import as they are.
+`P.gild(ob, MATS[side]['gold'], coat=0.5)` reads Tripo's colour map as two materials: its gold
+texels (hue 20-64 degrees, saturation and value at least 0.3 and 0.2; it prints their share, to
+tune the bounds by) become true metal toned toward the set's gold, the rest polished stone under
+a clear coat; the new colour, metal and roughness maps feed both the check render and the bake. Under a
 turned piece's lumpy body put a crisp `P.fit` + `P.lathe` (sink touching parts 1 to 2 mm into
 each other: faces that only meet bake to dark rings in the game). Then real materials, judged
 against the picture: gold as true metal in the set's own gold (measured from the picture),

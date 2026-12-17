@@ -1814,6 +1814,82 @@ class Piece:
         self.objs[name] = ob
         return ob
 
+    def gild(self, ob, gold=None, hue=(20, 64), sat=0.3, val=0.2, stone=0.12, coat=None, tone=0.6,
+             size=4096):
+        """A Tripo model's colour map read as two materials, so the piece shines as its picture
+        does: its gold (texels of hue `hue` in degrees, saturation and value at least `sat` and
+        `val`) becomes true metal at gold's roughness, toned by `tone` toward the set's gold
+        (`gold`: a mat() spec or BGR, default GOLD) while keeping the map's light and dark; the
+        rest is stone, metal 0, roughness `stone` (polished), under a clear coat `coat`. The new
+        maps (at most `size` texels a side) replace the material's colour, metal and roughness
+        inputs, so the check render and blpack's bake both see them. Returns the gold share of
+        the painted texels (to judge the hue and saturation bounds by)."""
+        spec = gold if isinstance(gold, dict) else mat(gold, 0.22, 1.0) if gold is not None else GOLD
+        share = 0.0
+        for slot in ob.material_slots:
+            m_ = slot.material
+            if m_ is None or m_.node_tree is None:
+                continue
+            nt = m_.node_tree
+            bsdf = next((nd for nd in nt.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None or not bsdf.inputs['Base Color'].links:
+                continue
+            src = bsdf.inputs['Base Color'].links[0].from_node
+            while src.type != 'TEX_IMAGE':                  # through a mix (vertex colour) to the map
+                ins = [i for i in src.inputs if i.links]
+                if not ins:
+                    break
+                src = ins[0].links[0].from_node
+            if src.type != 'TEX_IMAGE' or src.image is None:
+                continue
+            W, H = src.image.size
+            a = np.empty(W * H * 4, np.float32)
+            src.image.pixels.foreach_get(a)                 # an 8-bit map's values as stored (sRGB)
+            rgb = (a.reshape(H, W, 4)[..., :3] * 255 + 0.5).astype(np.uint8)
+            del a
+            k = min(1.0, size / max(W, H))
+            if k < 1:
+                rgb = cv2.resize(rgb, (round(W * k), round(H * k)), interpolation=cv2.INTER_AREA)
+            h_, w_ = rgb.shape[:2]
+            hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+            hh, ss, vv = hsv[..., 0] * 2, hsv[..., 1] / 255, hsv[..., 2] / 255
+            g = ((hh >= hue[0]) & (hh <= hue[1]) & (ss >= sat) & (vv >= val)).astype(np.float32)
+            g = cv2.GaussianBlur(g, (0, 0), 1.0)
+            painted = rgb.max(2) > 4                        # outside the UV islands the map is black
+            share = float(g[painted].mean()) if painted.any() else 0.0
+            f = rgb.astype(np.float32) / 255
+            lum = f @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            sel = g > 0.5
+            med = float(np.median(lum[sel])) if sel.any() else 0.5
+            target = np.array(spec['colour'][::-1], np.float32) / 255
+            shade = np.clip((lum / max(med, 1e-3)) ** 0.6, 0.4, 1.4)[..., None]
+            t_ = (g * tone)[..., None]
+            col = f * (1 - t_) + np.clip(target * shade, 0, 1) * t_
+            rough = stone + (spec['rough'] - stone) * g
+
+            def image(tag, arr, colour):
+                # the colour space first: setting it reloads the image, which drops written pixels
+                im = bpy.data.images.new(f'{m_.name}-{tag}', w_, h_, alpha=False, is_data=not colour)
+                im.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
+                px = np.ones((h_, w_, 4), np.float32)
+                px[..., :3] = arr if arr.ndim == 3 else arr[..., None]
+                im.pixels.foreach_set(px.ravel())
+                im.pack()                                   # kept with the scene as a PNG
+                tx = nt.nodes.new('ShaderNodeTexImage')
+                tx.image = im
+                tx.interpolation = src.interpolation
+                if src.inputs['Vector'].links:              # the same UV map as Tripo's own
+                    nt.links.new(src.inputs['Vector'].links[0].from_socket, tx.inputs['Vector'])
+                return tx.outputs['Color']
+            nt.links.new(image('col', col, True), bsdf.inputs['Base Color'])
+            nt.links.new(image('metal', g, False), bsdf.inputs['Metallic'])
+            nt.links.new(image('rough', rough, False), bsdf.inputs['Roughness'])
+            if coat is not None:
+                bsdf.inputs['Coat Weight'].default_value = coat
+                bsdf.inputs['Coat Roughness'].default_value = 0.04
+        print(f'    gild {self.side}{self.t}: gold {share:.0%} of the map', flush=True)
+        return share
+
     # ------------------------------------------------------------ the finished piece
     # ------------------------------------------------------------ ornaments (from the royal and jewel sets)
     def blob(self, c, frame, radii, mat, n=16):
