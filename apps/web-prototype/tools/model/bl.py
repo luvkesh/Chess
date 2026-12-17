@@ -1641,27 +1641,44 @@ class Piece:
         pic = self.pic
         target = pic.mask > 127
         Hm, Wm = target.shape
-        rng = np.random.default_rng(0)
-        # the outline is drawn from (a sample of) the triangles, each filled on its own: the sample's
-        # corners are `sub`, a copy that every turn and warp below moves with the full mesh
+        # the outline is drawn from the triangles, each filled on its own. A big mesh (Tripo's run
+        # to millions) is drawn from a thinned copy instead: every triangle of it, since a sample
+        # of the full mesh's triangles leaves holes in the silhouette. Its corners are `sub`, moved
+        # by every turn and warp below exactly as the full mesh is.
         me.calc_loop_triangles()
         nt = len(me.loop_triangles)
-        tri = np.empty(nt * 3, np.int64)
-        me.loop_triangles.foreach_get('vertices', tri)
-        tri = tri.reshape(nt, 3)
-        if nt > 300000:
-            tri = tri[rng.choice(nt, 300000, replace=False)]
-        used, tri = np.unique(tri, return_inverse=True)
+        pm = me
+        if nt > 120000:
+            tmp = ob.copy()
+            tmp.data = me.copy()
+            bpy.context.collection.objects.link(tmp)
+            dm = tmp.modifiers.new('thin', 'DECIMATE')
+            dm.ratio = 120000 / nt
+            pm = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            m2 = tmp.data
+            bpy.data.objects.remove(tmp)
+            bpy.data.meshes.remove(m2)
+            pm.calc_loop_triangles()
+        sub = np.empty(len(pm.vertices) * 3)
+        pm.vertices.foreach_get('co', sub)
+        sub = sub.reshape(-1, 3)
+        sub[:, 1] *= depth
+        tri = np.empty(len(pm.loop_triangles) * 3, np.int64)
+        pm.loop_triangles.foreach_get('vertices', tri)
         tri = tri.reshape(-1, 3)
-        sub = V[used].copy()
+        if pm is not me:
+            bpy.data.meshes.remove(pm)
         S4 = 4                                                         # sub-pixel steps
 
         def outline(P_):
             c = pic.col(P_[:, 0], P_[:, 1]) * S4
             r = pic.row(P_[:, 2], P_[:, 1]) * S4
-            pts = np.stack([c, r], 1)[tri].round().astype(np.int32).reshape(-1, 3, 1, 2)
+            pts = np.stack([c, r], 1)[tri].round().astype(np.int32)
             img = np.zeros((Hm * S4, Wm * S4), np.uint8)
-            cv2.drawContours(img, list(pts), -1, 1, thickness=-1)
+            # one triangle at a time: OpenCV fills a batch of polygons even-odd, so where the front
+            # and the back overlap on screen a batch would leave holes
+            for p3 in pts:
+                cv2.fillConvexPoly(img, p3, 1)
             img = cv2.resize(img, (Wm, Hm), interpolation=cv2.INTER_AREA)
             return img > 0
 
@@ -1686,24 +1703,38 @@ class Piece:
             yaw = min((d for d in sc if sc[d] >= top - 0.002), key=off)
         V = turn(V, yaw)
         sub = turn(sub, yaw)
+        dbg = os.environ.get('BL_TRIPO_DEBUG')            # a folder: outline over cut-out, before/after
+
+        def dump(tag):
+            if dbg:
+                os.makedirs(dbg, exist_ok=True)
+                S_ = outline(sub)
+                im = np.zeros(target.shape + (3,), np.uint8)
+                im[S_ & target] = (200, 200, 200)
+                im[S_ & ~target] = (40, 40, 230)              # red: the model only
+                im[~S_ & target] = (230, 120, 40)             # blue: the picture only
+                cv2.imwrite(os.path.join(dbg, f'{self.side}{self.t}-{tag}.png'), im)
+        dump('turned')
         print(f'    tripo {self.side}{self.t}: turned {yaw % 360} deg, outline IoU {iou(outline(sub)):.3f}', flush=True)
         V0, sub0, score0 = V.copy(), sub.copy(), iou(outline(sub))
         if turned:
-            # each height's ring scaled evenly so the side contour is the picture's
+            # each height's ring scaled evenly round the axis until the outline's width there is
+            # the picture's. Widths are read off the two outlines, not from radii: a gem or an
+            # emblem standing out at the front would pass for the width of the whole ring
             hs = np.linspace(0.0, 1.0, 241)
-            want = np.asarray(pic.width(hs), float)
+            rows = np.clip(np.round(np.asarray(pic.row(hs), float)).astype(int), 0, Hm - 1)
             for it in range(iters):
-                rad = np.hypot(sub[:, 0], sub[:, 1])
-                k = np.clip(np.round(sub[:, 2] * 240).astype(int), 0, 240)
-                have = np.zeros(241)
-                for i in range(241):
-                    sel = rad[k == i]
-                    if len(sel) > 8:
-                        have[i] = np.percentile(sel, 99)
-                ok = (have > 1e-3) & (want > 1e-3)
+                S = outline(sub)
                 s = np.ones(241)
-                s[ok] = want[ok] / have[ok]
-                s = np.interp(hs, hs[ok], s[ok]) if ok.any() else s
+                ok = np.zeros(241, bool)
+                for i, rr in enumerate(rows):
+                    a, b = np.nonzero(target[rr])[0], np.nonzero(S[rr])[0]
+                    if len(a) > 2 and len(b) > 2:
+                        s[i] = (a.max() - a.min()) / max(b.max() - b.min(), 1)
+                        ok[i] = True
+                if not ok.any():
+                    break
+                s = np.interp(hs, hs[ok], s[ok])
                 s = gaussian_filter1d(np.clip(s, 0.8, 1.25), 2.0, mode='nearest')
                 s = 1 + (s - 1) * 0.8
                 for P_ in (V, sub):
@@ -1741,6 +1772,7 @@ class Piece:
                     mid = np.interp(z, hs, cb)
                     P_[:, 0] = mid + (P_[:, 0] - mid) * np.interp(z, hs, scale) + np.interp(z, hs, d)
         score = iou(outline(sub))
+        dump('warped')
         if score < score0:
             V, sub, score = V0, sub0, score0                              # the warp did not help: undone
         print(f'    tripo {self.side}{self.t}: warped, outline IoU {score:.3f}', flush=True)
