@@ -203,6 +203,7 @@ def build_set(name, only='kqbnrp', sides='wb'):
                          straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
                          eye=eye_)
             P = bl.Piece(pic, mod.MATS[s], s, t)
+            P.tripo_path = bl.tripo_path(mod, s, t)
             try:
                 fn(P)
             except Exception as e:                 # a figure whose free-model shape is not made yet

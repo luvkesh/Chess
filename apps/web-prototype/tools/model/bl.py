@@ -677,6 +677,7 @@ class Piece:
         self.objs = {}              # name -> its object
         self._m = {}
         self._spots, self._bvh = {}, {}
+        self.tripo_path = None      # Tripo's model of this piece (main() sets it from the module's TRIPO)
 
     def m(self, name):
         if name not in self._m:
@@ -1613,6 +1614,155 @@ class Piece:
         self.objs[name] = ob
         return ob
 
+    def tripo(self, path=None, turned=None, yaw=None, iters=4, name='tripo', cut=None, depth=1.0,
+              rough=None, coat=None):
+        """Tripo's model of this piece (tripo.py's model.glb: its sculpt and PBR textures) as a
+        part, its UVs and textures kept: stood on its foot, scaled to height 1 on the axis, turned
+        to face the picture's camera (the yaw whose outline best matches the cut-out, unless `yaw`
+        in degrees is given) and warped gently until its outline is the cut-out's. path: default
+        the module's TRIPO folder, <side>-<type>/model.glb (set by main()). turned (default: all
+        but the knight): each height's ring is scaled evenly round the axis, so a round piece stays
+        round; otherwise the warp moves the outline across the picture only, as figure() does.
+        cut: keep only what stands above this height (a crisp lathed foot or body below; sink it
+        1-2 mm into that part). rough, coat: the set's polish over Tripo's roughness map (a
+        factor, e.g. 0.6 for polished marble) and a clearcoat weight."""
+        from scipy.ndimage import gaussian_filter1d
+        path = path or self.tripo_path
+        if not path or not os.path.exists(path):
+            raise FileNotFoundError(f'no Tripo model for {self.side}{self.t}: {path}')
+        turned = (self.t != 'n') if turned is None else turned
+        ob = import_glb(path, name)
+        me = ob.data
+        n = len(me.vertices)
+        V = np.empty(n * 3)
+        me.vertices.foreach_get('co', V)
+        V = V.reshape(n, 3)
+        V[:, 1] *= depth
+        pic = self.pic
+        target = pic.mask > 127
+        Hm, Wm = target.shape
+        rng = np.random.default_rng(0)
+        # the outline is drawn from (a sample of) the triangles, each filled on its own: the sample's
+        # corners are `sub`, a copy that every turn and warp below moves with the full mesh
+        me.calc_loop_triangles()
+        nt = len(me.loop_triangles)
+        tri = np.empty(nt * 3, np.int64)
+        me.loop_triangles.foreach_get('vertices', tri)
+        tri = tri.reshape(nt, 3)
+        if nt > 300000:
+            tri = tri[rng.choice(nt, 300000, replace=False)]
+        used, tri = np.unique(tri, return_inverse=True)
+        tri = tri.reshape(-1, 3)
+        sub = V[used].copy()
+        S4 = 4                                                         # sub-pixel steps
+
+        def outline(P_):
+            c = pic.col(P_[:, 0], P_[:, 1]) * S4
+            r = pic.row(P_[:, 2], P_[:, 1]) * S4
+            pts = np.stack([c, r], 1)[tri].round().astype(np.int32).reshape(-1, 3, 1, 2)
+            img = np.zeros((Hm * S4, Wm * S4), np.uint8)
+            cv2.drawContours(img, list(pts), -1, 1, thickness=-1)
+            img = cv2.resize(img, (Wm, Hm), interpolation=cv2.INTER_AREA)
+            return img > 0
+
+        def iou(S):
+            return (S & target).sum() / max((S | target).sum(), 1)
+
+        def turn(P_, deg):
+            a = math.radians(deg)
+            ca, sa = math.cos(a), math.sin(a)
+            return np.stack([P_[:, 0] * ca - P_[:, 1] * sa, P_[:, 0] * sa + P_[:, 1] * ca, P_[:, 2]], 1)
+        if yaw is None:
+            best = max(range(0, 360, 6), key=lambda d: iou(outline(turn(sub, d))))
+            yaw = max(range(best - 5, best + 6), key=lambda d: iou(outline(turn(sub, d))))
+        V = turn(V, yaw)
+        sub = turn(sub, yaw)
+        print(f'    tripo {self.side}{self.t}: turned {yaw % 360} deg, outline IoU {iou(outline(sub)):.3f}', flush=True)
+        V0, sub0, score0 = V.copy(), sub.copy(), iou(outline(sub))
+        if turned:
+            # each height's ring scaled evenly so the side contour is the picture's
+            hs = np.linspace(0.0, 1.0, 241)
+            want = np.asarray(pic.width(hs), float)
+            for it in range(iters):
+                rad = np.hypot(sub[:, 0], sub[:, 1])
+                k = np.clip(np.round(sub[:, 2] * 240).astype(int), 0, 240)
+                have = np.zeros(241)
+                for i in range(241):
+                    sel = rad[k == i]
+                    if len(sel) > 8:
+                        have[i] = np.percentile(sel, 99)
+                ok = (have > 1e-3) & (want > 1e-3)
+                s = np.ones(241)
+                s[ok] = want[ok] / have[ok]
+                s = np.interp(hs, hs[ok], s[ok]) if ok.any() else s
+                s = gaussian_filter1d(np.clip(s, 0.8, 1.25), 2.0, mode='nearest')
+                s = 1 + (s - 1) * 0.8
+                for P_ in (V, sub):
+                    f_ = np.interp(P_[:, 2], hs, s)
+                    P_[:, 0] *= f_
+                    P_[:, 1] *= f_
+        else:
+            # the outline moved across the picture: x by height bands, as the cut-out's
+            hs = np.linspace(0.0, 1.0, 241)
+            for it in range(iters):
+                S = outline(sub)
+                rows = np.asarray(pic.row(hs), float)
+                shift = np.zeros(241)
+                scale = np.ones(241)
+                for i, rr in enumerate(np.clip(np.round(rows).astype(int), 0, Hm - 1)):
+                    a, b = np.nonzero(target[rr])[0], np.nonzero(S[rr])[0]
+                    if len(a) > 2 and len(b) > 2:
+                        wa, wb = a.max() - a.min(), b.max() - b.min()
+                        scale[i] = np.clip(wa / max(wb, 1), 0.85, 1.18)
+                        shift[i] = ((a.max() + a.min()) - (b.max() + b.min())) / 2 / pic.px()
+                scale = gaussian_filter1d(scale, 2.0, mode='nearest')
+                shift = gaussian_filter1d(shift, 2.0, mode='nearest')
+                for P_ in (V, sub):
+                    mid = np.interp(P_[:, 2], hs, np.zeros(241))
+                    P_[:, 0] = (P_[:, 0] - mid) * np.interp(P_[:, 2], hs, 1 + (scale - 1) * 0.8) + \
+                        np.interp(P_[:, 2], hs, shift * 0.8)
+        score = iou(outline(sub))
+        if score < score0:
+            V, sub, score = V0, sub0, score0                              # the warp did not help: undone
+        print(f'    tripo {self.side}{self.t}: warped, outline IoU {score:.3f}', flush=True)
+        me.vertices.foreach_set('co', V.ravel())
+        me.update()
+        if me.has_custom_normals:
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        if cut is not None:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                                         plane_co=(0, 0, cut), plane_no=(0, 0, 1), clear_inner=True)
+            edges = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+            if edges:
+                bmesh.ops.holes_fill(bm, edges=edges)
+            bm.to_mesh(me)
+            bm.free()
+        for slot in ob.material_slots:
+            m_ = slot.material
+            if m_ is None or not m_.use_nodes:
+                continue
+            bsdf = next((nd for nd in m_.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None:
+                continue
+            if rough is not None:
+                src = bsdf.inputs['Roughness']
+                if src.links:
+                    mul = m_.node_tree.nodes.new('ShaderNodeMath')
+                    mul.operation = 'MULTIPLY'
+                    mul.inputs[1].default_value = rough
+                    m_.node_tree.links.new(src.links[0].from_socket, mul.inputs[0])
+                    m_.node_tree.links.new(mul.outputs[0], src)
+                else:
+                    src.default_value *= rough
+            if coat is not None:
+                bsdf.inputs['Coat Weight'].default_value = coat
+        self.add(ob)
+        self.objs[name] = ob
+        return ob
+
     # ------------------------------------------------------------ the finished piece
     # ------------------------------------------------------------ ornaments (from the royal and jewel sets)
     def blob(self, c, frame, radii, mat, n=16):
@@ -2202,9 +2352,83 @@ def cutmask(path, out=None, keep=None):
     return out
 
 
+def import_glb(path, name='tripo'):
+    """a GLB (Tripo's model) as one mesh object with its materials, stood on its foot (z 0),
+    1 tall, the foot's middle on the axis"""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    for o in new:
+        if o.type != 'MESH':
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    ob.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    me = ob.data
+    n = len(me.vertices)
+    V = np.empty(n * 3)
+    me.vertices.foreach_get('co', V)
+    V = V.reshape(n, 3)
+    z0, z1 = V[:, 2].min(), V[:, 2].max()
+    H = z1 - z0
+    low = V[:, 2] < z0 + 0.03 * H
+    cx = (V[low, 0].min() + V[low, 0].max()) / 2
+    cy = (V[low, 1].min() + V[low, 1].max()) / 2
+    V = (V - [cx, cy, z0]) / H
+    me.vertices.foreach_set('co', V.ravel())
+    me.update()
+    return ob
+
+
+def turntable(path, out, views=(0, 90, 180, 270), res=640, tilt=8.0):
+    """a Tripo model judged before finishing: rendered in the studio from the front, both sides
+    and the back (yaw in degrees as it came from Tripo), side by side in one picture"""
+    reset()
+    ob = import_glb(path)
+    ob.rotation_mode = 'XYZ'                      # glTF objects come in turning by quaternion
+    tiles = []
+    tmp = os.environ.get('BL_TMP', '/tmp/bl-check')
+    os.makedirs(tmp, exist_ok=True)
+    for i, yaw in enumerate(views):
+        ob.rotation_euler = (0.0, 0.0, math.radians(yaw))
+        if i == 0:
+            studio(math.radians(tilt), 1.0, res, 0.75)
+        sc = bpy.context.scene
+        sc.render.filepath = os.path.join(tmp, f'turn-{i}.png')
+        bpy.ops.render.render(write_still=True)
+        im = cv2.imread(sc.render.filepath, cv2.IMREAD_UNCHANGED)
+        a = im[:, :, 3:4].astype(np.float32) / 255
+        bg = np.full_like(im[:, :, :3], 128)
+        tile = (im[:, :, :3] * a + bg * (1 - a)).astype(np.uint8)
+        cv2.putText(tile, f'{yaw}', (8, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+        tiles.append(tile)
+    cv2.imwrite(out, np.hstack(tiles), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    print(out)
+
+
+def tripo_path(mod, side, t):
+    """where tripo.py left this piece's model: the module's TRIPO folder, <side>-<type>/model.glb"""
+    d = getattr(mod, 'TRIPO', None)
+    return os.path.join(d, f'{side}-{t}', 'model.glb') if d else None
+
+
 def main():
     if sys.argv[1] == 'ruler':
         ruler(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)
+        return
+    if sys.argv[1] == 'turntable':           # bl.py turntable MODEL.glb OUT.jpg: front, sides, back
+        turntable(sys.argv[2], sys.argv[3])
         return
     if sys.argv[1] == 'mask':
         args = sys.argv[2:]
@@ -2241,6 +2465,7 @@ def main():
                       straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
                       eye=eye_)
             P = Piece(pic, mod.MATS[side], side, t)
+            P.tripo_path = tripo_path(mod, side, t)
             try:
                 fn(P)
             except Exception as e:                 # a figure whose free-model shape is not made yet
