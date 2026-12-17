@@ -1673,8 +1673,17 @@ class Piece:
             ca, sa = math.cos(a), math.sin(a)
             return np.stack([P_[:, 0] * ca - P_[:, 1] * sa, P_[:, 0] * sa + P_[:, 1] * ca, P_[:, 2]], 1)
         if yaw is None:
-            best = max(range(0, 360, 6), key=lambda d: iou(outline(turn(sub, d))))
-            yaw = max(range(best - 5, best + 6), key=lambda d: iou(outline(turn(sub, d))))
+            # Tripo faces its model the way the picture looks (glTF +Z, here -Y: toward the
+            # picture's camera). A turned piece's outline is nearly the same from every side, so
+            # of the yaws that fit about as well as the best, the one nearest that front is kept
+            def off(d):
+                return abs((d - TRIPO_FRONT + 180) % 360 - 180)
+            sc = {d: iou(outline(turn(sub, d))) for d in range(0, 360, 6)}
+            top = max(sc.values())
+            best = min((d for d in sc if sc[d] >= top - 0.004), key=off)
+            sc = {d: iou(outline(turn(sub, d))) for d in range(best - 5, best + 6)}
+            top = max(sc.values())
+            yaw = min((d for d in sc if sc[d] >= top - 0.002), key=off)
         V = turn(V, yaw)
         sub = turn(sub, yaw)
         print(f'    tripo {self.side}{self.t}: turned {yaw % 360} deg, outline IoU {iou(outline(sub)):.3f}', flush=True)
@@ -1702,25 +1711,35 @@ class Piece:
                     P_[:, 0] *= f_
                     P_[:, 1] *= f_
         else:
-            # the outline moved across the picture: x by height bands, as the cut-out's
+            # a figure (a knight seen side on): each height band's run across the picture is
+            # stretched about its own middle and moved until it spans the cut-out's run
             hs = np.linspace(0.0, 1.0, 241)
+            k_ = pic.px()
+            rows = np.clip(np.round(np.asarray(pic.row(hs), float)).astype(int), 0, Hm - 1)
             for it in range(iters):
                 S = outline(sub)
-                rows = np.asarray(pic.row(hs), float)
-                shift = np.zeros(241)
-                scale = np.ones(241)
-                for i, rr in enumerate(np.clip(np.round(rows).astype(int), 0, Hm - 1)):
+                scale, ca, cb = np.ones(241), np.zeros(241), np.zeros(241)
+                ok = np.zeros(241, bool)
+                for i, rr in enumerate(rows):
                     a, b = np.nonzero(target[rr])[0], np.nonzero(S[rr])[0]
                     if len(a) > 2 and len(b) > 2:
-                        wa, wb = a.max() - a.min(), b.max() - b.min()
-                        scale[i] = np.clip(wa / max(wb, 1), 0.85, 1.18)
-                        shift[i] = ((a.max() + a.min()) - (b.max() + b.min())) / 2 / pic.px()
-                scale = gaussian_filter1d(scale, 2.0, mode='nearest')
-                shift = gaussian_filter1d(shift, 2.0, mode='nearest')
+                        scale[i] = np.clip((a.max() - a.min()) / max(b.max() - b.min(), 1), 0.85, 1.18)
+                        ca[i] = ((a.max() + a.min()) / 2 - pic.axis) / k_
+                        cb[i] = ((b.max() + b.min()) / 2 - pic.axis) / k_
+                        ok[i] = True
+                if not ok.any():
+                    break
+                d = ca - cb
+                scale = np.interp(hs, hs[ok], scale[ok])
+                d = np.interp(hs, hs[ok], d[ok])
+                cb = np.interp(hs, hs[ok], cb[ok])
+                scale = 1 + (gaussian_filter1d(scale, 2.0, mode='nearest') - 1) * 0.8
+                d = gaussian_filter1d(d, 2.0, mode='nearest') * 0.8
+                cb = gaussian_filter1d(cb, 2.0, mode='nearest')
                 for P_ in (V, sub):
-                    mid = np.interp(P_[:, 2], hs, np.zeros(241))
-                    P_[:, 0] = (P_[:, 0] - mid) * np.interp(P_[:, 2], hs, 1 + (scale - 1) * 0.8) + \
-                        np.interp(P_[:, 2], hs, shift * 0.8)
+                    z = P_[:, 2]
+                    mid = np.interp(z, hs, cb)
+                    P_[:, 0] = mid + (P_[:, 0] - mid) * np.interp(z, hs, scale) + np.interp(z, hs, d)
         score = iou(outline(sub))
         if score < score0:
             V, sub, score = V0, sub0, score0                              # the warp did not help: undone
@@ -1742,7 +1761,7 @@ class Piece:
             bm.free()
         for slot in ob.material_slots:
             m_ = slot.material
-            if m_ is None or not m_.use_nodes:
+            if m_ is None or m_.node_tree is None:
                 continue
             bsdf = next((nd for nd in m_.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
             if bsdf is None:
@@ -2350,6 +2369,12 @@ def cutmask(path, out=None, keep=None):
     out = out or os.path.splitext(path)[0] + '-mask.png'
     cv2.imwrite(out, m * 255)
     return out
+
+
+# the yaw (degrees) at which a Tripo model, as imported, faces the picture's camera: Tripo builds
+# the model looking the way its input picture looks (glTF +Z), which the import turns to -Y, the
+# side the picture camera stands on. Piece.tripo() keeps the fitting yaw nearest this one.
+TRIPO_FRONT = 0
 
 
 def import_glb(path, name='tripo'):
