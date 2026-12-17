@@ -14,20 +14,22 @@ DETAIL = 'tools/model/pics/maharaja'      # the approved pictures themselves, fo
 import os
 TILT = float(os.environ.get('TILT', '6.0'))
 
-_WJADE = bl.mat((205, 222, 232), 0.18, coat=0.6,
-                veins={'colour': (170, 200, 215), 'scale': 0.3, 'width': 0.015, 'amount': 0.35, 'warp': 0.4})
-_GJADE = bl.mat((22, 52, 6), 0.15, coat=0.6,
-                veins={'colour': (32, 70, 14), 'scale': 0.3, 'width': 0.012, 'amount': 0.2, 'warp': 0.4})
-_GOLD = bl.mat((50, 165, 230), 0.22, 1.0)
+# polished marble as the design shows it: warm white (green), deep gloss, soft wandering veins
+_WJADE = bl.mat((206, 220, 228), 0.08, coat=0.9,
+                veins={'colour': (150, 192, 220), 'scale': 0.6, 'width': 0.006, 'amount': 0.3, 'warp': 0.9})
+_GJADE = bl.mat((18, 46, 6), 0.08, coat=0.9,
+                veins={'colour': (30, 66, 14), 'scale': 1.2, 'width': 0.004, 'amount': 0.12, 'warp': 0.6})
+_GOLD = bl.mat((62, 152, 202), 0.18, 1.0)     # the design's yellow gold
 _RUBY = bl.mat((10, 3, 105), 0.06, 0.35, coat=1.0)
-_EMER = bl.gem((110, 140, 20))
+_EMER = bl.mat((70, 120, 10), 0.06, 0.3, coat=1.0)
 _AGATE = bl.mat((60, 75, 95), 0.2, coat=0.6)
 _ENAMEL = bl.mat((8, 2, 72), 0.22, 0.6)
 _CORAL = bl.mat((20, 25, 170), 0.06, 0.3, coat=1.0)
+_SAPH = bl.mat((120, 40, 10), 0.06, 0.3, coat=1.0)
 _AMETH = bl.mat((90, 20, 60), 0.06, 0.3, coat=1.0)
 _DIAM = bl.gem((235, 235, 230), ior=2.4)
-MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'green': _GJADE},
-        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'green': _EMER}}
+MATS = {'w': {'body': _WJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'sapphire': _SAPH, 'green': _GJADE},
+        'b': {'body': _GJADE, 'gold': _GOLD, 'gem': _RUBY, 'emerald': _EMER, 'agate': _AGATE, 'diamond': _DIAM, 'enamel': _ENAMEL, 'ruby': _CORAL, 'amethyst': _AMETH, 'sapphire': _SAPH, 'green': _EMER}}
 PALETTE = {'w': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(215, 225, 232), (180, 195, 205)],
                  'gem': [(35, 30, 160)], 'dark': [(30, 30, 30)]},
            'b': {'gold': [(40, 150, 220), (30, 110, 180), (90, 200, 240)], 'body': [(40, 90, 20), (70, 130, 40)],
@@ -49,44 +51,104 @@ def fit(P, h0, h1, sigma=3.0, **kw):
     return [(h, max(0.0, r - SHRINK)) for h, r in zip(hs, rs)]
 
 
+def rope(P, h, thick, body='body', r=None, twists=None, mat='gold'):
+    """a twisted gold rope round a part at height h: two strands wound round each other, as the
+    design's foot rims and bands are"""
+    R = (r if r is not None else P.r(h, body)) + thick * 0.25
+    a = thick / 2
+    n = twists or int(2 * math.pi * R / (thick * 1.1))
+    for j in (0, 1):
+        pts = []
+        for i in range(n * 12 + 1):
+            phi = i * 2 * math.pi / (n * 12)
+            t = n * phi + j * math.pi
+            pts.append((R + a * 0.55 * math.cos(t)) * bl.Vector((math.sin(phi), -math.cos(phi), 0.0))
+                       + bl.Vector((0, 0, h + a * 0.55 * math.sin(t))))
+        P.tube(pts, mat, a * 0.55, sides=8)
+
+
+STONE_HUES = {'ruby': [(0, 12), (165, 180)], 'emerald': [(55, 95)], 'amethyst': [(125, 160)], 'sapphire': [(96, 124)]}
+
+
+def stones(P, box, body='body', kinds=('ruby', 'emerald'), min_px=40, sat=90, back=True, bezel='gold', cut='round',
+           skip=None, grow=1.0, rise=0.35):
+    """the picture's own stones inside box (h0, h1, x0, x1 in heights): saturated blobs of each
+    kind's hue, each set where the picture shows it (its centre carried onto the part), at the
+    size it shows; back: the same stones on the far side too (the pattern goes round)"""
+    import cv2
+    pic = P.pic
+    hsv = cv2.cvtColor(pic.crop, cv2.COLOR_BGR2HSV)
+    H, S, V = hsv[..., 0].astype(int), hsv[..., 1], hsv[..., 2]
+    h0, h1, x0, x1 = box
+    r0, r1 = int(pic.row(h1)), int(math.ceil(pic.row(h0)))
+    c0, c1 = int(pic.col(x0)), int(math.ceil(pic.col(x1)))
+    inbox = np.zeros(H.shape, bool)
+    inbox[max(r0, 0):r1 + 1, max(c0, 0):c1 + 1] = True
+    inbox &= pic.mask > 0
+    k = pic.px()
+    made = []
+    for kind in kinds:
+        m = np.zeros(H.shape, bool)
+        for a, b in STONE_HUES[kind]:
+            m |= (H >= a) & (H <= b)
+        m &= (S > sat) & (V > 40) & inbox
+        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        n, lab, st, cen = cv2.connectedComponentsWithStats(m)
+        for i in range(1, n):
+            if st[i, cv2.CC_STAT_AREA] < min_px:
+                continue
+            col, row = cen[i]
+            w, hh = st[i, cv2.CC_STAT_WIDTH] / k, st[i, cv2.CC_STAT_HEIGHT] / k
+            x, h, phi = P.place(col, row, body)
+            if skip and skip(x, h):
+                continue
+            mat = {'ruby': 'gem', 'emerald': 'emerald', 'amethyst': 'amethyst', 'sapphire': 'sapphire'}[kind]
+            # the far side of a curved part shows a stone narrower than it is
+            hw = w / 2 / max(0.35, math.cos(phi)) * grow
+            for ph in ([phi, math.pi - phi] if back else [phi]):
+                P.gem(h, ph, hw, hh / 2 * grow, mat, cut=cut, body=body, bezel=bezel, rise=rise)
+            made.append((kind, round(x, 3), round(h, 3), round(hw, 3), phi, hh / 2 * grow))
+    return made
+
+
 def rook(P):
-    # foot with its gold band, the fluted collar, the ruby ring, the tower, the gold rim
-    body = fit(P, 0.0, 0.81)
-    P.lathe(bl.groove(body, 0.03, 0.006, 0.004),
-            [(0.035, 'gold'), (0.15, 'body'), (0.158, 'gold'), (0.232, 'body'), (0.24, 'gold'), (0.785, 'body'),
-             (0.81, 'gold')])
+    # every band as the design turns it: the white foot under a broad twisted gold rope and a thin
+    # gold line, the bell, the reeded collar, the jewelled torus, the tower, the roped rim
+    # the foot's flare is one smooth sweep in the design: smooth it harder than the carved bands above
+    foot = fit(P, 0.0, 0.16, sigma=3.0)
+    body = foot + [p for p in fit(P, 0.0, 0.82, sigma=0.6) if p[0] > foot[-1][0]]
+    P.lathe(body, [(0.006, 'body'), (0.038, 'gold'), (0.042, 'body'), (0.048, 'gold'), (0.785, 'body'),
+                   (0.808, 'gold'), (1.0, 'body')])
+    rope(P, 0.022, 0.03)
+    rope(P, 0.797, 0.014)
+    # the collar's carved reeds: five to a block, a block between each pair of emeralds
+    for k in range(6):
+        c = k * math.pi / 3 + math.pi / 6
+        for d in np.linspace(-0.2, 0.2, 5):
+            P.meridian(c + d, 0.163, 0.238, 'body', 0.0065, proud=0.55)
+    # the stones where the design sets them: emeralds round the collar, rubies on the torus, the
+    # ruby-over-emerald shields under the rim
+    made = stones(P, (0.15, 0.25, -0.5, 0.5), kinds=('emerald',), rise=0.3, grow=1.2, cut='oval')
+    made += stones(P, (0.26, 0.34, -0.5, 0.5), kinds=('ruby',), cut='round', bezel=None, rise=0.8)
+    # the shields: a ruby over an emerald in one gold frame (the picture's emerald half is too dark
+    # to find on its own, so it hangs under each ruby found)
+    shield = stones(P, (0.64, 0.78, -0.5, 0.5), kinds=('ruby',), cut='oval', rise=0.3)
+    for _, x, h, hw, phi, hh in shield:
+        for ph in (phi, math.pi - phi):
+            P.gem(h - 1.6 * hh, ph, hw * 0.85, hh * 0.8, 'emerald', cut='oval', rise=0.3)
+    print('stones', [m[:4] for m in made + shield])
     top = P.r(0.80)
 
     def bud(v):
-        # a lotus bud: straight sides, then a round shoulder to a soft point
+        # a petal: straight sides, then a shoulder to a point
         return min(1.0, max(0.0, (1 - v) / (1 - BUD)) ** 0.85)
-    # six lotus-bud battlements leaning out a little
-    P.crown(0.80, 0.965, top * 0.98, top * RL, 6, 'body', rim=None, shape=bud, width=2 * math.pi / 6 * PW,
+    # six petal battlements leaning out a little, a ruby drop on each point
+    P.crown(0.81, 0.99, top * 0.98, top * RL, 6, 'body', rim=None, shape=bud, width=2 * math.pi / 6 * PW,
             thick=0.05, phase=PH, flare=RF)
     for k in range(6):
         phi = PH + k * math.pi / 3
-        R = top * 1.17
-        if P.side == 'w':
-            P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.958)), phi, 0.024, 0.024, 'gem', cut='round')
-        else:
-            # the green rook's petals are tipped in gold
-            P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.95)), phi, 0.03, 0.022, 'gold', cut='oval')
-    # the stones: emeralds round the fluted collar, rubies on the ring, ruby-emerald drops under the rim
-    for k in range(6):
-        phi = k * math.pi / 3
-        if P.side == 'w':
-            P.gem(P.seen(0.19), phi, 0.03, 0.035, 'emerald', bezel='gold')
-            # the carved reeds between the collar's emeralds
-            for d in (-0.12, -0.04, 0.04, 0.12):
-                P.meridian(phi + math.pi / 6 + d, 0.168, 0.222, 'body', 0.007, proud=0.45)
-        else:
-            # round emeralds in gold, gold leaves either side
-            P.gem(P.seen(0.19), phi, 0.024, 0.024, 'emerald', cut='round', bezel='gold', rim=0.45)
-            for d in (-1, 1):
-                P.gem(P.seen(0.19), phi + d * 0.2, 0.026, 0.01, 'gold', cut='oval', bezel=None)
-        P.gem(P.seen(0.30), phi + math.pi / 6, 0.017, 0.017, 'gem', cut='round', bezel=None)
-        P.gem(P.seen(0.72), phi, 0.03, 0.045, 'emerald' if P.side == 'w' else 'gem', cut='kite' if P.side == 'w' else 'oval',
-              bezel='gold')
+        R = top * (0.98 + (RL - 0.98) * 0.93 ** RF)
+        P.gem_at(bl.Vector((R * math.sin(phi), -R * math.cos(phi), 0.965)), phi, 0.022, 0.03, 'gem', cut='oval')
 
 
 def pawn(P):
