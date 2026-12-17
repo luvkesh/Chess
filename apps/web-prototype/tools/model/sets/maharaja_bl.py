@@ -9,6 +9,7 @@ import numpy as np
 import bl
 
 PICS = 'tools/model/pics/maharaja-ref'
+HEIGHTS = {'k': 1.75, 'q': 1.62, 'b': 1.5, 'n': 1.42, 'r': 1.36, 'p': 1.06}   # game units (hero.HEIGHT, as the TripoSG build had them)
 DETAIL = 'tools/model/pics/maharaja'      # the approved pictures themselves, for the knights' free-model shape
 import os
 TILT = float(os.environ.get('TILT', '6.0'))
