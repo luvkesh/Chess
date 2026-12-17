@@ -17,7 +17,7 @@ TILT = float(os.environ.get('TILT', '6.0'))
 # polished marble as the design shows it: warm white (green), deep gloss, soft wandering veins
 _WJADE = bl.mat((206, 220, 228), 0.08, coat=0.9,
                 veins={'colour': (150, 192, 220), 'scale': 0.6, 'width': 0.006, 'amount': 0.3, 'warp': 0.9})
-_GJADE = bl.mat((18, 46, 6), 0.08, coat=0.9,
+_GJADE = bl.mat((32, 76, 8), 0.08, coat=0.9,
                 veins={'colour': (30, 66, 14), 'scale': 1.2, 'width': 0.004, 'amount': 0.12, 'warp': 0.6})
 _GOLD = bl.mat((62, 152, 202), 0.18, 1.0)     # the design's yellow gold
 _RUBY = bl.mat((10, 3, 105), 0.06, 0.35, coat=1.0)
@@ -284,22 +284,25 @@ def _bar(P, x0, x1, z0, z1, d, mat, bevel=0.006):
 def king(P):
     # gold rope foot, the carved drum, a cushion, the fluted column, the carved capital, a ring of
     # rubies, the jade bell, a gold ring, the ribbed onion dome and the gold cross
-    body = fit(P, 0.0, 0.615, sigma=1.0)
+    foot = fit(P, 0.0, 0.1, sigma=3.0)
+    body = foot + [p for p in fit(P, 0.0, 0.615, sigma=0.6) if p[0] > foot[-1][0]]
     P.lathe(body, [(0.012, 'gold'), (0.607, 'body'), (1.0, 'gold')])
-    for k in range(20):
-        P.meridian(k * math.pi / 10, 0.31, 0.44, 'body', 0.007)
+    nf = 24 if P.side == 'w' else 12
+    for k in range(nf):
+        P.meridian(k * 2 * math.pi / nf, 0.31, 0.44, 'body', 0.008 if P.side == 'w' else 0.011, proud=0.35)
     if P.side == 'w':
         for k in range(28):
             P.meridian(k * math.pi / 14, 0.215, 0.255, 'gold', 0.003)
     # the gold rope round the foot's rim
-    P.ring(0.008, 0.008, mat='gold')
-    # the onion dome above its gold ring
-    dome = fit(P, 0.62, 0.82, sigma=1.0)
+    rope(P, 0.012, 0.012)
+    # the onion dome above its gold ring: raised white lobes, each edged in a fine gold line
+    dome = [(h, max(0.0, r - 0.018 * min(1.0, r / 0.06))) for h, r in fit(P, 0.62, 0.82, sigma=0.8)]
     P.lathe(dome, [(1.0, 'body')], name='dome')
     P.ring(0.618, 0.009, mat='gold', body='body')
-    for k in range(24):
-        P.meridian(k * math.pi / 12, 0.63, 0.815, 'gold' if P.side == 'w' else 'body', 0.003 if P.side == 'w' else 0.007,
-                   body='dome')
+    for k in range(16):
+        P.meridian(k * math.pi / 8, 0.635, 0.81, 'body', 0.016, body='dome', proud=0.6)
+        if P.side == 'w':
+            P.meridian(k * math.pi / 8 + math.pi / 16, 0.64, 0.80, 'gold', 0.0025, body='dome')
     # the cross
     _bar(P, -0.0155, 0.0155, 0.80, 0.994, 0.015, 'gold', bevel=0.011)
     _bar(P, -0.067, 0.067, 0.899, 0.942, 0.0151, 'gold', bevel=0.011)
@@ -327,7 +330,7 @@ def king(P):
             P.gem(P.seen(0.565), phi + math.pi / 6, 0.016, 0.022, 'gold', cut='oval', bezel=None)
         for k in range(16):
             P.gem(P.seen(0.47), k * math.pi / 8, 0.009, 0.016, 'gold', cut='oval', bezel=None)
-            P.meridian(k * math.pi / 8, 0.29, 0.405, 'gold', 0.0025)
+            pass
 
 
 def _gold(pic, c_min=40.0, min_area=0.0004):
