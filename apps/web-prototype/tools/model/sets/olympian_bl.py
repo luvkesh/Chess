@@ -64,14 +64,29 @@ def rook(P):
     rf = P.r(0.76, 'frieze')
     for k in range(40):
         a = k * 2 * math.pi / 40
-        block(P, a, rf - 0.01, rf + 0.006, 0.004, 0.728, 0.792, mat='bronze', bevel=0.0, name='cell')
+        block(P, a, rf - 0.01, rf + 0.006, 0.004, 0.728, 0.792, mat='gold', bevel=0.0, name='cell')
         block(P, a + math.pi / 40, rf - 0.01, rf + 0.004, 0.012, 0.745, 0.775, mat='bronze', bevel=0.002, name='key')
     head = P.fit(0.805, 0.895)
     R = head[-1][1]
     P.lathe(head + [(0.9, R - 0.01), (0.9, 0.0)], [(1.0, 'body')], name='head')
     # six square merlons, one to the front, standing a little proud of the ring
+    # each merlon: a stepped footing, the block, an overhanging cap slab and a sunk panel with a
+    # carved scroll pair on its face
     for k in range(6):
-        block(P, k * math.pi / 3, R - 0.09, R + 0.02, 0.075, 0.89, 1.0)
+        a = k * math.pi / 3
+        block(P, a, R - 0.09, R + 0.026, 0.082, 0.89, 0.915, name='footing')
+        block(P, a, R - 0.085, R + 0.018, 0.068, 0.91, 0.978)
+        block(P, a, R - 0.09, R + 0.028, 0.078, 0.972, 1.0, name='cap')
+        block(P, a, R + 0.012, R + 0.02, 0.042, 0.925, 0.965, bevel=0.002, name='panel')
+        for sgn in (-1, 1):
+            c = bl.Vector((math.sin(a), -math.cos(a), 0.0)) * (R + 0.021)
+            t = bl.Vector((math.cos(a), math.sin(a), 0.0))
+            pts = []
+            for i in range(30):
+                u = i / 29 * 2.4 * math.pi
+                rr = 0.016 * (1 - 0.7 * i / 29)
+                pts.append(c + t * (sgn * (0.02 - rr * math.cos(u))) + bl.Vector((0, 0, 0.946 + rr * math.sin(u))))
+            P.tube(pts, 'body', 0.0028)
 
 
 def cross(P, h0, h1, arm0, arm1, half_arm, half_stem, depth=0.016):
