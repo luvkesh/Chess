@@ -273,6 +273,22 @@ def guide(coach, collection):
     return out
 
 
+def voices():
+    """What each friend and world champion says when picked (tools/record-voices.py): per key, the clip in
+    each recorded language, fetched beside the page when the visitor picks it. Checked against today's words."""
+    out = {}
+    want = {l['key']: l['text'] for l in json.loads(subprocess.run(['node', str(here / 'tools' / 'voice-lines.js'), 'en'], check=True, capture_output=True).stdout)['lines']}
+    for d in sorted((here / 'audio' / 'voices').iterdir()) if (here / 'audio' / 'voices').exists() else []:
+        said = json.loads((d / 'index.json').read_text())
+        for key, rec in said.items():
+            if d.name == 'en':
+                assert rec['text'] == want.get(key), 'audio/voices/en/%s.mp3 says something else; run tools/record-voices.py' % key
+            if (d / (key + '.mp3')).exists():
+                out.setdefault(key, {})[d.name] = '@@PITCHES@@voices/%s/%s.mp3' % (d.name, key)
+    assert not out or set(out) == set(want), 'record every character: tools/record-voices.py en'
+    return out
+
+
 # The site's languages. English text is the key; i18n/<code>.json maps it to the translation.
 # The ten most spoken languages, as in the game (apps/web-prototype/src/i18n.js). Longer content
 # shared with the game (set and room descriptions, era names) comes from the game's tables in
@@ -439,7 +455,7 @@ def build(target):
     coach_strings = {c: {k: v[c] for k, v in coach_table.items() if isinstance(v, dict) and c in v} for c, _ in LANGS[1:]}
     play = json.loads((here / 'play.json').read_text())
     play.pop('note', None)
-    data = 'window.SITE = %s;' % json.dumps({'play': play, 'coachStrings': coach_strings, 'eras': eras, 'opponents': opponents, 'art': art, 'img': shown, 'guide': lines, 'coach': coach['name'], 'collection': collection, 'fx': fx,
+    data = 'window.SITE = %s;' % json.dumps({'play': play, 'coachStrings': coach_strings, 'eras': eras, 'opponents': opponents, 'art': art, 'img': shown, 'guide': lines, 'voices': voices(), 'coach': coach['name'], 'collection': collection, 'fx': fx,
                                              'langs': [{'code': c, 'name': n} for c, n in LANGS], 'i18n': langs, 'keep': sorted(keep), 'landmarks': sorted(LANDMARKS.values()),
                                              'fonts': {k: (game / 'vendor' / ('fonts-%s.css' % k)).read_text() for k in sorted({META[c]['fonts'] for c, _ in LANGS if 'fonts' in META.get(c, {})})}},
                                             separators=(',', ':'), ensure_ascii=False)
@@ -531,6 +547,17 @@ def main():
                 if len(text) > 5.5 * 1024 * 1024 or i == len(clips) - 1:
                     (out / name).write_text(text)
                     text, n = '', n + 1
+        # the characters' voices: one base64 part per language, the same way
+        for d in sorted((here / 'audio' / 'voices').iterdir()) if (here / 'audio' / 'voices').exists() else []:
+            (out / 'audio' / 'voices').mkdir(exist_ok=True)
+            name, text = 'audio/voices/%s.txt' % d.name, ''
+            for clip in [d / (k + '.mp3') for k in sorted(json.loads((d / 'index.json').read_text()))]:
+                b64 = base64.b64encode(clip.read_bytes()).decode()
+                ref = '"audio/voices/%s/%s"' % (d.name, clip.name)
+                assert page.count(ref) == 1, clip
+                page = page.replace(ref, '"%s#%d-%d"' % (name, len(text), len(text) + len(b64)))
+                text += b64
+            (out / name).write_text(text)
         (out / 'index.html').write_text(page)
         (out / 'fx').mkdir(exist_ok=True)
         for clip in (here / 'fx').glob('*.*'):

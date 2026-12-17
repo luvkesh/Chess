@@ -1,0 +1,121 @@
+{
+ "friend-truffle": {
+  "who": "truffle",
+  "voice": "ff_siwis",
+  "speed": 1.04,
+  "pitch": 5.5,
+  "text": "Salut ! Je suis Truffle. Je viens juste d'apprendre comment bougent les pièces. Amusons-nous !"
+ },
+ "friend-bramble": {
+  "who": "bramble",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 4.5,
+  "text": "Bonjour, je suis Bramble. J'aime construire ma position pièce après pièce."
+ },
+ "friend-zippy": {
+  "who": "zippy",
+  "voice": "em_santa",
+  "speed": 1.14,
+  "pitch": 3.8,
+  "text": "Ici Zippy ! À vos marques, prêts, à l'attaque !"
+ },
+ "friend-shelly": {
+  "who": "shelly",
+  "voice": "ff_siwis",
+  "speed": 0.9,
+  "pitch": 2.8,
+  "text": "Bonjour. Je suis Shelly. Je prends mon temps, et je n'abandonne jamais."
+ },
+ "friend-rocco": {
+  "who": "rocco",
+  "voice": "em_santa",
+  "speed": 1.02,
+  "pitch": 1.8,
+  "text": "Psst ! Je suis Rocco. J'ai quelques tours dans mon sac. Sauras-tu les voir ?"
+ },
+ "friend-ivy": {
+  "who": "ivy",
+  "voice": "ff_siwis",
+  "speed": 0.97,
+  "pitch": 0.8,
+  "text": "Coucou de là-haut ! Je suis Ivy, et je vois tout l'échiquier."
+ },
+ "friend-onyx": {
+  "who": "onyx",
+  "voice": "em_santa",
+  "speed": 0.94,
+  "pitch": 0,
+  "text": "Croa ! Je suis Onyx. Je calcule chaque coup. Et toi ?"
+ },
+ "friend-ember": {
+  "who": "ember",
+  "voice": "em_santa",
+  "speed": 0.86,
+  "pitch": -3.2,
+  "text": "Alors, tu oses affronter Ember the Dragon ? Jouons !"
+ },
+ "world-egypt": {
+  "who": "miu",
+  "voice": "ff_siwis",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Tu as bien appris. Maintenant, joue contre moi ! Gagne, et le jeu Pharaoh's Treasure est à toi."
+ },
+ "world-greece": {
+  "who": "sophie",
+  "voice": "ff_siwis",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Voyons si tu es aussi sage qu'une chouette. Gagne, et le jeu Olympian Marble est à toi."
+ },
+ "world-rome": {
+  "who": "marcus",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Ave ! Montre-moi le courage d'un Romain. Gagne, et le jeu Imperial Rome est à toi."
+ },
+ "world-mughal": {
+  "who": "moti",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bienvenue à la cour de l'empereur. Gagne, et le jeu Maharaja's Jade est à toi."
+ },
+ "world-ming": {
+  "who": "bao",
+  "voice": "ff_siwis",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Ni hao ! La patience et l'œil vif font gagner les parties. Bats-moi, et le jeu Ming Porcelain est à toi."
+ },
+ "world-venice": {
+  "who": "marco",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Benvenuto ! Voyons ce que tu sais faire avec une dame. Gagne, et le jeu Murano Glass est à toi."
+ },
+ "world-paris": {
+  "who": "gaston",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bonjour ! À Paris, chaque pion rêve de devenir une dame. Gagne, et le jeu Ruby & Pearl est à toi."
+ },
+ "world-russia": {
+  "who": "mishka",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Privet ! Sauras-tu gagner une finale contre un ours ? Gagne, et le jeu Tsarina's Treasure est à toi."
+ },
+ "world-deco": {
+  "who": "skye",
+  "voice": "ff_siwis",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bienvenue au sommet du monde ! C'est le dernier défi. Gagne, et le jeu Manhattan Deco est à toi."
+ }
+}
