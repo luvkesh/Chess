@@ -522,6 +522,7 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
   .mh { gap: 14px; }
   .mh .bar-v { display: none; }
   .mh .medal { width: 64px; }
+  .mh .back { flex-basis: 100%; justify-content: flex-start; padding: 0; }   /* own row: long titles (ru, fr) keep their width */
   .rankcard { padding: 14px 16px 10px; }
   .rankcard .head { grid-template-columns: auto minmax(0, 1fr); }
   .rankcard .head img { width: 64px; height: 64px; }
