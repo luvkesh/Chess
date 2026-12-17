@@ -117,7 +117,8 @@ html.nonlatin .wordmark::after { margin-left: 0; }
 .feats li + li { border-left: 1px solid rgba(232, 192, 112, 0.35); }
 .feats .ic3d { width: 124px; height: 124px; margin: -12px 0 -8px; }
 .feats b { font: inherit; color: inherit; }
-.cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+/* the row that holds a page's main buttons (not .cta, the shared gold button in packages/style) */
+.cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 .place { position: relative; display: inline-flex; align-items: center; gap: 14px; margin: 34px auto 0; padding: 10px 22px; border-radius: 999px; font: 600 12px/1.2 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); white-space: nowrap; }
 .place::before, .place::after { content: ''; width: 18px; height: 1px; background: var(--gold); opacity: .8; }
 .place b { color: var(--gold-2); font-weight: 600; }
@@ -410,9 +411,9 @@ html[dir="rtl"] .strip-arrow svg, html[dir="rtl"] .chev { transform: scaleX(-1);
 
 /* ---------- close ---------- */
 .closing { min-height: 80vh; display: grid; place-items: center; text-align: center; }
-.closing .cta { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 34px; }
-.closing .cta::before, .closing .cta::after { content: ''; width: clamp(40px, 10vw, 140px); height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
-.closing .cta::after { background: linear-gradient(90deg, var(--gold), transparent); }
+.closing .cta-row { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 34px; }
+.closing .cta-row::before, .closing .cta-row::after { content: ''; width: clamp(40px, 10vw, 140px); height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.closing .cta-row::after { background: linear-gradient(90deg, var(--gold), transparent); }
 
 /* ---------- about: the story, three pillars and a hairline to the contact column (as on JongClub) */
 .house { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: start; margin-top: 10px; }
@@ -774,7 +775,7 @@ html.nonlatin body { line-height: 1.75; }
   .pillars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .pillars .ic3d { width: 72px; height: 72px; }
   .pillars h3 { font-size: 11px; letter-spacing: 0.14em; }
-  .closing .cta::before, .closing .cta::after { display: none; }
+  .closing .cta-row::before, .closing .cta-row::after { display: none; }
   footer nav { gap: 6px 18px; }
 }
 /* short phones: the hero tightens so Play free stays clear of the tour bar */
@@ -1341,7 +1342,9 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
 .gc-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .gc-media::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(8, 5, 3, 0.5), transparent 34%), linear-gradient(0deg, rgba(8, 5, 3, 0.45), transparent 22%); }
 .gc-logo { position: absolute; z-index: 1; top: 12px; inset-inline-start: 12px; width: auto; max-width: 48%; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6)); }
-.nibb .gc-logo { height: clamp(38px, 4.2vw, 56px); } .jong .gc-logo { height: clamp(46px, 5vw, 68px); }
+.nibb .gc-logo { height: clamp(38px, 4.2vw, 56px); }
+/* JongClub's own lockup from its game's top bar: the crest, then the JONGCLUB wordmark */
+.jong .gc-logo { height: clamp(44px, 4.6vw, 62px); }
 .gc-info { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 16px 20px 18px; }
 .gc-info p { margin: 0; flex: 1 1 auto; font: 500 clamp(15px, 1.2vw, 17px)/1.45 var(--body); color: #f6ece2; }
 .gc-info .btn { flex: none; min-height: 46px; padding: 0 22px; } .gc-info .btn svg { width: 18px; height: 18px; }
