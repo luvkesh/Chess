@@ -7,6 +7,7 @@ import math
 import bpy
 
 import bl
+import g1paint
 
 PICS = 'tools/model/pics/sapphire-ref'
 DETAIL = PICS                          # the knight's free-model shape comes from its cut-out
@@ -201,10 +202,13 @@ def knight(P):
     """turned foot and bell as every piece, a gold collar band, then the carved horse (the free
     model's shape warped onto the cut-out), gold where the picture's mane and trim are gold"""
     prof = P.fit(0.0, 0.35)
-    P.lathe(bl.groove(prof, 0.088, 0.006, 0.004), [(0.012, 'gold'), (0.085, 'enamel'), (0.102, 'gold'),
+    base = P.lathe(bl.groove(prof, 0.088, 0.006, 0.004), [(0.012, 'gold'), (0.085, 'enamel'), (0.102, 'gold'),
                                                    (0.30, 'body'), (1.0, 'gold')])
     foot(P, 0.012, 0.085, 0.102)
-    P.figure(cut=0.33, smooth=12)
+    ob = P.figure(cut=0.33, smooth=12)
+    gold = g1paint.gold_mask(P.pic, 35.0)
+    for part in (base, ob):
+        g1paint.paint(P, part, gold, P.mats['body'], P.mats['gold'])
 
 
 MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}

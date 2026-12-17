@@ -6,6 +6,7 @@ import math
 import bpy
 
 import bl
+import g1paint
 
 PICS = 'tools/model/pics/fantasy-ref'
 DETAIL = PICS                          # the knight's free-model shape comes from its cut-out
@@ -128,8 +129,11 @@ def pawn(P):
 def knight(P):
     """gold disc foot with its ribs, then the carved horse (the free model's shape warped onto
     the cut-out), gold where the picture's mane ribbons are gold"""
-    P.lathe(P.fit(0.0, 0.11), [(0.03, 'gold'), (0.075, 'body'), (1.0, 'gold')])
-    P.figure(cut=0.1, smooth=12)
+    base = P.lathe(P.fit(0.0, 0.11), [(0.03, 'gold'), (0.075, 'body'), (1.0, 'gold')])
+    ob = P.figure(cut=0.1, smooth=12)
+    gold = g1paint.gold_mask(P.pic, 26.0)
+    for part in (base, ob):
+        g1paint.paint(P, part, gold, P.mats['body'], P.mats['gold'])
 
 
 MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
