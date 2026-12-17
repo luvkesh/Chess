@@ -30,8 +30,8 @@ if os.environ.get('TILT_SWEEP'):     # one angle for every piece, to sweep for t
 # the check render keeps a saturated glow its colour
 VIEW = {'view': 'Standard', 'look': 'None', 'exposure': -1.3}
 
-_IVORY = bl.mat((226, 232, 238), 0.1, coat=0.8,
-                veins={'colour': (200, 206, 214), 'scale': 0.3, 'width': 0.01, 'amount': 0.25, 'warp': 0.35})
+_IVORY = bl.mat((198, 216, 238), 0.12, coat=0.8,
+                veins={'colour': (70, 160, 225), 'scale': 0.25, 'width': 0.004, 'amount': 0.25, 'warp': 0.5})
 _ENAMEL = bl.mat((34, 22, 16), 0.1, coat=0.9)
 _GOLD = bl.mat((70, 170, 236), 0.2, 1.0)
 _BRONZE = bl.mat((60, 120, 186), 0.24, 1.0)
@@ -40,7 +40,7 @@ MATS = {'w': {'crowngold': _GOLD, 'swirl': _ENAMEL, 'pbase': _GOLD, 'pearl': bl.
               'leaf': _GOLD, 'core': _GOLD, 'blade': _IVORY, 'stone': _AMBER, 'amber': _AMBER,
               'crystal': bl.mat((40, 150, 240), 0.0, glass=1.0, ior=1.6, glow=0.3, wear=0.0),
               'body': _IVORY, 'gold': _GOLD, 'crown': _IVORY, 'pilaster': _IVORY, 'panel': _IVORY,
-              'heart': bl.mat((70, 215, 255), 0.5, glow=0.8, wear=0.0), 'light': bl.mat((0, 120, 255), 0.6, glow=0.45, wear=0.0),
+              'heart': bl.mat((150, 240, 255), 0.5, glow=2.0, wear=0.0), 'light': bl.mat((30, 140, 255), 0.6, glow=1.3, wear=0.0),
               'gem': bl.gem((40, 150, 250))},
         'b': {'core': bl.mat((255, 140, 30), 0.4, glow=0.5, wear=0.0), 'blade': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
               'leaf': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
@@ -64,7 +64,7 @@ def rib(P, phi, h0, h1, w, out, mat, body='body', foot=None, shift=0.0):
     return P.pilaster(phi, h0, h1, w, out, mat, body=body, foot=foot, shift=shift)
 
 
-def plate(P, hw, h0, h1, phi, mat, body='body', out=0.002, rows=36, cols=8):
+def plate(P, hw, h0, h1, phi, mat, body='body', out=0.002, rows=36, cols=8, thick=0.004):
     """a thin inlay laid on a part at angle phi from h0 to h1, hw(h) its half width across
     (heights): a lit window, a sill, an arch. Made as a fine grid so it follows the curved
     surface instead of cutting through it"""
@@ -83,7 +83,7 @@ def plate(P, hw, h0, h1, phi, mat, body='body', out=0.002, rows=36, cols=8):
             F.append((a, a + 1, a + cols + 2, a + cols + 1))
     ob = bl.make('plate', V, F, [P.m(mat)], smooth=True, outward=False)
     m = ob.modifiers.new('solid', 'SOLIDIFY')
-    m.thickness = 0.004
+    m.thickness = thick
     m.offset = -1.0
     return P.add(ob)
 
@@ -132,19 +132,24 @@ def rook(P):
     P.lathe(bl.groove(fit(P, 0.0, 0.21), 0.125, 0.008, 0.004),
             [(0.02, 'gold'), (0.12, 'body'), (0.13, 'gold'), (0.195, 'body'), (1.0, 'gold')])
     tw = fit(P, 0.2, 0.68, 0.005)
+    sink = 0.0 if b else 0.02                               # Light: panels sunk deep between the pillars
+    tw = [(h, r - sink) for h, r in tw]
     P.lathe([(0.19, tw[0][1])] + tw, [(1.0, 'panel')], name='tower')
     for k in range(6):
         phi = ph + k * math.pi / 3
-        rib(P, phi, 0.2, 0.67, 0.05, 0.006, 'pilaster', body='tower')
+        pw, po = (0.065, 0.03) if not b else (0.05, 0.006)
+        ft = None
+        rib(P, phi, 0.2, 0.67, pw, po, 'pilaster', body='tower', foot=ft)
         for sg in (-1, 1):
-            rib(P, phi, 0.2, 0.67, 0.008, 0.009, 'gold', body='tower', shift=sg * 0.025)
-    P.lathe([(0.655, bl.radius(tw, 0.66) + 0.008), (0.72, bl.radius(tw, 0.66) + 0.022)], [(1.0, 'gold')], name='collar')
+            rib(P, phi, 0.2, 0.67, 0.009, po + 0.004, 'gold', body='tower', shift=sg * pw / 2, foot=ft)
+    P.lathe([(0.655, bl.radius(tw, 0.66) + sink + 0.008), (0.72, bl.radius(tw, 0.66) + sink + 0.022)], [(1.0, 'gold')], name='collar')
     hd = fit(P, 0.72, 0.88)
     R = max(r for _, r in hd)
     head = [(0.715, hd[0][1])] + hd + [(1.0, R), (1.0, R - 0.035), (0.83, R - 0.035), (0.83, 0.0)]
     P.lathe(head, [(0.735, 'gold'), (1.0, 'crown')], name='head')
     P.lathe([(0.832, 0.0), (0.832, 0.45 * R), (0.836, 0.45 * R), (0.836, 0.0)], [(1.0, 'light')], name='pool')
-    P.notches('head', 0.89, [math.pi / 6 + k * math.pi / 3 for k in range(6)], 0.155, inner=R - 0.035)
+    nr, nw = (float(x) for x in os.environ.get('NOTCH', '0,0.155').split(','))
+    P.notches('head', 0.89, [nr + math.pi / 6 + k * math.pi / 3 for k in range(6)], nw, inner=R - 0.035)
     for k in range(6):
         phi = ph + math.pi / 6 + k * math.pi / 3           # the panels
         if b:
@@ -154,16 +159,25 @@ def rook(P):
             plate(P, diamond(0.505, 0.565, 0.02), 0.505, 0.565, phi, 'light', body='tower', out=0.004)
             plate(P, diamond(0.76, 0.82, 0.018), 0.76, 0.82, k * math.pi / 3, 'light', body='head', out=0.004)
         else:
-            plate(P, lancet(0.24, 0.615, 0.04), 0.24, 0.615, phi, 'gold', body='tower', out=0.001)
-            plate(P, lancet(0.25, 0.6, 0.032), 0.25, 0.6, phi, 'light', body='tower', out=0.003)
-            plate(P, lancet(0.27, 0.57, 0.014), 0.27, 0.57, phi, 'heart', body='tower', out=0.004)
+            # a deep window: a raised gold frame, the amber glass inside it, a bright core rising to its point
+            plate(P, lancet(0.25, 0.635, 0.05), 0.25, 0.635, phi, 'gold', body='tower', out=0.008, thick=0.012)
+            plate(P, lancet(0.265, 0.615, 0.036), 0.265, 0.615, phi, 'light', body='tower', out=0.0095, thick=0.002)
+            plate(P, lancet(0.29, 0.6, 0.016), 0.29, 0.6, phi, 'heart', body='tower', out=0.0105, thick=0.001)
+            plate(P, rect(0.055), 0.24, 0.258, phi, 'gold', body='tower', out=0.009, thick=0.012)
+    if not b:
+        # gold bands: the tower's foot, under the crown, and the crown's rim under the merlons
+        tf = bl.radius(tw, 0.215) + sink
+        P.lathe([(0.205, tf + 0.004), (0.225, tf + 0.006)], [(1.0, 'gold')], name='foot')
+        P.lathe([(0.765, bl.radius(hd, 0.77) + 0.004), (0.785, bl.radius(hd, 0.78) + 0.005)], [(1.0, 'gold')], name='rim')
+        # the gold clasp at the front of the collar
+        plate(P, diamond(0.66, 0.735, 0.03), 0.66, 0.735, ph, 'gold', body='collar', out=0.006, thick=0.012)
     # the porcelain's gold flecks (Light) / bronze rivets (Void), scattered as the picture shows them
     import random
     rnd = random.Random(7)
     for _ in range(36):
         h = rnd.uniform(0.74, 0.86) if rnd.random() < 0.45 else rnd.uniform(0.22, 0.64)
         phi = rnd.uniform(-math.pi, math.pi)
-        d = rnd.uniform(0.004, 0.008)
+        d = rnd.uniform(0.006, 0.011)
         plate(P, diamond(h - d, h + d, d), h - d, h + d, phi, 'gold', body='head' if h > 0.72 else 'tower',
               out=0.003, rows=4, cols=4)
 
@@ -350,10 +364,10 @@ def knight(P):
     w = P.side == 'w'
     top = 0.2 if w else 0.25
     base = fit(P, 0.0, top + 0.03, tol=0.006)
-    spans = ([(0.05, 'gold'), (0.17, 'body'), (top - 0.01, 'gold'), (1.0, 'body')] if w else
+    spans = ([(1.0, 'gold')] if w else
              [(0.03, 'gold'), (0.14, 'body'), (0.155, 'gold'), (top - 0.01, 'body'), (1.0, 'gold')])
     P.lathe(base, spans)
-    P.figure(cut=top - 0.01, gold=_gold(P.pic), smooth=12)
+    P.figure(cut=top - 0.01, gold=_gold(P.pic, c_min=40.0 if w else 22.0), smooth=12)
 
 
 def king(P):
