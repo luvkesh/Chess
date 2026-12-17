@@ -70,7 +70,7 @@
       <span class="peek" aria-hidden="true"><img src="@@ART:coach@@" alt="" width="150" height="150"></span>
     </div>
     <div class="coach-card glass hit"><span class="crest"><img src="@@ART:coach@@" alt="@@COACHFULL@@" width="72" height="72"></span><div><b><span class="cc-move" id="cmove">White: pawn to e4</span></b><p id="cline">Pawn to e4 grabs the centre and opens a road for your queen and bishop.</p></div></div>
-    <div class="l-btns hit"><button type="button" class="btn small gold" id="l-try">Try a move yourself</button><button type="button" class="btn small" id="l-again" hidden>Watch the opening again</button></div>
+    <div class="l-btns hit"><button type="button" class="btn small gold" id="l-try">Try a move yourself</button><button type="button" class="btn small" id="l-again" hidden>Watch the opening again</button><span class="zoompair"><button type="button" class="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
     <ul class="ticks hit">
       <li class="glass"><img class="ic3d" src="@@IMG:ic-explain@@" alt="" width="74" height="74"><span>Explains each move</span></li>
       <li class="glass"><img class="ic3d" src="@@IMG:ic-aloud@@" alt="" width="74" height="74"><span>Reads lessons aloud</span></li>
@@ -133,7 +133,7 @@
   <div class="pz-grid">
     <div class="pz-board">
       <p class="pz-how glass hit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V5.2a1.5 1.5 0 0 1 3 0v5.3m0-2.2a1.5 1.5 0 0 1 3 0v2.9m0-1.3a1.5 1.5 0 0 1 3 0v4.6a6 6 0 0 1-6 6h-1.1a6 6 0 0 1-4.7-2.3L3.4 15a1.6 1.6 0 0 1 2.4-2.1L9 15.6"/><path d="M6.5 3.2l-1-1.7M10.5 1.8V0M14.6 3.2l1-1.7"/></svg><b>Playable Puzzle</b><span id="pz-howto">Click a piece, then a highlighted square to make a move.</span></p>
-      <div class="pz-space" id="pz-space"><div class="pz-flat hit" id="pz-flat" hidden></div></div>
+      <div class="pz-space" id="pz-space"><div class="pz-flat hit" id="pz-flat" hidden></div><span class="zoompair hit"><button type="button" class="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
       <div class="pz-bar hit">
       <div class="pz-say glass" id="pz-say" aria-live="polite"><span class="crest"><img src="@@ART:coach@@" alt="@@COACH@@" width="52" height="52"></span><p id="pz-line">Your move. I am watching!</p></div>
         <div class="pz-btns">
@@ -148,9 +148,9 @@
     <div class="pz-side hit">
       <div class="pz-card lux" aria-live="polite">
         <img class="ic3d" id="pz-ic" src="@@IMG:ic-mate-crown@@" alt="" width="84" height="84">
-        <div><h3 id="pz-title">Mate in 1</h3><b id="pz-turn">White to play</b><p id="pz-ask">Can you checkmate in a single move?</p></div>
+        <div><span class="pz-kind" id="pz-kind">Puzzle themes</span><h3 id="pz-title">Mate in 1</h3><b id="pz-turn">White to play</b><p id="pz-ask">Can you checkmate in a single move?</p></div>
       </div>
-      <div class="pz-pick"><button type="button" id="pz-mate" aria-pressed="true">Mate in 1</button><span>or choose a theme</span></div>
+      <div class="pz-pick"><button type="button" id="pz-cur" aria-pressed="true" hidden></button><button type="button" id="pz-mate" aria-pressed="true">Mate in 1</button><span>or choose a theme</span></div>
       <div class="pz-themes" id="pz-themes" role="group" aria-label="Puzzle themes">
         <button type="button" data-th="fork" aria-pressed="false"><img class="ic3d" src="@@IMG:ic-th-fork@@" alt="" width="150" height="150"><span>Forks</span></button>
         <button type="button" data-th="pin" aria-pressed="false"><img class="ic3d" src="@@IMG:ic-th-pin@@" alt="" width="150" height="150"><span>Pins</span></button>
@@ -234,8 +234,9 @@
     </div>
     <div class="wrap w-tools hit">
       <p class="w-say glass" id="w-say" hidden></p>
-      <button type="button" class="btn small gold" id="w-play">Play a few moves here</button>
+      <div class="w-btns"><button type="button" class="btn small gold" id="w-play">Play a few moves here</button>
       <button type="button" class="btn small" id="w-look" hidden>Look around</button>
+      <span class="zoompair"><button type="button" class="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
     </div>
     <div class="wrap w-foot hit">
       <div class="w-era"><svg class="laurel" viewBox="0 -7 28 67" fill="currentColor" aria-hidden="true"><path d="M24.1,59.1 L22.1,57.3 L20.3,55.5 L18.6,53.6 L17.1,51.7 L15.7,49.7 L14.5,47.7 L13.4,45.6 L12.4,43.4 L11.6,41.2 L11.0,39.0 L10.5,36.7 L10.1,34.4 L9.9,32.0 L9.8,29.6 L9.9,27.1 L10.1,24.6 L10.4,22.0 L10.9,19.4 L11.5,16.8 L12.3,14.1 L13.2,11.4 L14.2,8.6 L15.4,5.7 L16.7,2.9 L17.3,3.1 L16.1,6.0 L15.0,8.9 L14.1,11.7 L13.3,14.4 L12.6,17.1 L12.1,19.7 L11.7,22.2 L11.5,24.7 L11.4,27.2 L11.4,29.5 L11.6,31.9 L11.9,34.1 L12.3,36.3 L12.9,38.5 L13.6,40.5 L14.4,42.6 L15.4,44.5 L16.5,46.5 L17.7,48.3 L19.1,50.1 L20.6,51.9 L22.3,53.6 L24.0,55.3 L25.9,56.9ZM18.3,51.2 Q12.2,54.3 6.4,50.6 Q12.5,47.4 18.3,51.2ZM14.0,44.2 Q7.5,45.8 2.9,41.0 Q9.3,39.4 14.0,44.2ZM14.0,44.2 Q12.9,39.4 16.5,36.3 Q17.6,41.0 14.0,44.2ZM11.4,36.4 Q5.0,36.5 1.8,31.0 Q8.1,30.9 11.4,36.4ZM11.4,36.4 Q11.4,31.8 15.5,29.6 Q15.5,34.3 11.4,36.4ZM10.6,28.0 Q4.6,26.7 2.7,20.9 Q8.7,22.2 10.6,28.0ZM10.6,28.0 Q11.6,23.7 15.9,22.5 Q14.9,26.8 10.6,28.0ZM11.6,18.9 Q6.2,16.7 5.5,10.9 Q10.9,13.1 11.6,18.9ZM11.6,18.9 Q13.3,15.0 17.6,14.7 Q15.9,18.6 11.6,18.9ZM14.2,9.8 Q9.4,7.0 9.5,1.4 Q14.3,4.3 14.2,9.8ZM14.2,9.8 Q16.3,6.4 20.4,6.6 Q18.3,10.1 14.2,9.8ZM17.0,3.0 Q16.3,-2.5 20.9,-5.6 Q21.6,-0.1 17.0,3.0Z"/></svg><div class="w-name"><span id="w-name"></span></div><svg class="laurel" viewBox="0 -7 28 67" fill="currentColor" aria-hidden="true"><path d="M24.1,59.1 L22.1,57.3 L20.3,55.5 L18.6,53.6 L17.1,51.7 L15.7,49.7 L14.5,47.7 L13.4,45.6 L12.4,43.4 L11.6,41.2 L11.0,39.0 L10.5,36.7 L10.1,34.4 L9.9,32.0 L9.8,29.6 L9.9,27.1 L10.1,24.6 L10.4,22.0 L10.9,19.4 L11.5,16.8 L12.3,14.1 L13.2,11.4 L14.2,8.6 L15.4,5.7 L16.7,2.9 L17.3,3.1 L16.1,6.0 L15.0,8.9 L14.1,11.7 L13.3,14.4 L12.6,17.1 L12.1,19.7 L11.7,22.2 L11.5,24.7 L11.4,27.2 L11.4,29.5 L11.6,31.9 L11.9,34.1 L12.3,36.3 L12.9,38.5 L13.6,40.5 L14.4,42.6 L15.4,44.5 L16.5,46.5 L17.7,48.3 L19.1,50.1 L20.6,51.9 L22.3,53.6 L24.0,55.3 L25.9,56.9ZM18.3,51.2 Q12.2,54.3 6.4,50.6 Q12.5,47.4 18.3,51.2ZM14.0,44.2 Q7.5,45.8 2.9,41.0 Q9.3,39.4 14.0,44.2ZM14.0,44.2 Q12.9,39.4 16.5,36.3 Q17.6,41.0 14.0,44.2ZM11.4,36.4 Q5.0,36.5 1.8,31.0 Q8.1,30.9 11.4,36.4ZM11.4,36.4 Q11.4,31.8 15.5,29.6 Q15.5,34.3 11.4,36.4ZM10.6,28.0 Q4.6,26.7 2.7,20.9 Q8.7,22.2 10.6,28.0ZM10.6,28.0 Q11.6,23.7 15.9,22.5 Q14.9,26.8 10.6,28.0ZM11.6,18.9 Q6.2,16.7 5.5,10.9 Q10.9,13.1 11.6,18.9ZM11.6,18.9 Q13.3,15.0 17.6,14.7 Q15.9,18.6 11.6,18.9ZM14.2,9.8 Q9.4,7.0 9.5,1.4 Q14.3,4.3 14.2,9.8ZM14.2,9.8 Q16.3,6.4 20.4,6.6 Q18.3,10.1 14.2,9.8ZM17.0,3.0 Q16.3,-2.5 20.9,-5.6 Q21.6,-0.1 17.0,3.0Z"/></svg></div>
@@ -272,9 +273,9 @@
     <p class="sub">Discover unique chess sets, stunning boards and immersive places.</p>
   </div>
   <div class="car-tabs reveal" role="tablist" aria-label="The collection" id="ctabs">
-    <button type="button" role="tab" data-tab="sets" aria-selected="true"><img class="ic3d" src="@@IMG:ic-sets@@" alt="" width="96" height="96"><span><i>Chess sets</i><small>@@N:sets@@<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></small></span></button>
-    <button type="button" role="tab" data-tab="boards" aria-selected="false"><img class="ic3d" src="@@IMG:ic-boards-tile@@" alt="" width="96" height="96"><span><i>Boards</i><small>@@N:boards@@<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></small></span></button>
-    <button type="button" role="tab" data-tab="places" aria-selected="false"><img class="ic3d" src="@@IMG:ic-places@@" alt="" width="96" height="96"><span><i>Places</i><small>@@N:rooms@@<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></small></span></button>
+    <button type="button" role="tab" data-tab="sets" aria-selected="true"><img class="ic3d" src="@@IMG:ic-sets@@" alt="" width="96" height="96"><span><i>Chess sets</i><small>@@N:sets@@<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></small><em>The chess sets you can win and collect</em></span></button>
+    <button type="button" role="tab" data-tab="boards" aria-selected="false"><img class="ic3d" src="@@IMG:ic-boards-tile@@" alt="" width="96" height="96"><span><i>Boards</i><small>@@N:boards@@<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></small><em>Boards of wood, marble, clay and glass</em></span></button>
+    <button type="button" role="tab" data-tab="places" aria-selected="false"><img class="ic3d" src="@@IMG:ic-places@@" alt="" width="96" height="96"><span><i>Places</i><small>@@N:rooms@@<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></small><em>The famous places where you play</em></span></button>
   </div>
   <div class="showroom lux reveal">
     <div class="collect">
@@ -502,8 +503,14 @@
   } catch (err) { view = null; }
   if (view) {
     if (window.__SHOT) window.__view = view;   // screenshot tooling
-    // the page scrolls under the pointer; the table's own wheel zoom would swallow it
-    world.addEventListener('wheel', function (e) { e.stopPropagation(); }, { capture: true, passive: true });
+    // The wheel (or a trackpad pinch) over the board of a playable table zooms it; anywhere else,
+    // and once the zoom reaches its end, the page scrolls on as usual, so the page is never trapped.
+    world.addEventListener('wheel', function (e) {
+      e.stopPropagation();   // the table's own handler would always swallow the wheel
+      if (zoomOf[mode] === undefined || !overBoard(e.clientX, e.clientY)) return;
+      var px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 4 : 1);
+      if (zoomStep(Math.exp(Math.max(-120, Math.min(120, px)) * 0.0012))) e.preventDefault();
+    }, { capture: true, passive: false });
     view.setAnimations(!reduce);
     view.setBoard(startPieces(), null);
     // On a touch screen a finger dragged over the table scrolls the page, except when it lands on a
@@ -624,6 +631,40 @@
     if (phone) return { top: H * 0.36 };
     return { top: H * 0.62, left: W * 0.14, right: W * 0.14 };
   }
+  // ---------------------------------------------------------------- zoom on the playable tables
+  // Each playable table (the coach's game, the puzzles, the worlds) keeps its own zoom, so a new
+  // puzzle or a new world keeps the camera where the visitor left it. The page's range is narrower
+  // than the game's: close enough to read a piece, never so far that the board turns small.
+  var zoomOf = { learn: 1, mates: 1, wonders: 1 }, ZMIN = 0.5, ZMAX = 1.15;
+  function zoomStep(k) {
+    if (!view || !view.zoomBy || zoomOf[mode] === undefined) return false;
+    var now = zoomOf[mode], next = Math.min(ZMAX, Math.max(ZMIN, now * k));
+    if (Math.abs(next - now) < 1e-3) return false;
+    zoomOf[mode] = next; view.setFocus({ zoom: next }); zoomButtons();
+    return true;
+  }
+  function keepZoom() { if (view && zoomOf[mode] !== undefined) view.setFocus({ zoom: zoomOf[mode] }); zoomButtons(); }
+  function zoomButtons() {
+    var z = zoomOf[mode];
+    [].forEach.call(document.querySelectorAll('.zoompair'), function (p) {
+      p.hidden = !view;
+      if (z === undefined) return;
+      p.querySelector('.zoom-in').disabled = z <= ZMIN + 1e-3; p.querySelector('.zoom-out').disabled = z >= ZMAX - 1e-3;
+    });
+  }
+  [].forEach.call(document.querySelectorAll('.zoompair'), function (p) {
+    p.querySelector('.zoom-in').addEventListener('click', function () { zoomStep(0.84); });
+    p.querySelector('.zoom-out').addEventListener('click', function () { zoomStep(1 / 0.84); });
+  });
+  // is the pointer over the board (with its frame)? The wheel only zooms there.
+  var overRay = window.THREE && new THREE.Raycaster(), overNdc = window.THREE && new THREE.Vector2(), overPlane = window.THREE && new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), overHit = window.THREE && new THREE.Vector3();
+  function overBoard(x, y) {
+    if (!view || !overRay) return false;
+    var r = view.three.renderer.domElement.getBoundingClientRect();
+    overNdc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
+    overRay.setFromCamera(overNdc, view.three.camera);
+    return !!overRay.ray.intersectPlane(overPlane, overHit) && Math.abs(overHit.x) < 4.9 && Math.abs(overHit.z) < 4.9;
+  }
   var mode = null;
   function setMode(m) {
     if (!view || m === mode) return;
@@ -648,11 +689,13 @@
       view.setAttract(true);
       // phones come in close on the hero and the closing room; the worlds window shows the whole board
       if (phone && m !== 'wonders') view.setFocus({ zoom: 0.6 });
+      if (m === 'wonders') keepZoom();
       if (m === 'close') Closing.start();
     }
     var side = (m === 'mates') !== rtl ? '270deg' : '90deg';
     world.style.setProperty('--shade', flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.7), transparent 26%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.7) 0%, transparent 35%, transparent 65%, rgba(18,12,10,.8) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)');
   }
+  zoomButtons();
   var fitW = window.innerWidth, fitH = world.clientHeight;
   window.addEventListener('resize', function () {
     if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH)) return;
@@ -721,7 +764,7 @@
     // put a position on the board; side is whose seat the visitor takes
     b.show = function (game, side, last) {
       b.game = game; b.side = side; b.sel = -1; b.hint = null; b.arrows = []; b.last = last || null;
-      if (view && active === b) { view.setView(side > 0 ? 'white' : 'black', 'player'); view.setBoard(piecesOf(game.pos), null); }
+      if (view && active === b) { view.setView(side > 0 ? 'white' : 'black', 'player'); keepZoom(); view.setBoard(piecesOf(game.pos), null); }
       paint();
     };
     // plays a move on the board with the piece gliding; cb once it has landed
@@ -881,7 +924,7 @@
     };
     var kind = 'mate', at = 0, ex = null, solved = false, hintStep = 0, tries = 0, done = {};
     var title = $('pz-title'), turn = $('pz-turn'), ask = $('pz-ask'), sayEl = $('pz-say'), line = $('pz-line'), ic = $('pz-ic'), dots = $('pz-dots'), movesEl = $('pz-moves'), nextBtn = $('pz-next');
-    var mateIc = ic.src, progLink = $('pz-prog');
+    var mateIc = ic.src, progLink = $('pz-prog'), kindEl = $('pz-kind'), curBtn = $('pz-cur');
     var themeBtns = [].slice.call(document.querySelectorAll('#pz-themes button')), mateBtn = $('pz-mate');
     function list() { return kind === 'mate' ? P.mate : THEME[kind] ? P.themes[kind] : kind === 'round' ? P.round.map(function (k) { return P.modules[k]; }) : [P.modules[kind]]; }
     function modId() { return kind === 'round' ? P.round[at] : kind; }
@@ -893,6 +936,10 @@
       var isMod = !THEME[kind], meta = isMod ? MOD[modId()] : THEME[kind];
       title.textContent = kind === 'round' ? '360° Trainer' : meta.name;
       ask.textContent = meta.ask;
+      // the card, the chip row and Rooky all name the same task: a training module shows as its own
+      // pressed chip, so "Mate in 1" never reads as the goal while something else is on the board
+      kindEl.textContent = isMod ? 'Training modules' : 'Puzzle themes';
+      curBtn.hidden = !isMod; curBtn.textContent = title.textContent;
       ic.src = (isMod ? document.querySelector('.mod[data-mod="' + modId() + '"] img') : kind === 'mate' ? { src: mateIc } : document.querySelector('#pz-themes [data-th="' + kind + '"] img')).src;
       themeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.th === kind)); });
       mateBtn.setAttribute('aria-pressed', String(kind === 'mate'));
@@ -1263,7 +1310,7 @@
     }
     function look() {
       run++; clearTimeout(timer); on = false; if (active === board) active = null; playBtn.hidden = !view; lookBtn.hidden = true; sayEl.hidden = true; sec.classList.remove('seated');
-      if (view && mode === 'wonders') { view.setHighlights({}); view.setArrows([]); view.setBoard(startPieces(), null); view.setInsets(insetsFor('wonders')); view.setAttract(true); }
+      if (view && mode === 'wonders') { view.setHighlights({}); view.setArrows([]); view.setBoard(startPieces(), null); view.setInsets(insetsFor('wonders')); view.setAttract(true); keepZoom(); }
     }
     playBtn.addEventListener('click', sit); lookBtn.addEventListener('click', look);
     return { look: look, on: function () { return on; }, resit: function () { if (on) sit(); } };
@@ -1288,6 +1335,8 @@
     if (user) {
       if (mode === 'wonders') { place(id); World.resit(); } else $('worlds').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
       window.dispatchEvent(new CustomEvent('cm:world', { detail: id }));
+      // and the world's champion says hello
+      window.dispatchEvent(new CustomEvent('cm:voice', { detail: { key: 'world-' + id, el: 'w-hello', pitch: 1 } }));
     }
   }
   choose(HERO, false);
@@ -1627,7 +1676,7 @@
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'fcard'; b.setAttribute('role', 'tab'); b.style.setProperty('--ca', o.colors[0]); b.style.setProperty('--cb', o.colors[1]);
       b.innerHTML = '<span class="bust"><img src="' + ART['opp-' + o.id] + '" alt="" width="128" height="128" loading="lazy"></span><b data-no-i18n>' + o.name + '</b><i>the ' + o.animal + '</i><small>' + BARS + '<span>' + o.range + '</span></small><span class="tip" aria-hidden="true"></span>';
-      b.addEventListener('click', function () { pick(k); });
+      b.addEventListener('click', function () { pick(k, true); });
       row.appendChild(b);
       track.appendChild(document.createElement('i'));
     });
@@ -1649,7 +1698,10 @@
       var near = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); warm(); } }, { rootMargin: '1500px 0px' });
       near.observe($('friends'));
     } else warm();
-    function pick(k) {
+    // each pick by the visitor is greeted by that friend, in a voice that grows up from Truffle to Ember
+    function greet(k) { window.dispatchEvent(new CustomEvent('cm:voice', { detail: { key: 'friend-' + O[k].id, el: 'fr-line', pitch: 1.9 - 0.15 * k } })); }
+    function pick(k, user) {
+      if (user) greet(k);
       if (k === sel) return;
       sel = k; var o = O[k], mine = ++shownPose, im = poseOf(o.id);
       [].forEach.call(row.children, function (b, j) { b.setAttribute('aria-selected', String(j === k)); b.tabIndex = j === k ? 0 : -1; });
@@ -1671,7 +1723,7 @@
       var fwd = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight', back = fwd === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
       var j = e.key === fwd ? sel + 1 : e.key === back ? sel - 1 : -1;
       if (j < 0 || j >= O.length) return;
-      e.preventDefault(); pick(j); car.show(j); row.children[j].focus({ preventScroll: true });
+      e.preventDefault(); pick(j, true); car.show(j); row.children[j].focus({ preventScroll: true });
     });
     if (sel < 0) pick(0);
   })();
@@ -1959,6 +2011,36 @@
       clearTimeout(settle); pending = undefined;
       if (audio) fadeOut();
       fxT = setTimeout(function () { speak(key); }, 200);
+    });
+    // A friend or a world champion the visitor picks says hello in its own recorded voice (D.voices),
+    // in the page's language where it is recorded, else in the device's voice pitched to its age. It
+    // plays whether or not the tour is on: the pick is the visitor's own tap. Rooky stops for it.
+    var vctx = null, vnow = null, vrun = 0;
+    function stopVoice() { vrun++; if (vnow) { try { vnow.stop(); } catch (e) {} vnow = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+    addEventListener('cm:voice', function (e) {
+      var d = e.detail, V = (D.voices || {})[d.key], lang = D.lang || 'en', src = V && V[lang], mine;
+      if (paused) return;
+      clearTimeout(settle); pending = undefined; clearTimeout(itemT);
+      if (audio) fadeOut();
+      stopVoice(); mine = vrun;
+      if (src) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!vctx) vctx = new AC();
+        if (vctx.state !== 'running') vctx.resume().catch(function () {});
+        bytes(src).then(function (ab) { return new Promise(function (res, rej) { var r = vctx.decodeAudioData(ab, res, rej); if (r && r.catch) r.catch(function () {}); }); }).then(function (buf) {
+          if (mine !== vrun) return;
+          var s = vctx.createBufferSource(); s.buffer = buf; s.connect(vctx.destination); s.start(); vnow = s;
+        }).catch(function () {});
+      } else if ('speechSynthesis' in window && d.el) {
+        // the line as the page shows it, once the page has put it in its language
+        setTimeout(function () {
+          if (mine !== vrun) return;
+          var u = new SpeechSynthesisUtterance($(d.el).textContent.replace(/[“”"]/g, '')), v = speechVoice();
+          if (v) u.voice = v; u.lang = D.speech || lang; u.pitch = Math.max(0, Math.min(2, d.pitch)); u.rate = 1;
+          speechSynthesis.speak(u);
+        }, 80);
+      }
     });
     btn.addEventListener('click', function () { setOn(!on); });
     $('r-yes').addEventListener('click', function () { setOn(true); });

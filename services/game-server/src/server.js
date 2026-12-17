@@ -244,9 +244,10 @@ function createServer(opts) {
       }
     }
     // Rooky's word on each Collection item. A chess set from an era uses the website's recording of its pitch.
-    const pm = url.pathname.match(/^\/pitch\/(site\/)?([a-z0-9.-]+)\.mp3$/);
-    if (pm && req.method === 'GET') {
-      const pf = pm[1] ? path.join(ROOT, 'apps/website/audio', pm[2] + '.mp3') : path.join(PUBLIC, 'pitch', pm[2] + '.mp3');
+    // The website's clips may sit in a language folder (es/...) or the characters' voices (voices/es/...).
+    const pm = url.pathname.match(/^\/pitch\/(site\/(?:voices\/)?(?:[a-z]{2}\/)?)?([a-z0-9-][a-z0-9.-]*)\.mp3$/);
+    if (pm && req.method === 'GET' && !pm[2].includes('..')) {
+      const pf = pm[1] ? path.join(ROOT, 'apps/website/audio', pm[1].slice(5), pm[2] + '.mp3') : path.join(PUBLIC, 'pitch', pm[2] + '.mp3');
       if (fs.existsSync(pf)) {
         res.writeHead(200, Object.assign({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-cache' }, SECURITY_HEADERS));
         return fs.createReadStream(pf).pipe(res);
