@@ -195,7 +195,10 @@ def pawn(P):
 def knight(P):
     from navy_bl import _gold
     P.lathe(P.fit(0.0, 0.2), [(0.13, 'body' if P.side == 'w' else 'gold'), (1.0, 'body')])
-    P.figure(cut=0.19, gold=_gold(P.pic, c_min=30.0, min_area=0.0001), smooth=12)
+    import cv2
+    g = cv2.morphologyEx(P.pic.salient().astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    g = cv2.dilate(g, np.ones((5, 5), np.uint8))
+    P.figure(cut=0.19, gold=g, smooth=12)
 
 
 MODELS = {'k': king, 'q': queen, 'b': bishop, 'n': knight, 'r': rook, 'p': pawn}
