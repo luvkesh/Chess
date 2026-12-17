@@ -127,7 +127,7 @@ def knight(P):
     foot(P)
     ob = P.figure(cut=0.28, smooth=12)
     gold = g1paint.gold_mask(P.pic, 35.0)
-    for part in (base, ob):
+    for part in (ob,):
         g1paint.paint(P, part, gold, P.mats['body'], P.mats['gold'])
 
 
