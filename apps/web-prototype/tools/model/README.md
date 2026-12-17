@@ -498,6 +498,75 @@ pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
 `TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
 Royal Navy's queen and rook were the first through (2026-12-11).
 
+## 8. Tripo + Blender (`tripo.py`): the method since 2026-12-17
+
+The owner, 2026-12-12, on the live Imperial, Pharaoh, Manhattan, Royal Army and Olympian sets
+(all shaped by the free model, section 5): "Every piece should look like a royal piece of art.
+Not like badly crafted clay." They paid for Tripo (the commercial picture-to-3D service) and
+asked for **all the pieces** to be made "with that + blender", with "top class instructions".
+So every piece is now sculpted by Tripo from the owner's picture and finished in Blender with
+section 7's kit. The bar is unchanged: the owner's picture, seen up close on the Collection
+turntable, and the owner says it matches before a set ships.
+
+**Who does what.** The sets lead runs Tripo for every group: the key and the prepaid balance
+stay in one place (never in the repo, a log, memory or a message; see the top of `tripo.py`).
+Set threads make the inputs, then finish the models in Blender, export, and show the owner.
+
+**The inputs are the instructions.** Tripo reproduces what it is shown, so the picture is
+everything. One PNG per piece in
+`/mnt/project-files/set-remodel/tripo-inputs/<set>/<side>-<type>.png` plus a `README.md`
+(where each picture came from, its flaws):
+- the owner's own picture of that piece (`pics/<set>-ref` cut-outs, else the approved hero or
+  design picture), at full source resolution, never downscaled, never recoloured;
+- RGBA with a transparent background; the alpha is a clean mask: no floor, shadow, table
+  reflection, neighbouring piece, or fringe of the old background; open gaps stay open;
+- the whole piece, upright, in a front view (a side view where the design is a side view, as
+  for animals with riders), 24 px margin;
+- a picture that is cut off, hidden behind another piece, split by a mask gap or seen 3/4 gets
+  a clean front redrawn first (section 1); say which in the README.
+- Sets drawn after a franchise (Orcs and Elves, Sun Kingdom, Galactic) use their original
+  redrawn designs, never the close-copy references.
+
+**A run** (sets lead; from `apps/web-prototype`):
+
+```
+python3 tools/model/tripo.py balance
+python3 tools/model/tripo.py run /mnt/project-files/set-remodel/tripo-inputs/<set> \
+    /mnt/project-files/set-remodel/tripo/<set> [--only w-k,b-q] [--max-cost 15]
+```
+
+Each picture is centred on a transparent square (the piece 88% of its height, every source
+pixel kept), uploaded, and made on the newest H model (H3.5) with PBR textures at 8K
+(`extreme`) and detailed (Ultra) geometry; inputs under 1536 px are upscaled by Tripo first.
+That is $0.75 a try (`--preset hd`, $0.65, for 4K-class textures; `shape`, $0.45, untextured).
+Up to six run at once. Each piece's folder gets `input.png`, `task-<n>.json`, `model-<n>.glb`,
+Tripo's `render-<n>` and `model.glb` (the newest good try); `ledger.tsv` logs every task and
+its cost. Two tries a piece at most without asking the sets lead (`--again --seed N` makes a
+new one); a run stops at `--max-cost`.
+
+**Judge Tripo's model before finishing it.** Look at it from the front, both sides and the
+back (Tripo's render plus four turntable renders). Redo a piece (new seed, or a cleaner
+picture) when: its outline or proportions differ from the picture; a crown point, cross,
+merlon, stone, band, face, weapon or tail is missing, doubled or fused; a surface is melted,
+lumpy or soft where the picture is crisp; the back or sides are smeared or blank; a turned
+piece is not round. Small lumps on turned bodies are fine: Blender replaces those surfaces.
+
+**Finishing in Blender** (`sets/<set>_bl.py`, section 7's kit; Tripo's model is a part like
+any other): turn and scale it into the piece's frame, flat on its foot, and warp it gently
+until its outline is the cut-out's (as `P.figure` does), keeping Tripo's sculpt and textures
+for everything carved: crowns, crosses, finials, knights, figures, emblems, ornament. Under a
+turned piece's lumpy body put a crisp `P.fit` + `P.lathe` (sink touching parts 1 to 2 mm into
+each other: faces that only meet bake to dark rings in the game). Then real materials, judged
+against the picture: gold as true metal in the set's own gold (measured from the picture),
+stones as cut glass with a little glow, marble or ivory polished with veins, lacquer deep and
+glossy, wood with its grain. The check is section 7's (IoU >= 0.985 for turned pieces, about
+0.97 for figures, every detail present), then `blpack.py` bakes Tripo's full detail into the
+game mesh's maps, and the trial pack is shot in the game's Collection turntable as well as on
+the board.
+
+**Before any merge**: a sheet per set, both armies: the owner's picture | the Blender model |
+the game's turntable, and the owner says it matches. The 2026-12-11 merge hold stands until then.
+
 ## Sets, packs and who has them
 
 Packs with a reference picture (ids in `/mnt/project-files/uploads/hearth/`):
