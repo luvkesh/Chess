@@ -178,13 +178,14 @@ def pawn(P):
 
 def queen(P):
     # gold foot, fluted jade bell and waist, jewelled collar, fluted cup, enamelled crown band
-    body = fit(P, 0.0, 0.79, sigma=0.8)
-    P.lathe(bl.groove(body, 0.02, 0.006, 0.004),
-            [(0.035, 'gold'), (0.112, 'body'), (0.12, 'gold'), (0.49, 'body'), (0.512, 'gold'), (0.755, 'body'),
-             (0.762, 'gold'), (0.782, 'enamel'), (1.0, 'gold')])
-    # carved flutes up the waist and round the cup
-    for k in range(16):
-        P.meridian(k * math.pi / 8, 0.13, 0.48, 'body', 0.008)
+    foot = fit(P, 0.0, 0.12, sigma=3.0)
+    body = foot + [p for p in fit(P, 0.0, 0.79, sigma=0.8) if p[0] > foot[-1][0]]
+    P.lathe(body,
+            [(0.03, 'gold'), (0.755, 'body'), (0.762, 'gold'), (0.782, 'enamel'), (1.0, 'gold')])
+    rope(P, 0.015, 0.016)
+    # soft drapery folds down the bell, finer flutes round the cup
+    for k in range(12):
+        P.meridian(lambda h, k=k: k * math.pi / 6 + 0.04 * math.sin(h * 14), 0.08, 0.47, 'body', 0.011, proud=0.12)
     for k in range(24):
         P.meridian(k * math.pi / 12, 0.63, 0.75, 'body', 0.006)
     # the crown: a white dome with gold ribs inside eight ruby-enamel points with gold rims
