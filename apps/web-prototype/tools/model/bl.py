@@ -2235,7 +2235,7 @@ def main():
             reset()
             dpath = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{side}-{t}{e}') for e in ('.png', '.jpg')]
             dpath = [d_ for d_ in dpath if os.path.exists(d_) and os.path.exists(os.path.splitext(d_)[0] + '-mask.png')]
-            eye_ = eye.get(side) if isinstance(eye, dict) else eye
+            eye_ = eye.get(side + t, eye.get(side)) if isinstance(eye, dict) else eye     # per side, or side+type ('wp': None: TILT)
             tilt = (tilts.get(side + t, tilts.get(side, 0.0)) if isinstance(tilts, dict) else tilts)
             pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt, detail=dpath[0] if dpath else None,
                       straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),

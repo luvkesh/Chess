@@ -433,7 +433,10 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   where Segment Anything bit into one side (`TURNED = False` to stop it).
 - The camera: `TILT` (degrees down, a far camera) or `EYE = (distance, height)` in piece
   heights for a near one (Royal Navy's lineup is `(6.0, 0.15)`: a regular crown then shows its
-  front points higher than its side ones, as that picture does). A dict per side works too.
+  front points higher than its side ones, as that picture does). A dict by side and side+type
+  works too, as for `TILT`; a piece whose picture came from elsewhere (Royal Navy's pawns are cut
+  from their hero pictures: the lineup has none) gets `None` there and falls back to its `TILT`:
+  `EYE = {'w': (6.0, 0.15), 'b': (6.0, 0.15), 'wp': None, 'bp': None}`.
   `P.pic.front(h)` turns a ruler reading on the front of a part into its true height.
 - Finding things in the picture: `P.pic.salient()` (gold by its contrast with what is round it,
   which colour classes miss on warm-shaded ivory), `P.pic.emblem(box, mirror=True)` (an
