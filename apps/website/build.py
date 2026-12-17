@@ -551,7 +551,7 @@ def main():
         for d in sorted((here / 'audio' / 'voices').iterdir()) if (here / 'audio' / 'voices').exists() else []:
             (out / 'audio' / 'voices').mkdir(exist_ok=True)
             name, text = 'audio/voices/%s.txt' % d.name, ''
-            for clip in sorted(d.glob('*.mp3')):
+            for clip in [d / (k + '.mp3') for k in sorted(json.loads((d / 'index.json').read_text()))]:
                 b64 = base64.b64encode(clip.read_bytes()).decode()
                 ref = '"audio/voices/%s/%s"' % (d.name, clip.name)
                 assert page.count(ref) == 1, clip
