@@ -249,7 +249,8 @@ def build_set(name, only='kqbnrp', sides='wb'):
                                  '~/.cache/chackmate/pv/bin/python tools/model/tsg.py, then run again')
             hi = P.done()
             # to its game height (the model stands 1 tall), then the set's square and height rules
-            hi.data.transform(Matrix.Scale((heights[s] if s in heights else heights)[t], 4))
+            side_h = heights[s] if isinstance(heights.get(s), dict) else heights    # 'b' is also the bishop
+            hi.data.transform(Matrix.Scale(side_h[t], 4))
             hi.data.update()
             build.fit(hi, t, tall, square=getattr(mod, 'SQUARE', build.SQUARE))
             height = max(v.co.z for v in hi.data.vertices)
