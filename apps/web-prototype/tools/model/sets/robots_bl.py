@@ -14,4 +14,4 @@ _GOLD = bl.mat((70, 175, 228), 0.2, 1.0)
 _CHROME = bl.mat((200, 200, 205), 0.12, 1.0)
 _DCHROME = bl.mat((90, 90, 95), 0.15, 1.0)
 MATS = {'w': {'gold': _GOLD, 'chrome': _CHROME}, 'b': {'gold': _GOLD, 'chrome': _DCHROME}}
-MODELS = make_models(yaw={'w': {'n': None}, 'b': {'n': None}}, sat={'w': 1.4, 'b': 1.0}, gamma={'w': 1.15, 'b': 1.0}, chrome={'w': True, 'b': True})
+MODELS = make_models(yaw={'w': {'n': None}, 'b': {'n': None}}, sat={'w': 1.4, 'b': 0.4}, gamma={'w': 1.15, 'b': 1.8}, chrome={'w': True, 'b': True})
