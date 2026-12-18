@@ -666,7 +666,8 @@ Sets with no usable reference: design first (new packs, at most four sets each):
 | `world2` | `harappa`, `inca`, `sarsen`, `norse` | |
 | `royal1` | `regency`, `staunton`, `tsarina`, `falcon` | |
 | `jewel1` | `crystal`, `celestial`, `peacock` | |
-| `india1` | `army`, `maharaja`, `chaturanga` | `army`: blended design shown to the owner 2026-11-13 (`pics/army`, sheet `/mnt/project-files/set-remodel/designs/royal-army-blend.jpg`) |
+| `india2` | `army` | Royal Army: TRELLIS figures finished in Blender (`sets/army_bl.py`), owner OK 2026-12-18 |
+| `maharaja1` `astro1` `robots1` `murano1` | one set each | `sets/<set>_bl.py` (2026-12-18 close-out) |
 | `craft1` | `dynasty`, `murano`, `robots`, `astro` | |
 
 ## Things that went wrong before

@@ -7060,7 +7060,8 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => Object.assign(side === 'w' ? { body: MATS.carrara() } : { body: MATS.porphyry() }, { trim: MATS.gilt() }),
     },
     maharaja: {
-      id: 'maharaja', name: "Maharaja's Jade", era: 'Mughal India', year: 'c. 1640', tint: '#0e5a52',
+      id: 'maharaja', name: "Maharaja's Jade", era: 'Mughal India', year: 'c. 1640', tint: '#0e5a52', sided: true,
+      mesh: 'maharaja1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'From the age of the Taj Mahal, when Shah Jahan\'s craftsmen carved white and deep green jade as thin as a leaf and set it with rubies and emeralds. Lotus cushions, pointed arches and onion domes: every piece is a little palace.',
       lore: {
         k: 'An onion dome on a drum of pointed arches, set with rubies and crowned with a golden cross.',
@@ -7103,7 +7104,8 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => Object.assign(side === 'w' ? { body: MATS.porcelain() } : { body: MATS.cinnabar() }, { trim: MAT.gold('#ecbc58'), accent: MATS.jade() }),
     },
     murano: {
-      id: 'murano', name: 'Murano Glass', era: 'Venice', year: 'c. 1700', tint: '#14506a',
+      id: 'murano', name: 'Murano Glass', era: 'Venice', year: 'c. 1700', tint: '#14506a', sided: true,
+      mesh: 'murano1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.6, glow: 0.5 },
       story: 'Blown by the glassmakers of Murano, an island so secret that its masters were not allowed to leave. Milk-white lattimo glass, made to rival Chinese porcelain, faces deep cobalt blue, with gold leaf and twisted stems that catch the light.',
       lore: {
         k: 'A goblet crown under a glass ball and a golden cross.',
@@ -7192,7 +7194,7 @@ function ChacklatePieces(THREE, K) {
     },
     army: {
       id: 'army', name: 'The Royal Army', era: 'Ancient India', year: 'c. 600 AD', tint: '#7a2a1a', sided: true,
-      mesh: 'india1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'india2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Chess began in India as chaturanga, "the four arms": a battle game of elephants, horsemen, chariots and foot soldiers. This set turns the pieces back into an army, carved in sandalwood and ebony with silk robes, gold armour and jewels.',
       lore: {
         k: 'A proud king with a jewelled crown, royal robes and a fine beard. Keep him safe: if he is trapped, the battle is lost.',
@@ -7208,7 +7210,8 @@ function ChacklatePieces(THREE, K) {
         : { body: MATS.rosewood(), cloth: MATS.silkIndigo(), trim: MAT.gold('#e2b04e'), accent: MAT.gem('#12905a'), steel: MAT.silver(), tusk: MATS.ivoryEnamel(), eye: MAT.lacquer('#f4ecdc') }),
     },
     robots: {
-      id: 'robots', name: 'Robot Squad', era: 'The robot workshop', year: 'The future', tint: '#1e6c8c',
+      id: 'robots', name: 'Robot Squad', era: 'The robot workshop', year: 'The future', tint: '#1e6c8c', sided: true,
+      mesh: 'robots1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'A squad of friendly toy robots in glossy plastic and chrome, with eyes that glow. Every robot still wears its piece\'s badge, so you always know who is who.',
       lore: {
         k: 'The biggest robot, with a crown of five antennas and a glowing cross on top.',
@@ -7334,7 +7337,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('verdigris', { map: TEX.stone('#3e7a66', '#8a6a3a', { scale: 5, cloud: 0.5, speckMix: 0.4 }), metalness: 0.55, roughness: 0.5, clearcoat: 0.2 }), cloth: phys('verdigris-2', { map: TEX.stone('#2e6a58', '#6a5a30', { scale: 5, cloud: 0.5, speckMix: 0.4 }), metalness: 0.5, roughness: 0.55 }), trim: MAT.bronze(), accent: MAT.bronze(), eye: MAT.matte('#1a2a24') }),
     },
     astro: {
-      id: 'astro', name: 'Space Explorers', era: 'The space age', year: 'Tomorrow', tint: '#1a2a5a',
+      id: 'astro', name: 'Space Explorers', era: 'The space age', year: 'Tomorrow', tint: '#1a2a5a', sided: true,
+      mesh: 'astro1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for a game on the icy moon of Saturn: rockets, a space station and little astronauts, in gloss white ceramic against deep space blue, with chrome fins and portholes that glow.',
       lore: {
         k: 'The great rocket, ready for lift-off, with a shining star on its nose.',
