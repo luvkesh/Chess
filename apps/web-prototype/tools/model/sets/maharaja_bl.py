@@ -10,7 +10,8 @@ import bl
 
 PICS = 'tools/model/pics/maharaja-ref'
 HEIGHTS = {'k': 1.75, 'q': 1.62, 'b': 1.5, 'n': 1.42, 'r': 1.36, 'p': 1.06}   # game units (hero.HEIGHT, as the TripoSG build had them)
-DETAIL = 'tools/model/pics/maharaja'      # the approved pictures themselves, for the knights' free-model shape
+DETAIL = 'tools/model/pics/maharaja'
+TRIPO = '/mnt/project-files/set-remodel/trellis/maharaja'   # TRELLIS knights (trellis_cpu.py)
 import os
 TILT = float(os.environ.get('TILT', '6.0'))
 
@@ -374,8 +375,9 @@ def knight(P):
     # the turned foot: gold plinth, jade bell with a gold line
     base = fit(P, 0.0, hc - 0.02, sigma=1.0)
     P.lathe(base, [(K['plinth'], 'gold'), (0.108, 'body'), (0.116, 'gold'), (1.0, 'body')])
-    # the horse: the free model's shape of the picture warped onto the cut-out
-    P.figure(cut=hc + 0.018, smooth=12)
+    # the horse: TRELLIS's sculpt of the picture (free, on our CPU), stood in the jade collar
+    ob = P.tripo(cut=hc - 0.015, turned=False, iters=2, soft=30)
+    P.vgild(ob, palette=PALETTE[P.side], sat=0.3 if P.side == 'w' else 0.2)
     # the jewelled jade collar round the horse's chest, a gold pendant under it
     P.ring(hc, 0.046, mat='body', shape='round', r=RC)
     for k in range(8):
@@ -385,7 +387,7 @@ def knight(P):
                  'emerald' if k == 0 else 'gem', cut='round', bezel='gold')
     P.gem(P.seen(0.15), 0.0, 0.035, 0.04, 'gold', cut='round', bezel=None)
     # the gold bridle, and the browband's stones
-    P.wire([hp(l) for l in K['straps']], 'gold', 0.006, onto='figure', repeat=1)
+    P.wire([hp(l) for l in K['straps']], 'gold', 0.006, onto='tripo', repeat=1)
     for x, y in K['stones']:
         (hx, hh), = hp([(x, y)])
         P.gem_at(bl.Vector((hx, -0.075, hh)), 0.0, 0.018, 0.02, 'amethyst' if P.side == 'b' else 'gem', cut='oval',
