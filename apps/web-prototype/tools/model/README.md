@@ -653,7 +653,7 @@ Packs with a reference picture (ids in `/mnt/project-files/uploads/hearth/`):
 | --- | --- | --- |
 | `classic1` | `navy`, `sapphire`, `fantasy`, `opulent` | navy 1d2e35ab (board 9e5327a2), sapphire b781657f, fantasy e967ebaa, opulent bd922a12 |
 | `classic2` | `pagoda`, `pharaoh`, `ocean`, `manhattan` | pagoda db8bfd70 48120445 383455ca, pharaoh 1f4e9ac8 e0d8aec1 cbb54601, ocean 4de778ec 6cbefc82 23b75d01, manhattan c3f9a4cd f389be7d 2fb43a43 |
-| `glass1` | `clockwork`, `astral`, `elemental`, `neon`, `lumen` | clockwork 05344cff 2d7557d5, astral 22d85eab af439ac4 0d79e2bb, elemental c2d5507c 65938865, neon 2aaea82c, lumen be5ce42b |
+| `clockwork1`, `astral1`, `neon1`, `elemental1`, `lumen1` | group 3 (one pack each) | TRELLIS sculptures finished in Blender: sets/<set>_bl.py + sets/_vc.py (glass1 retired 2026-12-18) |
 | `figures2` | `dino`, `jarl`, `rune` (and the old `forest`) | dino e5e13bf3 2297d987, jarl and rune 46f45cce 9183b6fe |
 | `forest1` (new) | `forest` | 1c104eea cf6d63e3 38e1c660. Recipe thread. |
 
