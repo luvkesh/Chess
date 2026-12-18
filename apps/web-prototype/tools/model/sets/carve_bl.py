@@ -40,6 +40,27 @@ def labels(pic, blur=7.0):
     return np.argmax(share, 0)
 
 
+def fig_palette(P, names):
+    """P.paint's palette for this piece, read off its own picture: each hue class the picture
+    shows (labels) that names maps to a material gives up to five BGR samples (k-means of its
+    pixels); class 'body' is the side's stone ('body' on white, 'black' on black)"""
+    lab = labels(P.pic)
+    img = P.pic.dcrop
+    m = P.pic.dmask > 0
+    pal = {}
+    for k, c in enumerate(CLASSES):
+        mat = ('body' if P.side == 'w' else 'black') if c == 'body' else names.get(c)
+        if not mat:
+            continue
+        px = img[m & (lab == k)].astype(np.float32)
+        if len(px) < 40:
+            continue
+        n = min(5, max(1, len(px) // 200))
+        _, _, cen = cv2.kmeans(px, n, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 1.0), 2, cv2.KMEANS_PP_CENTERS)
+        pal.setdefault(mat, []).extend(tuple(int(v) for v in q) for q in cen)
+    return pal
+
+
 def paint(P, ob, names):
     """each face of the figure the material of its picture part; names: class -> material
     (classes not named stay the figure's own)"""
@@ -63,7 +84,7 @@ def paint(P, ob, names):
         poly.material_index = idx[m]
 
 
-def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None, seed=None, palette=None, lineup=False):
+def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None, seed=None, palette=None, lineup=False, yaw=None):
     """the plinth (spans as fractions of its own height: [(share, material)]) and the figure on it"""
     top = cut or plinth_top(P, hi=hi)
     print(f'    plinth top {top:.3f}', flush=True)
@@ -77,10 +98,17 @@ def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=
     if P.tripo_path and os.path.exists(P.tripo_path):
         # TRELLIS's sculpt of the owner's picture (free, on our CPU), gold read from its own colours,
         # then the picture's enamel, red and black parts on top
-        ob = P.tripo(cut=top - 0.015, turned=False, yaw=(float(os.environ['TYAW']) if 'TYAW' in os.environ else None), iters=int(os.environ.get('TI', 4)), soft=float(os.environ.get('TS', 30)))
+        ob = P.tripo(cut=top - 0.015, turned=False, yaw=(float(os.environ['TYAW']) if 'TYAW' in os.environ else yaw), iters=int(os.environ.get('TI', 4)), soft=float(os.environ.get('TS', 30)))
+        mode = os.environ.get('TPAINT', 'kit')
         if int(os.environ.get('TW', 3)):
-            warp_outline(P, ob, iters=int(os.environ.get('TW', 3)), hmin=top + 0.01)
-        if os.environ.get('TPAINT', '3d') == '3d':
+            if mode == 'kit':
+                print('    warp IoU', round(P.warp_outline(ob, iters=int(os.environ.get('TW', 3)), hmin=top + 0.01), 3), flush=True)
+            else:
+                warp_outline(P, ob, iters=int(os.environ.get('TW', 3)), hmin=top + 0.01)
+        if mode == 'kit':
+            pal = fig_palette(P, names or {'gold': 'gold'})
+            print('    paint', {k: round(v, 2) for k, v in P.paint(ob, pal).items()}, flush=True)
+        elif mode == '3d':
             paint3d(P, ob, names or {}, radius=float(os.environ.get('TRAD', 0.018)))
         else:
             print('    gold share', round(P.vgild(ob, palette=palette, sat=0.45 if P.side == 'w' else 0.3), 3))

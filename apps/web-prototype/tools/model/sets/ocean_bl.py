@@ -11,7 +11,8 @@ from mathutils import Vector
 import bl
 from sets.pagoda_bl import petal, wide, OCT
 
-from sets.ocean import HEIGHTS  # noqa: E402,F401  game heights
+from sets.ocean import HEIGHTS as _H  # noqa: E402  game heights
+HEIGHTS = {'w': _H, 'b': _H}   # per side, as blpack reads them
 PICS = 'tools/model/pics/ocean-ref'
 TILT = 3.0
 TRIPO = os.environ.get('TRIPO_DIR', '/mnt/project-files/set-remodel/trellis/ocean-hero')   # hero-picture sculpts; LINEUP pieces use trellis/ocean   # TRELLIS's sculpts (trellis_cpu.py)
@@ -191,9 +192,10 @@ for _s in MATS.values():
     _s.setdefault('cloth', _bl.mat((35, 30, 160), 0.55))
     _s.setdefault('black', _bl.mat((18, 18, 22), 0.35, coat=0.4, wear=0.2))
     _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
+YAW = {}   # side+type: the sculpt's turn in degrees where the best outline match faces it backwards
 LINEUP = {'bb'}   # side+type whose sculpt from the lineup picture fits better
 SEEDS = {'wk': 7, 'bk': 7}   # side+type -> another start for the free model where its first shape came out poor
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 RODS = {'k': [(0.3, 0.77)]}
 for _t in ['k', 'q', 'b', 'n']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.15, 'gold'), (0.85, 'body'), (1.0, 'gold')], PAINT, hi=0.16, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t), lineup=(P.side + P.t) in LINEUP))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.15, 'gold'), (0.85, 'body'), (1.0, 'gold')], PAINT, hi=0.16, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t), lineup=(P.side + P.t) in LINEUP, yaw=YAW.get(P.side + P.t)))
