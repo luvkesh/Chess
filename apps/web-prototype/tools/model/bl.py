@@ -1784,16 +1784,24 @@ class Piece:
         if me.has_custom_normals:
             bpy.context.view_layer.objects.active = ob
             bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        bm = bmesh.new()
+        bm.from_mesh(me)
         if cut is not None:
-            bm = bmesh.new()
-            bm.from_mesh(me)
             res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                          plane_co=(0, 0, cut), plane_no=(0, 0, 1), clear_inner=True)
             edges = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
             if edges:
                 bmesh.ops.holes_fill(bm, edges=edges)
-            bm.to_mesh(me)
-            bm.free()
+        # and any other hole: a generated model can be open (TRELLIS's leave a few hundred edges
+        # open), and the game skin (blpack.py) is a voxel remesh, whose inside leaks out through
+        # a hole: a knight came out of the game export as scattered flakes
+        rest = [e for e in bm.edges if e.is_boundary]
+        if rest:
+            bmesh.ops.holes_fill(bm, edges=rest)
+            left = sum(1 for e in bm.edges if e.is_boundary)
+            print(f'    tripo {self.side}{self.t}: {len(rest)} open edges closed' + (f', {left} left' if left else ''), flush=True)
+        bm.to_mesh(me)
+        bm.free()
         for slot in ob.material_slots:
             m_ = slot.material
             if m_ is None or m_.node_tree is None:
