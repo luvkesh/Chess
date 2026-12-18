@@ -303,3 +303,33 @@ def gold_top(P, cut, name='crown'):
     for f in ob.data.polygons:
         f.material_index = 0
     return ob
+
+
+def vpaint(P, ob, palette, cls, mat, opening=3):
+    """after vgild: the faces of a TRELLIS model whose middle the picture shows in colour class
+    `cls` (a key of palette, e.g. 'blue' enamel or sapphires) take material `mat`, the far side as
+    the near one (as vgild's palette pass)"""
+    import cv2
+    me = ob.data
+    nf = len(me.polygons)
+    names, cl = P.pic.classes(palette)
+    pg = cv2.morphologyEx((cl == names.index(cls)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((opening, opening), np.uint8))
+    C = np.empty(nf * 3)
+    me.polygons.foreach_get('center', C)
+    C = C.reshape(nf, 3)
+    yy = -np.abs(C[:, 1])
+    c = np.round(np.asarray(P.pic.col(C[:, 0], yy)) * P.pic.f).astype(np.int64)
+    r = np.round(np.asarray(P.pic.row(C[:, 2], yy)) * P.pic.f).astype(np.int64)
+    ok = (r >= 0) & (r < pg.shape[0]) & (c >= 0) & (c < pg.shape[1])
+    hit = np.zeros(nf, bool)
+    hit[ok] = pg[r[ok], c[ok]] > 0
+    m = P.m(mat)
+    if m.name not in [x.name for x in me.materials]:
+        me.materials.append(m)
+    mi = [x.name for x in me.materials].index(m.name)
+    idx = np.empty(nf, np.int32)
+    me.polygons.foreach_get('material_index', idx)
+    idx[hit] = mi
+    me.polygons.foreach_set('material_index', idx)
+    me.update()
+    return float(hit.mean()) if nf else 0.0

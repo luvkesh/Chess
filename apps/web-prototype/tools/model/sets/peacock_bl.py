@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse, steed, vpaint  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/peacock-ref'
 TILT = 8.0
@@ -20,8 +20,17 @@ _IVORY = bl.mat((215, 232, 240), 0.15, coat=0.7)
 _TEAL = bl.mat((80, 78, 6), 0.12, coat=0.9,
                veins={'colour': (70, 70, 10), 'scale': 0.15, 'width': 0.01, 'amount': 0.35, 'warp': 0.5})
 _GOLD = bl.mat((70, 175, 230), 0.2, 1.0)
-MATS = {'w': {'body': _IVORY, 'gold': _GOLD, 'sapphire': bl.gem((170, 50, 20)), 'ruby': bl.gem((40, 25, 170))},
-        'b': {'body': _TEAL, 'gold': _GOLD, 'sapphire': bl.gem((170, 50, 20)), 'ruby': bl.gem((40, 25, 170))}}
+_ENAMEL = bl.mat((170, 55, 12), 0.08, coat=1.0)       # the sapphire-blue enamel and cabochons (opaque: small glass reads pale)
+MATS = {'w': {'body': _IVORY, 'gold': _GOLD, 'sapphire': bl.gem((170, 50, 20)), 'ruby': bl.gem((40, 25, 170)), 'enamel': _ENAMEL},
+        'b': {'body': _TEAL, 'gold': _GOLD, 'sapphire': bl.gem((170, 50, 20)), 'ruby': bl.gem((40, 25, 170)), 'enamel': _ENAMEL}}
+PALETTE = {'w': {'gold': [(99, 132, 156), (24, 62, 115), (109, 166, 206), (50, 102, 147)],
+                 'blue': [(191, 42, 7), (102, 50, 20), (171, 131, 70)],
+                 'body': [(180, 205, 219), (12, 30, 68), (204, 220, 228), (87, 106, 121), (135, 155, 168), (226, 235, 239),
+                          (56, 73, 87), (161, 182, 195), (25, 17, 18)]},
+           'b': {'gold': [(17, 53, 113), (130, 191, 221), (36, 98, 155), (48, 145, 214)],
+                 'blue': [(209, 72, 4)],
+                 'body': [(110, 111, 81), (86, 77, 18), (50, 46, 17), (6, 6, 7), (195, 187, 124), (113, 102, 29),
+                          (101, 128, 142), (164, 145, 50), (229, 233, 212), (18, 38, 55), (61, 82, 89)]}}   # BGR, from all six pictures
 
 
 def fit(P, h0, h1, sigma=2.0, **kw):
@@ -87,16 +96,19 @@ def pawn(P):
 
 def king(P):
     """the crowned peacock on its turned foot, carved as a figure from the design picture"""
-    steed(P, 0.2, gold_above=0.66)
+    ob = steed(P, 0.2, PALETTE[P.side], gold_above=0.66)
+    vpaint(P, ob, PALETTE[P.side], 'blue', 'enamel')
 
 
 def queen(P):
     """the crowned peahen, a figure from the design picture over a low plinth"""
-    steed(P, 0.04 if P.side == 'w' else 0.08, gold_above=0.62)
+    ob = steed(P, 0.04 if P.side == 'w' else 0.08, PALETTE[P.side], gold_above=0.62)
+    vpaint(P, ob, PALETTE[P.side], 'blue', 'enamel')
 
 def knight(P):
     """the plumed horse: TRELLIS's sculpt of the picture on a lathed plinth"""
-    steed(P, 0.08)
+    ob = steed(P, 0.08, PALETTE[P.side])
+    vpaint(P, ob, PALETTE[P.side], 'blue', 'enamel')
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
