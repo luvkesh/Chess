@@ -6980,7 +6980,7 @@ function ChacklatePieces(THREE, K) {
   const SETS = {
     regency: {
       id: 'regency', name: 'Regency Gilt', era: 'Regency England', year: 'c. 1815', tint: '#5c1428', sided: true,
-      mesh: 'regency1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'regency2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for a royal summer house by the sea, where the Prince Regent played on a lacquered table under painted dragons. White and black lacquer, polished until it mirrors candlelight, with crowns, pearls and manes laid in real-looking gold leaf.',
       lore: {
         k: 'His crown has eight arches, each set with four pearls, and a gold cross to show he is the most important piece on the board.',
@@ -6999,6 +6999,7 @@ function ChacklatePieces(THREE, K) {
     },
     staunton: {
       id: 'staunton', name: 'Classic Staunton', era: 'Victorian London', year: '1849', tint: '#1d4a32',
+      sided: true, mesh: 'staunton2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'In 1849 a London games maker launched a design so clear that players anywhere could read it at a glance. Boxwood and ebony, turned on a lathe and carved by hand: almost every chess set since has learned from this one.',
       lore: {
         k: 'A ribbed crown and a carved cross. The tallest piece, and the one you must protect.',
@@ -7118,6 +7119,7 @@ function ChacklatePieces(THREE, K) {
     },
     tsarina: {
       id: 'tsarina', name: "Tsarina's Treasure", era: 'Imperial Russia', year: 'c. 1900', tint: '#13563a',
+      sided: true, mesh: 'tsarina2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Inspired by the jewellers who made Easter eggs for the Tsars: shimmering white enamel over engraved waves, green malachite from the Ural Mountains, gold, pearls and diamonds. The rooks wear the swallowtail battlements of the Moscow Kremlin.',
       lore: {
         k: 'The Great Imperial Crown: two half-domes, an arch of pearls, a red spinel and a cross.',
