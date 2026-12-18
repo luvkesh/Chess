@@ -150,6 +150,18 @@ def king(P):
 
 
 def bishop(P):
+    if P.side == 'b':
+        # the dark bishop's carved gold pedestal and ribbed mitre: TRELLIS's sculpt on a lathed foot
+        recentre(P)
+        foot = fit(P, 0.0, 0.06)
+        P.lathe(foot, P.gold_rows(0.0, 0.06))
+        ob = P.tripo(cut=0.045, turned=True, iters=2, soft=30)
+        P.vgild(ob, palette=PALETTE['b'], sat=0.3, rounds=6)
+        return
+    _bishop(P)
+
+
+def _bishop(P):
     recentre(P)
     pal = PALETTE[P.side]
     prof = fit(P, 0.0, 0.88)
