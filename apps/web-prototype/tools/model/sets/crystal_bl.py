@@ -7,11 +7,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/crystal-ref'
 TILT = 8.0
 STRAIGHTEN = True
+TRIPO = '/mnt/project-files/set-remodel/trellis/crystal'
 DETAIL = 'tools/model/pics/crystal-ref'       # the design pictures themselves (figure() needs them)
 
 _CLEAR = bl.mat((250, 248, 246), 0.12, glass=0.75, ior=1.52, coat=0.6, wear=0.0)
@@ -84,6 +85,6 @@ def pawn(P):
 
 def knight(P):
     """the cut-glass horse on its turned stem (no gold: the trim is silver glass)"""
-    horse(P, 0.3, c_min=None)
+    steed(P, 0.3, sat=1.0, plinth='body')
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

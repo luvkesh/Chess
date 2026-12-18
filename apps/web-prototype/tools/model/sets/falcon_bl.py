@@ -7,11 +7,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/falcon-ref'
 TILT = 8.0
 STRAIGHTEN = True
+TRIPO = '/mnt/project-files/set-remodel/trellis/falcon'
 DETAIL = 'tools/model/pics/falcon-ref'       # the design pictures themselves (figure() needs them)
 
 _PEARL = bl.mat((222, 226, 228), 0.15, coat=0.7,
@@ -79,7 +80,7 @@ def pawn(P):
 
 
 def knight(P):
-    horse(P, 0.3, c_min=25.0)
+    steed(P, 0.3)
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

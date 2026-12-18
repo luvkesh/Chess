@@ -7,11 +7,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/tsarina-ref'
 TILT = 8.0
 STRAIGHTEN = True
+TRIPO = '/mnt/project-files/set-remodel/trellis/tsarina'
 DETAIL = 'tools/model/pics/tsarina-ref'       # the design pictures themselves (figure() needs them)
 
 _ENAMEL = bl.mat((236, 240, 242), 0.12, coat=0.8)
@@ -163,7 +164,7 @@ def pawn(P):
 
 
 def knight(P):
-    horse(P, 0.1, c_min=33.0 if P.side == 'w' else 24.0)
+    steed(P, 0.1, sat=0.3 if P.side == 'w' else 0.2)
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

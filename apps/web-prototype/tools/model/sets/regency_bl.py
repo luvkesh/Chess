@@ -4,6 +4,7 @@ polished gold, fluted columns, carved acanthus bands, open gold crowns. The cut-
 pics/regency-ref are cut from the 12 picked design pictures.
   /opt/bv/bin/python tools/model/bl.py regency_bl OUT.jpg q w"""
 import math
+import os
 
 import numpy as np
 
@@ -12,6 +13,7 @@ import bl
 PICS = 'tools/model/pics/regency-ref'
 TILT = 8.0
 STRAIGHTEN = True
+TRIPO = '/mnt/project-files/set-remodel/trellis/regency'
 DETAIL = 'tools/model/pics/regency-ref'       # the design pictures themselves (figure() needs them)
 
 _IVORY = bl.mat((200, 220, 232), 0.18, coat=0.6)
@@ -120,21 +122,9 @@ def queen(P):
     # the collar's rings
     P.ring(0.712, 0.012, mat='gold', out=0.003)
     P.ring(0.745, 0.01, mat='gold', out=0.003)
-    # the crown: an ivory bud inside, open gold leaf points round it, arches to the finial
-    bud = [(0.755, 0.0), (0.755, 0.06), (0.78, 0.075), (0.82, 0.07), (0.855, 0.05), (0.88, 0.022), (0.892, 0.0)]
-    P.lathe(bud, [(1.0, 'body')], name='bud')
-    fret(P, 0.758, 0.9, 0.08, 0.094, 8, 0.2, curl=0.014)
-    P.ring(0.762, 0.012, body='bud', mat='gold', out=0.0, r=0.082)
-    for k in range(4):
-        phi = k * math.pi / 2 + math.pi / 4
-        pts = []
-        for t in np.linspace(0, 1, 30):
-            R = 0.07 * math.sin(math.pi * (1 - t) / 2) ** 0.8
-            h = 0.775 + 0.135 * math.sin(math.pi * t / 2)
-            pts.append((R * math.sin(phi), -R * math.cos(phi), h))
-        P.tube(pts, 'gold', 0.007)
-    fin = [(0.89, 0.0), (0.89, 0.022)] + P.fit(0.905, 1.0, core=True)
-    P.lathe(fin, [(1.0, 'gold')], name='finial')
+    # the crown (an ivory bud in open gold leaf points, the finial): TRELLIS's sculpt, gold where
+    # the picture shows gold
+    gold_top(P, 0.75)
 
 
 def king(P):
@@ -155,28 +145,8 @@ def king(P):
     for k in range(24):
         Pn, N, T, U = P.frame(0.74, k * math.pi / 12)
         P.blob(Pn + N * 0.004, (T, N, U), (0.007, 0.007, 0.007), 'gold')
-    # the crown: a flared gold cup, eight open points standing round its rim, four arches
-    # rising inside them to the orb
-    R0 = bl.radius(prof, 0.758)
-    cup = [(0.752, 0.0), (0.752, R0 - 0.004), (0.775, R0 + 0.012), (0.795, R0 + 0.026), (0.8, R0 + 0.026),
-           (0.8, R0 + 0.012), (0.78, R0 - 0.01), (0.78, 0.0)]
-    P.lathe(bl.fillet(cup, 0.003), [(1.0, 'gold')], name='cup')
-    P.ring(0.797, 0.008, body='cup', mat='gold', out=0.0, r=R0 + 0.026)
-    fret(P, 0.798, 0.885, R0 + 0.022, R0 + 0.03, 8, 0.17, curl=0.012, wire=0.0065)
-    for k in range(4):
-        phi = k * math.pi / 2 + math.pi / 4
-        pts = []
-        for t in np.linspace(0, 1, 30):
-            R = (R0 + 0.012) * math.cos(math.pi * t / 2) ** 0.8 + 0.008
-            h = 0.8 + 0.1 * math.sin(math.pi * t / 2) ** 1.3
-            pts.append((R * math.sin(phi), -R * math.cos(phi), h))
-        P.tube(pts, 'gold', 0.008)
-    cap = [(0.78, 0.0), (0.78, R0 - 0.02), (0.82, R0 - 0.035), (0.86, R0 - 0.07), (0.885, 0.025), (0.895, 0.0)]
-    P.lathe(cap, [(1.0, 'gold')], name='cap')
-    # the orb and the cross
-    P.lathe([(0.895, 0.0), (0.895, 0.02), (0.905, 0.028), (0.918, 0.022), (0.925, 0.0)], [(1.0, 'gold')], name='orb')
-    P.tube([(0, 0, 0.92), (0, 0, 1.0)], 'gold', 0.011)
-    P.tube([(-0.035, 0, 0.965), (0.035, 0, 0.965)], 'gold', 0.011)
+    # the crown, cross and orb: TRELLIS's sculpt of the picture (open arches, points), all gold
+    gold_top(P, 0.745)
 
 
 def bishop(P):
@@ -236,41 +206,19 @@ def pawn(P):
 
 
 def rook(P):
+    """the carved tower (dripping acanthus, arched panels, battlements) is TRELLIS's sculpt of the
+    picture on a crisp lathed foot, in the set's ivory or onyx with the picture's gold"""
     recentre(P)
-    pal = PALETTE[P.side]
-    prof = fit(P, 0.0, 0.86)
-    P.fluted_body(prof, [(0.02, 'gold'), (0.7, 'body'), (1.0, 'body')], [])
-    # acanthus leaves round the column's foot, curling out
-    for k in range(10):
-        phi = k * math.pi / 5
-        P.leaf(0.2, 0.37, phi, 0.06, mat='body', depth=0.03, vein=False, shape=0.5)
-        P.leaf(0.21, 0.31, phi + math.pi / 10, 0.04, mat='body', depth=0.022, vein=False, shape=0.5)
-    # arched panels up the column: raised frames, a gold scroll pair and a pearl in each
-    for k in range(10):
-        a = k * math.pi / 5 + math.pi / 10
-        w = 0.135
-        side = [(h, a - w) for h in np.linspace(0.37, 0.63, 12)]
-        arch = [(0.63 + 0.035 * math.sin(math.pi * t), a - w + 2 * w * t) for t in np.linspace(0, 1, 14)]
-        side2 = [(h, a + w) for h in np.linspace(0.63, 0.37, 12)]
-        P.tube([P.surf(h, ph, 0.002, body='body') for h, ph in side + arch + side2], 'body', 0.0055)
-        for hh in (0.43, 0.53):
-            P.scroll(hh, a - 0.05, 0.024, wire=0.0042, flip=1)
-            P.scroll(hh, a + 0.05, 0.024, wire=0.0042, flip=-1)
-        P.tube([P.surf(h, a + 0.02 * math.sin(h * 60), 0.002, body='body') for h in np.linspace(0.39, 0.6, 20)], 'gold', 0.0042)
-        Pn, N, T, U = P.frame(0.6, a)
-        P.blob(Pn + N * 0.004, (T, N, U), (0.008, 0.008, 0.008), 'pearl')
-    # the bead ring and the battlements
-    for k in range(24):
-        Pn, N, T, U = P.frame(0.735, k * math.pi / 12)
-        P.blob(Pn - N * 0.008, (T, N, U), (0.018, 0.02, 0.03), 'body')
-    R = bl.radius(prof, 0.85)
-    top = [(0.855, 0.0), (0.855, R), (1.0, R), (1.0, R - 0.05), (0.92, R - 0.05), (0.92, 0.0)]
-    P.lathe(top, [(1.0, 'body')], name='top')
-    P.notches('top', 0.925, [k * math.pi / 6 + math.pi / 12 for k in range(12)], 0.05, inner=R - 0.05, round_=0.008)
+    foot = fit(P, 0.0, 0.065)
+    P.lathe(foot, P.gold_rows(0.0, 0.065))
+    ob = P.tripo(cut=0.05, turned=True, iters=2, soft=30)
+    P.vgild(ob, sat=0.35)            # stone from TRELLIS's colours (its gold is too coarse here)
+    # the picture's fine gold filigree as raised wire laid onto the sculpt
+    P.wire(P.lines(PALETTE[P.side], 'gold', (0.07, 0.8, -0.3, 0.3), min_px=14), 'gold', 0.004, onto='tripo', repeat=2)
 
 
 def knight(P):
-    horse(P, 0.2)
+    steed(P, 0.2, PALETTE[P.side], yaw=180.0 if P.side == 'b' else None)  # TRELLIS's dark horse came back facing away
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
@@ -302,3 +250,27 @@ def horse(P, cut, smooth=10, c_min=35.0, hue=(40, 85)):
     foot = fit(P, 0.0, cut + 0.02)
     P.lathe(foot, P.gold_rows(0.0, cut + 0.02) if c_min else [(foot[-1][0], 'body')])
     P.figure(cut=cut, gold=gold_mask(P.pic, c_min, hue) if c_min else None, smooth=smooth)
+
+
+def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None):
+    """a knight by the free method (README section 8): the turned plinth lathed up to `cut`
+    (its gold bands read from the picture, or all `plinth` material), and TRELLIS's sculpted
+    horse standing on it, sunk 1.5 mm into the plinth, warped gently to the outline, given the
+    set's own stone and gold (sat=1: no gold, e.g. a wooden set)"""
+    recentre(P)
+    foot = fit(P, 0.0, cut + 0.015)
+    P.lathe(foot, [(foot[-1][0], plinth)] if plinth else P.gold_rows(0.0, cut + 0.015))
+    ob = P.tripo(cut=cut, turned=False, iters=2, soft=30, yaw=yaw)
+    P.vgild(ob, palette=palette, sat=sat)
+    return ob
+
+
+def gold_top(P, cut, name='crown'):
+    """a crown (and whatever stands on it) from TRELLIS above `cut`, all in the set's gold: the
+    lathed body below is sunk 1.5 mm into it"""
+    ob = P.tripo(cut=cut, turned=True, iters=2, soft=30, name=name)
+    ob.data.materials.clear()
+    ob.data.materials.append(P.m('gold'))
+    for f in ob.data.polygons:
+        f.material_index = 0
+    return ob

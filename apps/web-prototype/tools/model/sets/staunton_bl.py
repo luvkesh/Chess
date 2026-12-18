@@ -7,11 +7,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/staunton-ref'
 TILT = 8.0
 STRAIGHTEN = True
+TRIPO = '/mnt/project-files/set-remodel/trellis/staunton'
 DETAIL = 'tools/model/pics/staunton-ref'       # the design pictures themselves (figure() needs them)
 
 _BOX = bl.mat((70, 172, 215), 0.42, coat=0.2)
@@ -131,7 +132,7 @@ def fit(P, h0, h1, sigma=2.0, **kw):
 
 def knight(P):
     wood(P)
-    horse(P, 0.15, c_min=None)
+    steed(P, 0.15, sat=1.0, plinth='body')
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
