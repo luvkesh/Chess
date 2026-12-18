@@ -3,7 +3,8 @@
   /opt/bv/bin/python tools/model/blpack.py <pack> <set>_bl [<set>_bl ...] [--preview DIR] [--only kqbnrp] [--sides wb]
 
 For each side and piece: the full model is built exactly as the check builds it (bl.py), set
-to its game height (HEIGHTS in the module, game units, as the set's older module had them) and
+to its game height (HEIGHTS in the module, game units, as the set's older module had them;
+{'w': {...}, 'b': {...}} where the two sides differ, as Sun and Shadow's knights do) and
 to the square and height rules (build.fit). Its game mesh is one clean skin made from it (a
 voxel remesh, so wires, gems and bands become one surface), thinned to the 'show' and 'play'
 budgets (build.CAPS) and unwrapped into the piece's cell of its side's atlas (3 x 2 cells).
@@ -248,7 +249,7 @@ def build_set(name, only='kqbnrp', sides='wb'):
                                  '~/.cache/chackmate/pv/bin/python tools/model/tsg.py, then run again')
             hi = P.done()
             # to its game height (the model stands 1 tall), then the set's square and height rules
-            hi.data.transform(Matrix.Scale(heights[t], 4))
+            hi.data.transform(Matrix.Scale((heights[s] if s in heights else heights)[t], 4))
             hi.data.update()
             build.fit(hi, t, tall, square=getattr(mod, 'SQUARE', build.SQUARE))
             height = max(v.co.z for v in hi.data.vertices)

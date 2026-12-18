@@ -1963,6 +1963,90 @@ class Piece:
         print(f'    vgild {self.side}{self.t}: gold on {share:.0%} of the faces', flush=True)
         return share
 
+    def warp_outline(self, ob, iters=3, hmin=None, sigma=8.0, damp=0.7):
+        """A generated model's outline moved onto the cut-out's in the picture's plane, for a
+        figure whose parts stand apart (a staff held out, an arm, a raised hand), which tripo()'s
+        warp, one stretch per height band, cannot place one by one. Group 2's (carve_bl.py,
+        2026-12-18; +0.03 to 0.07 outline IoU on Pharaoh's figures). Each pass finds the model's
+        outline as the picture's camera sees it, moves each outline pixel toward the cut-out's
+        outline, spreads those moves smoothly over the picture (`sigma` pixels of the picture:
+        wide, so the sculpt bends and never tears; `damp` of the move a pass) and moves every
+        vertex by the move where it shows, across the picture and up, its depth kept. hmin:
+        vertices below this height stay put, fading in over 0.08 above it (the seam on a lathed
+        plinth). Undone if the outline fits worse after. It bends a thin part that sits off its
+        place in the picture (Pharaoh's ankh crumpled): rebuild such a part as a rod or wire.
+        Returns the outline IoU."""
+        from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+        pic = self.pic
+        me = ob.data
+        n = len(me.vertices)
+        co = np.empty(n * 3, np.float64)
+        me.vertices.foreach_get('co', co)
+        mw = np.array(ob.matrix_world)
+        X = co.reshape(n, 3) @ mw[:3, :3].T + mw[:3, 3]
+        X0 = X.copy()
+        nf = len(me.polygons)
+        ls = np.empty(nf, np.int64)
+        me.polygons.foreach_get('loop_start', ls)
+        tot = np.empty(nf, np.int64)
+        me.polygons.foreach_get('loop_total', tot)
+        vi = np.empty(len(me.loops), np.int64)
+        me.loops.foreach_get('vertex_index', vi)
+        ok3 = tot >= 3
+        tris = np.stack([vi[ls[ok3]], vi[ls[ok3] + 1], vi[ls[ok3] + 2]], 1)
+        f = pic.f
+        Hc, Wc = pic.mask.shape[0] * f, pic.mask.shape[1] * f
+        target = cv2.resize(pic.mask, (Wc, Hc), interpolation=cv2.INTER_LINEAR) > 127
+        sd = distance_transform_edt(~target) - distance_transform_edt(target)
+        gy, gx = np.gradient(gaussian_filter(sd, 1.0))
+        free = np.clip((X[:, 2] - hmin) / 0.08, 0, 1) if hmin is not None else np.ones(n)
+
+        def seen(X):
+            """the model's silhouette on the picture's canvas, and every vertex's column and row"""
+            c = np.asarray(pic.col(X[:, 0], X[:, 1])) * f
+            r = np.asarray(pic.row(X[:, 2], X[:, 1])) * f
+            T = np.stack([c, r], 1)[tris]
+            img = np.zeros((Hc, Wc), np.uint8)
+            pts = np.concatenate([T.reshape(-1, 2), T.mean(1)])
+            ci = np.clip(np.round(pts[:, 0]).astype(np.int64), 0, Wc - 1)
+            ri = np.clip(np.round(pts[:, 1]).astype(np.int64), 0, Hc - 1)
+            img[ri, ci] = 1
+            return cv2.morphologyEx(img, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) > 0, c, r
+
+        def fit(S):
+            return float((S & target).sum() / max((S | target).sum(), 1))
+        S, c, r = seen(X)
+        first = fit(S)
+        for it in range(iters):
+            edge = S & ~cv2.erode(S.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+            ey, ex = np.nonzero(edge)
+            d = sd[ey, ex]
+            g = np.stack([gx[ey, ex], gy[ey, ex]], 1)
+            g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6)
+            mv = -d[:, None] * g
+            acc = np.zeros((3, Hc, Wc))
+            np.add.at(acc[0], (ey, ex), mv[:, 0])
+            np.add.at(acc[1], (ey, ex), mv[:, 1])
+            np.add.at(acc[2], (ey, ex), 1.0)
+            acc = np.stack([gaussian_filter(a, sigma * f) for a in acc])
+            fx = acc[0] / np.maximum(acc[2], 1e-9)
+            fy = acc[1] / np.maximum(acc[2], 1e-9)
+            w = np.clip(acc[2] / (acc[2].max() * 0.02 + 1e-12), 0, 1)
+            fx, fy = fx * w * damp, fy * w * damp
+            dc = map_coordinates(fx, [r, c], order=1, mode='nearest')
+            dr = map_coordinates(fy, [r, c], order=1, mode='nearest')
+            nx, nh = pic.at((r + dr) / f, (c + dc) / f, X[:, 1])
+            X = np.stack([X[:, 0] + (nx - X[:, 0]) * free, X[:, 1], X[:, 2] + (nh - X[:, 2]) * free], 1)
+            S, c, r = seen(X)
+        last = fit(S)
+        if last < first:
+            X, last = X0, first                                      # it did not help: undone
+        print(f'    outline warp {self.side}{self.t}: IoU {first:.3f} -> {last:.3f}', flush=True)
+        M = np.linalg.inv(mw)
+        me.vertices.foreach_set('co', (X @ M[:3, :3].T + M[:3, 3]).ravel())
+        me.update()
+        return last
+
     def paint(self, ob, palette, seen=0.25, clusters=32, lean=0.3, reg=24, rounds=2, island=0.0002, tol=0.015):
         """A generated model (TRELLIS) in the set's own materials as the picture shows them: the
         gold, enamel and stone of a figure that vgild leaves blotchy (Pharaoh, 2026-12-18).

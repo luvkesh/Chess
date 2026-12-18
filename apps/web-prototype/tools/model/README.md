@@ -577,7 +577,11 @@ P.vgild(ob, palette=PALETTE[P.side])                                  # the set'
 warps it toward the cut-out's outline (section 7 has the details); `cut` keeps what stands
 above that height, so sink the plinth 1 to 2 mm into it. For a horse keep the warp gentle,
 `soft=30` (the warp's blur over the height; the default follows every band and ripples the
-neck under the jaw) or `iters=0` (none); judge by eye, not by IoU alone. `P.vgild()` gives the
+neck under the jaw) or `iters=0` (none); judge by eye, not by IoU alone. A figure whose parts
+stand apart (a staff held out, a raised arm) fits its outline better with group 2's
+`P.warp_outline(ob, iters=3, hmin=<the plinth seam>)` after `P.tripo()` (Pharaoh's king: 0.89
+to 0.95), but it bends a thin part that sits off its place in the picture (that king's ankh
+crumpled): cut such a part off and rebuild it as a rod or wire, as group 2 does. `P.vgild()` gives the
 model the set's own `body` and `gold` materials: gold where TRELLIS's colours are golden on
 every side (they are pale, but their hue holds) and, with `palette`, where the picture shows
 gold; on warm ivory raise its `sat` (Olympian's white knight: 0.3, else its mane turns gold).
