@@ -105,7 +105,10 @@ sizes × 10 languages: overlap, clipped text, sideways scroll), `tools/puzzle-fl
 
 **Merging (owner's standing approval):** PRs merge on their own once CI is green. The owner
 reviews the finished version. Exception: a chess-set PR merges only after the owner has seen a
-picture | model | in-game sheet and said yes.
+picture | model | in-game sheet and said yes. On 18 Dec the owner closed the Claude work with
+"complete all the chess pieces on best effort basis. Rest - Astra will take care" and "so close
+everything and submit", so that day's last set PRs merged on those words. The sheet rule stands
+for any later change to a set.
 
 ## 4. The owner's standing rules
 
@@ -247,6 +250,20 @@ This is where most of the effort went and where the owner is least satisfied.
    secret, never in chat; about one piece a day), so it is optional and unused. TripoSG
    (`tools/model/tsg.py`) stays as a fallback. `tripo.py sheet` still makes the owner's
    comparison sheet; `tripo.py`'s run commands are Tripo-only and unused.
+7. **Where the free method ended (18 Dec, PR #293, all on `main`):** `trellis_cpu.py` runs each
+   picture in a process of its own (a second model in one process ran out of memory).
+   `bl.py` gained `Piece.tripo` (stands a TRELLIS model on a lathed plinth: turned to the
+   picture by outline fit, bands warped to the picture, holes closed), `Piece.paint` (three or
+   more materials on a generated figure: its own colours in 32 groups, each group named by the
+   picture's colour classes and the set's palette), `Piece.vgild` (gold from the model's vertex
+   colours), `Piece.vshade` (stone or wood shaded by the model's own light and dark) and
+   `Piece.warp_outline` (bends a generated figure onto the picture's outline; rebuild thin
+   staffs and swords as rods afterwards, it bends them). `blpack.py` stops on leaky skins (a
+   mesh in hundreds of loose bits shows as flakes in the game), keeps the metal map at full
+   size (half size gave gold brown edges), takes heights per side (`HEIGHTS = {'w': {...},
+   'b': {...}}`) and packs see-through parts as a `glass` slot the game draws with
+   transmission (`GLASS = True` in the module). Every set thread finished its sets with this on
+   18 Dec, best effort; the table below says what shipped.
 
 **What a good result needs (lessons):** clean, sharp, front-facing, symmetrical hero pictures
 first (one per piece, 12 per set); a mesh with crisp turned bodies (lathe) under generated
@@ -270,18 +287,20 @@ show coded pieces on the web; the future app gets every set. `KEEP` lists older 
 | --- | --- | --- |
 | Forest | forest | True 3D (TripoSG), live since PR #232 |
 | G1 | navy, sapphire, fantasy, opulent (pack classic1) | Navy Blender round 1 shown (IoU .95–.985); round 2 paint work was lost. Sapphire TripoSG PR #265 open. Tripo inputs ready |
-| G2 | pagoda, pharaoh, ocean, manhattan (classic2) | Older packs live; owner called Pharaoh and Manhattan "clay". Inputs being prepared |
+| G2 | pagoda, pharaoh, ocean, manhattan (packs pharaoh1, manhattan1, pagoda1, ocean1) | Free method, all 48 pieces shipped best effort 18 Dec (PR #294, outline IoU .89–.98). Known limits: soft figure faces, rough figure backs, patchy gold on the white Pharaoh, no pearl sheen on Ocean's white army, a green face on the white Manhattan king. Ocean and Pagoda are not in the web 20 |
 | G3 | astral, elemental, lumen (Light and Void), clockwork, neon (glass1, lumen1) | Clockwork, Neon, Light and Void interim live; owner said Light and Void "only 10% there". None in the web 20 |
 | G4 | dino, jarl, rune (figures2), elves, sunshadow, galactic (figures3) | Franchise-mood sets need original designs; owner asked for redraws closer to their pictures (still original) |
 | G5 | olympian, imperial, sounion, harappa, inca, sarsen, norse | Olympian, Imperial, Harappa TripoSG live (#240, #258, #261) and called "clay"; Blender Olympian "close, keep refining"; Blender modules backed up in the project files (`group5-3d/blender/src`) because a GitHub push failed |
 | G6 | regency, staunton, tsarina, falcon, crystal, celestial, peacock | Regency live (#249); all seven designs approved; Staunton + Tsarina TripoSG PR #270 held as draft; Blender first passes .93–.97 |
 | G7 | army (india1), maharaja, chaturanga, dynasty, murano, robots, astro | Maharaja Blender rejected ("20% close": granite not marble, gold rim wrong, jewels misplaced); redo in progress. Robots design B and Astro C picked (Robots' input pictures since redrawn symmetric); Murano A2 and Ming (dynasty) waiting on the owner |
-| Colour sets | ruby-pearl, marble, cocoa-gilt, jade-onyx, gold-silver, ruby-chocolate, milk-dark, caramel-cream | Owner asked for a third design C for all eight; C sheets shown 10 Dec, pick pending. Coded pieces live |
+| Colour sets | ruby-pearl, marble, cocoa-gilt, jade-onyx, gold-silver, ruby-chocolate, milk-dark, caramel-cream | Cocoa & Gilt modelled from its design C (Vienna 1900: crisp turned cocoa bodies, metal gilt crowns, TripoSG knight head; `sets/cocoagilt_c.py`, pack `cocoagilt1`) and shipped 18 Dec on the owner's close-out. The other seven keep their coded pieces: the owner never picked between designs A, B and C (the sets lead advised C for seven, A for Ruby Chocolate). Their C drawings are in `chackmate-colour-sets.zip` (section 11); Ruby & Pearl C and Marble C were modelled once but lost with a cloud machine before they were committed |
 
 Design sheets, picks and per-piece input pictures for all of these are in the reference zip.
 
-**Tools in `tools/model`:** `bl.py` (Blender kit: `Piece.lathe/figure/paint/tripo/gild`, check by
-outline IoU against the cut-out, target ≥ .985), `blpack.py` (Blender → game pack), `tsg.py` and
+**Tools in `tools/model`:** `bl.py` (Blender kit: `Piece.lathe/figure/tripo/paint/vgild/vshade/warp_outline`,
+check by outline IoU against the cut-out, target ≥ .985), `blpack.py` (Blender → game pack),
+`turn.py` + `peek.py` (crisp turned, squared and faceted pieces drawn from a picture's outline,
+README section 6, worked example `sets/cocoagilt_c.py`), `tsg.py` and
 `sculpt.py` (TripoSG), `trellis_cpu.py` (TRELLIS on the CPU, the free method),
 `tripo.py` (paid API runner, now off; its `sheet` command is still used), `pack.py` (pack format, `tobin`),
 `shots.js` (in-game shots and turntables), `sheet.py`, `hero.py`/`sam.py`/`remask.py` (cut-outs
@@ -314,12 +333,20 @@ instead of the "Trainer" Rooky; no answer yet.
 
 ## 10. Open work at handover
 
-In flight on 18 Dec (the owner said "continue what's on" while moving):
-- Set redo in all groups (section 7): the free method (Blender for turned parts, TRELLIS on the
-  CPU for knights and figures) is being proven on Olympian; the set threads follow it once the
-  owner has seen the Olympian sheet (picture, model, in-game).
-- Open PRs: **#265** Sapphire true 3D, **#270** Staunton + Tsarina true 3D (draft, held).
-- Owner to pick colour-set designs (C), Murano A2, Ming; Robots B and Astro C picked.
+Where things stood when the Claude work closed on 18 Dec ("complete all the chess pieces on
+best effort basis... so close everything and submit"):
+- Sets (section 7): every group finished best effort with the free method; the table in
+  section 7 lists what shipped and the known limits of each. None of it is yet at the owner's
+  bar (the reference picture, about 99%): the next step for any set is the owner's look at
+  picture | model | in-game, then refinement.
+- The public game (`chackmate.chacklate.com` and beta) does not update itself: deploy it from
+  the owner's Mac as below to put the 18 Dec sets live.
+- Owner to pick designs for the seven unshipped colour sets (A, B or C), Murano A2, Ming;
+  Robots B and Astro C picked.
+- Cocoa & Gilt's website card still shows the old praline pieces (`apps/website/img/item-sets-cocoa-gilt.webp`)
+  and Rooky's voiced line for it (`item-sets-cocoa-gilt` in `apps/website/guide.json`, recorded
+  in six languages) still describes truffles and paper cups: re-shoot the picture and re-record
+  the line when the website is next updated.
 - Owner's review pending of: the website, the king-falling ending, Rooky's horse look, the Three
   Phases of Chess lesson, the Section II Rooky question above.
 - An earlier question to answer: whether the Ra7 "best move" hint was a bug (see the hints thread
@@ -349,7 +376,20 @@ The relay: `cd services/realtime && npx wrangler deploy`.
 
 The repo also holds per-piece cut-outs in `apps/web-prototype/tools/model/pics/<set>/`.
 
+**`chackmate-colour-sets.zip`** (beside the reference pack): the eight older colour sets' design C,
+one drawing per piece (`drawings-C/<set>-C-<type>.png`), Cocoa & Gilt C and Ruby & Pearl C as
+modelled in the game room, the scripts that drew them, and a README with each set's style.
+
 ## 12. Things that went wrong before (so they don't again)
+
+- TRELLIS on the CPU: one model per process and nothing else beside it (15 GB fills up).
+- TRELLIS meshes are open and can fall into hundreds of loose bits or thousands of UV islands,
+  which show as flakes in the game; `blpack.py` now stops on them. A new seed usually fixes it.
+- A small piece cut from a lineup picture reads to TRELLIS as a flat relief: turn it to face
+  front and mirror its clean half first (tools/model README section 8).
+- Symmetric figures can come out of TRELLIS facing backwards: check the face (yaw 180).
+- A background job in a cloud session dies when the session's turn ends unless it was started
+  as a proper background task; long model runs were lost that way.
 
 - Work lived only in a cloud machine and was lost when it was reset (Navy round 2). Push often.
 - Two sessions changing the same mesh pack cannot be merged: one owner per pack.
