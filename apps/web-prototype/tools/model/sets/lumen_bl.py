@@ -333,17 +333,21 @@ def pawn(P):
     collar, and a pearl (Void: midnight glass) with a lit visor slit across its front"""
     b = P.side == 'b'
     g = 0.004 if P.side == 'w' else -0.004
-    P.lathe(fit(P, 0.0, 0.21, 0.01, grow=g), [(0.02, 'gold'), (0.185, 'pbase'), (1.0, 'gold')])
-    P.lathe(fit(P, 0.2, 0.56, 0.02, grow=g), [(1.0, 'body')], name='bell')
-    P.lathe(fit(P, 0.55, 0.63, 0.01, grow=g), [(0.585, 'gold'), (1.0, 'body')], name='collar')
+    # Light: a thick gold plinth to 0.27, a short ivory bell, a gold collar; Void: as drawn
+    hp, hb, hc = (0.21, 0.56, 0.63) if b else (0.275, 0.475, 0.555)
+    P.lathe(fit(P, 0.0, hp, 0.01, grow=g), [(0.02, 'gold'), (hp - 0.025, 'pbase'), (1.0, 'gold')])
+    P.lathe(fit(P, hp - 0.01, hb, 0.02, grow=g), [(1.0, 'body')], name='bell')
+    P.lathe(fit(P, hb - 0.01, hc, 0.01, grow=g), [(1.0, 'gold')] if not b else [(0.585, 'gold'), (1.0, 'body')], name='collar')
     # the ball: a true sphere as wide as the outline's widest, its top at the piece's top
-    rb = max(r for _, r in fit(P, 0.62, 1.0, grow=g - 0.004))
+    rb = max(r for _, r in fit(P, hc - 0.01, 1.0, grow=g - 0.004))
     cz = 1.0 - rb
     P.lathe([(cz + rb * math.cos(math.pi * (1 - i / 32)), rb * math.sin(math.pi * i / 32) + (1e-4 if 0 < i < 32 else 0.0))
              for i in range(33)], [(1.0, 'pearl')], name='ball')
-    plate(P, diamond(0.28, 0.44, 0.04), 0.28, 0.44, 0.0, 'gold', body='bell', out=0.002)
-    plate(P, diamond(0.29, 0.43, 0.03), 0.29, 0.43, 0.0, 'light', body='bell', out=0.004)
-    plate(P, diamond(0.06, 0.15, 0.025), 0.06, 0.15, 0.0, 'light', out=0.003)
+    d0, d1 = (0.28, 0.44) if b else (0.3, 0.45)
+    plate(P, diamond(d0, d1, 0.04), d0, d1, 0.0, 'gold', body='bell', out=0.002)
+    plate(P, diamond(d0 + 0.01, d1 - 0.01, 0.03), d0 + 0.01, d1 - 0.01, 0.0, 'light', body='bell', out=0.004)
+    e0, e1 = (0.06, 0.15) if b else (0.07, 0.2)
+    plate(P, diamond(e0, e1, 0.03), e0, e1, 0.0, 'light', out=0.003)
     # the visor: a lit slit across the ball's front, a little below its middle
     c, hh = cz - 0.08 * rb, 0.02
     plate(P, lambda h: 0.85 * rb * math.sqrt(max(0.0, 1 - ((h - c) / (1.8 * hh)) ** 2)) + 1e-4, c - 1.8 * hh,
@@ -354,7 +358,7 @@ def pawn(P):
     for k in range(6):
         for sg in (-1, 1):
             P.meridian(lambda h, k=k, sg=sg: k * math.pi / 3 + sg * (0.22 + 0.5 * (h - 0.22)), 0.22, 0.54, 'gold',
-                       radius=0.0035, body='bell')
+                       radius=0.0035, body='bell') if b else None
 
 
 MODELS = {'r': rook, 'q': queen, 'b': bishop, 'p': pawn}
@@ -385,7 +389,7 @@ def _clean(m, k=7, min_area=0.0006):
     """a class mask made into parts: median smoothed, opened and closed, specks dropped"""
     m = cv2.medianBlur((m > 0).astype(np.uint8) * 255, k) > 0
     # smooth contours: the detail pictures are 3x crops of a small lineup, whose pixels show as steps
-    m = (cv2.GaussianBlur(m.astype(np.float32), (0, 0), float(os.environ.get('MSIG', 4.0))) > 0.5).astype(np.uint8)
+    m = (cv2.GaussianBlur(m.astype(np.float32), (0, 0), float(os.environ.get('MSIG', 2.0))) > 0.5).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
@@ -588,7 +592,7 @@ def sculpt(P, cut, glow_mat=None, soft=30, trim=False, picgold=True, vsat=None):
     P.vgild(ob, palette=None if w else PALETTE[P.side], sat=vsat or (float(os.environ.get('VSAT', 0.45)) if w else 0.2))
     maps = []
     if w and picgold:   # the picture's gold, whole parts (TRELLIS paints warm ivory and gold alike pale)
-        maps.append(('gold', _clean(_gold(P.pic, c_min=float(os.environ.get('GMIN', 38))), k=5, min_area=0.0004)))
+        maps.append(('gold', _clean(_gold(P.pic, c_min=float(os.environ.get('GMIN', 32))), k=5, min_area=0.0004)))
     if not w:
         maps.append(('robe', _clean(_deep(P.pic), k=9, min_area=0.002)))
     if glow_mat:
