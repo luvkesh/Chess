@@ -37,7 +37,7 @@ _GOLD = bl.mat((70, 170, 236), 0.2, 1.0)
 _BRONZE = bl.mat((60, 120, 186), 0.24, 1.0)
 _AMBER = bl.mat((50, 175, 255), 0.0, glass=1.0, ior=1.77, glow=0.5, wear=0.0)
 MATS = {'w': {'crowngold': _GOLD, 'swirl': _ENAMEL, 'pbase': _GOLD, 'pearl': bl.mat((222, 226, 230), 0.08, coat=1.0),
-              'leaf': _GOLD, 'core': _GOLD, 'blade': _IVORY, 'stone': _AMBER, 'amber': _AMBER,
+              'leaf': _GOLD, 'core': bl.mat((30, 40, 60), 0.2, 0.6, coat=0.6), 'blue': bl.mat((255, 150, 40), 0.3, glow=1.2, wear=0.0), 'blade': _IVORY, 'stone': _AMBER, 'amber': _AMBER,
               'crystal': bl.mat((40, 150, 240), 0.0, glass=1.0, ior=1.6, glow=0.3, wear=0.0),
               'body': _IVORY, 'gold': _GOLD, 'crown': _IVORY, 'pilaster': _IVORY, 'panel': _IVORY,
               'heart': bl.mat((150, 240, 255), 0.5, glow=2.0, wear=0.0), 'light': bl.mat((30, 140, 255), 0.6, glow=1.3, wear=0.0),
@@ -50,6 +50,7 @@ MATS = {'w': {'crowngold': _GOLD, 'swirl': _ENAMEL, 'pbase': _GOLD, 'pearl': bl.
               'panel': bl.mat((80, 30, 10), 0.15, coat=0.9, glow=0.12),
               'heart': bl.mat((255, 210, 120), 0.5, glow=0.9, wear=0.0),
               'pilaster': bl.mat((120, 112, 106), 0.25, 1.0), 'light': bl.mat((255, 120, 0), 0.4, glow=0.2, wear=0.0),
+              'robe': bl.mat((150, 45, 12), 0.15, coat=0.9, glow=0.25),
               'gem': bl.gem((250, 160, 60))}}
 # how the pictures' colours show (BGR samples per class)
 PALETTE = {'w': {'light': [(40, 150, 255), (90, 200, 255), (20, 120, 240), (140, 225, 255), (30, 110, 220)],
@@ -226,7 +227,7 @@ def table(pts):
 
 # a queen's blade, half its angle by height: narrow at the foot, meeting its neighbours at the waist,
 # drawn to a sharp point at the top
-BLADE = table([(0.11, 0.34), (0.3, 0.42), (0.45, 0.5), (0.6, 0.46), (0.72, 0.44), (0.82, 0.3), (0.88, 0.0)])
+BLADE = table([(0.11, 0.2), (0.2, 0.3), (0.35, 0.4), (0.5, 0.46), (0.6, 0.44), (0.72, 0.42), (0.82, 0.3), (0.88, 0.0)])
 
 
 def queen(P):
@@ -241,11 +242,25 @@ def queen(P):
     r7 = bl.radius(out, 0.72)
     out = out + [(0.76, r7 + 0.7 * (rt - r7)), (0.8, rt), (0.84, rt), (0.88, rt - 0.012)]
     P.lathe([(0.1, 0.08), (0.14, 0.062), (0.5, 0.055), (0.6, 0.065), (0.72, 0.06), (0.74, 0.0)], [(1.0, 'core')], name='core')
-    for k in range(6):
-        a = math.pi / 6 + k * math.pi / 3
-        shell(P, out, a, BLADE, 0.11, 0.62, 'blade', name='blade', ang=True, curl=0.3, cols=16)
-        shell(P, out, a, BLADE, 0.6, 0.88, 'crowngold', name='bladetop', ang=True, curl=0.3, cols=16, rows=24)
-        shell(P, out, a, lambda h: BLADE(h) * 1.06 + 0.012 * min(1.0, (0.88 - h) / 0.1), 0.11, 0.88, curl=0.3, cols=16, mat= 'gold', inset=0.004, thick=0.012, name='piping', ang=True)
+    if b:
+        for k in range(6):
+            a = math.pi / 6 + k * math.pi / 3
+            shell(P, out, a, BLADE, 0.11, 0.62, 'blade', name='blade', ang=True, curl=0.3, cols=16)
+            shell(P, out, a, BLADE, 0.6, 0.88, 'crowngold', name='bladetop', ang=True, curl=0.3, cols=16, rows=24)
+            shell(P, out, a, lambda h: BLADE(h) * 1.06 + 0.012 * min(1.0, (0.88 - h) / 0.1), 0.11, 0.88, curl=0.3, cols=16, mat= 'gold', inset=0.004, thick=0.012, name='piping', ang=True)
+    else:
+        # Light: four broad ivory blades, thick gold piped, crossing to an hourglass, the dark core
+        # showing in the gaps; above them two rings of pointed petals, ivory faced and gold rimmed
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            shell(P, out, a, QBLADE, 0.11, 0.68, 'blade', name='blade', ang=True, curl=0.35, cols=20)
+            shell(P, out, a, lambda h: QBLADE(h) + 0.06 * min(1.0, (0.68 - h) / 0.05), 0.11, 0.68, 'gold', curl=0.35,
+                  cols=20, inset=0.005, thick=0.016, name='piping', ang=True)
+        r6 = bl.radius(out, 0.62)
+        P.crown(0.6, 0.88, r6 - 0.01, rt, 4, 'blade', rim='gold', shape='flame', phase=math.pi / 4, width=1.2, flare=1.4,
+                thick=0.016, wire=0.007)
+        P.crown(0.6, 0.84, r6 - 0.03, rt - 0.03, 4, 'leaf', rim='gold', shape='rhombus', phase=0.0, width=0.9, flare=1.2,
+                thick=0.016, wire=0.006)
     # inner crown: a cup of six pointed leaves, gold rimmed, the front one carrying the stone
     inner = [(0.58, 0.06), (0.8, 0.15)]
     P.lathe([(0.56, 0.0), (0.56, 0.065), (0.6, 0.075), (0.62, 0.0)], [(1.0, 'leaf')], name='cup')
@@ -255,9 +270,12 @@ def queen(P):
     P.gem_at(Vector((0.0, -rg, 0.665)), 0.0, 0.045, 0.07, 'amber', lean=0.2, cut='rhombus', bezel='gold')
     for h in (0.2, 0.3, 0.42, 0.52):
         plate(P, diamond(h - 0.025, h + 0.025, 0.012), h - 0.025, h + 0.025, 0.0, 'light', body='core', out=0.003)
+    if not b:   # the blue glow in the gap at the foot
+        P.lathe([(0.12, 0.0), (0.12, 0.07), (0.16, 0.066), (0.2, 0.0)], [(1.0, 'blue')], name='foot')
     P.lathe([(0.7, 0.0), (0.72, 0.03), (0.86, 0.074), (1.0, 0.0)], [(1.0, 'crystal')], name='crystal', sides=6)
 
 
+QBLADE = table([(0.11, 0.35), (0.2, 0.5), (0.35, 0.62), (0.5, 0.66), (0.6, 0.64), (0.68, 0.55)])
 BBLADE = table([(0.11, 0.32), (0.25, 0.45), (0.38, 0.5), (0.48, 0.36), (0.56, 0.0)])
 
 
@@ -342,7 +360,8 @@ def pawn(P):
 MODELS = {'r': rook, 'q': queen, 'b': bishop, 'p': pawn}
 
 
-DETAIL = 'tools/model/pics/lumen-detail'   # lineup crops 3x (white) and the hero pictures (black)
+DETAIL = 'tools/model/pics/lumen-detail'
+TRIPO = '/mnt/project-files/set-remodel/trellis/lumen'   # TRELLIS's sculptures (trellis_cpu.py)   # lineup crops 3x (white) and the hero pictures (black)
 
 
 def _gold(pic, c_min=40.0, min_area=0.0003):
@@ -360,14 +379,114 @@ def _gold(pic, c_min=40.0, min_area=0.0003):
     return keep[lab].astype(np.uint8)
 
 
+def _clean(m, k=7, min_area=0.0006):
+    """a class mask made into parts: median smoothed, opened and closed, specks dropped"""
+    m = cv2.medianBlur((m > 0).astype(np.uint8) * 255, k) > 0
+    m = m.astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros(n, bool)
+    keep[1:] = st[1:, cv2.CC_STAT_AREA] >= min_area * m.size
+    return keep[lab].astype(np.uint8)
+
+
+def _deep(pic):
+    """Void's deep blue (the robe, the knight's swirls), dark or bright"""
+    L = pic.lab()
+    a, b = L[..., 1] - 128.0, L[..., 2] - 128.0
+    hue = np.degrees(np.arctan2(b, a))
+    return ((np.hypot(a, b) > 22) & (hue < -50) & (hue > -150) & (pic.dmask > 0)).astype(np.uint8)
+
+
+def _glow(pic, side):
+    """the picture's lit parts: Light's amber (bright, saturated orange-yellow), Void's blue"""
+    L = pic.lab()
+    a, b = L[..., 1] - 128.0, L[..., 2] - 128.0
+    hue = np.degrees(np.arctan2(b, a))
+    ch = np.hypot(a, b)
+    if side == 'w':
+        m = (L[..., 0] > 200) & (ch > 45) & (hue > 50) & (hue < 95)
+    else:
+        m = (ch > 35) & (hue < -50) & (hue > -150) & (L[..., 0] > 70)
+    return (m & (pic.dmask > 0)).astype(np.uint8)
+
+
+def paint(P, ob, maps):
+    """give a figure's faces the material whose picture mask covers their middle (later maps
+    win; the far side as the near one)"""
+    for mat, mask in maps:
+        gi = len(ob.data.materials)
+        ob.data.materials.append(P.m(mat))
+        Hg, Wg = mask.shape
+        for poly in ob.data.polygons:
+            p_ = poly.center
+            yy = -abs(p_.y)
+            c_ = int(float(P.pic.col(p_.x, yy)) * P.pic.f)
+            r_ = int(float(P.pic.row(p_.z, yy)) * P.pic.f)
+            if 0 <= r_ < Hg and 0 <= c_ < Wg and mask[r_, c_]:
+                poly.material_index = gi
+
+
+def carve(P, cut, smooth=10, glow_mat=None):
+    """a carved figure from the picture, its gold and its lit parts as parts, not specks"""
+    w = P.side == 'w'
+    ob = P.figure(cut=cut, smooth=smooth)
+    maps = [('gold', _clean(_gold(P.pic, c_min=40.0 if w else 22.0, min_area=0.0)))]
+    if glow_mat:
+        maps.append((glow_mat, _clean(_glow(P.pic, P.side), k=5, min_area=0.0003)))
+    paint(P, ob, maps)
+    return ob
+
+
+def _trim(P, ob, grow=4):
+    """drop the faces that stand outside the cut-out's outline as the camera sees them: a flat
+    backdrop TRELLIS made behind a small picture"""
+    import bmesh
+    m = cv2.dilate((P.pic.mask > 127).astype(np.uint8), np.ones((2 * grow + 1, 2 * grow + 1), np.uint8))
+    H, W = m.shape
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    mw = ob.matrix_world
+    dead = []
+    for f in bm.faces:
+        c = mw @ f.calc_center_median()
+        col, row = int(float(P.pic.col(c.x, c.y))), int(float(P.pic.row(c.z, c.y)))
+        if not (0 <= row < H and 0 <= col < W) or not m[row, col]:
+            dead.append(f)
+    bmesh.ops.delete(bm, geom=dead, context='FACES')
+    bm.to_mesh(ob.data)
+    bm.free()
+    print(f'    trim: {len(dead)} faces outside the outline dropped', flush=True)
+
+
+def sculpt(P, cut, glow_mat=None, soft=30, trim=False):
+    """TRELLIS's sculpture of the picture standing on the turned plinth: the set's stone and
+    gold by its colours and the picture's, its lit parts glowing where the picture's are"""
+    w = P.side == 'w'
+    ob = P.tripo(cut=cut, turned=False, iters=2, soft=soft)
+    if trim:
+        _trim(P, ob)
+    P.vgild(ob, palette=None if w else PALETTE[P.side], sat=float(os.environ.get('VSAT', 0.45)) if w else 0.2)
+    maps = []
+    if w:   # the picture's gold, whole parts (TRELLIS paints warm ivory and gold alike pale)
+        maps.append(('gold', _clean(_gold(P.pic, c_min=float(os.environ.get('GMIN', 38))), k=5, min_area=0.0004)))
+    if not w:
+        maps.append(('robe', _clean(_deep(P.pic), k=9, min_area=0.002)))
+    if glow_mat:
+        maps.append((glow_mat, _clean(_glow(P.pic, P.side), k=7, min_area=0.0008)))
+    paint(P, ob, maps)
+    return ob
+
+
 def knight(P):
     w = P.side == 'w'
-    top = 0.2 if w else 0.25
+    top = 0.15 if w else 0.25
     base = fit(P, 0.0, top + 0.03, tol=0.006)
     spans = ([(1.0, 'gold')] if w else
-             [(0.03, 'gold'), (0.14, 'body'), (0.155, 'gold'), (top - 0.01, 'body'), (1.0, 'gold')])
+             [(0.03, 'gold'), (0.14, 'body'), (0.155, 'gold'), (1.0, 'body')])
     P.lathe(base, spans)
-    P.figure(cut=top - 0.01, gold=_gold(P.pic, c_min=40.0 if w else 22.0), smooth=12)
+    sculpt(P, top - 0.015, glow_mat=None if w else 'core', soft=30)
 
 
 def king(P):
@@ -375,7 +494,28 @@ def king(P):
     top = 0.1 if w else 0.12
     base = fit(P, 0.0, top + 0.03, tol=0.006)
     P.lathe(base, [(0.03, 'gold'), (top - 0.015, 'body'), (1.0, 'gold')])
-    P.figure(cut=top - 0.01, gold=_gold(P.pic), smooth=10)
+    sculpt(P, top - 0.015, glow_mat='light' if w else 'core', soft=20, trim=w)
 
 
 MODELS.update({'n': knight, 'k': king})
+
+
+def queen_fig(P):
+    """the queen as one carved figure: its crossing blades, petals and crystal are not turned
+    shapes, so the free model's shape of the picture, warped to the cut-out, carries them; a
+    turned plinth below; gold where the picture is gold; the lit stone and crystal set in"""
+    w = P.side == 'w'
+    P.lathe(bl.groove(fit(P, 0.0, 0.13, grow=0.004), 0.1, 0.006, 0.003),
+            [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
+    carve(P, 0.115, smooth=8, glow_mat='light' if w else 'core')
+
+
+def bishop_fig(P):
+    w = P.side == 'w'
+    P.lathe(bl.groove(fit(P, 0.0, 0.13, grow=0.004), 0.1, 0.006, 0.003),
+            [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
+    carve(P, 0.115, smooth=8, glow_mat='light' if w else 'core')
+
+
+if os.environ.get('FIG'):
+    MODELS.update({'q': queen_fig, 'b': bishop_fig})
