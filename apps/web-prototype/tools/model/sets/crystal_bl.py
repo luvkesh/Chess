@@ -20,7 +20,10 @@ _BLACK = bl.mat((8, 8, 9), 0.05, coat=1.0, wear=0.0)
 _SILVER = bl.mat((215, 215, 218), 0.15, 1.0)
 GEMS = {'sapphire': bl.gem((170, 40, 20)), 'ruby': bl.gem((40, 20, 200)), 'amethyst': bl.gem((160, 50, 120), ior=1.54),
         'topaz': bl.gem((30, 140, 230), ior=1.62), 'aqua': bl.gem((220, 170, 40), ior=1.58)}
-MATS = {'w': {'body': _CLEAR, 'metal': _SILVER, **GEMS}, 'b': {'body': _BLACK, 'metal': _SILVER, **GEMS}}
+_EMERALD = bl.mat((70, 150, 20), 0.06, glass=0.8, ior=1.57, coat=0.8, wear=0.0)   # the knights' green glass stems
+_CHROME = bl.mat((255, 238, 222), 0.04, 1.0)   # BGR: a cool chrome, the room's light is warm
+MATS = {'w': {'body': _CLEAR, 'metal': _SILVER, 'emerald': _EMERALD, 'chrome': _CHROME, **GEMS},
+        'b': {'body': _BLACK, 'metal': _SILVER, 'emerald': _EMERALD, 'chrome': _CHROME, **GEMS}}
 
 
 def fit(P, h0, h1, sigma=1.5, **kw):
@@ -85,6 +88,16 @@ def pawn(P):
 
 def knight(P):
     """the cut-glass horse on its turned stem (no gold: the trim is silver glass)"""
-    steed(P, 0.3, sat=1.0, plinth='body')
+    # as drawn: the white horse polished chrome on a green glass stem; the black horse on a
+    # black stem standing in a green glass foot
+    cut = 0.3
+    recentre(P)
+    foot = fit(P, 0.0, cut + 0.015)
+    P.lathe(foot, [(cut + 0.015, 'emerald')] if P.side == 'w' else [(0.15, 'emerald'), (cut + 0.015, 'body')])
+    ob = P.tripo(cut=cut, turned=False, iters=2, soft=30)
+    ob.data.materials.clear()
+    ob.data.materials.append(P.m('chrome' if P.side == 'w' else 'body'))
+    for f in ob.data.polygons:
+        f.material_index = 0
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
