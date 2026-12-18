@@ -122,7 +122,7 @@ def paint(P, ob, rounds=4, gold_sat=0.1, col_sat=0.08):
         ok = (r >= 0) & (r < cls.shape[0]) & (c >= 0) & (c < cls.shape[1])
         got = np.full(nf, -1, np.int64)
         got[ok] = cls[r[ok], c[ok]]
-        lab[(got == pn.index('gold')) & (hh >= 20) & (hh <= 70)] = 1
+        lab[(got == pn.index('gold')) & (hh >= 22) & (hh <= 66) & (ss >= med + float(os.environ.get('GS', 0.0)))] = 1
     bm = bmesh.new()
     bm.from_mesh(me)
     pairs = np.array([(e.link_faces[0].index, e.link_faces[1].index) for e in bm.edges
@@ -168,11 +168,36 @@ def paint(P, ob, rounds=4, gold_sat=0.1, col_sat=0.08):
     print(f'    paint {P.side}{P.t}: {share} (median sat {med:.2f})', flush=True)
 
 
+def seal(P, ob, rounds=4):
+    """close the sculpt for the game's voxel skin: holes the kit could not fill (tangled rims)
+    lose the faces round them and are filled again, until nothing is open (an open model comes
+    out of the game export as flakes)"""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    nb = lambda: [e for e in bm.edges if e.is_boundary]
+    start = len(nb())
+    for _ in range(rounds):
+        if not nb():
+            break
+        bad = {f for e in nb() for f in e.link_faces}
+        bmesh.ops.delete(bm, geom=list(bad), context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+        bmesh.ops.holes_fill(bm, edges=nb())
+    left = len(nb())
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+    if start:
+        print(f'    seal {P.side}{P.t}: {start} open edges -> {left}', flush=True)
+
+
 def figure(P):
     # the whole sculpt, carved plinth included (its relief medallions are the design's); the
     # warp kept gentle so the figure is not pulled out of shape
     yaw = os.environ.get('YAW') or YAW[P.side].get(P.t)
     ob = P.tripo(turned=False, iters=int(os.environ.get('IT', 2)), soft=30, yaw=float(yaw) if yaw is not None else None)
+    seal(P, ob)
     paint(P, ob)
 
 
