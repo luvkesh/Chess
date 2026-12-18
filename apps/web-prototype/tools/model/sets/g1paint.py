@@ -113,3 +113,42 @@ def paint(P, ob, gold, stone, gold_mat, lift=1.0, tmp='/tmp/bl-paint'):
     for p in me.polygons:
         p.material_index = 0
     return m
+
+
+def gild_more(P, ob, gold, rounds=4, close=0):
+    """after P.vgild(ob): faces whose middle the picture shows gold (`gold`, 0/1 on the detail
+    canvas; the far side as the near one) turn gold too, then a majority vote among neighbouring
+    faces (`rounds`) makes whole strands of mane and whole bands instead of flecks"""
+    import bmesh
+    if close:
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * close + 1,) * 2)
+        gold = cv2.morphologyEx(gold.astype(np.uint8), cv2.MORPH_CLOSE, k) & (P.pic.dmask > 0)
+    me = ob.data
+    nf = len(me.polygons)
+    g = np.empty(nf, np.int32)
+    me.polygons.foreach_get('material_index', g)
+    g = g.astype(np.float32)
+    C = np.empty(nf * 3)
+    me.polygons.foreach_get('center', C)
+    C = C.reshape(nf, 3)
+    yy = -np.abs(C[:, 1])
+    pic = P.pic
+    c = np.round(np.asarray(pic.col(C[:, 0], yy)) * pic.f).astype(np.int64)
+    r = np.round(np.asarray(pic.row(C[:, 2], yy)) * pic.f).astype(np.int64)
+    ok = (r >= 0) & (r < gold.shape[0]) & (c >= 0) & (c < gold.shape[1])
+    g[ok] = np.maximum(g[ok], gold[r[ok], c[ok]])
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    pairs = np.array([(e.link_faces[0].index, e.link_faces[1].index) for e in bm.edges
+                      if len(e.link_faces) == 2], np.int64).reshape(-1, 2)
+    bm.free()
+    for _ in range(rounds):
+        acc, deg = g.copy(), np.ones(nf, np.float32)
+        np.add.at(acc, pairs[:, 0], g[pairs[:, 1]])
+        np.add.at(acc, pairs[:, 1], g[pairs[:, 0]])
+        np.add.at(deg, pairs[:, 0], 1)
+        np.add.at(deg, pairs[:, 1], 1)
+        g = (acc / deg > 0.5).astype(np.float32)
+    me.polygons.foreach_set('material_index', g.astype(np.int32))
+    me.update()
+    print(f'    gild_more {P.side}{P.t}: gold on {g.mean():.0%} of the faces', flush=True)

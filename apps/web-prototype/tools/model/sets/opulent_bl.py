@@ -11,7 +11,8 @@ import bl
 import g1paint
 
 PICS = 'tools/model/pics/opulent-ref'
-DETAIL = PICS                          # the knight's free-model shape comes from its cut-out
+DETAIL = 'tools/model/pics/opulent'          # the hero pictures (sharper), painted onto the knights
+TRIPO = '/mnt/project-files/set-remodel/trellis/opulent'   # TRELLIS's knights (README section 8)
 TILT = 16.0
 STRAIGHTEN = True
 
@@ -121,14 +122,12 @@ def pawn(P):
 
 
 def knight(P):
-    """the shared foot and bulb, a gold ring, then the carved horse (the free model's shape
-    warped onto the cut-out), gold where the picture's mane and harness are gold"""
-    base = P.lathe(P.fit(0.0, 0.30, tol=1.5), [(0.03, 'gold'), (0.23, 'body'), (0.26, 'gold'), (1.0, 'body')])
+    """the shared foot and bulb, a gold ring, then TRELLIS's horse fitted to the
+    cut-out, gold where the model and the picture's mane and harness are gold"""
+    P.lathe(P.fit(0.0, 0.30, tol=1.5), [(0.03, 'gold'), (0.23, 'body'), (0.26, 'gold'), (1.0, 'body')])
     foot(P)
-    ob = P.figure(cut=0.28, smooth=12)
-    gold = g1paint.gold_mask(P.pic, 35.0)
-    for part in (ob,):
-        g1paint.paint(P, part, gold, P.mats['body'], P.mats['gold'])
+    ob = P.tripo(cut=0.265, turned=False, iters=2, soft=30)
+    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 35.0), P.mats['body'], P.mats['gold'], lift=0.8 if P.side == 'b' else 1.0)
 
 
 MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}

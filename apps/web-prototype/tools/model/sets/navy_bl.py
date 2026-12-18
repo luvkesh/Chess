@@ -8,8 +8,10 @@ import cv2
 import numpy as np
 
 import bl
+import g1paint
 
 PICS = 'tools/model/pics/navy-ref'
+TRIPO = '/mnt/project-files/set-remodel/trellis/navy'   # TRELLIS's knights (README section 8)
 DETAIL = 'tools/model/pics/navy'       # the hero pictures drawn from the lineup: sharper, for details
 TILT = {'w': 4.0, 'b': 4.0, 'wp': 0.0, 'bp': 0.0}     # the pawns: the lineup has none; their hero pictures are level
 HEIGHTS = {'k': 1.580, 'q': 1.304, 'b': 1.232, 'n': 1.232, 'r': 1.088, 'p': 0.772}   # game units (sets/navy.py)
@@ -263,9 +265,9 @@ def knight(P):
     # the turned foot: gold plinth (two rings), marble bell, marble neck, the big gold ring
     base = bl.groove(P.fit(0.0, fr(0.272)), fr(0.026), 0.006, 0.004)
     P.lathe(base, [(fr(0.057), 'gold'), (fr(0.212), 'body'), (fr(0.262), 'gold'), (1.0, 'body')])
-    # the horse: the free model's shape of the picture, warped onto the cut-out's outline; gold
-    # where the picture's mane, collar and eye are gold
-    P.figure(cut=0.25, gold=_gold(P.pic) if P.side == 'w' else _gold_dark(P.pic), smooth=12)
+    # the horse: TRELLIS's model fitted to the cut-out, the hero picture painted on (gold as metal)
+    ob = P.tripo(cut=0.25, turned=False, iters=2, soft=30)
+    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 35.0) if P.side == 'w' else _gold_dark(P.pic), P.mats['body'], P.mats['gold'])
     # the bell's fleur-de-lis and scrolls
     box = (0.07, 0.19, -0.09, 0.09)
     P.relief(None, None, box, 'gold', depth=0.007, mask=P.pic.emblem(box, mirror=True), repeat=2, min_px=6, close=0)
