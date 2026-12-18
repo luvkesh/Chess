@@ -6284,7 +6284,7 @@
       const lineSans = ME.sanList(start, R.ex.base.concat(R.ex.line)).slice(R.ex.base.length);
       const last = R.ex.grades[R.ex.grades.length - 1];
       $('rv-body').innerHTML = '<div class="explore-side"><div class="rb-note">' + icon('grid') + '<span>' + t('learn.rv.exNote') + '</span></div>' +
-        '<p class="muted">' + t(p.side === WHITE ? 'learn.rv.exWhite' : 'learn.rv.exBlack') + '</p>' +
+        '<p class="muted">' + t(p.side === WHITE ? 'play.chip.whiteToMove' : 'play.chip.blackToMove') + '</p>' +
         (lineSans.length ? '<ol class="ex-line">' + lineSans.map((s2, i) => { const gr = R.ex.grades[i]; return '<li><b>' + esc(s2) + '</b>' + (gr ? '<span class="cls g-' + gr.grade + '">' + esc(M.tr('g.' + gr.grade)) + '</span>' + (gr.text ? '<small>' + esc(gr.text) + '</small>' : '') : '') + '</li>'; }).join('') + '</ol>' : '<p class="muted">' + t('learn.rv.exEmpty') + '</p>') +
         (last ? '<p class="ex-eval">' + esc(M.evalWords(last.mine ? last.cp : last.cp, 0)) + '</p>' : '') +
         '</div>';

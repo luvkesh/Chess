@@ -41,7 +41,7 @@ for (const f of ['apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu
 }
 
 // 4. No file is committed twice (byte for byte) under the asset folders.
-const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n')
+const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
   .filter((f) => /\.(webp|png|jpe?g|svg|mp3|txt|woff2?|ttf)$/i.test(f) && /^apps\/(web-prototype|website)\//.test(f) && !/\/tools\/|\/test\//.test(f));
 const seen = new Map();
 for (const f of files) {
@@ -50,6 +50,17 @@ for (const f of files) {
   const h = crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex');
   if (seen.has(h)) fail(f + ' is the same file as ' + seen.get(h) + ': keep one and point both users at it');
   else seen.set(h, f);
+}
+
+// 5. A shared component's class names a button. The website once used .cta for the row around its
+// buttons, and the row took on the gold button's fill and rim (13 Dec 2026): a page element that
+// carries a one-class component (such as .cta) is an <a> or a <button>.
+const lone = new Set([...read('packages/style/components.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[,}]\s*)\.([\w-]+)(?=\s*[,{:])/gm)].map((m) => m[1]));
+for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index.html']) {
+  for (const m of read(page).matchAll(/<([a-z][\w-]*)\b[^>]*\sclass="([^"]*)"/g)) {
+    const own = m[2].split(/\s+/).filter((c) => lone.has(c));
+    if (own.length && m[1] !== 'a' && m[1] !== 'button') fail(page + ': a <' + m[1] + '> carries the shared button class .' + own[0] + ' (packages/style/components.css): give it a class of its own');
+  }
 }
 
 if (failed) { console.error(failed + ' style guide problem(s)'); process.exit(1); }

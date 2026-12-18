@@ -3,7 +3,8 @@
   /opt/bv/bin/python tools/model/blpack.py <pack> <set>_bl [<set>_bl ...] [--preview DIR] [--only kqbnrp] [--sides wb]
 
 For each side and piece: the full model is built exactly as the check builds it (bl.py), set
-to its game height (HEIGHTS in the module, game units, as the set's older module had them) and
+to its game height (HEIGHTS in the module, game units, as the set's older module had them;
+{'w': {...}, 'b': {...}} where the two sides differ, as Sun and Shadow's knights do) and
 to the square and height rules (build.fit). Its game mesh is one clean skin made from it (a
 voxel remesh, so wires, gems and bands become one surface), thinned to the 'show' and 'play'
 budgets (build.CAPS) and unwrapped into the piece's cell of its side's atlas (3 x 2 cells).
@@ -11,6 +12,11 @@ Then the full model is baked onto it in Cycles, selected to active: its base col
 veins included), roughness, metalness, glow (its own glow, and a little from each stone so
 gems catch the eye on the table) and its shape, as an object-space normal map in the game's
 axes, so wires, filigree and facets the thinned mesh lost still light as they should.
+
+A set of glass (Murano, crystal) sets GLASS = True in its module: the parts whose material lets
+light through (bl.mat(glass=0.5 or more)) are packed as a 'glass' slot, which the game draws
+with transmission (meshLook.transmission, default 0.85; thickness 0.4, ior 1.5), tinted by
+the atlas colour. Without it, glass and gems stay in the one skin, glossy and lit as stones.
 
 The game reads the maps as a real material, not a photograph: give the set
 meshLook: {metal: 1, baked: 0, clearcoat: <its glaze>} in pieces3d.js (the defaults, 0.3 metal
@@ -43,6 +49,8 @@ from mathutils import Matrix  # noqa: E402
 ATLAS = (4096, 2048)          # a side's atlas (width, height): six cells, 3 across, 2 down
 VOXEL = 0.0032                # the game skin's remesh grid, as a share of the piece's height
 CHANNELS = {'col': 'Base Color', 'rough': 'Roughness', 'metal': 'Metallic', 'glow': 'Emission Color'}
+SOURCES = dict(CHANNELS, glass='Transmission Weight')     # glass: baked only for a model that has some
+GLASS = 0.5                   # a game face of a part this glassy or more goes in the 'glass' slot
 GEM_GLOW = 0.25               # a stone's glow: this share of its colour
 
 
@@ -76,6 +84,7 @@ def game_mesh(hi, cap, height):
         d.ratio = cap / tris
         d.use_collapse_triangulate = True
         kit.apply_mods(lo)
+    leak_check(lo, hi.name)
     lo.data.materials.clear()
     for p in lo.data.polygons:
         p.use_smooth = True
@@ -88,12 +97,46 @@ def game_mesh(hi, cap, height):
     return lo
 
 
+def leak_check(lo, name):
+    """stop before a leaked game skin ships. A voxel remesh of a model with a hole in it leaks: its
+    inside runs out through the hole and the skin comes out as hundreds of loose flakes (the
+    'thousands of tiny islands' in the atlas). Sound skins measured 1 to 11 loose parts with at
+    most 0.2% of their faces in bits under 50 faces; leaked ones 700 to 900 parts and 12 to 18%.
+    LEAK_OK=1 lets a pack through with only the warning (a piece made of many floating bits)."""
+    me = lo.data
+    ev = np.empty(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get('vertices', ev)
+    ev = ev.reshape(-1, 2)
+    n = len(me.vertices)
+    import scipy.sparse
+    import scipy.sparse.csgraph
+    g = scipy.sparse.coo_matrix((np.ones(len(ev)), (ev[:, 0], ev[:, 1])), shape=(n, n))
+    k, lab = scipy.sparse.csgraph.connected_components(g, directed=False)
+    ls = np.empty(len(me.polygons), np.int64)
+    me.polygons.foreach_get('loop_start', ls)
+    lv = np.empty(len(me.loops), np.int64)
+    me.loops.foreach_get('vertex_index', lv)
+    size = np.bincount(lab[lv[ls]], minlength=k)
+    flakes = float(size[size < 50].sum()) / max(1, len(ls))
+    if k > 200 or flakes > 0.05:
+        msg = (f'{name}: the game skin came out as {k} loose parts, {flakes:.0%} of it in flakes: the '
+               'model is open somewhere and the remesh leaked through it. Piece.tripo closes a '
+               "generated model's holes; a part built some other way may need it (bl.close_holes), "
+               'or try another TRELLIS seed, or turn that part in Blender.')
+        if os.environ.get('LEAK_OK') != '1':
+            raise SystemExit(msg)
+        print('WARNING ' + msg, flush=True)
+    elif k > 30 or flakes > 0.01:
+        print(f'WARNING {name}: the game skin has {k} loose parts, {flakes:.1%} of it in small bits: '
+              'look at it in the game before shipping', flush=True)
+
+
 def _rewire(hi, which):
     """every material of the full model shows one channel as its light (undone by the return)"""
     undo = []
     for slot in hi.material_slots:
         m = slot.material
-        if m is None or not m.use_nodes:
+        if m is None or m.node_tree is None:
             continue
         nt = m.node_tree
         out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
@@ -102,7 +145,7 @@ def _rewire(hi, which):
             continue
         old = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].links else None
         em = nt.nodes.new('ShaderNodeEmission')
-        src = bsdf.inputs[CHANNELS[which]]
+        src = bsdf.inputs[SOURCES[which]]
         strength = 1.0
         if which == 'glow':
             strength = bsdf.inputs['Emission Strength'].default_value
@@ -133,8 +176,23 @@ def _pixels(img):
     return a.reshape(img.size[1], img.size[0], 4)[::-1, :, :3]      # top row first
 
 
-def bake(hi, lo, size, height):
-    """the full model's channels baked onto the game skin's UVs: {name: float image (h, w, 3)}"""
+def glassy(hi):
+    """whether any material of the full model lets light through (bl.mat(glass=...))"""
+    for slot in hi.material_slots:
+        m = slot.material
+        if m is None or m.node_tree is None:
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_PRINCIPLED':
+                tw = n.inputs['Transmission Weight']
+                if tw.links or tw.default_value > 0.05:
+                    return True
+    return False
+
+
+def bake(hi, lo, size, height, glass=False):
+    """the full model's channels baked onto the game skin's UVs: {name: float image (h, w, 3)};
+    with glass, also how much light each part lets through"""
     w, h = size
     img = bpy.data.images.new('bake', w, h, float_buffer=True, alpha=False)
     mat = bpy.data.materials.new('bake')
@@ -154,7 +212,7 @@ def bake(hi, lo, size, height):
     bk.use_clear = True
     _select([hi, lo], lo)
     out = {}
-    for which in CHANNELS:
+    for which in list(CHANNELS) + (['glass'] if glass else []):
         undo = _rewire(hi, which)
         try:
             bpy.ops.object.bake(type='EMIT')
@@ -167,6 +225,32 @@ def bake(hi, lo, size, height):
     bpy.ops.object.bake(type='NORMAL')
     out['nrm'] = _pixels(img).copy()
     bpy.data.images.remove(img)
+    return out
+
+
+def split_glass(P, N, U, I, gmap):
+    """a game mesh's triangles in two slots: 'glass', where the baked glass map (the cell's,
+    from bake()) is GLASS or more at the triangle's middle, and 'skin', the rest. The game draws
+    the glass slot with transmission (pieces3d.js: meshLook.transmission, default 0.85), so a
+    Murano body or a crystal shows light through it while its gold stays metal. Only for a set
+    module with GLASS = True: every other set keeps its gems in the skin, lit as stones."""
+    if gmap is None:
+        return {'skin': (P, N, U, I)}
+    t = I.reshape(-1, 3)
+    uc = U[t].mean(1)
+    ch, cw = gmap.shape[:2]
+    rr = np.clip(((1 - uc[:, 1]) * ch).astype(np.int64), 0, ch - 1)
+    cc = np.clip((uc[:, 0] * cw).astype(np.int64), 0, cw - 1)
+    g = gmap[rr, cc, 0] >= GLASS
+    out = {}
+    for name, m in (('skin', ~g), ('glass', g)):
+        if not m.any():
+            continue
+        tt = t[m]
+        used = np.unique(tt)
+        remap = np.full(len(P), -1, np.int64)
+        remap[used] = np.arange(len(used))
+        out[name] = (P[used], N[used], U[used], remap[tt].ravel())
     return out
 
 
@@ -184,7 +268,7 @@ def build_set(name, only='kqbnrp', sides='wb'):
     W, H = ATLAS
     geoms, out = {}, {}
     for s in sides:
-        maps = {k: np.zeros((H, W, 3), np.float32) for k in ('col', 'rough', 'metal', 'glow', 'nrm')}
+        maps = {k: np.zeros((H, W, 3), np.float32) for k in ('col', 'rough', 'metal', 'glow', 'nrm', 'glass')}
         maps['rough'][:] = 0.5
         maps['nrm'][:] = 0.5
         tall = {}
@@ -195,7 +279,7 @@ def build_set(name, only='kqbnrp', sides='wb'):
             if not fn:
                 raise SystemExit(f'{name}: no model for {s}{t}: every piece of both sides goes in a pack')
             bl.reset()
-            eye_ = eye.get(s) if isinstance(eye, dict) else eye
+            eye_ = eye.get(s + t, eye.get(s)) if isinstance(eye, dict) else eye
             tilt_ = tilt.get(s + t, tilt.get(s, 0.0)) if isinstance(tilt, dict) else tilt     # as bl.py reads it
             det = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{s}-{t}{e}') for e in ('.png', '.jpg')]
             det = [d for d in det if os.path.exists(d) and os.path.exists(os.path.splitext(d)[0] + '-mask.png')]
@@ -203,6 +287,7 @@ def build_set(name, only='kqbnrp', sides='wb'):
                          straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
                          eye=eye_)
             P = bl.Piece(pic, mod.MATS[s], s, t)
+            P.tripo_path = bl.tripo_path(mod, s, t)
             try:
                 fn(P)
             except Exception as e:                 # a figure whose free-model shape is not made yet
@@ -212,24 +297,29 @@ def build_set(name, only='kqbnrp', sides='wb'):
                                  '~/.cache/chackmate/pv/bin/python tools/model/tsg.py, then run again')
             hi = P.done()
             # to its game height (the model stands 1 tall), then the set's square and height rules
-            hi.data.transform(Matrix.Scale(heights[t], 4))
+            side_h = heights[s] if isinstance(heights.get(s), dict) else heights    # 'b' is also the bishop
+            hi.data.transform(Matrix.Scale(side_h[t], 4))
             hi.data.update()
             build.fit(hi, t, tall, square=getattr(mod, 'SQUARE', build.SQUARE))
             height = max(v.co.z for v in hi.data.vertices)
             cap = build.CAPS['show'].get(t, build.CAPS['show']['default'])
             lo = game_mesh(hi, cap, height)
             cx, cy, cw, ch = _cell(t)
-            got = bake(hi, lo, (cw, ch), height)
+            got = bake(hi, lo, (cw, ch), height, glass=bool(getattr(mod, 'GLASS', False)) and glassy(hi))
             for k, a in got.items():
                 maps[k][cy:cy + ch, cx:cx + cw] = a
             for lod in ('show', 'play'):
                 c = build.CAPS[lod].get(t, build.CAPS[lod]['default'])
                 tris = sum(len(p.vertices) - 2 for p in lo.data.polygons)
                 Pn, N, U, I = kit.mesh_arrays(lo, min(1.0, c / max(tris, 1)))
-                # the cell's UVs (Blender's v up) -> the atlas (the game's v down, flipY false)
-                U = np.stack([(cx + U[:, 0] * cw) / W, (cy + (1 - U[:, 1]) * ch) / H], 1)
-                geoms[f'{s}.{t}.{lod}'] = {'skin': (Pn, N, U, I)}
-                print(sid, s, t, lod, len(Pn), 'verts', len(I) // 3, 'tris', flush=True)
+                slots = split_glass(Pn, N, U, I, got.get('glass'))
+                for k, (Ps, Ns, Us, Is) in slots.items():
+                    # the cell's UVs (Blender's v up) -> the atlas (the game's v down, flipY false)
+                    Us = np.stack([(cx + Us[:, 0] * cw) / W, (cy + (1 - Us[:, 1]) * ch) / H], 1)
+                    slots[k] = (Ps, Ns, Us, Is)
+                geoms[f'{s}.{t}.{lod}'] = slots
+                print(sid, s, t, lod, len(Pn), 'verts', len(I) // 3, 'tris'
+                      + (f', {len(slots["glass"][3]) // 3} of them glass' if 'glass' in slots else ''), flush=True)
         # encode: albedo in sRGB; roughness in green and metalness in blue (three.js); the
         # normal map as baked (x, y, z in r, g, b); glow in sRGB
         bgr = lambda a: np.ascontiguousarray(a[..., ::-1])
@@ -238,7 +328,10 @@ def build_set(name, only='kqbnrp', sides='wb'):
         mr[..., 1] = maps['rough'][..., 0]
         mr[..., 2] = maps['metal'][..., 0]
         hw = (W // 2, H // 2)
-        mr8 = cv2.resize((np.clip(mr, 0, 1) * 255 + 0.5).astype(np.uint8), hw, interpolation=cv2.INTER_AREA)
+        # metalness and roughness at the albedo's own size: at half size a gold edge's metal was
+        # averaged with the stone beside it, and in the game the edge of every gold part (and
+        # all of a small one) came out brown (Pharaoh, 2026-12-18)
+        mr8 = (np.clip(mr, 0, 1) * 255 + 0.5).astype(np.uint8)
         nrm8 = cv2.resize((np.clip(maps['nrm'], 0, 1) * 255 + 0.5).astype(np.uint8), hw, interpolation=cv2.INTER_AREA)
         glow8 = cv2.resize((_srgb(maps['glow']) * 255 + 0.5).astype(np.uint8), hw, interpolation=cv2.INTER_AREA)
         out[s] = {'albedo': build.webp(bgr(alb), 88), 'mr': build.webp(bgr(mr8), 82), 'normal': build.webp(bgr(nrm8), 92)}
