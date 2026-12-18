@@ -16,6 +16,7 @@ Never commit, log, print or message the key.
   python3 tools/model/tripo.py status OUT_DIR
   python3 tools/model/tripo.py fetch OUT_DIR        (collect tasks a stopped run left)
   python3 tools/model/tripo.py sheet IN_DIR OUT_DIR SHEET.jpg [--game SHOTS] [--col 'L=PATH']
+          [--model LABEL]       (still used: the owner's comparison sheet for any method)
 
 IN_DIR holds <side>-<type>.png: RGBA, transparent background, the whole piece
 upright in a front view (see README section 8 for how to make them).
@@ -324,12 +325,13 @@ def status(a):
 
 
 def sheet(a):
-    """One picture to judge a set by: a row per piece, its picture, Tripo's own render and any
+    """One picture to judge a set by: a row per piece, its picture, the model's own render
+    (OUT_DIR/<piece>/render-*: Tripo's, or a TRELLIS model's front, labelled --model) and any
     other columns (--game DIR: the game's turntable from shots.js VIEWS=turn, front, side and
     back; --col 'LABEL=PATH' with {piece} in PATH, e.g. a Blender turntable)."""
     from PIL import Image, ImageDraw
     H = a.height
-    cols = [('picture', os.path.join(a.inp, '{piece}.png')), ('Tripo', None)]
+    cols = [('picture', os.path.join(a.inp, '{piece}.png')), (a.model, None)]
     for c in a.col or []:
         lab, path = c.split('=', 1)
         cols.append((lab, path))
@@ -361,7 +363,7 @@ def sheet(a):
                 ren = sorted(f for f in os.listdir(d) if f.startswith('render-')) if os.path.isdir(d) else []
                 row.append(cell(os.path.join(d, ren[-1])) if ren else None)
             else:
-                row.append(cell(pat.format(piece=n)))
+                row.append(cell(pat.format(piece=n, side=n[0], type=n[2])))
         grid.append(row)
     widths = [max([r[i].width for r in grid if r[i] is not None] + [H // 2]) + 12 for i in range(len(cols))]
     W, top = sum(widths) + 60, 30
@@ -412,6 +414,7 @@ def main():
     h.add_argument('--col', action='append', help="'LABEL=PATH' with {piece} in PATH")
     h.add_argument('--sides', default='wb')
     h.add_argument('--height', type=int, default=300)
+    h.add_argument('--model', default='TRELLIS', help="the model column's label")
     a = p.parse_args()
     if a.cmd == 'balance':
         b, f = balance()

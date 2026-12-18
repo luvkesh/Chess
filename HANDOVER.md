@@ -44,7 +44,7 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 | Game server (accounts, ratings, store) | `services/game-server` (built and tested, **not deployed**) |
 | Online play relay | `services/realtime` (Cloudflare Worker + Durable Object per room) |
 | Unity native clients | `apps/unity` (starter only: C# rules + online client, never opened in the editor) |
-| 3D set pipeline | `apps/web-prototype/tools/model` (Blender `bl.py`, TripoSG, Tripo runner, packer) |
+| 3D set pipeline | `apps/web-prototype/tools/model` (Blender `bl.py`, TRELLIS and TripoSG runners, packer) |
 | Mesh packs | `apps/web-prototype/meshes/<pack>.bin` (older ones `.txt`) |
 | Voice recording | `tools/voice`, `apps/website/tools/record-guide.py` (Kokoro-82M, offline) |
 
@@ -146,8 +146,8 @@ These were each said, often several times. Treat them as requirements.
 - **Third-party IP**: the sets inspired by Warcraft, Mario and Star Wars ("Orcs and Elves",
   "Sun Kingdom and Shadow Legion", "Galactic Blue and Red") stay **original designs in that mood**:
   no franchise names, logos, characters or signature props. Their pictures are mood only.
-- Licences: Hunyuan3D is refused (its licence excludes the EU, UK and South Korea). TripoSR and
-  TripoSG (MIT) are fine. Check a tool's licence before using it.
+- Licences: Hunyuan3D is refused (its licence excludes the EU, UK and South Korea). TripoSR,
+  TripoSG and TRELLIS (MIT) are fine. Check a tool's licence before using it.
 
 **Rooky and voices**
 - The coach is just "Rooky". Voice: about 30, sweet, excited, fun, not serious. The approved
@@ -233,17 +233,19 @@ This is where most of the effort went and where the owner is least satisfied.
    owner 12–17 Dec, runner built and proven on stand-ins, but **never run**: the API balance was $0.
 6. On 18 Dec the owner said: **"I don't want to use Tripo. Can you give me a free alternative?"**
    Tripo is OFF; spend nothing (the key was deleted, nothing was ever spent). The owner then wrote
-   **"OK TRELLIS"**: **Microsoft TRELLIS / TRELLIS.2** (MIT, free) with a Blender finish, trialled
-   on Olympian against TripoSG. The cloud containers have **no GPU**, and TRELLIS needs a big
-   CUDA card (TRELLIS.2 24 GB+), so it runs only through Hugging Face's free ZeroGPU demos
-   (`microsoft/TRELLIS.2`, `trellis-community/TRELLIS`, called with `gradio_client`; both hosts
-   are allowed in the Default environment). Anonymous calls are refused (the containers share
-   one exit address, whose free minutes are used up), so it waits on the owner's free Hugging
-   Face account and token, saved as an environment secret, never in chat. Free quota is 5 GPU
-   minutes a day, about one TRELLIS.2 piece (each run asks for 4 minutes); Hugging Face PRO
-   ($9 a month, only with the owner's word) gives 40. TripoSG runs on the container's CPU
-   meanwhile (`tools/model/tsg.py`, about 7 to 10 minutes a piece). `Piece.tripo(path=...)` and
-   `Piece.gild()` in `bl.py` finish any model's GLB, and `tripo.py sheet` makes the owner's
+   **"OK TRELLIS"** (Microsoft TRELLIS and TRELLIS.2, MIT, free). **TRELLIS runs on the
+   containers' CPU** (`tools/model/trellis_cpu.py`, set up with `setup.sh trellis`): about 2.5
+   to 5 minutes and up to 13 GB of memory a piece (one at a time, nothing beside it), no GPU,
+   no account, nothing to pay. Trial on
+   Olympian: TRELLIS beats TripoSG (real flutes, a crisper crown, a knight with ears, eye,
+   braided mane and bridle) but its surfaces are rough (flutes like bark) and its crowns and
+   sashes messy. So the free method works **per part**: Blender (`bl.py`) for turned and
+   geometric parts (kings, queens, bishops, rooks, pawns, plinths) and TRELLIS for sculpted parts
+   (knights, figures, animals) set on a lathed plinth, gold read from its vertex colours
+   (`Piece.vgild`). README section 8 has the recipe. TRELLIS.2 is CUDA-only: it would need
+   Hugging Face's free ZeroGPU demo and the owner's free Hugging Face token (as an environment
+   secret, never in chat; about one piece a day), so it is optional and unused. TripoSG
+   (`tools/model/tsg.py`) stays as a fallback. `tripo.py sheet` still makes the owner's
    comparison sheet; `tripo.py`'s run commands are Tripo-only and unused.
 
 **What a good result needs (lessons):** clean, sharp, front-facing, symmetrical hero pictures
@@ -273,14 +275,15 @@ show coded pieces on the web; the future app gets every set. `KEEP` lists older 
 | G4 | dino, jarl, rune (figures2), elves, sunshadow, galactic (figures3) | Franchise-mood sets need original designs; owner asked for redraws closer to their pictures (still original) |
 | G5 | olympian, imperial, sounion, harappa, inca, sarsen, norse | Olympian, Imperial, Harappa TripoSG live (#240, #258, #261) and called "clay"; Blender Olympian "close, keep refining"; Blender modules backed up in the project files (`group5-3d/blender/src`) because a GitHub push failed |
 | G6 | regency, staunton, tsarina, falcon, crystal, celestial, peacock | Regency live (#249); all seven designs approved; Staunton + Tsarina TripoSG PR #270 held as draft; Blender first passes .93–.97 |
-| G7 | army (india1), maharaja, chaturanga, dynasty, murano, robots, astro | Maharaja Blender rejected ("20% close": granite not marble, gold rim wrong, jewels misplaced); redo in progress. Robots design B picked; Murano A2, Astro C, Ming (dynasty) waiting on the owner |
+| G7 | army (india1), maharaja, chaturanga, dynasty, murano, robots, astro | Maharaja Blender rejected ("20% close": granite not marble, gold rim wrong, jewels misplaced); redo in progress. Robots design B and Astro C picked (Robots' input pictures since redrawn symmetric); Murano A2 and Ming (dynasty) waiting on the owner |
 | Colour sets | ruby-pearl, marble, cocoa-gilt, jade-onyx, gold-silver, ruby-chocolate, milk-dark, caramel-cream | Owner asked for a third design C for all eight; C sheets shown 10 Dec, pick pending. Coded pieces live |
 
 Design sheets, picks and per-piece input pictures for all of these are in the reference zip.
 
 **Tools in `tools/model`:** `bl.py` (Blender kit: `Piece.lathe/figure/paint/tripo/gild`, check by
 outline IoU against the cut-out, target ≥ .985), `blpack.py` (Blender → game pack), `tsg.py` and
-`sculpt.py` (TripoSG), `tripo.py` (paid API runner, now off), `pack.py` (pack format, `tobin`),
+`sculpt.py` (TripoSG), `trellis_cpu.py` (TRELLIS on the CPU, the free method),
+`tripo.py` (paid API runner, now off; its `sheet` command is still used), `pack.py` (pack format, `tobin`),
 `shots.js` (in-game shots and turntables), `sheet.py`, `hero.py`/`sam.py`/`remask.py` (cut-outs
 with Segment Anything), `setup.sh` (pins). Blender runs as `pip install bpy` (5.3, Python 3.13)
 on CPU; render one piece per process (several at once ran out of memory on 15 GB).
@@ -312,10 +315,11 @@ instead of the "Trainer" Rooky; no answer yet.
 ## 10. Open work at handover
 
 In flight on 18 Dec (the owner said "continue what's on" while moving):
-- Set redo in all groups (section 7): the free method is on trial on Olympian (TRELLIS against
-  TripoSG, Blender finish); TRELLIS waits on the owner's free Hugging Face token.
+- Set redo in all groups (section 7): the free method (Blender for turned parts, TRELLIS on the
+  CPU for knights and figures) is being proven on Olympian; the set threads follow it once the
+  owner has seen the Olympian sheet (picture, model, in-game).
 - Open PRs: **#265** Sapphire true 3D, **#270** Staunton + Tsarina true 3D (draft, held).
-- Owner to pick colour-set designs (C), Murano A2, Astro C, Ming; Robots B picked.
+- Owner to pick colour-set designs (C), Murano A2, Ming; Robots B and Astro C picked.
 - Owner's review pending of: the website, the king-falling ending, Rooky's horse look, the Three
   Phases of Chess lesson, the Section II Rooky question above.
 - An earlier question to answer: whether the Ra7 "best move" hint was a bug (see the hints thread
