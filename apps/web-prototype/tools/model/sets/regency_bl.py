@@ -230,7 +230,10 @@ def rook(P):
 
 
 def knight(P):
-    steed(P, 0.2, PALETTE[P.side], yaw=180.0 if P.side == 'b' else None)  # TRELLIS's dark horse came back facing away
+    if P.side == 'b':                                   # TRELLIS seed 3 (25 steps): its colours alone gild it
+        steed(P, 0.2, None, sat=0.3, yaw=0.0)
+    else:
+        steed(P, 0.2, PALETTE['w'])
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
