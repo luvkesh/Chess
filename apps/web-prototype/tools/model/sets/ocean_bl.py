@@ -12,6 +12,7 @@ from sets.pagoda_bl import petal, wide, OCT
 
 PICS = 'tools/model/pics/ocean-ref'
 TILT = 3.0
+TRIPO = '/mnt/project-files/set-remodel/trellis/ocean'   # TRELLIS's sculpts (trellis_cpu.py)
 DETAIL = 'tools/model/pics/ocean'
 
 _GOLD = bl.mat((50, 165, 228), 0.22, 1.0)

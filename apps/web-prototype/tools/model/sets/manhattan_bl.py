@@ -10,6 +10,7 @@ import bl
 
 PICS = 'tools/model/pics/manhattan-ref'
 TILT = 2.0
+TRIPO = '/mnt/project-files/set-remodel/trellis/manhattan'   # TRELLIS's sculpts (trellis_cpu.py)
 DETAIL = 'tools/model/pics/manhattan'  # the hero pictures, sharper, laid onto the cut-outs for details
 
 _CREAM = bl.mat((168, 196, 222), 0.18, coat=0.6,
@@ -258,4 +259,4 @@ SEEDS = {'wb': 7}   # side+type -> another start for the free model where its fi
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 RODS = {'b': [(0.12, 0.76, -1)]}
 for _t in ['k', 'q', 'b', 'n']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'base'), (1.0, 'gold')], PAINT, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t)))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'base'), (1.0, 'gold')], PAINT, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t), palette=PALETTE[P.side]))

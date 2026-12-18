@@ -63,7 +63,7 @@ def paint(P, ob, names):
         poly.material_index = idx[m]
 
 
-def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None, seed=None):
+def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None, seed=None, palette=None):
     """the plinth (spans as fractions of its own height: [(share, material)]) and the figure on it"""
     top = cut or plinth_top(P, hi=hi)
     print(f'    plinth top {top:.3f}', flush=True)
@@ -71,8 +71,16 @@ def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=
     # a socle the figure stands in: fills any seam where the free model's feet stop short
     soc = [(h, r * 0.97) for h, r in P.fit(top - 0.01, top + 0.06, iters=8, tol=1.5)]
     P.lathe([(top - 0.01, 0.0)] + soc + [(top + 0.06, 0.0)], [(1.0, spans[-1][1] if P.side == 'w' else 'body')], name='socle')
-    ob = P.figure(cut=top - 0.015, smooth=smooth, depth=depth, iters=iters or 5, seed=seed)
-    paint(P, ob, names or {'gold': 'gold'})
+    import os
+    if P.tripo_path and os.path.exists(P.tripo_path):
+        # TRELLIS's sculpt of the owner's picture (free, on our CPU), gold read from its own colours,
+        # then the picture's enamel, red and black parts on top
+        ob = P.tripo(cut=top - 0.015, turned=False, yaw=(float(os.environ['TYAW']) if 'TYAW' in os.environ else None), iters=int(os.environ.get('TI', 4)), soft=float(os.environ.get('TS', 30)))
+        print('    gold share', round(P.vgild(ob, palette=palette, sat=float(os.environ.get('TSAT', 0.45 if P.side == 'w' else 0.3))), 3))
+        paint(P, ob, {k: v for k, v in (names or {}).items() if k != 'gold'})
+    else:
+        ob = P.figure(cut=top - 0.015, smooth=smooth, depth=depth, iters=iters or 5, seed=seed)
+        paint(P, ob, names or {'gold': 'gold'})
     if rod:
         rods(P, rod)
     return top

@@ -12,6 +12,7 @@ import bl
 
 PICS = 'tools/model/pics/pagoda-ref'
 TILT = 12.0
+TRIPO = '/mnt/project-files/set-remodel/trellis/pagoda'   # TRELLIS's sculpts (trellis_cpu.py)
 DETAIL = 'tools/model/pics/pagoda'          # the hero pictures, sharper, laid onto the cut-outs
 
 _GOLD = bl.mat((45, 160, 230), 0.22, 1.0)

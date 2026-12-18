@@ -3,6 +3,7 @@ sandstone ivory with gold and lapis blue, and black basalt with gold and carneli
 cut-outs in pics/pharaoh-ref are cut from those pictures themselves; the pictures are nearly level.
   /opt/bv/bin/python tools/model/bl.py pharaoh_bl OUT.jpg br wb"""
 import math
+import os
 
 import numpy as np
 from mathutils import Vector
@@ -12,6 +13,7 @@ from sets.pagoda_bl import petal, wide, OCT
 
 PICS = 'tools/model/pics/pharaoh-ref'
 TILT = 3.0
+TRIPO = os.environ.get('TRIPO_DIR', '/mnt/project-files/set-remodel/trellis/pharaoh')   # TRELLIS's sculpts (trellis_cpu.py)
 DETAIL = 'tools/model/pics/pharaoh'
 
 _GOLD = bl.mat((40, 160, 232), 0.22, 1.0)
@@ -119,4 +121,4 @@ SEEDS = {'wk': 7, 'bk': 7}   # side+type -> another start for the free model whe
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 RODS = {'k': [(0.17, 0.83)], 'p': [(0.38, 0.86)]}     # the staff, the spear shaft
 for _t in ['k', 'q', 'n', 'p']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'band'), (1.0, 'gold')], PAINT, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t)))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'band'), (1.0, 'gold')], PAINT, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t), palette=PALETTE[P.side]))
