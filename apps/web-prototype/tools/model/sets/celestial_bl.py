@@ -8,11 +8,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/celestial-ref'
 TILT = 8.0
 STRAIGHTEN = True
+TRIPO = '/mnt/project-files/set-remodel/trellis/celestial'
 DETAIL = 'tools/model/pics/celestial-ref'       # the design pictures themselves (figure() needs them)
 
 _MOON = bl.mat((235, 238, 240), 0.15, coat=0.7,
@@ -148,6 +149,11 @@ def pawn(P):
 
 def queen(P):
     """the robed star queen: a figure from the design picture over its turned plinth"""
-    horse(P, 0.12 if P.side == 'w' else 0.05)
+    steed(P, 0.12 if P.side == 'w' else 0.05)
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """the star-maned horse: TRELLIS's sculpt of the picture on a lathed plinth"""
+    steed(P, 0.1)
+
+
+MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

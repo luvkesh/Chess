@@ -8,11 +8,12 @@ import math
 import numpy as np
 
 import bl
-from regency_bl import recentre, soft, horse  # noqa: F401  (the Group 6 sets' shared helpers)
+from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 sets' shared helpers)
 
 PICS = 'tools/model/pics/peacock-ref'
 TILT = 8.0
 STRAIGHTEN = True
+TRIPO = '/mnt/project-files/set-remodel/trellis/peacock'
 DETAIL = 'tools/model/pics/peacock-ref'       # the design pictures themselves (figure() needs them)
 
 _IVORY = bl.mat((215, 232, 240), 0.15, coat=0.7)
@@ -86,11 +87,16 @@ def pawn(P):
 
 def king(P):
     """the crowned peacock on its turned foot, carved as a figure from the design picture"""
-    horse(P, 0.2)
+    steed(P, 0.2, gold_above=0.66)
 
 
 def queen(P):
     """the crowned peahen, a figure from the design picture over a low plinth"""
-    horse(P, 0.04 if P.side == 'w' else 0.08)
+    steed(P, 0.04 if P.side == 'w' else 0.08, gold_above=0.62)
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """the plumed horse: TRELLIS's sculpt of the picture on a lathed plinth"""
+    steed(P, 0.08)
+
+
+MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

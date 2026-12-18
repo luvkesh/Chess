@@ -252,7 +252,7 @@ def horse(P, cut, smooth=10, c_min=35.0, hue=(40, 85)):
     P.figure(cut=cut, gold=gold_mask(P.pic, c_min, hue) if c_min else None, smooth=smooth)
 
 
-def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None, hue=(22, 68)):
+def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None, hue=(22, 68), gold_above=None):
     """a knight by the free method (README section 8): the turned plinth lathed up to `cut`
     (its gold bands read from the picture, or all `plinth` material), and TRELLIS's sculpted
     horse standing on it, sunk 1.5 mm into the plinth, warped gently to the outline, given the
@@ -268,6 +268,17 @@ def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None, hue=(22, 68)):
         ob.data.materials.append(P.m(plinth or 'body'))
         for f in ob.data.polygons:
             f.material_index = 0
+    if gold_above is not None:                  # a crown on a figure: all gold above that height
+        mats = list(ob.data.materials)
+        g = P.m('gold')
+        if g.name not in [m.name for m in mats]:
+            ob.data.materials.append(g)
+            mats.append(g)
+        gi = [m.name for m in mats].index(g.name)
+        mw = ob.matrix_world
+        for f in ob.data.polygons:
+            if (mw @ f.center).z > gold_above:
+                f.material_index = gi
     return ob
 
 
