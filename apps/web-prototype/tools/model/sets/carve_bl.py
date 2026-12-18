@@ -63,7 +63,7 @@ def paint(P, ob, names):
         poly.material_index = idx[m]
 
 
-def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None, seed=None, palette=None):
+def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=0.36, rod=None, seed=None, palette=None, lineup=False):
     """the plinth (spans as fractions of its own height: [(share, material)]) and the figure on it"""
     top = cut or plinth_top(P, hi=hi)
     print(f'    plinth top {top:.3f}', flush=True)
@@ -72,12 +72,19 @@ def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=
     soc = [(h, r * 0.97) for h, r in P.fit(top - 0.01, top + 0.06, iters=8, tol=1.5)]
     P.lathe([(top - 0.01, 0.0)] + soc + [(top + 0.06, 0.0)], [(1.0, spans[-1][1] if P.side == 'w' else 'body')], name='socle')
     import os
+    if P.tripo_path and lineup:                       # this piece sculpts better from the lineup picture
+        P.tripo_path = P.tripo_path.replace('-hero/', '/')
     if P.tripo_path and os.path.exists(P.tripo_path):
         # TRELLIS's sculpt of the owner's picture (free, on our CPU), gold read from its own colours,
         # then the picture's enamel, red and black parts on top
         ob = P.tripo(cut=top - 0.015, turned=False, yaw=(float(os.environ['TYAW']) if 'TYAW' in os.environ else None), iters=int(os.environ.get('TI', 4)), soft=float(os.environ.get('TS', 30)))
-        print('    gold share', round(P.vgild(ob, palette=palette, sat=float(os.environ.get('TSAT', 0.45 if P.side == 'w' else 0.3))), 3))
-        paint(P, ob, {k: v for k, v in (names or {}).items() if k != 'gold'})
+        if int(os.environ.get('TW', 3)):
+            warp_outline(P, ob, iters=int(os.environ.get('TW', 3)), hmin=top + 0.01)
+        if os.environ.get('TPAINT', '3d') == '3d':
+            paint3d(P, ob, names or {}, radius=float(os.environ.get('TRAD', 0.012)))
+        else:
+            print('    gold share', round(P.vgild(ob, palette=palette, sat=0.45 if P.side == 'w' else 0.3), 3))
+            paint(P, ob, {k: v for k, v in (names or {}).items() if k != 'gold'})
     else:
         ob = P.figure(cut=top - 0.015, smooth=smooth, depth=depth, iters=iters or 5, seed=seed)
         paint(P, ob, names or {'gold': 'gold'})
@@ -127,3 +134,131 @@ def rods(P, spans, mat='gold', side=1):
             pts.append((float(x), 0.0, float(hh)))
         P.tube(pts, mat, rad, sides=12)
         print(f'    rod {h0:.2f}-{h1:.2f} r {rad:.4f}', flush=True)
+
+
+def warp_outline(P, ob, iters=5, hmin=None):
+    """move a sculpt's outline onto the cut-out's, as Piece.figure() does for the free model's
+    volume: each pass finds the model's outline as the picture's camera sees it, moves each
+    outline pixel to the picture's outline, spreads those moves smoothly over the canvas and
+    moves every vertex by the move where it is seen (across the picture and up, depth kept).
+    hmin: vertices below this height stay (the plinth seam)."""
+    import os
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+    pic = P.pic
+    me = ob.data
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float64)
+    me.vertices.foreach_get('co', co)
+    X = co.reshape(n, 3) @ np.array(ob.matrix_world)[:3, :3].T + np.array(ob.matrix_world)[:3, 3]
+    tris = np.array([p.vertices[:3] for p in me.polygons if len(p.vertices) >= 3], np.int64)
+    f = pic.f
+    Hc, Wc = pic.mask.shape[0] * f, pic.mask.shape[1] * f
+    target = cv2.resize(pic.mask, (Wc, Hc), interpolation=cv2.INTER_LINEAR) > 127
+    sd = distance_transform_edt(~target) - distance_transform_edt(target)
+    gy, gx = np.gradient(gaussian_filter(sd, 1.0))
+    # how freely each vertex follows: nothing at the plinth seam, fully 0.08 higher up
+    free = np.clip((X[:, 2] - hmin) / 0.08, 0, 1) if hmin is not None else np.ones(n)
+    for it in range(iters):
+        c = pic.col(X[:, 0], X[:, 1]) * f
+        r = pic.row(X[:, 2], X[:, 1]) * f
+        T = np.stack([c, r], 1)[tris]
+        img = np.zeros((Hc, Wc), np.uint8)
+        pts = np.concatenate([T.reshape(-1, 2), T.mean(1)])
+        ci = np.clip(np.round(pts[:, 0]).astype(np.int64), 0, Wc - 1)
+        ri = np.clip(np.round(pts[:, 1]).astype(np.int64), 0, Hc - 1)
+        img[ri, ci] = 1
+        S = cv2.morphologyEx(img, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) > 0
+        edge = S & ~cv2.erode(S.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        ey, ex = np.nonzero(edge)
+        d = sd[ey, ex]
+        g = np.stack([gx[ey, ex], gy[ey, ex]], 1)
+        g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6)
+        mv = -d[:, None] * g
+        sig = float(os.environ.get('TSIG', 8)) * f            # wide: the sculpt bends, never tears
+        acc = np.zeros((3, Hc, Wc))
+        np.add.at(acc[0], (ey, ex), mv[:, 0])
+        np.add.at(acc[1], (ey, ex), mv[:, 1])
+        np.add.at(acc[2], (ey, ex), 1.0)
+        acc = np.stack([gaussian_filter(a, sig) for a in acc])
+        fx = acc[0] / np.maximum(acc[2], 1e-9)
+        fy = acc[1] / np.maximum(acc[2], 1e-9)
+        w = np.clip(acc[2] / (acc[2].max() * 0.02 + 1e-12), 0, 1)
+        fx, fy = fx * w * 0.7, fy * w * 0.7
+        dc = map_coordinates(fx, [r, c], order=1, mode='nearest')
+        dr = map_coordinates(fy, [r, c], order=1, mode='nearest')
+        nx, nh = pic.at((r + dr) / f, (c + dc) / f, X[:, 1])
+        nx = X[:, 0] + (nx - X[:, 0]) * free
+        nh = X[:, 2] + (nh - X[:, 2]) * free
+        X = np.stack([nx, X[:, 1], nh], 1)
+        iou = (S & target).sum() / max((S | target).sum(), 1)
+        print(f'    outline warp {it + 1}: IoU {iou:.3f}', flush=True)
+    M = np.linalg.inv(np.array(ob.matrix_world))
+    L = X @ M[:3, :3].T + M[:3, 3]
+    me.vertices.foreach_set('co', L.ravel())
+    me.update()
+
+
+def paint3d(P, ob, names, radius=0.012, gold_sat=0.35):
+    """each face of a TRELLIS sculpt the set's material for the colour TRELLIS gave it (gold,
+    enamel blue, red, black, else the body's stone), then every face takes the commonest class
+    within `radius` of it, so parts read as clean areas instead of speckle"""
+    import colorsys
+    from scipy.spatial import cKDTree
+    me = ob.data
+    ca = me.color_attributes.active_color or (me.color_attributes[0] if len(me.color_attributes) else None)
+    nf = len(me.polygons)
+    if ca is None or not nf:
+        return
+    n = len(ca.data)
+    col = np.empty(n * 4, np.float32)
+    ca.data.foreach_get('color_srgb', col)
+    col = col.reshape(n, 4)[:, :3]
+    li = np.empty(len(me.loops), np.int64)
+    me.loops.foreach_get('vertex_index', li)
+    if ca.domain == 'POINT':
+        col = col[li]
+    ls = np.empty(nf, np.int64)
+    me.polygons.foreach_get('loop_start', ls)
+    lt = np.empty(nf, np.int64)
+    me.polygons.foreach_get('loop_total', lt)
+    fc = np.add.reduceat(col, ls) / lt[:, None]
+    ctr = np.empty(nf * 3, np.float64)
+    me.polygons.foreach_get('center', ctr)
+    ctr = ctr.reshape(nf, 3)
+    mx, mn = fc.max(1), fc.min(1)
+    v = mx
+    s = (mx - mn) / np.maximum(mx, 1e-6)
+    hsv = np.array([colorsys.rgb_to_hsv(*c)[0] for c in fc]) * 360
+    s_med = np.median(s)
+    cls = np.zeros(nf, np.int32)                                   # body
+    cls[(hsv > 22) & (hsv < 66) & (s > max(gold_sat, s_med + 0.1)) & (v > (0.3 if P.side == 'w' else 0.18))] = 1      # gold
+    cls[(hsv > 190) & (hsv < 290) & (s > 0.12)] = 2                 # enamel blue
+    cls[((hsv < 15) | (hsv > 335)) & (s > 0.3) & (v > 0.25)] = 3  # red
+    cls[(v < 0.12)] = 4                                            # black
+    # gold the picture shows where the sculpt's colour is too dark or pale to tell (the near
+    # side as seen, the far side as its mirror)
+    lab = labels(P.pic)
+    H, W = lab.shape
+    yy = -np.abs(ctr[:, 1])
+    cc = (np.asarray(P.pic.col(ctr[:, 0], yy)) * P.pic.f).astype(np.int64)
+    rr = (np.asarray(P.pic.row(ctr[:, 2], yy)) * P.pic.f).astype(np.int64)
+    ok = (cc >= 0) & (cc < W) & (rr >= 0) & (rr < H)
+    pg = np.zeros(nf, bool)
+    pg[ok] = lab[rr[ok], cc[ok]] == 1
+    cls[pg & (cls != 3)] = 1
+    tree = cKDTree(ctr)
+    nb = tree.query_ball_point(ctr, radius)
+    k = len(CLASSES)
+    out = np.array([np.bincount(cls[i], minlength=k).argmax() for i in nb])
+    mats = {0: 'body' if P.side == 'w' else 'black', 1: 'gold', 2: names.get('blue'), 3: names.get('red'), 4: names.get('dark') if P.side == 'w' else 'black'}
+    idx = {}
+    mi = np.zeros(nf, np.int64)
+    for c_, m in mats.items():
+        if not m:
+            continue
+        if m not in idx:
+            idx[m] = len(me.materials)
+            me.materials.append(P.m(m))
+        mi[out == c_] = idx[m]
+    me.polygons.foreach_set('material_index', mi)
+    print(f'    paint3d: gold {np.mean(out == 1):.2f} blue {np.mean(out == 2):.2f} red {np.mean(out == 3):.2f} black {np.mean(out == 4):.2f}', flush=True)

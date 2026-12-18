@@ -3,6 +3,7 @@ cream enamel and black onyx with polished gold, emerald (and ruby) stones. The c
 pics/manhattan-ref are cut from those pictures themselves.
   /opt/bv/bin/python tools/model/bl.py manhattan_bl OUT.jpg p w"""
 import math
+import os
 
 import numpy as np
 
@@ -10,7 +11,7 @@ import bl
 
 PICS = 'tools/model/pics/manhattan-ref'
 TILT = 2.0
-TRIPO = '/mnt/project-files/set-remodel/trellis/manhattan'   # TRELLIS's sculpts (trellis_cpu.py)
+TRIPO = os.environ.get('TRIPO_DIR', '/mnt/project-files/set-remodel/trellis/manhattan-hero')   # hero-picture sculpts; LINEUP pieces use trellis/manhattan   # TRELLIS's sculpts (trellis_cpu.py)
 DETAIL = 'tools/model/pics/manhattan'  # the hero pictures, sharper, laid onto the cut-outs for details
 
 _CREAM = bl.mat((168, 196, 222), 0.18, coat=0.6,
@@ -255,8 +256,9 @@ for _s in MATS.values():
     _s.setdefault('cloth', _bl.mat((35, 30, 160), 0.55))
     _s.setdefault('black', _bl.mat((18, 18, 22), 0.35, coat=0.4, wear=0.2))
     _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
+LINEUP = set()   # side+type whose sculpt from the lineup picture fits better
 SEEDS = {'wb': 7}   # side+type -> another start for the free model where its first shape came out poor
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 RODS = {'b': [(0.12, 0.76, -1)]}
 for _t in ['k', 'q', 'b', 'n']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'base'), (1.0, 'gold')], PAINT, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t), palette=PALETTE[P.side]))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'base'), (1.0, 'gold')], PAINT, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t), palette=PALETTE[P.side], lineup=(P.side + P.t) in LINEUP))

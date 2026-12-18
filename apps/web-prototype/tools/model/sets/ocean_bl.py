@@ -3,6 +3,7 @@ pearl-white enamel with gold and aqua stones, and black iridescent enamel with g
 cut-outs in pics/ocean-ref are cut from those pictures themselves; the pictures are nearly level.
   /opt/bv/bin/python tools/model/bl.py ocean_bl OUT.jpg p wb"""
 import math
+import os
 
 import numpy as np
 from mathutils import Vector
@@ -12,7 +13,7 @@ from sets.pagoda_bl import petal, wide, OCT
 
 PICS = 'tools/model/pics/ocean-ref'
 TILT = 3.0
-TRIPO = '/mnt/project-files/set-remodel/trellis/ocean'   # TRELLIS's sculpts (trellis_cpu.py)
+TRIPO = os.environ.get('TRIPO_DIR', '/mnt/project-files/set-remodel/trellis/ocean-hero')   # hero-picture sculpts; LINEUP pieces use trellis/ocean   # TRELLIS's sculpts (trellis_cpu.py)
 DETAIL = 'tools/model/pics/ocean'
 
 _GOLD = bl.mat((50, 165, 228), 0.22, 1.0)
@@ -189,8 +190,9 @@ for _s in MATS.values():
     _s.setdefault('cloth', _bl.mat((35, 30, 160), 0.55))
     _s.setdefault('black', _bl.mat((18, 18, 22), 0.35, coat=0.4, wear=0.2))
     _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
+LINEUP = set()   # side+type whose sculpt from the lineup picture fits better
 SEEDS = {'wk': 7, 'bk': 7}   # side+type -> another start for the free model where its first shape came out poor
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 RODS = {'k': [(0.3, 0.77)]}
 for _t in ['k', 'q', 'b', 'n']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.15, 'gold'), (0.85, 'body'), (1.0, 'gold')], PAINT, hi=0.16, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t)))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.15, 'gold'), (0.85, 'body'), (1.0, 'gold')], PAINT, hi=0.16, rod=RODS.get(P.t), seed=SEEDS.get(P.side + P.t), lineup=(P.side + P.t) in LINEUP))

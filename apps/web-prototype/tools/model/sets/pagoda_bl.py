@@ -4,6 +4,7 @@ blue-lit windows. The cut-outs in pics/pagoda-ref are cut from those pictures th
 The pictures look down about twelve degrees.
   /opt/bv/bin/python tools/model/bl.py pagoda_bl OUT.jpg r wb"""
 import math
+import os
 
 import numpy as np
 from mathutils import Vector
@@ -12,7 +13,7 @@ import bl
 
 PICS = 'tools/model/pics/pagoda-ref'
 TILT = 12.0
-TRIPO = '/mnt/project-files/set-remodel/trellis/pagoda'   # TRELLIS's sculpts (trellis_cpu.py)
+TRIPO = os.environ.get('TRIPO_DIR', '/mnt/project-files/set-remodel/trellis/pagoda-hero')   # hero-picture sculpts; LINEUP pieces use trellis/pagoda   # TRELLIS's sculpts (trellis_cpu.py)
 DETAIL = 'tools/model/pics/pagoda'          # the hero pictures, sharper, laid onto the cut-outs
 
 _GOLD = bl.mat((45, 160, 230), 0.22, 1.0)
@@ -293,7 +294,8 @@ for _s in MATS.values():
     _s.setdefault('cloth', _bl.mat((35, 30, 160), 0.55))
     _s.setdefault('black', _bl.mat((18, 18, 22), 0.35, coat=0.4, wear=0.2))
     _s.setdefault('jade', _bl.mat((80, 140, 25), 0.3, coat=0.6))
+LINEUP = set()   # side+type whose sculpt from the lineup picture fits better
 SEEDS = {'wk': 7}   # side+type -> another start for the free model where its first shape came out poor
 PAINT = {'gold': 'gold', 'blue': 'enamel', 'red': 'cloth', 'dark': 'black', 'green': 'jade'}
 for _t in ['k', 'q', 'n']:
-    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'body'), (1.0, 'gold')], PAINT, seed=SEEDS.get(P.side + P.t)))
+    MODELS.setdefault(_t, lambda P: carved(P, [(0.2, 'gold'), (0.8, 'body'), (1.0, 'gold')], PAINT, seed=SEEDS.get(P.side + P.t), lineup=(P.side + P.t) in LINEUP))
