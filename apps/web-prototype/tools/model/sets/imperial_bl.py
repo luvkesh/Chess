@@ -13,6 +13,7 @@ PICS = '/tmp/claude-0/ref/imperial'
 TILT = 6.0
 HEIGHTS = {'k': 1.69, 'q': 1.5, 'b': 1.49, 'n': 1.2, 'r': 1.0, 'p': 0.9}
 DETAIL = os.path.expanduser('~/.cache/chackmate-world/imperial')
+TRIPO = os.environ.get('IMP_TRELLIS', '/mnt/project-files/set-remodel/trellis/imperial')   # <piece>/model.glb (TRELLIS)
 
 _WHITE = bl.mat((214, 226, 234), 0.25, coat=0.3,
                 veins={'colour': (150, 180, 200), 'scale': 0.3, 'width': 0.01, 'amount': 0.4, 'warp': 0.35})
@@ -20,8 +21,9 @@ _PORPHYRY = bl.mat((30, 16, 72), 0.2, coat=0.6,
                    veins={'colour': (55, 40, 120), 'scale': 0.08, 'width': 0.004, 'amount': 0.4, 'warp': 0.6})
 _GOLD = bl.mat((95, 205, 240), 0.25, 1.0)
 _BRONZE = bl.mat((60, 160, 215), 0.35, 1.0)
+_FACE = bl.mat((48, 92, 150), 0.3, 1.0)                           # the porphyry horse's dark bronze head
 MATS = {'w': {'body': _WHITE, 'gold': _GOLD, 'gem': _GOLD, 'bronze': _BRONZE},
-        'b': {'body': _PORPHYRY, 'gold': _GOLD, 'gem': _GOLD, 'bronze': _BRONZE}}
+        'b': {'body': _PORPHYRY, 'gold': _GOLD, 'gem': _GOLD, 'bronze': _BRONZE, 'face': _FACE}}
 PALETTE = {'w': {'gold': [(40, 150, 225), (25, 105, 190), (90, 200, 245), (60, 170, 220)],
                  'body': [(200, 212, 226), (170, 190, 215), (225, 232, 240)]},
            'b': {'gold': [(40, 150, 225), (25, 105, 190), (90, 200, 245), (30, 110, 170)],
@@ -192,13 +194,58 @@ def pawn(P):
     P.lathe([(0.94, 0.0), (0.94, 0.03)] + P.fit(0.955, 1.0, core=True), [(1.0, 'gold')], name='finial')
 
 
-def knight(P):
-    from navy_bl import _gold
-    P.lathe(P.fit(0.0, 0.2), [(0.13, 'body' if P.side == 'w' else 'gold'), (1.0, 'body')])
+def _bronze(P, ob, hue=(16, 62), sat=0.22, val=0.3):
+    """porphyry knight: TRELLIS paints the horse's bronze face tan, which vgild's saturation test
+    (set by the red body's) misses: those faces become bronze, gold stays gold"""
     import cv2
-    g = cv2.morphologyEx(P.pic.salient().astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
-    g = cv2.dilate(g, np.ones((5, 5), np.uint8))
-    P.figure(cut=0.19, gold=g, smooth=12)
+    me = ob.data
+    ca = me.color_attributes.active_color or me.color_attributes[0]
+    n, nf = len(ca.data), len(me.polygons)
+    col = np.empty(n * 4, np.float32)
+    ca.data.foreach_get('color_srgb', col)
+    col = col.reshape(n, 4)[:, :3]
+    li = np.empty(len(me.loops), np.int64)
+    me.loops.foreach_get('vertex_index', li)
+    if ca.domain == 'POINT':
+        col = col[li]
+    ls, tot = np.empty(nf, np.int64), np.empty(nf, np.int64)
+    me.polygons.foreach_get('loop_start', ls)
+    me.polygons.foreach_get('loop_total', tot)
+    fc = (np.add.reduceat(col, ls, axis=0) / tot[:, None]).clip(0, 1)
+    hsv = cv2.cvtColor((fc[None] * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)[0].astype(np.float32)
+    hh, ss, vv = hsv[:, 0] * 2, hsv[:, 1] / 255, hsv[:, 2] / 255
+    idx = np.empty(nf, np.int32)
+    me.polygons.foreach_get('material_index', idx)
+    br = (hh >= hue[0]) & (hh <= hue[1]) & (ss >= sat) & (vv >= val) & (idx == 0)
+    me.materials.append(P.m('face'))
+    idx[br] = 2
+    me.polygons.foreach_set('material_index', idx)
+    me.update()
+    print(f'    bronze {P.side}{P.t}: {br.mean():.0%} of the faces', flush=True)
+
+
+def knight(P):
+    # turned plinth; TRELLIS's horse (README section 8) stands on it, sunk 15 mm in. The horse
+    # faces the picture's camera as TRELLIS made it (KN_YAW): the outline search picks a 3/4 view.
+    prof = P.fit(0.0, 0.2, tol=float(os.environ.get('KN_TOL', '3')))
+    if P.side == 'w':
+        # the white plinth drawn by hand from the fit's mean radii (the tilted camera's correction
+        # rippled the discs): a bevelled foot disc, a groove, a second disc tapering to a cushion
+        prof = [(0.0, 0.300), (0.006, 0.314), (0.052, 0.316), (0.058, 0.300), (0.062, 0.300),
+                (0.066, 0.312), (0.072, 0.311), (0.09, 0.279), (0.11, 0.259), (0.125, 0.259),
+                (0.138, 0.267), (0.146, 0.275), (0.152, 0.268), (0.158, 0.254), (0.168, 0.25), (0.172, 0.2)]
+    if P.side == 'w':
+        P.lathe(prof, [(0.099, 'body'), (0.107, 'gold'), (1.0, 'body')])     # the gold line round the cushion
+    else:
+        P.lathe(prof, [(0.13, 'face'), (1.0, 'body')])
+    yaw = float(os.environ.get('KN_YAW', '0' if P.side == 'w' else '40'))
+    ob = P.tripo(cut=0.185, turned=False, yaw=yaw, iters=2, soft=30)
+    # white: gold only where TRELLIS painted it (mane, bridle, collar), the picture's gold misplaces
+    # it on the face; porphyry: TRELLIS's gold plus the picture's, and its bronze face
+    pal = PALETTE[P.side] if P.side == 'b' else None
+    P.vgild(ob, palette=pal, sat=float(os.environ.get('KN_SAT', '0.2')))
+    if P.side == 'b':
+        _bronze(P, ob)
 
 
 MODELS = {'k': king, 'q': queen, 'b': bishop, 'n': knight, 'r': rook, 'p': pawn}
