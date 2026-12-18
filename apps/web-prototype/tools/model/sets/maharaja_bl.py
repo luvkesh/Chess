@@ -12,6 +12,7 @@ PICS = 'tools/model/pics/maharaja-ref'
 HEIGHTS = {'k': 1.75, 'q': 1.62, 'b': 1.5, 'n': 1.42, 'r': 1.36, 'p': 1.06}   # game units (hero.HEIGHT, as the TripoSG build had them)
 DETAIL = 'tools/model/pics/maharaja'
 TRIPO = '/mnt/project-files/set-remodel/trellis/maharaja'   # TRELLIS knights (trellis_cpu.py)
+_KYAW = {'w': 0, 'b': 0}   # the knights' front (deg) where the outline search turns them wrong
 import os
 TILT = float(os.environ.get('TILT', '6.0'))
 
@@ -376,7 +377,7 @@ def knight(P):
     base = fit(P, 0.0, hc - 0.02, sigma=1.0)
     P.lathe(base, [(K['plinth'], 'gold'), (0.108, 'body'), (0.116, 'gold'), (1.0, 'body')])
     # the horse: TRELLIS's sculpt of the picture (free, on our CPU), stood in the jade collar
-    ob = P.tripo(cut=hc - 0.015, turned=False, iters=2, soft=30)
+    ob = P.tripo(cut=hc - 0.015, turned=False, iters=2, soft=30, yaw=float(os.environ['YAW']) if os.environ.get('YAW') else _KYAW.get(P.side))
     P.vgild(ob, palette=PALETTE[P.side], sat=0.3 if P.side == 'w' else 0.2)
     # the jewelled jade collar round the horse's chest, a gold pendant under it
     P.ring(hc, 0.046, mat='body', shape='round', r=RC)
