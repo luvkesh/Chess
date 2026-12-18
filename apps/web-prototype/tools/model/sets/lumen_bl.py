@@ -620,7 +620,7 @@ def king(P):
     P.lathe(base, [(1.0, 'gold')] if w else [(0.03, 'gold'), (top - 0.015, 'body'), (1.0, 'gold')])
     # Light's king is TRELLIS's figure of a clean front redraw (the lineup shows it turned and
     # half hidden): its own colours say where its gold is, not the turned lineup picture's
-    sculpt(P, top - 0.015, glow_mat=None if w else 'core', soft=20, picgold=not w,
+    sculpt(P, top - 0.015, glow_mat=None if w else 'core', soft=20, picgold=True,
            vsat=float(os.environ.get('KSAT', 0.22)) if w else None)
     if w:   # its crown, crisp: five gold points round the helm and the tall centre spike
         P.lathe([(0.855, 0.0), (0.855, 0.05), (0.875, 0.052), (0.885, 0.0)], [(1.0, 'gold')], name='circlet')
