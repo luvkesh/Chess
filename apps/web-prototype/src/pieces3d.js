@@ -7469,7 +7469,7 @@ function ChacklatePieces(THREE, K) {
     },
     sunshadow: {
       id: 'sunshadow', name: 'Sun Kingdom & Shadow Legion', era: 'A storybook land in the clouds', year: 'Once upon a time', tint: '#3a2a6a', sided: true,
-      mesh: 'sunshadow1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'sunshadow2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'A storybook set from the floating isles. The Sun Kingdom wears royal blue, cream and gold: a white-bearded king, a princess, a star wizard and loyal guards. The Shadow Legion wears deep purple and gold, with horned lords, hooded mages and grinning imps.',
       lore: {
         k: 'White: the white-bearded Sun King in red and blue robes, holding a golden sceptre. Black: the Shadow King in horned armour of purple and gold.',
@@ -7503,7 +7503,7 @@ function ChacklatePieces(THREE, K) {
     },
     dino: {
       id: 'dino', name: 'Dino Kingdom', era: 'Long, long ago', year: '66 million years ago', tint: '#6a3a12', sided: true,
-      mesh: 'dino1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'dino2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for the table in Dinosaur Valley, under the smoking volcano. White is carved from fossil bone with amber and ferns, and black is dark lava stone with glowing cracks.',
       lore: {
         k: 'A crowned tyrant lizard king in a royal cape, roaring as loud as he can.',
