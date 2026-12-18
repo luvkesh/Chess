@@ -81,7 +81,7 @@ def carved(P, spans, names=None, cut=None, smooth=10, depth=1.0, iters=None, hi=
         if int(os.environ.get('TW', 3)):
             warp_outline(P, ob, iters=int(os.environ.get('TW', 3)), hmin=top + 0.01)
         if os.environ.get('TPAINT', '3d') == '3d':
-            paint3d(P, ob, names or {}, radius=float(os.environ.get('TRAD', 0.012)))
+            paint3d(P, ob, names or {}, radius=float(os.environ.get('TRAD', 0.018)))
         else:
             print('    gold share', round(P.vgild(ob, palette=palette, sat=0.45 if P.side == 'w' else 0.3), 3))
             paint(P, ob, {k: v for k, v in (names or {}).items() if k != 'gold'})
@@ -246,10 +246,26 @@ def paint3d(P, ob, names, radius=0.012, gold_sat=0.35):
     pg = np.zeros(nf, bool)
     pg[ok] = lab[rr[ok], cc[ok]] == 1
     cls[pg & (cls != 3)] = 1
-    tree = cKDTree(ctr)
-    nb = tree.query_ball_point(ctr, radius)
-    k = len(CLASSES)
-    out = np.array([np.bincount(cls[i], minlength=k).argmax() for i in nb])
+    # each class's share smoothed over space (a coarse voxel grid, blurred by `radius`), the
+    # largest share kept per face
+    from scipy.ndimage import gaussian_filter
+    vox = radius / 2.5
+    lo = ctr.min(0) - 3 * radius
+    ijk = ((ctr - lo) / vox).astype(np.int64)
+    dims = ijk.max(0) + int(6 * radius / vox) + 2
+    best = np.full(nf, -1.0)
+    out = np.zeros(nf, np.int32)
+    for c_ in range(len(CLASSES)):
+        sel = cls == c_
+        if not sel.any():
+            continue
+        g = np.zeros(dims, np.float32)
+        np.add.at(g, tuple(ijk[sel].T), 1.0)
+        g = gaussian_filter(g, 2.5)
+        share = g[tuple(ijk.T)]
+        upd = share > best
+        best[upd] = share[upd]
+        out[upd] = c_
     mats = {0: 'body' if P.side == 'w' else 'black', 1: 'gold', 2: names.get('blue'), 3: names.get('red'), 4: names.get('dark') if P.side == 'w' else 'black'}
     idx = {}
     mi = np.zeros(nf, np.int64)
