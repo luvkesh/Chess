@@ -7012,7 +7012,7 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => (side === 'w' ? { body: MATS.boxwood() } : { body: MATS.ebony() }),
     },
     pharaoh: {
-      mesh: 'pharaoh1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'pharaoh1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'pharaoh', name: "Pharaoh's Treasure", era: 'Ancient Egypt', year: 'c. 1330 BC', tint: '#1d2f7a',
       story: 'Inspired by the treasures of the boy king Tutankhamun: alabaster that glows like moonlight, black basalt from the desert, and collars of gold, blue lapis lazuli and red carnelian. Every piece stands on a drum of gold set with a gem.',
       lore: {
@@ -7131,7 +7131,7 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => Object.assign(side === 'w' ? { body: MATS.enamel() } : { body: MATS.malachite() }, { trim: MATS.roseGold(), accent: MATS.diamond(), accent2: MATS.spinel(), accent3: MATS.pearl() }),
     },
     manhattan: {
-      mesh: 'manhattan1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'manhattan1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'manhattan', name: 'Manhattan Deco', era: 'New York', year: '1930', tint: '#2a2a36',
       story: 'Made in the year the Chrysler Building reached for the clouds: cream enamel and black onyx with gold, standing on stepped plinths like skyscrapers. The people of the jazz-age city are the pieces, with emeralds for white and rubies for black.',
       lore: {
@@ -7224,6 +7224,7 @@ function ChacklatePieces(THREE, K) {
         : { body: lacquer('robot-b', '#2a2e36', { roughness: 0.24 }), trim: MAT.chrome(), joint: lacquer('robot-joint-b', '#12141a', { roughness: 0.4 }), accent: MAT.emissive('#ff9a2e', 1.6) }),
     },
     ocean: {
+      mesh: 'ocean1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'ocean', name: 'Coral Kingdom', era: 'Under the sea', year: 'Long ago, down deep', tint: '#0e5a6e',
       story: 'The court of a city that sank beneath the waves, carved in mother-of-pearl and gold: a sea king and a mermaid queen, glowing jellyfish, spiny seahorses, lighthouses that still shine, and pearls resting in open shells.',
       lore: {
@@ -7692,7 +7693,7 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('em-green', { map: TEX.marble('#13221c', '#5a8a74', { scale: 2.2, sharp: 8, strength: 0.45, cloud: 0.2 }), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }), trim: MAT.gold('#e2b050'), gem: phys('em-gem', { color: '#12b47e', roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, emissive: '#0a8a5a', emissiveIntensity: 0.35 }), window: phys('em-window', { color: '#ffd890', emissive: '#ffb040', emissiveIntensity: 1.6, roughness: 0.4 }) }),
     },
     pagoda: {
-      mesh: 'pagoda1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'pagoda1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'pagoda', name: 'Dragon & Pagoda', era: 'A pavilion by a mountain waterfall', year: 'Long ago', tint: '#3a1418',
       story: 'Made for a pavilion high in the mountains, beside a waterfall. Porcelain white with crimson silk faces midnight lacquer with glowing blue, all in gold: an emperor and an empress, dragon knights, lotus-flame bishops and lantern pagodas for rooks.',
       lore: {
