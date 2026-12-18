@@ -13,6 +13,7 @@ import bl
 PICS = 'tools/model/pics/regency-ref'
 TILT = 8.0
 STRAIGHTEN = True
+HEIGHTS = {'k': 1.70, 'q': 1.50, 'b': 1.32, 'n': 1.15, 'r': 1.00, 'p': 0.78}   # game units (live Regency's heights)
 TRIPO = '/mnt/project-files/set-remodel/trellis/regency'
 DETAIL = 'tools/model/pics/regency-ref'       # the design pictures themselves (figure() needs them)
 

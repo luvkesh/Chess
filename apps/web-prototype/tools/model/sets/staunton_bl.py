@@ -13,6 +13,7 @@ from regency_bl import recentre, soft, horse, steed  # noqa: F401  (the Group 6 
 PICS = 'tools/model/pics/staunton-ref'
 TILT = 8.0
 STRAIGHTEN = True
+HEIGHTS = {'k': 1.70, 'q': 1.50, 'b': 1.32, 'n': 1.15, 'r': 1.00, 'p': 0.78}   # game units (live Regency's heights)
 TRIPO = '/mnt/project-files/set-remodel/trellis/staunton'
 DETAIL = 'tools/model/pics/staunton-ref'       # the design pictures themselves (figure() needs them)
 
