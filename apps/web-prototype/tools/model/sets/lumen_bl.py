@@ -490,7 +490,7 @@ def _trim(P, ob, grow=4):
     bm.free()
     print(f'    trim: {len(dead)} faces outside the outline dropped', flush=True)
 
-def skin(P, ob, smooth=2):
+def skin(P, ob, smooth=2, mats=None):
     """one material for a sculpture whose faces carry the set's material slots: each slot's
     share at every corner (smoothed over neighbours) drives a Principled shader's colour,
     metal, roughness, coat and glow, so the borders between ivory, gold and glow are smooth
@@ -526,7 +526,7 @@ def skin(P, ob, smooth=2):
     specs = []
     for k in used:
         spec = None
-        for key, sp in MATS[P.side].items():
+        for key, sp in (mats or MATS)[P.side].items():
             if P.m(key) is ob.material_slots[k].material:
                 spec = sp
                 break
