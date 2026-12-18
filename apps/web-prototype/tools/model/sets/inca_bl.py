@@ -16,7 +16,7 @@ TILT = 6.0
 HEIGHTS = {'k': 1.65, 'q': 1.55, 'b': 1.45, 'n': 1.2, 'r': 1.0, 'p': 0.9}
 
 _GRANITE = bl.mat((205, 210, 212), 0.6, coat=0.1)
-_ANDESITE = bl.mat((44, 42, 40), 0.55, coat=0.15)
+_ANDESITE = bl.mat((66, 54, 42), 0.55, coat=0.15)
 _GOLD = bl.mat((95, 205, 240), 0.25, 1.0)
 _TURQ = bl.mat((170, 175, 60), 0.25, coat=0.6)
 MATS = {'w': {'body': _GRANITE, 'gold': _GOLD, 'turq': _TURQ},
@@ -56,11 +56,16 @@ def turquoise(P, ob, hue=(150, 205), sat=0.12):
     print(f'    turquoise {P.side}{P.t}: {tq.mean():.1%}', flush=True)
 
 
+# yaw per piece (degrees, or 'auto': the best outline). TRELLIS faces most to the camera (0); the
+# outline search turns the flat sun, moon and tumi away; the dark horse faces the other way
+YAW = {'r': 'auto', 'bn': '90'}
+
+
 def masonry(P):
-    yaw = os.environ.get('INC_YAW', 'auto')
+    yaw = os.environ.get('INC_YAW', YAW.get(P.side + P.t, YAW.get(P.t, '0')))
     yaw = None if yaw == 'auto' else float(yaw)
     ob = P.tripo(turned=False, yaw=yaw, iters=2, soft=30 if P.t == 'n' else 8.0)
-    P.vgild(ob, palette=PALETTE[P.side], sat=float(os.environ.get('INC_SAT', '0.2')))
+    P.vgild(ob, palette=None if P.t == 'n' else PALETTE[P.side], sat=float(os.environ.get('INC_SAT', '0.2')))
     turquoise(P, ob)
     vshade(P, ob, k=float(os.environ.get('INC_K', '2.0')), slot=0)
 
