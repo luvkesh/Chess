@@ -1,0 +1,121 @@
+{
+ "friend-truffle": {
+  "who": "truffle",
+  "voice": "hf_alpha",
+  "speed": 1.04,
+  "pitch": 5.5,
+  "text": "हाय! मैं Truffle हूँ। मैंने अभी-अभी सीखा है कि मोहरे कैसे चलते हैं। चलिए मज़े करते हैं!"
+ },
+ "friend-bramble": {
+  "who": "bramble",
+  "voice": "hm_psi",
+  "speed": 1.0,
+  "pitch": 4.5,
+  "text": "नमस्ते, मैं Bramble हूँ। मुझे अपनी स्थिति एक-एक मोहरे से बनाना पसंद है।"
+ },
+ "friend-zippy": {
+  "who": "zippy",
+  "voice": "hm_psi",
+  "speed": 1.14,
+  "pitch": 3.8,
+  "text": "Zippy हाज़िर है! तैयार, सावधान, हमला!"
+ },
+ "friend-shelly": {
+  "who": "shelly",
+  "voice": "hf_alpha",
+  "speed": 0.9,
+  "pitch": 2.8,
+  "text": "नमस्ते। मैं Shelly हूँ। मैं आराम से चलती हूँ, और कभी हार नहीं मानती।"
+ },
+ "friend-rocco": {
+  "who": "rocco",
+  "voice": "hm_psi",
+  "speed": 1.02,
+  "pitch": 1.8,
+  "text": "श्श! मैं Rocco हूँ। मेरे पास कुछ चालाकियाँ छिपी हैं। पकड़ पाएँगे?"
+ },
+ "friend-ivy": {
+  "who": "ivy",
+  "voice": "hf_beta",
+  "speed": 0.97,
+  "pitch": 0.8,
+  "text": "ऊपर से नमस्ते! मैं Ivy हूँ, और मुझे पूरा बोर्ड दिखता है।"
+ },
+ "friend-onyx": {
+  "who": "onyx",
+  "voice": "hm_psi",
+  "speed": 0.94,
+  "pitch": 0,
+  "text": "काँव! मैं Onyx हूँ। मैं हर चाल गिनकर चलता हूँ। और आप?"
+ },
+ "friend-ember": {
+  "who": "ember",
+  "voice": "hm_psi",
+  "speed": 0.86,
+  "pitch": -3.2,
+  "text": "तो आप Ember the Dragon का सामना करने की हिम्मत रखते हैं? आइए खेलें!"
+ },
+ "world-egypt": {
+  "who": "miu",
+  "voice": "hf_alpha",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "तुमने अच्छा सीखा है। अब मुझसे खेलो! जीतो, और Pharaoh's Treasure सेट तुम्हारा।"
+ },
+ "world-greece": {
+  "who": "sophie",
+  "voice": "hf_beta",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "देखें क्या तुम उल्लू जितने समझदार हो। जीतो, और Olympian Marble सेट तुम्हारा।"
+ },
+ "world-rome": {
+  "who": "marcus",
+  "voice": "hm_psi",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "आवे! मुझे एक रोमन का साहस दिखाओ। जीतो, और Imperial Rome सेट तुम्हारा।"
+ },
+ "world-mughal": {
+  "who": "moti",
+  "voice": "hm_psi",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "सम्राट के दरबार में स्वागत है। जीतो, और Maharaja's Jade सेट तुम्हारा।"
+ },
+ "world-ming": {
+  "who": "bao",
+  "voice": "hf_alpha",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "नी हाओ! धीरज और तेज़ नज़र से खेल जीते जाते हैं। मुझे हराओ, और Ming Porcelain सेट तुम्हारा।"
+ },
+ "world-venice": {
+  "who": "marco",
+  "voice": "hm_psi",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "बेनवेनुतो! देखें तुम वज़ीर से क्या कर सकते हो। जीतो, और Murano Glass सेट तुम्हारा।"
+ },
+ "world-paris": {
+  "who": "gaston",
+  "voice": "hm_psi",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "बोंजूर! पेरिस में हर प्यादा वज़ीर बनने का सपना देखता है। जीतो, और Ruby & Pearl सेट तुम्हारा।"
+ },
+ "world-russia": {
+  "who": "mishka",
+  "voice": "hm_psi",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "प्रिवेत! क्या तुम भालू से अंतिम खेल जीत सकते हो? जीतो, और Tsarina's Treasure सेट तुम्हारा।"
+ },
+ "world-deco": {
+  "who": "skye",
+  "voice": "hf_beta",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "दुनिया की चोटी पर स्वागत है! यह आख़िरी चुनौती है। जीतो, और Manhattan Deco सेट तुम्हारा।"
+ }
+}

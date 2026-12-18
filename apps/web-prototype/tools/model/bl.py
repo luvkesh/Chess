@@ -26,6 +26,8 @@ A set module (sets/<set>_bl.py):
     import bl
     PICS = 'tools/model/pics/navy-ref'      # <side>-<type>.png and -mask.png, cut from the picture
     TILT = 4.0                              # how far the picture's camera looks down, in degrees
+                                            # (or a dict by side and side+type: {'w': 12, 'bp': 10},
+                                            # where pieces stand at different depths in the picture)
     MATS = {'w': {'marble': bl.mat((222, 228, 234), 0.1, coat=0.6), 'gold': bl.GOLD,
                   'ruby': bl.gem((40, 30, 200))}, 'b': {...}}       # colours BGR, as cv2 reads
     def queen(P):                           # P: a bl.Piece (its picture, materials and parts)
@@ -658,6 +660,13 @@ class Pic:
 
 
 # ---------------------------------------------------------------------------- a piece
+# a fleur-de-lis outline, right half, x in half widths, y in 0..1.32 (Piece.fleur)
+FLEUR = [(0.0, 1.32), (0.09, 1.2), (0.17, 1.02), (0.19, 0.86), (0.15, 0.72), (0.1, 0.62), (0.22, 0.6),
+          (0.36, 0.7), (0.56, 0.84), (0.78, 0.9), (0.95, 0.82), (1.0, 0.66), (0.93, 0.52), (0.8, 0.47), (0.72, 0.54),
+          (0.78, 0.62), (0.7, 0.66), (0.55, 0.6), (0.42, 0.5), (0.42, 0.45), (0.46, 0.45), (0.46, 0.35), (0.14, 0.35),
+          (0.24, 0.22), (0.38, 0.1), (0.3, 0.0), (0.14, 0.05), (0.05, 0.16), (0.0, 0.2)]
+
+
 class Piece:
     """one piece being built: its picture, its side's materials and the parts made so far"""
 
@@ -668,6 +677,7 @@ class Piece:
         self.objs = {}              # name -> its object
         self._m = {}
         self._spots, self._bvh = {}, {}
+        self.tripo_path = None      # Tripo's model of this piece (main() sets it from the module's TRIPO)
 
     def m(self, name):
         if name not in self._m:
@@ -1334,6 +1344,28 @@ class Piece:
             n = -n
         return loc, n
 
+    def pilaster(self, phi, h0, h1, w, out, mat, body='body', foot=None, shift=0.0, n=40):
+        """a square pilaster (a flat-faced rib) up a turned part at angle phi from h0 to h1: w wide
+        across, its face `out` proud of the surface, sharp edged, following the part's outline.
+        foot (up to h, extra) flares it out in a curve to `extra` more at its foot; shift moves it
+        sideways (heights), as for thin gold strips along a pilaster's edges:
+            P.pilaster(phi, .2, .67, .05, .006, 'marble', body='tower')
+            for s in (-1, 1): P.pilaster(phi, .2, .67, .008, .009, 'gold', body='tower', shift=s * .025)"""
+        sn, cs = math.sin(phi), math.cos(phi)
+        V, F = [], []
+        for i in range(n + 1):
+            h = h0 + (h1 - h0) * i / n
+            o = out + (foot[1] * ((foot[0] - h) / (foot[0] - h0)) ** 2 if foot and h <= foot[0] else 0.0)
+            R = radius(self.bodies[body]['prof'], h)
+            for r in (R - 0.02, R + o):
+                for u in (shift - w / 2, shift + w / 2):
+                    V.append((r * sn + u * cs, -r * cs + u * sn, h))
+        for i in range(n):
+            a, b = 4 * i, 4 * (i + 1)
+            F += [(a, a + 1, b + 1, b), (a + 2, b + 2, b + 3, a + 3), (a, b, b + 2, a + 2), (a + 1, a + 3, b + 3, b + 1)]
+        F += [(0, 2, 3, 1), (4 * n, 4 * n + 1, 4 * n + 3, 4 * n + 2)]
+        return self.add(make('pilaster', V, F, [self.m(mat)], smooth=True, sharp=30))
+
     def knots(self, h0, h1, n=14, body='body', mat='gold', strand=0.0042, frame=0.003, medallion=True, spokes=6):
         """a Celtic knot band round a turned part between h0 and h1, drawn rather than traced (for
         a band too small in the picture to read): two strands weaving over and under each other
@@ -1582,7 +1614,569 @@ class Piece:
         self.objs[name] = ob
         return ob
 
+    def tripo(self, path=None, turned=None, yaw=None, iters=4, name='tripo', cut=None, depth=1.0,
+              rough=None, coat=None):
+        """Tripo's model of this piece (tripo.py's model.glb: its sculpt and PBR textures) as a
+        part, its UVs and textures kept: stood on its foot, scaled to height 1 on the axis, turned
+        to face the picture's camera (the yaw whose outline best matches the cut-out, unless `yaw`
+        in degrees is given) and warped gently until its outline is the cut-out's. path: default
+        the module's TRIPO folder, <side>-<type>/model.glb (set by main()). turned (default: all
+        but the knight): each height's ring is scaled evenly round the axis, so a round piece stays
+        round; otherwise the warp moves the outline across the picture only, as figure() does.
+        cut: keep only what stands above this height (a crisp lathed foot or body below; sink it
+        1-2 mm into that part). rough, coat: the set's polish over Tripo's roughness map (a
+        factor, e.g. 0.6 for polished marble) and a clearcoat weight."""
+        from scipy.ndimage import gaussian_filter1d
+        path = path or self.tripo_path
+        if not path or not os.path.exists(path):
+            raise FileNotFoundError(f'no Tripo model for {self.side}{self.t}: {path}')
+        turned = (self.t != 'n') if turned is None else turned
+        ob = import_glb(path, name)
+        me = ob.data
+        n = len(me.vertices)
+        V = np.empty(n * 3)
+        me.vertices.foreach_get('co', V)
+        V = V.reshape(n, 3)
+        V[:, 1] *= depth
+        pic = self.pic
+        target = pic.mask > 127
+        Hm, Wm = target.shape
+        # the outline is drawn from the triangles, each filled on its own. A big mesh (Tripo's run
+        # to millions) is drawn from a thinned copy instead: every triangle of it, since a sample
+        # of the full mesh's triangles leaves holes in the silhouette. Its corners are `sub`, moved
+        # by every turn and warp below exactly as the full mesh is.
+        me.calc_loop_triangles()
+        nt = len(me.loop_triangles)
+        pm = me
+        if nt > 120000:
+            tmp = ob.copy()
+            tmp.data = me.copy()
+            bpy.context.collection.objects.link(tmp)
+            dm = tmp.modifiers.new('thin', 'DECIMATE')
+            dm.ratio = 120000 / nt
+            pm = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            m2 = tmp.data
+            bpy.data.objects.remove(tmp)
+            bpy.data.meshes.remove(m2)
+            pm.calc_loop_triangles()
+        sub = np.empty(len(pm.vertices) * 3)
+        pm.vertices.foreach_get('co', sub)
+        sub = sub.reshape(-1, 3)
+        sub[:, 1] *= depth
+        tri = np.empty(len(pm.loop_triangles) * 3, np.int64)
+        pm.loop_triangles.foreach_get('vertices', tri)
+        tri = tri.reshape(-1, 3)
+        if pm is not me:
+            bpy.data.meshes.remove(pm)
+        S4 = 4                                                         # sub-pixel steps
+
+        def outline(P_):
+            c = pic.col(P_[:, 0], P_[:, 1]) * S4
+            r = pic.row(P_[:, 2], P_[:, 1]) * S4
+            pts = np.stack([c, r], 1)[tri].round().astype(np.int32)
+            img = np.zeros((Hm * S4, Wm * S4), np.uint8)
+            # one triangle at a time: OpenCV fills a batch of polygons even-odd, so where the front
+            # and the back overlap on screen a batch would leave holes
+            for p3 in pts:
+                cv2.fillConvexPoly(img, p3, 1)
+            img = cv2.resize(img, (Wm, Hm), interpolation=cv2.INTER_AREA)
+            return img > 0
+
+        def iou(S):
+            return (S & target).sum() / max((S | target).sum(), 1)
+
+        def turn(P_, deg):
+            a = math.radians(deg)
+            ca, sa = math.cos(a), math.sin(a)
+            return np.stack([P_[:, 0] * ca - P_[:, 1] * sa, P_[:, 0] * sa + P_[:, 1] * ca, P_[:, 2]], 1)
+        if yaw is None:
+            # Tripo faces its model the way the picture looks (glTF +Z, here -Y: toward the
+            # picture's camera). A turned piece's outline is nearly the same from every side, so
+            # of the yaws that fit about as well as the best, the one nearest that front is kept
+            def off(d):
+                return abs((d - TRIPO_FRONT + 180) % 360 - 180)
+            sc = {d: iou(outline(turn(sub, d))) for d in range(0, 360, 6)}
+            top = max(sc.values())
+            best = min((d for d in sc if sc[d] >= top - 0.004), key=off)
+            sc = {d: iou(outline(turn(sub, d))) for d in range(best - 5, best + 6)}
+            top = max(sc.values())
+            yaw = min((d for d in sc if sc[d] >= top - 0.002), key=off)
+        V = turn(V, yaw)
+        sub = turn(sub, yaw)
+        dbg = os.environ.get('BL_TRIPO_DEBUG')            # a folder: outline over cut-out, before/after
+
+        def dump(tag):
+            if dbg:
+                os.makedirs(dbg, exist_ok=True)
+                S_ = outline(sub)
+                im = np.zeros(target.shape + (3,), np.uint8)
+                im[S_ & target] = (200, 200, 200)
+                im[S_ & ~target] = (40, 40, 230)              # red: the model only
+                im[~S_ & target] = (230, 120, 40)             # blue: the picture only
+                cv2.imwrite(os.path.join(dbg, f'{self.side}{self.t}-{tag}.png'), im)
+        dump('turned')
+        print(f'    tripo {self.side}{self.t}: turned {yaw % 360} deg, outline IoU {iou(outline(sub)):.3f}', flush=True)
+        V0, sub0, score0 = V.copy(), sub.copy(), iou(outline(sub))
+        if turned:
+            # each height's ring scaled evenly round the axis until the outline's width there is
+            # the picture's. Widths are read off the two outlines, not from radii: a gem or an
+            # emblem standing out at the front would pass for the width of the whole ring
+            hs = np.linspace(0.0, 1.0, 241)
+            rows = np.clip(np.round(np.asarray(pic.row(hs), float)).astype(int), 0, Hm - 1)
+            for it in range(iters):
+                S = outline(sub)
+                s = np.ones(241)
+                ok = np.zeros(241, bool)
+                for i, rr in enumerate(rows):
+                    a, b = np.nonzero(target[rr])[0], np.nonzero(S[rr])[0]
+                    if len(a) > 2 and len(b) > 2:
+                        s[i] = (a.max() - a.min()) / max(b.max() - b.min(), 1)
+                        ok[i] = True
+                if not ok.any():
+                    break
+                s = np.interp(hs, hs[ok], s[ok])
+                s = gaussian_filter1d(np.clip(s, 0.8, 1.25), 2.0, mode='nearest')
+                s = 1 + (s - 1) * 0.8
+                for P_ in (V, sub):
+                    f_ = np.interp(P_[:, 2], hs, s)
+                    P_[:, 0] *= f_
+                    P_[:, 1] *= f_
+        else:
+            # a figure (a knight seen side on): each height band's run across the picture is
+            # stretched about its own middle and moved until it spans the cut-out's run
+            hs = np.linspace(0.0, 1.0, 241)
+            k_ = pic.px()
+            rows = np.clip(np.round(np.asarray(pic.row(hs), float)).astype(int), 0, Hm - 1)
+            for it in range(iters):
+                S = outline(sub)
+                scale, ca, cb = np.ones(241), np.zeros(241), np.zeros(241)
+                ok = np.zeros(241, bool)
+                for i, rr in enumerate(rows):
+                    a, b = np.nonzero(target[rr])[0], np.nonzero(S[rr])[0]
+                    if len(a) > 2 and len(b) > 2:
+                        scale[i] = np.clip((a.max() - a.min()) / max(b.max() - b.min(), 1), 0.85, 1.18)
+                        ca[i] = ((a.max() + a.min()) / 2 - pic.axis) / k_
+                        cb[i] = ((b.max() + b.min()) / 2 - pic.axis) / k_
+                        ok[i] = True
+                if not ok.any():
+                    break
+                d = ca - cb
+                scale = np.interp(hs, hs[ok], scale[ok])
+                d = np.interp(hs, hs[ok], d[ok])
+                cb = np.interp(hs, hs[ok], cb[ok])
+                scale = 1 + (gaussian_filter1d(scale, 2.0, mode='nearest') - 1) * 0.8
+                d = gaussian_filter1d(d, 2.0, mode='nearest') * 0.8
+                cb = gaussian_filter1d(cb, 2.0, mode='nearest')
+                for P_ in (V, sub):
+                    z = P_[:, 2]
+                    mid = np.interp(z, hs, cb)
+                    P_[:, 0] = mid + (P_[:, 0] - mid) * np.interp(z, hs, scale) + np.interp(z, hs, d)
+        score = iou(outline(sub))
+        dump('warped')
+        if score < score0:
+            V, sub, score = V0, sub0, score0                              # the warp did not help: undone
+        print(f'    tripo {self.side}{self.t}: warped, outline IoU {score:.3f}', flush=True)
+        me.vertices.foreach_set('co', V.ravel())
+        me.update()
+        if me.has_custom_normals:
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        if cut is not None:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                                         plane_co=(0, 0, cut), plane_no=(0, 0, 1), clear_inner=True)
+            edges = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+            if edges:
+                bmesh.ops.holes_fill(bm, edges=edges)
+            bm.to_mesh(me)
+            bm.free()
+        for slot in ob.material_slots:
+            m_ = slot.material
+            if m_ is None or m_.node_tree is None:
+                continue
+            bsdf = next((nd for nd in m_.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None:
+                continue
+            if rough is not None:
+                src = bsdf.inputs['Roughness']
+                if src.links:
+                    mul = m_.node_tree.nodes.new('ShaderNodeMath')
+                    mul.operation = 'MULTIPLY'
+                    mul.inputs[1].default_value = rough
+                    m_.node_tree.links.new(src.links[0].from_socket, mul.inputs[0])
+                    m_.node_tree.links.new(mul.outputs[0], src)
+                else:
+                    src.default_value *= rough
+            if coat is not None:
+                bsdf.inputs['Coat Weight'].default_value = coat
+        self.add(ob)
+        self.objs[name] = ob
+        return ob
+
+    def gild(self, ob, gold=None, hue=(20, 64), sat=0.3, val=0.2, stone=0.12, coat=None, tone=0.6,
+             size=4096):
+        """A Tripo model's colour map read as two materials, so the piece shines as its picture
+        does: its gold (texels of hue `hue` in degrees, saturation and value at least `sat` and
+        `val`) becomes true metal at gold's roughness, toned by `tone` toward the set's gold
+        (`gold`: a mat() spec or BGR, default GOLD) while keeping the map's light and dark; the
+        rest is stone, metal 0, roughness `stone` (polished), under a clear coat `coat`. The new
+        maps (at most `size` texels a side) replace the material's colour, metal and roughness
+        inputs, so the check render and blpack's bake both see them. Returns the gold share of
+        the painted texels (to judge the hue and saturation bounds by)."""
+        spec = gold if isinstance(gold, dict) else mat(gold, 0.22, 1.0) if gold is not None else GOLD
+        share = 0.0
+        for slot in ob.material_slots:
+            m_ = slot.material
+            if m_ is None or m_.node_tree is None:
+                continue
+            nt = m_.node_tree
+            bsdf = next((nd for nd in nt.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None or not bsdf.inputs['Base Color'].links:
+                continue
+            src = bsdf.inputs['Base Color'].links[0].from_node
+            while src.type != 'TEX_IMAGE':                  # through a mix (vertex colour) to the map
+                ins = [i for i in src.inputs if i.links]
+                if not ins:
+                    break
+                src = ins[0].links[0].from_node
+            if src.type != 'TEX_IMAGE' or src.image is None:
+                continue
+            W, H = src.image.size
+            a = np.empty(W * H * 4, np.float32)
+            src.image.pixels.foreach_get(a)                 # an 8-bit map's values as stored (sRGB)
+            rgb = (a.reshape(H, W, 4)[..., :3] * 255 + 0.5).astype(np.uint8)
+            del a
+            k = min(1.0, size / max(W, H))
+            if k < 1:
+                rgb = cv2.resize(rgb, (round(W * k), round(H * k)), interpolation=cv2.INTER_AREA)
+            h_, w_ = rgb.shape[:2]
+            hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+            hh, ss, vv = hsv[..., 0] * 2, hsv[..., 1] / 255, hsv[..., 2] / 255
+            g = ((hh >= hue[0]) & (hh <= hue[1]) & (ss >= sat) & (vv >= val)).astype(np.float32)
+            g = cv2.GaussianBlur(g, (0, 0), 1.0)
+            painted = rgb.max(2) > 4                        # outside the UV islands the map is black
+            share = float(g[painted].mean()) if painted.any() else 0.0
+            f = rgb.astype(np.float32) / 255
+            lum = f @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            sel = g > 0.5
+            med = float(np.median(lum[sel])) if sel.any() else 0.5
+            target = np.array(spec['colour'][::-1], np.float32) / 255
+            shade = np.clip((lum / max(med, 1e-3)) ** 0.6, 0.4, 1.4)[..., None]
+            t_ = (g * tone)[..., None]
+            col = f * (1 - t_) + np.clip(target * shade, 0, 1) * t_
+            rough = stone + (spec['rough'] - stone) * g
+
+            def image(tag, arr, colour):
+                # the colour space first: setting it reloads the image, which drops written pixels
+                im = bpy.data.images.new(f'{m_.name}-{tag}', w_, h_, alpha=False, is_data=not colour)
+                im.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
+                px = np.ones((h_, w_, 4), np.float32)
+                px[..., :3] = arr if arr.ndim == 3 else arr[..., None]
+                im.pixels.foreach_set(px.ravel())
+                im.pack()                                   # kept with the scene as a PNG
+                tx = nt.nodes.new('ShaderNodeTexImage')
+                tx.image = im
+                tx.interpolation = src.interpolation
+                if src.inputs['Vector'].links:              # the same UV map as Tripo's own
+                    nt.links.new(src.inputs['Vector'].links[0].from_socket, tx.inputs['Vector'])
+                return tx.outputs['Color']
+            nt.links.new(image('col', col, True), bsdf.inputs['Base Color'])
+            nt.links.new(image('metal', g, False), bsdf.inputs['Metallic'])
+            nt.links.new(image('rough', rough, False), bsdf.inputs['Roughness'])
+            if coat is not None:
+                bsdf.inputs['Coat Weight'].default_value = coat
+                bsdf.inputs['Coat Roughness'].default_value = 0.04
+        print(f'    gild {self.side}{self.t}: gold {share:.0%} of the map', flush=True)
+        return share
+
     # ------------------------------------------------------------ the finished piece
+    # ------------------------------------------------------------ ornaments (from the royal and jewel sets)
+    def blob(self, c, frame, radii, mat, n=16):
+        """an ellipsoid (a carved lobe, a pearl, a drop) at c; frame (T, N, U); radii along them"""
+        T, N, U = frame
+        a, b, h = radii
+        V, F = [], []
+        us, vs = n, n // 2
+        for j in range(vs + 1):
+            th = math.pi * j / vs - math.pi / 2
+            for i in range(us):
+                ph = 2 * math.pi * i / us
+                x, y, z = math.cos(th) * math.cos(ph), math.cos(th) * math.sin(ph), math.sin(th)
+                V.append(tuple(c + T * (a * x) + N * (b * y) + U * (h * z)))
+        for j in range(vs):
+            for i in range(us):
+                i2 = (i + 1) % us
+                F.append((j * us + i, j * us + i2, (j + 1) * us + i2, (j + 1) * us + i))
+        return self.add(make('blob', V, F, [self.m(mat)]))
+
+    def surf(self, h, phi, out=0.0, body='body'):
+        """the point on a turned part at height h, angle phi, pushed out by `out`"""
+        Pn, N, _, _ = self.frame(h, phi, body)
+        return Pn + N * out
+
+    def lobes(self, h, n, a, b, c, mat='body', body='body', phase=0.0, out=0.0, sink=0.78):
+        """n carved lobes round a band at height h: each an ellipsoid half sunk into the surface"""
+        for k in range(n):
+            phi = phase + k * 2 * math.pi / n
+            Pn, N, T, U = self.frame(h, phi, body)
+            self.blob(Pn + N * (b * (1 - 2 * sink) + out), (T, N, U), (a, b, c), mat)
+
+    def fluted(self, prof, h0, h1, n, depth, mat='body', end=0.012, segs=256):
+        """a fluted column between h0 and h1: n concave channels round it (true geometry), each
+        rounding off at its ends over `end`; the turned parts above and below meet its rims"""
+        hs = [h for h, _ in prof if h0 < h < h1]
+        hs = [h0] + hs + [h1]
+        V, F = [], []
+        for h in hs:
+            R = radius(prof, h)
+            e = min(1.0, (h - h0) / end, (h1 - h) / end)
+            e = e * e * (3 - 2 * e)
+            for i in range(segs):
+                phi = 2 * math.pi * i / segs
+                u = (phi * n / (2 * math.pi)) % 1.0
+                d = depth * e * max(0.0, math.sin(math.pi * min(1.0, max(0.0, (u - 0.08) / 0.84)))) ** 0.7
+                r = R - d
+                V.append((r * math.sin(phi), -r * math.cos(phi), h))
+        for j in range(len(hs) - 1):
+            for i in range(segs):
+                i2 = (i + 1) % segs
+                F.append((j * segs + i, j * segs + i2, (j + 1) * segs + i2, (j + 1) * segs + i))
+        return self.add(make('flutes', V, F, [self.m(mat)], smooth=True, sharp=60))
+
+    def fluted_body(self, prof, spans, cuts):
+        """the turned body (lathe(prof, spans)) with fluted stretches cut into it: cuts
+        [(h0, h1, n, depth)], each made by fluted() and spliced between turned parts"""
+        edges = [prof[0][0]]
+        for a, b, *_ in cuts:
+            edges += [a, b]
+        edges.append(prof[-1][0])
+        parts = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
+        for i, (a, b) in enumerate(parts):
+            seg = [(h, r) for h, r in prof if a <= h <= b]
+            if seg[0][0] > a:
+                seg.insert(0, (a, radius(prof, a)))
+            if seg[-1][0] < b:
+                seg.append((b, radius(prof, b)))
+            self.lathe(seg, [(t, m) for t, m in spans if t > a] or [(1.0, spans[-1][1])], name='body' if i == 0 else f'body{i}',
+                       close=(i == 0, i == len(parts) - 1))
+        self.bodies['body'] = {'prof': prof, 'sides': 0, 'phase': 0.0}
+        for a, b, n, d in cuts:
+            self.fluted(prof, a, b, n, d)
+
+    def leaf(self, h0, h1, phi, half_w, mat='gold', depth=0.006, body='body', lean=0.0, vein=True, shape=0.7, nv=24, nu=9):
+        """an acanthus leaf raised on a turned part: from h0 up to its tip at h1 at angle phi,
+        half_w its half width (heights, round the surface), a central vein; lean bends its tip
+        sideways (radians)"""
+        V, F = [], []
+        R = max(self.r((h0 + h1) / 2, body), 0.02)
+        for top in (0, 1):
+            for i in range(nv):
+                v = i / (nv - 1)
+                w = half_w * math.sin(math.pi * min(v, 0.999)) ** shape * (1 - 0.3 * v)
+                for j in range(nu):
+                    u = -1 + 2 * j / (nu - 1)
+                    h = h0 + v * (h1 - h0)
+                    ph = phi + (u * w) / R + lean * v ** 2
+                    bump = depth * (1 - u * u) ** 0.5 * math.sin(math.pi * min(v, 0.999)) ** 0.3
+                    V.append(tuple(self.surf(h, ph, (bump if top else 0.0) - depth * 0.3, body=body)))
+        off = nv * nu
+        for i in range(nv - 1):
+            for j in range(nu - 1):
+                a = i * nu + j
+                F.append((off + a, off + a + 1, off + a + nu + 1, off + a + nu))
+                F.append((a, a + nu, a + nu + 1, a + 1))
+        ob = self.add(make('leaf', V, F, [self.m(mat)]))
+        if vein:
+            self.tube([self.surf(h0 + v * (h1 - h0), phi + lean * v ** 2, depth * 0.9, body=body) for v in np.linspace(0.05, 0.9, 16)],
+                   mat, depth * 0.35)
+        return ob
+
+    def scroll(self, h, phi, size, mat='gold', wire=0.0035, body='body', turns=1.4, flip=1):
+        """a C-scroll of gold wire on a part: a spiral curling in, centred at height h, angle phi"""
+        R = max(self.r(h, body), 0.02)
+        pts = []
+        for t in np.linspace(0, 1, 40):
+            a = flip * (2 * math.pi * turns * t)
+            rr = size * (1 - 0.75 * t)
+            pts.append(self.surf(h + rr * math.sin(a), phi + rr * math.cos(a) / R, wire * 0.4, body=body))
+        return self.tube(pts, mat, wire)
+
+    def gold_rows(self, h0, h1, share=0.45, band=0.3, step=0.004, min_len=0.008, sat=90, hue=(8, 34), body='body'):
+        """spans for self.lathe read from the picture: each height's middle strip (band x the outline's
+        half width either side of the axis) is gold where more than `share` of it is saturated
+        yellow-orange; runs shorter than min_len are merged into their neighbours"""
+        pic = self.pic
+        hsv = cv2.cvtColor(pic.crop, cv2.COLOR_BGR2HSV)
+        hs = np.arange(h0, h1 + 1e-9, step)
+        lab = []
+        for h in hs:
+            r = int(round(float(pic.row(h))))
+            w = max(2, int(pic.width(h) * pic.px() * band))
+            a = int(pic.axis)
+            px = hsv[max(r - 1, 0):r + 2, max(a - w, 0):a + w + 1].reshape(-1, 3)
+            mk = pic.mask[max(r - 1, 0):r + 2, max(a - w, 0):a + w + 1].reshape(-1) > 0
+            px = px[mk]
+            g = ((px[:, 0] >= hue[0]) & (px[:, 0] <= hue[1]) & (px[:, 1] >= sat) & (px[:, 2] > 50)).mean() if len(px) else 0
+            lab.append('gold' if g > share else body)
+        runs = []
+        for h, l in zip(hs, lab):
+            if runs and runs[-1][1] == l:
+                runs[-1][0] = h
+            else:
+                runs.append([h, l])
+        changed = True
+        while changed and len(runs) > 1:
+            changed = False
+            prev = h0
+            for i, (top, l) in enumerate(runs):
+                if top - prev < min_len:
+                    if i + 1 < len(runs):
+                        runs.pop(i)
+                    else:
+                        runs[i - 1][0] = top
+                        runs.pop(i)
+                    changed = True
+                    break
+                prev = top
+        runs[-1][0] = 1.0
+        return [(t, l) for t, l in runs]
+
+    def plate(self, h0, h1, thick, mat='body'):
+        """a flat part (a cross, a finial's blade) cut from the picture's outline above height h0
+        up to h1, `thick` deep, its edges rounded: built as the outline extruded through y"""
+        pic = self.pic
+        r0, r1 = int(pic.row(h1)) - 2, int(math.ceil(pic.row(h0)))
+        m = np.zeros_like(pic.mask)
+        m[max(r0, 0):r1 + 1] = pic.mask[max(r0, 0):r1 + 1]
+        m = cv2.GaussianBlur(m, (0, 0), 1.0)
+        cons, _ = cv2.findContours((m > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        c = max(cons, key=cv2.contourArea)[:, 0, :].astype(float)[::2]
+        pts = [pic.at(r, col) for col, r in c]
+        n = len(pts)
+        V = [(x, -thick / 2, h) for x, h in pts] + [(x, thick / 2, h) for x, h in pts]
+        F = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+        for i in range(n):
+            j = (i + 1) % n
+            F.append((i, j, n + j, n + i))
+        ob = make('plate', V, F, [self.m(mat)], smooth=False)
+        bv = ob.modifiers.new('round', 'BEVEL')
+        bv.width = min(thick * 0.3, 0.008)
+        bv.segments = 3
+        ob.modifiers.new('tri', 'TRIANGULATE')          # n-gon caps made safe for the bevel
+        ob.modifiers.move(1, 0)
+        return self.add(evaluated(ob))
+    # ------------------------------------------------------------ more parts (Group 1 sets)
+    def tiles(self, h0, h1, n, share, body='body', mat='gold', depth=0.005, phase=None):
+        """n square plates standing proud round a band from h0 to h1, each `share` of its pitch wide,
+        curved with the part (the enamel foot's gold tiles); the first between front and side"""
+        pitch = 2 * math.pi / n
+        ph = pitch / 2 if phase is None else phase
+        for k in range(n):
+            c = ph + k * pitch
+            us, vs = 9, 5
+            V, F = [], []
+            for i in range(us + 1):
+                for j in range(vs + 1):
+                    phi = c + (i / us - 0.5) * share * pitch
+                    h = h0 + (h1 - h0) * j / vs
+                    p = self.frame(h, phi, body, out=0.0005)[0]
+                    V.append(tuple(p))
+            for i in range(us):
+                for j in range(vs):
+                    a = i * (vs + 1) + j
+                    F.append((a, a + vs + 1, a + vs + 2, a + 1))
+            ob = make('tile', V, F, [self.m(mat)], outward=False)
+            so = ob.modifiers.new('s', 'SOLIDIFY'); so.thickness = depth; so.offset = 1.0
+            bv = ob.modifiers.new('b', 'BEVEL'); bv.width = depth * 0.4; bv.segments = 2
+            self.add(ob)
+
+    def panel(self, poly, mat, depth=0.006, body='body', back=True, border='gold', wire=0.0045, n=40, phis=None):
+        """a flat-faced plate on a part, its front-view outline poly [(x, h)], curved with the part
+        (a banner, a shield), with a round wire border; front and back"""
+        import numpy as np
+        import cv2
+        pa = np.array(poly, np.float32)
+        xs = [p[0] for p in poly]; hs = [p[1] for p in poly]
+        gx = np.linspace(min(xs), max(xs), n); gh = np.linspace(min(hs), max(hs), int(n * (max(hs) - min(hs)) / (max(xs) - min(xs))))
+        for flip in (phis if phis is not None else ((0.0, math.pi) if back else (0.0,))):
+            V, F, idx = [], [], {}
+            def vid(i, j):
+                if (i, j) not in idx:
+                    phi = self.on_front(gx[i], gh[j], body) + flip
+                    idx[(i, j)] = len(V)
+                    V.append(tuple(self.frame(gh[j], phi, body, out=0.0005)[0]))
+                return idx[(i, j)]
+            for i in range(len(gx) - 1):
+                for j in range(len(gh) - 1):
+                    c = [(gx[i] + gx[i + 1]) / 2, (gh[j] + gh[j + 1]) / 2]
+                    if cv2.pointPolygonTest(pa, (float(c[0]), float(c[1])), False) > 0:
+                        F.append((vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1)))
+            ob = make('panel', V, F, [self.m(mat)], outward=False)
+            so = ob.modifiers.new('s', 'SOLIDIFY'); so.thickness = depth; so.offset = -1.0 if math.cos(flip) > 0 else 1.0
+            self.add(ob)
+            if border:
+                pts = []
+                for k in range(len(poly)):
+                    (x0, h0), (x1, h1) = poly[k], poly[(k + 1) % len(poly)]
+                    for u in np.linspace(0, 1, 12, endpoint=False):
+                        x, h = x0 + (x1 - x0) * u, h0 + (h1 - h0) * u
+                        pts.append(tuple(self.frame(h, self.on_front(x, h, body) + flip, body, out=depth)[0]))
+                self.tube(pts, border, wire, closed=True)
+
+
+    _FLEUR = [(0.0, 1.32), (0.09, 1.2), (0.17, 1.02), (0.19, 0.86), (0.15, 0.72), (0.1, 0.62), (0.22, 0.6),
+              (0.36, 0.7), (0.56, 0.84), (0.78, 0.9), (0.95, 0.82), (1.0, 0.66), (0.93, 0.52), (0.8, 0.47), (0.72, 0.54),
+              (0.78, 0.62), (0.7, 0.66), (0.55, 0.6), (0.42, 0.5), (0.42, 0.45), (0.46, 0.45), (0.46, 0.35), (0.14, 0.35),
+              (0.24, 0.22), (0.38, 0.1), (0.3, 0.0), (0.14, 0.05), (0.05, 0.16), (0.0, 0.2)]
+
+    def fleur(self, h0, h1, half_w, mat, body='body', depth=0.006, phis=None):
+        """a fleur-de-lis drawn clean (the picture's is too few pixels to trace), from h0 to h1,
+        half_w wide, front and back"""
+        s = (h1 - h0) / 1.32
+        right = [(x * half_w, h0 + y * s) for x, y in FLEUR]
+        left = [(-x, h) for x, h in right[::-1]][1:-1]
+        self.panel(right + left, mat, depth=depth, body=body, border=None, n=110, phis=phis)
+
+    def pearl(self, loc, r, mat='gold'):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=20, ring_count=10)
+        ob = bpy.context.active_object
+        ob.data.materials.append(self.m(mat))
+        ob.data.shade_smooth()
+        return self.add(ob)
+
+    def cross(self, h0, h1, depth=0.024, mat=None):
+        """the king's cross pattee above h0: its front outline from the cut-out extruded `depth`
+        thick and bevelled (mat: the set's 'cross' material if it has one, else 'body')"""
+        import numpy as np
+        import cv2
+        pic = self.pic
+        m = pic.mask
+        r0 = int(pic.row(h0))
+        sub = (m > 0).astype(np.uint8)
+        sub[r0:, :] = 0
+        cs, _ = cv2.findContours(sub * 255, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        c = cv2.approxPolyDP(max(cs, key=cv2.contourArea).astype(np.float32), 0.8, True)[:, 0, :]
+        pts = [pic.at(float(py), float(px)) for px, py in c]
+        n = len(pts)
+        V = [(x, -depth / 2, h) for x, h in pts] + [(x, depth / 2, h) for x, h in pts]
+        F = [list(range(n))[::-1], list(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        ob = make('cross', V, F, [self.m(mat or ('cross' if 'cross' in self.mats else 'body'))], smooth=False)
+        bv = ob.modifiers.new('b', 'BEVEL'); bv.width = 0.006; bv.segments = 3
+        self.add(ob)
+
+
+    BRP = {
+     'wb': dict(foot=(0.012, 0.085, 0.102), bell=(0.268, 0.292), col=0.535, collar=(0.53, 0.625), mitre=(0.62, 0.925), gem=0.765, fin=0.918),
+     'bb': dict(foot=(0.012, 0.10, 0.125), bell=(0.262, 0.28), col=0.525, collar=(0.52, 0.625), mitre=(0.62, 0.93), gem=0.775, fin=0.93),
+     'wr': dict(foot=(0.012, 0.098, 0.12), base=(0.278, 0.305), tower=(0.30, 0.765), banner=(0.322, 0.43, 0.742, 0.112),
+                head=(0.76, 0.785), cup=0.9, notch=0.935),
+     'br': dict(foot=(0.012, 0.12, 0.145), base=(0.28, 0.30), tower=(0.295, 0.75), banner=(0.30, 0.40, 0.73, 0.13),
+                head=(0.745, 0.77), cup=0.9, notch=0.945),
+     'wp': dict(foot=(0.03, 0.105, 0.125), ring=(0.188, 0.215), col=0.575, collar=(0.57, 0.64), ball=0.635, wide=0.29, wide_h=0.13),
+     'bp': dict(foot=(0.02, 0.15, 0.178), ring=(0.178, 0.178), col=0.565, collar=(0.56, 0.645), ball=0.64, wide=0.0, wide_h=0.0),
+    }
+
     def done(self):
         """every part joined into one object (materials kept per face)"""
         obs = []
@@ -1885,9 +2479,114 @@ def cutmask(path, out=None, keep=None):
     return out
 
 
+# the yaw (degrees) at which a Tripo model, as imported, faces the picture's camera: Tripo builds
+# the model looking the way its input picture looks (glTF +Z), which the import turns to -Y, the
+# side the picture camera stands on. Piece.tripo() keeps the fitting yaw nearest this one.
+TRIPO_FRONT = 0
+
+
+GLTF_TRANSFORM = '@gltf-transform/cli@4.1.1'     # npm, fetched by npx on first use
+
+
+def plain_glb(path):
+    """the GLB itself, or, when its geometry is Draco or meshopt compressed (this Blender has
+    neither decoder and refuses such a file), a decoded copy made by glTF-Transform's `copy`
+    (which decodes and writes plain buffers), kept beside it as <name>.plain.glb"""
+    import json
+    import struct
+    import subprocess
+    with open(path, 'rb') as f:
+        head = f.read(20)
+        if head[:4] != b'glTF':
+            return path
+        js = json.loads(f.read(struct.unpack('<I', head[12:16])[0]))
+    if not {'KHR_draco_mesh_compression', 'EXT_meshopt_compression'} & set(js.get('extensionsUsed', [])):
+        return path
+    out = os.path.splitext(path)[0] + '.plain.glb'
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        subprocess.run(['npx', '--yes', GLTF_TRANSFORM, 'copy', path, out + '.part.glb'], check=True,
+                       stdout=subprocess.DEVNULL)
+        os.replace(out + '.part.glb', out)
+    return out
+
+
+def import_glb(path, name='tripo'):
+    """a GLB (Tripo's model) as one mesh object with its materials, stood on its foot (z 0),
+    1 tall, the foot's middle on the axis"""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=plain_glb(path))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    for o in new:
+        if o.type != 'MESH':
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    ob.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    me = ob.data
+    n = len(me.vertices)
+    V = np.empty(n * 3)
+    me.vertices.foreach_get('co', V)
+    V = V.reshape(n, 3)
+    z0, z1 = V[:, 2].min(), V[:, 2].max()
+    H = z1 - z0
+    low = V[:, 2] < z0 + 0.03 * H
+    cx = (V[low, 0].min() + V[low, 0].max()) / 2
+    cy = (V[low, 1].min() + V[low, 1].max()) / 2
+    V = (V - [cx, cy, z0]) / H
+    me.vertices.foreach_set('co', V.ravel())
+    me.update()
+    return ob
+
+
+def turntable(path, out, views=(0, 90, 180, 270), res=640, tilt=8.0):
+    """a Tripo model judged before finishing: rendered in the studio from the front, both sides
+    and the back (yaw in degrees as it came from Tripo), side by side in one picture"""
+    reset()
+    ob = import_glb(path)
+    ob.rotation_mode = 'XYZ'                      # glTF objects come in turning by quaternion
+    tiles = []
+    tmp = os.environ.get('BL_TMP', '/tmp/bl-check')
+    os.makedirs(tmp, exist_ok=True)
+    for i, yaw in enumerate(views):
+        ob.rotation_euler = (0.0, 0.0, math.radians(yaw))
+        if i == 0:
+            studio(math.radians(tilt), 1.0, res, 0.75)
+        sc = bpy.context.scene
+        sc.render.filepath = os.path.join(tmp, f'turn-{i}.png')
+        bpy.ops.render.render(write_still=True)
+        im = cv2.imread(sc.render.filepath, cv2.IMREAD_UNCHANGED)
+        a = im[:, :, 3:4].astype(np.float32) / 255
+        bg = np.full_like(im[:, :, :3], 128)
+        tile = (im[:, :, :3] * a + bg * (1 - a)).astype(np.uint8)
+        cv2.putText(tile, f'{yaw}', (8, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+        tiles.append(tile)
+    cv2.imwrite(out, np.hstack(tiles), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    print(out)
+
+
+def tripo_path(mod, side, t):
+    """where tripo.py left this piece's model: the module's TRIPO folder, <side>-<type>/model.glb"""
+    d = getattr(mod, 'TRIPO', None)
+    return os.path.join(d, f'{side}-{t}', 'model.glb') if d else None
+
+
 def main():
     if sys.argv[1] == 'ruler':
         ruler(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)
+        return
+    if sys.argv[1] == 'turntable':           # bl.py turntable MODEL.glb OUT.jpg: front, sides, back
+        turntable(sys.argv[2], sys.argv[3])
         return
     if sys.argv[1] == 'mask':
         args = sys.argv[2:]
@@ -1905,7 +2604,7 @@ def main():
     mod = importlib.import_module('sets.' + mod_name)
     types = sys.argv[3] if len(sys.argv) > 3 else ''.join(t for t in 'kqbnrp' if t in mod.MODELS or any(k[1:] == t for k in mod.MODELS))
     sides = sys.argv[4] if len(sys.argv) > 4 else 'wb'
-    tilt = getattr(mod, 'TILT', 0.0)
+    tilts = getattr(mod, 'TILT', 0.0)
     eye = getattr(mod, 'EYE', None)            # a near camera (distance, height) instead of TILT
     tiles, scores = [], []
     tmp = os.environ.get('BL_TMP', '/tmp/bl-check')
@@ -1918,11 +2617,13 @@ def main():
             reset()
             dpath = [os.path.join(getattr(mod, 'DETAIL', '') or '/nonexistent', f'{side}-{t}{e}') for e in ('.png', '.jpg')]
             dpath = [d_ for d_ in dpath if os.path.exists(d_) and os.path.exists(os.path.splitext(d_)[0] + '-mask.png')]
-            eye_ = eye.get(side) if isinstance(eye, dict) else eye
+            eye_ = eye.get(side + t, eye.get(side)) if isinstance(eye, dict) else eye     # per side, or side+type ('wp': None: TILT)
+            tilt = (tilts.get(side + t, tilts.get(side, 0.0)) if isinstance(tilts, dict) else tilts)
             pic = Pic(os.path.join(mod.PICS, f'{side}-{t}.png'), tilt, detail=dpath[0] if dpath else None,
                       straighten=getattr(mod, 'STRAIGHTEN', False), turned=t != 'n' and getattr(mod, 'TURNED', True),
                       eye=eye_)
             P = Piece(pic, mod.MATS[side], side, t)
+            P.tripo_path = tripo_path(mod, side, t)
             try:
                 fn(P)
             except Exception as e:                 # a figure whose free-model shape is not made yet

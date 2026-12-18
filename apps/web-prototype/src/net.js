@@ -7,10 +7,15 @@
   const A = () => window.ChacklateApp;
   let sock = null, ready = false, retry = 0, retryTimer = null, me = null, acct = null, safety = null, ratings = null, seekingModal = null, friendModal = null, progressTimer = null;
 
+  // The game's public sites (chacklate.com and its subdomains, and their Cloudflare Pages copies) are
+  // static pages with no game server behind them: live tables there go through the relay (wsroom.js),
+  // so the page's own /ws is not dialled, where it could only answer 404 on every load. A server
+  // named in Settings still wins.
+  const STATIC_SITE = /(^|\.)chacklate\.com$|\.pages\.dev$/;
   function base() {
     const s = A() && A().state.settings.server;
     if (s) return s.replace(/\/+$/, '').replace(/^ws/, 'http');
-    if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
+    if ((location.protocol === 'http:' || location.protocol === 'https:') && !STATIC_SITE.test(location.hostname)) return location.origin;
     return '';
   }
   const wsUrl = () => base().replace(/^http/, 'ws') + '/ws';

@@ -411,6 +411,17 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   strands, wires above and below, a wheel medallion at the front) where the picture is too small
   to trace one.
 - `P.notches(part, h, phis, width, inner=)`: crenels cut through a part (boolean), edges rounded.
+- `P.pilaster(phi, h0, h1, w, out, mat, body=, foot=, shift=)`: a square, flat-faced rib up a part
+  (a rook's pilasters; `shift` for gold strips along its edges, `foot` to flare it out at its foot).
+  `TILT` may be a dict by side and side+type (`{'w': 12, 'bp': 10}`) when pieces stand at different
+  depths in the picture.
+- Ornaments (from the royal and jewel sets): `P.gold_rows(h0, h1)` reads lathe spans from the
+  picture (each height's middle strip gold or body); `P.fluted_body(prof, spans, [(h0, h1, n,
+  depth)])` a turned body with true concave flutes; `P.lobes(h, n, a, b, c)` carved lobes round a
+  band; `P.leaf(h0, h1, phi, half_w)` a raised acanthus leaf with a vein; `P.scroll(h, phi, size)`
+  a C-scroll of wire; `P.blob(c, (T, N, U), radii, mat)` a pearl or bead; `P.plate(h0, 1.0, thick,
+  mat)` a flat cross or star cut from the picture's own outline (a hand-made finial that stops
+  short of the picture's top shows as blue there).
 - `P.tube(points, mat, radius)` and `bl.make(name, verts, faces, ...)` for anything else; any
   bpy modelling is fine inside a model function (modifiers, booleans, curves): add the object
   with `P.add(ob)`.
@@ -422,7 +433,10 @@ Features on the front of a part show lower than the ruler by radius x sin(tilt):
   where Segment Anything bit into one side (`TURNED = False` to stop it).
 - The camera: `TILT` (degrees down, a far camera) or `EYE = (distance, height)` in piece
   heights for a near one (Royal Navy's lineup is `(6.0, 0.15)`: a regular crown then shows its
-  front points higher than its side ones, as that picture does). A dict per side works too.
+  front points higher than its side ones, as that picture does). A dict by side and side+type
+  works too, as for `TILT`; a piece whose picture came from elsewhere (Royal Navy's pawns are cut
+  from their hero pictures: the lineup has none) gets `None` there and falls back to its `TILT`:
+  `EYE = {'w': (6.0, 0.15), 'b': (6.0, 0.15), 'wp': None, 'bp': None}`.
   `P.pic.front(h)` turns a ruler reading on the front of a part into its true height.
 - Finding things in the picture: `P.pic.salient()` (gold by its contrast with what is round it,
   which colour classes miss on warm-shaded ivory), `P.pic.emblem(box, mirror=True)` (an
@@ -459,8 +473,125 @@ stones, bands, lines). Keep comparing side by side and fixing; the owner's bar i
 A small cut-out (under about 200 px wide) may stop near 0.975 when what is left is an even
 one-pixel fringe; say so on the sheet.
 
-**Still to come from the sets lead** (do not wait for it to start modelling): the game export
-(game meshes and atlases from the Blender model into the pack). Until it lands, build no packs.
+**The game export** (`blpack.py`), once every piece of both sides passes the check:
+
+```
+/opt/bv/bin/python tools/model/blpack.py <pack> <set>_bl [<set>_bl ...] [--preview DIR]     (from apps/web-prototype)
+```
+
+Each piece is built exactly as the check builds it, set to its game height (`HEIGHTS` in the
+module, in game units: copy them from the set's older module) and to the square, then made
+into its game mesh: one clean skin of the whole model (a voxel remesh, so wires, stones and
+bands become one surface), thinned to the 'show' and 'play' budgets and unwrapped into its
+cell of its side's atlas. The full model is then baked onto it in Cycles: colour (marble veins
+included), roughness, metalness, glow (stones glow a little, so they catch the eye on the
+table) and its shape as an object-space normal map, so filigree, facets and wires the thinned
+mesh lost still catch the light. About 30 seconds a piece; never beside TripoSG. It writes
+`meshes/<pack>.bin`; a set's module may name its game id (`SET = 'navy'`, default: the module
+name without `_bl`). `--only qr` and `--sides w` narrow a trial, `--preview DIR` saves the atlases.
+
+The maps are a real material, not a photograph, so the set's entry in `src/pieces3d.js` gets
+`meshLook: { metal: 1, baked: 0, clearcoat: 0.3 }` (the defaults, 0.3 metal and a tenth of the
+atlas as its own light, suit the older photographed atlases). The game shows a set's modelled
+pieces only when its pack has both sides. To look at it in the game before shipping, name the
+pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
+`TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
+Royal Navy's queen and rook were the first through (2026-12-11).
+
+## 8. Tripo + Blender (`tripo.py`): the method since 2026-12-17
+
+The owner, 2026-12-12, on the live Imperial, Pharaoh, Manhattan, Royal Army and Olympian sets
+(all shaped by the free model, section 5): "Every piece should look like a royal piece of art.
+Not like badly crafted clay." They paid for Tripo (the commercial picture-to-3D service) and
+asked for **all the pieces** to be made "with that + blender", with "top class instructions".
+So every piece is now sculpted by Tripo from the owner's picture and finished in Blender with
+section 7's kit. The bar is unchanged: the owner's picture, seen up close on the Collection
+turntable, and the owner says it matches before a set ships.
+
+**Who does what.** The sets lead runs Tripo for every group: the key and the prepaid balance
+stay in one place (never in the repo, a log, memory or a message; see the top of `tripo.py`).
+Set threads make the inputs, then finish the models in Blender, export, and show the owner.
+
+**The inputs are the instructions.** Tripo reproduces what it is shown, so the picture is
+everything. One PNG per piece in
+`/mnt/project-files/set-remodel/tripo-inputs/<set>/<side>-<type>.png` plus a `README.md`
+(where each picture came from, its flaws):
+- the owner's own picture of that piece (`pics/<set>-ref` cut-outs, else the approved hero or
+  design picture), at full source resolution, never downscaled, never recoloured;
+- RGBA with a transparent background; the alpha is a clean mask: no floor, shadow, table
+  reflection, neighbouring piece, or fringe of the old background; open gaps stay open;
+- the whole piece, upright, in a front view (a side view where the design is a side view, as
+  for animals with riders), 24 px margin;
+- a picture that is cut off, hidden behind another piece, split by a mask gap or seen 3/4 gets
+  a clean front redrawn first (section 1); say which in the README.
+- Sets drawn after a franchise (Orcs and Elves, Sun Kingdom, Galactic) use their original
+  redrawn designs, never the close-copy references.
+
+**A run** (sets lead; from `apps/web-prototype`):
+
+```
+python3 tools/model/tripo.py balance
+python3 tools/model/tripo.py run /mnt/project-files/set-remodel/tripo-inputs/<set> \
+    /mnt/project-files/set-remodel/tripo/<set> [--only w-k,b-q] [--max-cost 15]
+```
+
+Each picture is centred on a transparent square (the piece 88% of its height, every source
+pixel kept), uploaded, and made on the newest H model (H3.5) with PBR textures at 8K
+(`extreme`) and detailed (Ultra) geometry; inputs under 1536 px are upscaled by Tripo first.
+That is $0.75 a try (`--preset hd`, $0.65, for 4K-class textures; `shape`, $0.45, untextured).
+Up to six run at once. Each piece's folder gets `input.png`, `task-<n>.json`, `model-<n>.glb`,
+Tripo's `render-<n>` and `model.glb` (a copy of the newest good try: the project files' folder
+takes no symlinks); `ledger.tsv` logs every task and its cost. Two tries a piece at most without
+asking the sets lead (`--again --seed N` makes a new one); a run stops at `--max-cost`. A task
+that was paid for is never sent again: if a run stops before its tasks end (or a download
+fails), `tripo.py fetch OUT` collects them (Tripo keeps the links about a day), and `run` skips
+a piece whose last try was never collected. `tripo.py status OUT` lists every piece's tries.
+
+**Judge Tripo's model before finishing it.** Look at it from the front, both sides and the
+back: Tripo's render plus `/opt/bv/bin/python tools/model/bl.py turntable MODEL.glb OUT.jpg`
+(front, both sides and back in one picture). Redo a piece (new seed, or a cleaner
+picture) when: its outline or proportions differ from the picture; a crown point, cross,
+merlon, stone, band, face, weapon or tail is missing, doubled or fused; a surface is melted,
+lumpy or soft where the picture is crisp; the back or sides are smeared or blank; a turned
+piece is not round. Small lumps on turned bodies are fine: Blender replaces those surfaces.
+
+**Finishing in Blender** (`sets/<set>_bl.py`, section 7's kit; Tripo's model is a part like
+any other): `TRIPO = '/mnt/project-files/set-remodel/tripo/<set>'` in the module and
+`P.tripo()` in a piece's model stands Tripo's model on its foot at height 1, turns it to face
+the picture's camera (Tripo builds a model looking the way its picture looks; of the yaws that
+fit, the one nearest that front is kept, `bl.TRIPO_FRONT`) and warps it gently until its
+outline is the cut-out's: a turned piece ring by ring round its axis, a figure (`turned=False`,
+the default for knights) band by band across the picture. Tripo's sculpt and textures stay
+for everything carved: crowns, crosses, finials, knights, figures, emblems, ornament. `cut=h`
+keeps only what stands above height h, for a crisp part below. A GLB whose geometry is Draco or
+meshopt compressed (this Blender reads neither) is decoded first by glTF-Transform through npx
+(`bl.plain_glb`, a `.plain.glb` beside it); WebP textures import as they are.
+`P.gild(ob, MATS[side]['gold'], coat=0.5)` reads Tripo's colour map as two materials: its gold
+texels (hue 20-64 degrees, saturation and value at least 0.3 and 0.2; it prints their share, to
+tune the bounds by) become true metal toned toward the set's gold, the rest polished stone under
+a clear coat; the new colour, metal and roughness maps feed both the check render and the bake. Under a
+turned piece's lumpy body put a crisp `P.fit` + `P.lathe` (sink touching parts 1 to 2 mm into
+each other: faces that only meet bake to dark rings in the game). Then real materials, judged
+against the picture: gold as true metal in the set's own gold (measured from the picture),
+stones as cut glass with a little glow, marble or ivory polished with veins, lacquer deep and
+glossy, wood with its grain. The check is section 7's (IoU >= 0.985 for turned pieces, about
+0.97 for figures, every detail present), then `blpack.py` bakes Tripo's full detail into the
+game mesh's maps, and the trial pack is shot in the game's Collection turntable as well as on
+the board.
+
+**Before any merge**: a sheet per set, both armies: the owner's picture | the Blender model |
+the game's turntable, and the owner says it matches. The 2026-12-11 merge hold stands until then.
+
+```
+TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' VIEWS=turn \
+    node tools/model/shots.js <set> /tmp/<set>-game        # <side>-<type>-t0/t90/t180/t270.png
+python3 tools/model/tripo.py sheet /mnt/project-files/set-remodel/tripo-inputs/<set> \
+    /mnt/project-files/set-remodel/tripo/<set> SHEET.jpg --game /tmp/<set>-game \
+    [--col 'Blender=/tmp/<set>-bl/{piece}.jpg'] [--sides w]
+```
+
+A row per piece: the picture, Tripo's render, any `--col` (a path with `{piece}`), and the
+game's front, side and back.
 
 ## Sets, packs and who has them
 

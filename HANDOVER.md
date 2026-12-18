@@ -1,0 +1,363 @@
+# Chackmate handover
+
+Written 18 December 2026, when the owner moved further development to another AI coding tool.
+It collects what the code alone does not tell you: the owner's standing rules, the state of every
+piece of work, how things get built and deployed, and what went wrong before. Read it once in full
+before changing anything, then keep it up to date as the project's memory.
+
+The repo's own READMEs stay the source for *how the code works*:
+`README.md`, `apps/web-prototype/README.md`, `apps/website/README.md`,
+`apps/web-prototype/tools/model/README.md` (the 3D set pipeline, the longest and most important),
+`packages/style/README.md`, `services/realtime/README.md`, `deploy/README.md`, `apps/unity/README.md`.
+
+Reference pictures (mock-ups, character sheets, set designs and photos) are **not** in the repo.
+They ship separately as `chackmate-references.zip`; section 11 lists what is in it.
+
+---
+
+## 1. What Chackmate is
+
+A premium 3D chess game for every age, by **Chacklate LLP** (Mumbai, India). The coach is
+**Rooky**, a fun-loving 3D horse (chestnut coat, white blaze, golden mane, big grin, ruby scarf).
+The player travels through nine eras (Egypt, Greece, Rome, Mughal India, Ming China, Venice,
+Paris, Russia, New York), beats each era's champion to stamp a passport and win that era's set.
+About 49 collectible piece sets, boards and rooms; lessons, 13 skill trainers, puzzles,
+mini-games, variants (Chaturanga, Chess960, King of the Hill, Three-check, Xiangqi),
+a Progress page, the Club, and online play with friends and strangers.
+
+Brand facts: soft currency "Choco Coins"; Russia's set is "Tsarina's Treasure"; logo is a gold
+knight crest on a plum disc; hero headline "Chess, through the ages."; the owner's other brands
+are Aertrip (travel), Nibbland and Jong Club (a mahjong game that is the visual benchmark).
+Contact addresses used on the site: bite@chacklate.com (general), support@chacklate.com,
+legal@chacklate.com. Instagram @chacklate and @Chackmate.
+
+## 2. Where things live
+
+| What | Where |
+| --- | --- |
+| Code | this repo, `main` branch. Monorepo: see `README.md` |
+| Web game (single HTML file) | `apps/web-prototype` → `dist/chackmate.html` (committed; CI fails if stale) |
+| Story website | `apps/website` → `index.html` (committed; CI fails if stale) |
+| Shared style guide | `packages/style` (tokens, components, i18n rules, utilities) |
+| Engine, coach, puzzles | `packages/chess-core` (in-house engine, no Stockfish, no licence needed) |
+| Content (lessons, puzzles, catalog, translations, voice lines) | `packages/content` |
+| Game server (accounts, ratings, store) | `services/game-server` (built and tested, **not deployed**) |
+| Online play relay | `services/realtime` (Cloudflare Worker + Durable Object per room) |
+| Unity native clients | `apps/unity` (starter only: C# rules + online client, never opened in the editor) |
+| 3D set pipeline | `apps/web-prototype/tools/model` (Blender `bl.py`, TripoSG, Tripo runner, packer) |
+| Mesh packs | `apps/web-prototype/meshes/<pack>.bin` (older ones `.txt`) |
+| Voice recording | `tools/voice`, `apps/website/tools/record-guide.py` (Kokoro-82M, offline) |
+
+**Public sites (Cloudflare Pages, static, direct upload, no Git integration):**
+
+- Game: `chackmate.chacklate.com` (Pages project `chackmate`, branch `prod`) and
+  `beta-chackmate.chacklate.com` (project `chackmate-beta`, branch `beta`). The owner wants
+  **both updated together**.
+- Story website: `chacklate.com/chackmate/` and `beta.chacklate.com/chackmate/`, inside Pages
+  projects `chacklate` / `chacklate-beta`. The hub around it is assembled by an `assemble.py` +
+  `deploy/tools/hostmap.js` that are **not in this repo** (nor in the owner's other repos); ask the
+  owner for them before redeploying the hub. The Chackmate part is `apps/website/build.py --preview` output.
+- Online relay: `wss://chackmate-rt.luvkesh.workers.dev` (`DEFAULT_URL` in `src/wsroom.js`; only
+  https pages use it). In the Claude-hosted preview, online play used the artifact "room"
+  capability instead (`src/relay.js`); on the public site it uses the Worker.
+
+**Claude-only previews (will not carry over):** the game and website were also published as
+claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB website page). Those
+limits shaped some code (packs served as `.wasm`, voice as base64 `bundle/*.txt` parts). On
+Cloudflare Pages the limits are 20,000 files and 25 MiB a file, so files over 25 MiB are left out
+when deploying (three voice MP3s).
+
+**Accounts and secrets.** Cloudflare (Pages + Workers) is the owner's account; Wrangler is logged
+in on the owner's Mac. Unity Cloud project "Chess", id `b6fd69f8-9193-4b5b-9026-204352ecf4d4`.
+Never commit keys. The owner once shared a Tripo API key; it must never be stored in the repo, in
+notes or in logs, and Tripo is now switched off (section 7).
+
+**Deferred until after beta (owner's decision):** domain for the game server, server hosting,
+payment and email providers, app-store accounts, Unity licence, art/voice vendors, final prices.
+The privacy page leaves provider names blank until then.
+
+## 3. Building, testing, merging
+
+Needs Node 22.5+ and Python 3. No npm install for the main apps.
+
+```sh
+python3 apps/web-prototype/build.py        # game → dist/chackmate.html (+ dist/meshes)
+python3 apps/website/build.py              # website → index.html
+python3 apps/website/build.py --preview D  # stand-alone website copy for hosting
+```
+
+CI (`.github/workflows/ci.yml`) runs engine, coach, mentor, content, style-guide, relay, progress,
+voice, guide, tale, pitch, tips, looks, i18n, club, mini-game, rules and sound tests, a stale-dist
+check for both builds, the server tests, Docker and Unity core. Most important CI rules:
+
+- **Rebuild and commit `dist/` and `apps/website/index.html`** after changing `src/`, `packages/`
+  or a mesh pack. A PR that adds or changes a pack runs the game build, then the website build
+  (the website reads `CHACKLATE_PACKS`/`CHACKLATE_OFF` from the built game), and commits both.
+- **Every new string in all 10 languages** (section 5).
+- **One style guide**: no styles in `shell.html`/page templates, no fixed `style=""`, a token is
+  defined once, no byte-identical duplicate files (`packages/style/test/style.test.js`).
+- **Voice clips must match their text**: changing a guide line, coach line or translation means
+  re-recording it, or `voice.test.js`/`guide.test.js` fail.
+
+Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 27
+sizes × 10 languages: overlap, clipped text, sideways scroll), `tools/puzzle-flow.js`,
+`tools/button-contrast.js`, `test/online.e2e.js`.
+
+**Merging (owner's standing approval):** PRs merge on their own once CI is green. The owner
+reviews the finished version. Exception: a chess-set PR merges only after the owner has seen a
+picture | model | in-game sheet and said yes.
+
+## 4. The owner's standing rules
+
+These were each said, often several times. Treat them as requirements.
+
+**Look and feel**
+- Premium, **never casino**. Jong Club is the benchmark for polish.
+- Fonts: **Cinzel** for short display words and numbers; **Cormorant Garamond 600** for longer
+  headings; Jost for body. Not all caps everywhere.
+- A single gold rule under headings. **No diamond ornaments.**
+- **Icons**: feature, lesson and hero icons are **3D illustrative colourful renders**, never flat
+  line icons, glyphs or emoji. Small UI controls may stay drawn SVG. Website hero icons are cut
+  from the owner's own mock-ups (`apps/website/tools/icon-cuts.json`).
+- Short copy. No repeated items in any showcase. Consistent 18 px spacing rhythm. Arrows never
+  overlap text.
+- **One style guide** for game and website: one definition of each element, one copy of each
+  icon or picture, CSS in the shared stylesheets, not in-page or inline. The owner picked the
+  website's look for the gold button, gold lettering, card corners (22 px), small grey text and
+  outline buttons everywhere; only the page background differs (game `#0d0806`, site `#120c0a`).
+- Showcase demos use the **real renderer or real in-game clips**, never flat mock-ups.
+- Respect `prefers-reduced-motion`.
+- **Before every release, check desktop, iPad and a 390 px phone** for overlap, clipped text and
+  sideways scroll.
+- **Performance**: the owner saw heavy lag even on high-end devices (Nov 2026). Watch the frame
+  rate on every scene change; check low-end Android and web load time.
+
+**Matching references (said four times)**
+- When the owner gives a reference picture or mock-up, match it to about **99%**, never settle at
+  95%. Keep comparing side by side and revising.
+- Pieces or characters built from simple shapes in code were rejected ("kiddish and similar",
+  hunched kings, ugly queens). Use real 3D tools.
+- **No balloon pieces** (standing rule for every set): no puffy, inflated, soft-relief pieces
+  (picture cut-outs blown up into 2.5D). Every piece is a true 3D shape that looks exactly like its
+  inspiration. "Every piece should look like a royal piece of art": natural scratches, shiny
+  gems, intricate patterns, real materials (matte or polished stone, marble, ceramic, metal, gold,
+  wood, lacquer), symmetrical where the real object is.
+- Sets with no reference: show the owner design pictures to choose from first.
+- **Third-party IP**: the sets inspired by Warcraft, Mario and Star Wars ("Orcs and Elves",
+  "Sun Kingdom and Shadow Legion", "Galactic Blue and Red") stay **original designs in that mood**:
+  no franchise names, logos, characters or signature props. Their pictures are mood only.
+- Licences: Hunyuan3D is refused (its licence excludes the EU, UK and South Korea). TripoSR and
+  TripoSG (MIT) are fine. Check a tool's licence before using it.
+
+**Rooky and voices**
+- The coach is just "Rooky". Voice: about 30, sweet, excited, fun, not serious. The approved
+  English voice is the Kokoro blend `am_puck,am_liam` at speed 1.05 ("Toby"). Keep it constant.
+- Rooky's move comments are natural sentences, **never notation**. Rooky **never says prices**.
+- No "Shh"/hush openers; any hush is a soft whisper, never voiced.
+- Pronounce "Machu Picchu", "Mohenjo-daro", "Sounion", "Xiangqi", "Chaturanga" correctly
+  (`tools/voice/say.py`).
+- Subtitles optional, off by default. Heart and George are alternate coach voices (no faces).
+- Character voices go from kiddish to adult as the opponents grow (up to the dragon).
+- Recorded voices exist for en, hi, es, fr, pt, zh (French Rooky = the clearer French + Rooky blend
+  the owner picked). ar, bn, ru, ur use the device's speech voice.
+- Website audio tour: one control bottom right, exactly like Jong Club's; every section has Rooky
+  commentary. The game has the same panel.
+
+**Sound and effects**
+- Piece sounds are natural, ASMR-like, with true weight and material. No sound packs: the sound
+  follows the set's and board's material.
+- Capture and winning effects are dramatic and distinct per pack; fire and lightning are the
+  benchmark. No dimming overlay on effect previews.
+- In-room billboard ads are crisp, undistorted and well designed.
+
+**Audience, money and data**
+- **All ages** (changed 17 Nov 2026 from children-first): "The game should not be so locked
+  up... Only grown-ups are expected to make payments. It's not our role to prevent payments from
+  kids." Real-money steps still sit behind a simple grown-up check.
+- Nothing bought changes gameplay or rating.
+- No chat with strangers: made-up names and six preset reactions only. Every online game is timed,
+  **10 minutes a side at most**.
+- Children's progress data stays on the device (the Progress page compares with the animal
+  friends, not other players). Location is optional, only the city is kept.
+- Website: no cookies; it keeps Cloudflare's cookieless Web Analytics, and the footer says
+  "Made in India · No cookies." The privacy page names Cloudflare.
+- Leave out anything with nothing real behind it, and say so.
+- The owner reviews legal texts themself; there is no lawyer step.
+
+**Languages**
+- All 10: en, zh (Simplified), hi, es, fr, ar, bn, pt, ru, ur. ar and ur are right-to-left.
+- Nothing may stay English after switching language: UI, lessons, stories, rules, Rooky's lines,
+  narration. Names (Rooky, the animals, Chackmate, set/board/room names) stay as they are.
+- The game addresses the player with *aap* in Hindi; the website uses *tum*.
+- Hindi piece words: Raja, Rani/Wazir, Haathi, Oont, Ghoda, Pyada; Shah, Shah-maat.
+- Hindi was reviewed; the other eight are machine translations marked "check".
+
+**Process**
+- New downloads and tools need the owner's OK, naming the tool.
+- Spend nothing on paid services without the owner's word for that use.
+- When the owner sends screenshots, look at them before acting: they sometimes say "characters"
+  when they mean chess pieces.
+
+## 5. Translations in practice
+
+- UI strings: `t('area.key')` in code, rows `{en, hi, ...}` in `packages/content/i18n/<area>.json`.
+- Longer content: `packages/content/i18n/text/<lang>.json`, keyed by the English.
+  `node apps/web-prototype/tools/i18n-text.js <lang>` lists gaps.
+- Website: `apps/website/i18n/<lang>.json`; `python3 apps/website/build.py --missing <lang>`.
+- `READY` in `src/i18n.js` and `apps/website/build.py` controls which languages are offered.
+
+## 6. Recording voices
+
+Kokoro-82M (Apache-2.0), offline, CPU. Recipe that worked: `pip install kokoro==0.9.4 soundfile`
+in Python 3.12, `misaki[zh]` for Chinese, the spaCy `en_core_web_sm` wheel, `HF_HUB_OFFLINE=1`
+with the model cache. `tools/voice/pauses.py` adds the pauses (comma 0.14 s, stop 0.4 s, eased
+room tone, no hard cuts). Recorders: `tools/voice/record.py` (lesson voices),
+`record-guide.py`, `record-tales.py`, `record-words.py`, `record-rooky.py` (Rooky's lines in all
+42 English coach voices), `record-lang.py` + `lang-lines.js` (other languages, speakers in
+`tools/voice/langs.json`), `apps/website/tools/record-guide.py`. They resume where they stopped.
+Long runs take hours on 4 CPUs.
+
+## 7. The 3D chess sets: the hardest open problem
+
+This is where most of the effort went and where the owner is least satisfied.
+
+**History of methods (all rejected or not good enough so far):**
+1. Pieces shaped in code (lathe profiles, `src/kit3d.js`, `src/pieces3d.js`): "kiddish and similar".
+2. Picture-on-shape relief packs from the owner's reference photos (Nov 2026): read as balloons.
+3. True 3D with **TripoSG** (MIT, free, image to mesh, `tools/model/sculpt.py`): real 3D but soft
+   and dark; owner called the live ones "badly crafted clay" (12 Dec).
+4. **Blender modelling** in code (`tools/model/bl.py`, lathe of the fitted outline, gold bands,
+   cut gems, TripoSG for knights and figures): Olympian got "close, keep refining", Maharaja
+   "20% close", knights "horrendous". README section 7.
+5. **Tripo (paid) + Blender finish** (`tools/model/tripo.py`, README section 8): ordered by the
+   owner 12–17 Dec, runner built and proven on stand-ins, but **never run**: the API balance was $0.
+6. On 18 Dec the owner said: **"I don't want to use Tripo. Can you give me a free alternative?"**
+   Tripo is OFF; spend nothing (the key was deleted, nothing was ever spent). The owner then wrote
+   **"OK TRELLIS"**: **Microsoft TRELLIS / TRELLIS.2** (MIT, free) with a Blender finish, trialled
+   on Olympian against TripoSG. The cloud containers have **no GPU**, and TRELLIS needs a big
+   CUDA card (TRELLIS.2 24 GB+), so it runs only through Hugging Face's free ZeroGPU demos
+   (`microsoft/TRELLIS.2`, `trellis-community/TRELLIS`, called with `gradio_client`; both hosts
+   are allowed in the Default environment). Anonymous calls are refused (the containers share
+   one exit address, whose free minutes are used up), so it waits on the owner's free Hugging
+   Face account and token, saved as an environment secret, never in chat. Free quota is 5 GPU
+   minutes a day, about one TRELLIS.2 piece (each run asks for 4 minutes); Hugging Face PRO
+   ($9 a month, only with the owner's word) gives 40. TripoSG runs on the container's CPU
+   meanwhile (`tools/model/tsg.py`, about 7 to 10 minutes a piece). `Piece.tripo(path=...)` and
+   `Piece.gild()` in `bl.py` finish any model's GLB, and `tripo.py sheet` makes the owner's
+   comparison sheet; `tripo.py`'s run commands are Tripo-only and unused.
+
+**What a good result needs (lessons):** clean, sharp, front-facing, symmetrical hero pictures
+first (one per piece, 12 per set); a mesh with crisp turned bodies (lathe) under generated
+crowns/figures/knights; real materials (metal gold, glossy stone, gems as opaque glossy, not
+glass); then the owner sees picture | model | in-game turntable before anything merges.
+The owner's 18 Dec note on the latest Group 7 design pictures: "not super finished like
+jewellery, some pieces not even symmetrical". Fix used: mirror each picture's left half about
+the piece's axis (not knights), then img2img with a Fabergé-jewellery prompt.
+
+**Rules for packs:** one pack per set (`meshes/<pack>.bin`); every piece fits its square;
+height order king > queen > rest (game heights about k 1.62–1.7, q 1.43–1.5, b 1.24–1.32,
+n 1.06–1.15, r 0.97–1.0, p 0.72–0.78); pieces face the opponent (game +z). Packs stay
+full detail (~7 MB each). Only **20 sets get true 3D on the web** (`WEB` in `build.py`):
+regency, staunton, pharaoh, olympian, imperial, maharaja, dynasty, murano, ruby-pearl, tsarina,
+manhattan, sarsen, marble, norse, robots, harappa, inca, sunshadow, cocoa-gilt, forest. Others
+show coded pieces on the web; the future app gets every set. `KEEP` lists older live packs.
+
+**Sets by group and state at handover:**
+
+| Group | Sets | State |
+| --- | --- | --- |
+| Forest | forest | True 3D (TripoSG), live since PR #232 |
+| G1 | navy, sapphire, fantasy, opulent (pack classic1) | Navy Blender round 1 shown (IoU .95–.985); round 2 paint work was lost. Sapphire TripoSG PR #265 open. Tripo inputs ready |
+| G2 | pagoda, pharaoh, ocean, manhattan (classic2) | Older packs live; owner called Pharaoh and Manhattan "clay". Inputs being prepared |
+| G3 | astral, elemental, lumen (Light and Void), clockwork, neon (glass1, lumen1) | Clockwork, Neon, Light and Void interim live; owner said Light and Void "only 10% there". None in the web 20 |
+| G4 | dino, jarl, rune (figures2), elves, sunshadow, galactic (figures3) | Franchise-mood sets need original designs; owner asked for redraws closer to their pictures (still original) |
+| G5 | olympian, imperial, sounion, harappa, inca, sarsen, norse | Olympian, Imperial, Harappa TripoSG live (#240, #258, #261) and called "clay"; Blender Olympian "close, keep refining"; Blender modules backed up in the project files (`group5-3d/blender/src`) because a GitHub push failed |
+| G6 | regency, staunton, tsarina, falcon, crystal, celestial, peacock | Regency live (#249); all seven designs approved; Staunton + Tsarina TripoSG PR #270 held as draft; Blender first passes .93–.97 |
+| G7 | army (india1), maharaja, chaturanga, dynasty, murano, robots, astro | Maharaja Blender rejected ("20% close": granite not marble, gold rim wrong, jewels misplaced); redo in progress. Robots design B picked; Murano A2, Astro C, Ming (dynasty) waiting on the owner |
+| Colour sets | ruby-pearl, marble, cocoa-gilt, jade-onyx, gold-silver, ruby-chocolate, milk-dark, caramel-cream | Owner asked for a third design C for all eight; C sheets shown 10 Dec, pick pending. Coded pieces live |
+
+Design sheets, picks and per-piece input pictures for all of these are in the reference zip.
+
+**Tools in `tools/model`:** `bl.py` (Blender kit: `Piece.lathe/figure/paint/tripo/gild`, check by
+outline IoU against the cut-out, target ≥ .985), `blpack.py` (Blender → game pack), `tsg.py` and
+`sculpt.py` (TripoSG), `tripo.py` (paid API runner, now off), `pack.py` (pack format, `tobin`),
+`shots.js` (in-game shots and turntables), `sheet.py`, `hero.py`/`sam.py`/`remask.py` (cut-outs
+with Segment Anything), `setup.sh` (pins). Blender runs as `pip install bpy` (5.3, Python 3.13)
+on CPU; render one piece per process (several at once ran out of memory on 15 GB).
+
+## 8. Characters
+
+18 animals (`packages/content/campaign.json`): Rooky (horse, coach); opponents bunny, beaver,
+squirrel, tortoise, raccoon, giraffe, raven, dragon; era champions cat, owl, wolf, elephant,
+panda, lion, rooster, bear, eagle (named Skye). Portraits are cut from the owner's 18 reference
+sheets (`tools/characters/from-refs.py` → `src/art/avatar-<animal>.webp`) and animated in WebGL
+by `src/live.js` (breathing, sway, blink, Rooky talks). The owner approved this ("looks great").
+Code-sculpted 3D characters were rejected (all looked the same, "old school and goofy", thin
+necks); do not go back to them. The full-body poses on the sheets are unused so far. The owner
+wants characters "like AAA games", cute and modern, each with its own face, clearly distinct.
+
+## 9. The website
+
+Built to the owner's 16 Nov brief (19 images in the reference zip, `website-mockups/brief-*`),
+which superseded the earlier 12 mock-ups. Story order: Prologue hero, I Meet Rooky (Learn),
+II Training and Puzzles, III Progress, IV Friends, V Worlds/Ages, VI Collection/Effects/Rewards,
+VII Pricing, Epilogue. Header: LEARN · TRAIN · PROGRESS · FRIENDS · WORLDS/AGES · COLLECT ·
+PRICING · ABOUT. The page drives a live 3D table with the game's own renderer. "No internet
+required" was removed on request. CSS lives in `apps/website/src/site.css`. Phone rules from the
+owner's iPhone review are in `apps/website/README.md` and the code comments. When a set's look
+changes, re-shoot its website pictures (`tools/shoot.js`, `shoot-tabs.js`, `record-fx.js`).
+Last open item: the owner was asked whether Section II should use the mock-up's chestnut Rooky
+instead of the "Trainer" Rooky; no answer yet.
+
+## 10. Open work at handover
+
+In flight on 18 Dec (the owner said "continue what's on" while moving):
+- Set redo in all groups (section 7): the free method is on trial on Olympian (TRELLIS against
+  TripoSG, Blender finish); TRELLIS waits on the owner's free Hugging Face token.
+- Open PRs: **#265** Sapphire true 3D, **#270** Staunton + Tsarina true 3D (draft, held).
+- Owner to pick colour-set designs (C), Murano A2, Astro C, Ming; Robots B picked.
+- Owner's review pending of: the website, the king-falling ending, Rooky's horse look, the Three
+  Phases of Chess lesson, the Section II Rooky question above.
+- An earlier question to answer: whether the Ra7 "best move" hint was a bug (see the hints thread
+  history; check `packages/chess-core/src/coach.js` hints against real positions).
+- Game server, payments, email, store accounts and Unity: deferred (section 2).
+
+**Deploying the game (as done so far):** on the owner's Mac, with Wrangler logged in:
+`python3 apps/web-prototype/build.py`, stage `apps/web-prototype/public/.` + `dist/meshes` +
+`dist/chackmate.html` renamed to `index.html`, delete files over 25 MiB, then
+`npx wrangler@4 pages deploy <dir> --project-name chackmate --branch prod` and again with
+`--project-name chackmate-beta --branch beta`. About 18,000 files (Pages caps at 20,000).
+The relay: `cd services/realtime && npx wrangler deploy`.
+
+## 11. The reference pack (`chackmate-references.zip`)
+
+| Folder | What |
+| --- | --- |
+| `website-mockups/` | The 16 Nov website brief (`brief-*.png`), the earlier mock-ups (`mock-m*.png`), hero icons |
+| `menu-mockups/` | The 21 Nov game menu brief: Home, Play, vs AI, Play a Friend, Online, Variations, Journey |
+| `characters/` | The 18 character/boss reference sheets |
+| `sets/owner-reference-photos/` | The owner's photos for sets that have a real reference, named `<set>-<id>` |
+| `sets/franchise-mood-only/` | Mood pictures for the three franchise-inspired sets: **never copy them** |
+| `sets/design-sheets*/` | Design sheets shown to the owner for sets with no reference (incl. colour sets A/B/C) |
+| `sets/picks/` | The design pictures the owner picked |
+| `sets/per-piece-inputs/<set>/<side>-<type>.png` | One clean picture per piece, prepared as input for image-to-3D |
+| `sets/balloon-audit/` | The audit of which live pieces look puffed |
+
+The repo also holds per-piece cut-outs in `apps/web-prototype/tools/model/pics/<set>/`.
+
+## 12. Things that went wrong before (so they don't again)
+
+- Work lived only in a cloud machine and was lost when it was reset (Navy round 2). Push often.
+- Two sessions changing the same mesh pack cannot be merged: one owner per pack.
+- A slightly-too-small crop silently clips crowns and bases. Cut wide.
+- Segment Anything can swallow a same-coloured neighbour or drop a thin staff; look every time.
+- SDXL img2img at high strength invents details; clean the cut-out first.
+- Big lathe parts that only touch leave dark rings in the game: sink them 1–2 mm into each other.
+- In Blender, set an image's colour space before writing its pixels, or it renders black.
+- Small glass gems render pale pink; use an opaque glossy material for rubies.
+- Building pieces taller than the height table crowds the board.
+- Website picture changes must stay small; the page was once near 16 MB.
+- `page.screenshot` times out on a busy machine with the live scene: pause the scene
+  (`__view.setPaused(true)`) and capture with CDP.
+- On Safari, size the 3D canvas with `100lvh` so toolbars never resize it.
+- Every online game must stay ≤ 10 minutes a side, and there is no free text chat.

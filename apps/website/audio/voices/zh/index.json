@@ -1,0 +1,121 @@
+{
+ "friend-truffle": {
+  "who": "truffle",
+  "voice": "zf_xiaoxiao",
+  "speed": 1.04,
+  "pitch": 5.5,
+  "text": "嗨！我是 Truffle。我刚学会棋子怎么走。我们一起玩吧！"
+ },
+ "friend-bramble": {
+  "who": "bramble",
+  "voice": "zm_yunjian",
+  "speed": 1.0,
+  "pitch": 4.5,
+  "text": "你好，我是 Bramble。我喜欢一子一子地搭建我的阵地。"
+ },
+ "friend-zippy": {
+  "who": "zippy",
+  "voice": "zm_yunjian",
+  "speed": 1.14,
+  "pitch": 3.8,
+  "text": "Zippy 来了！预备，开始，进攻！"
+ },
+ "friend-shelly": {
+  "who": "shelly",
+  "voice": "zf_xiaoxiao",
+  "speed": 0.9,
+  "pitch": 2.8,
+  "text": "你好。我是 Shelly。我慢慢来，而且从不放弃。"
+ },
+ "friend-rocco": {
+  "who": "rocco",
+  "voice": "zm_yunjian",
+  "speed": 1.02,
+  "pitch": 1.8,
+  "text": "嘘！我是 Rocco。我藏着几手妙招。你能看出来吗？"
+ },
+ "friend-ivy": {
+  "who": "ivy",
+  "voice": "zf_xiaoyi",
+  "speed": 0.97,
+  "pitch": 0.8,
+  "text": "上面向你问好！我是 Ivy，我能看到整个棋盘。"
+ },
+ "friend-onyx": {
+  "who": "onyx",
+  "voice": "zm_yunjian",
+  "speed": 0.94,
+  "pitch": 0,
+  "text": "呱！我是 Onyx。我每一步都算清楚。你呢？"
+ },
+ "friend-ember": {
+  "who": "ember",
+  "voice": "zm_yunjian",
+  "speed": 0.86,
+  "pitch": -3.2,
+  "text": "这么说，你敢挑战 Ember the Dragon？来下一局吧！"
+ },
+ "world-egypt": {
+  "who": "miu",
+  "voice": "zf_xiaoxiao",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "你学得很好。现在来和我下一盘吧！赢了，Pharaoh's Treasure 棋子套装就归你。"
+ },
+ "world-greece": {
+  "who": "sophie",
+  "voice": "zf_xiaoyi",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "让我们看看你是不是像猫头鹰一样聪明。赢了，Olympian Marble 棋子套装就归你。"
+ },
+ "world-rome": {
+  "who": "marcus",
+  "voice": "zm_yunjian",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Ave！让我看看罗马人的勇气。赢了，Imperial Rome 棋子套装就归你。"
+ },
+ "world-mughal": {
+  "who": "moti",
+  "voice": "zm_yunjian",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "欢迎来到皇帝的宫廷。赢了，Maharaja's Jade 棋子套装就归你。"
+ },
+ "world-ming": {
+  "who": "bao",
+  "voice": "zf_xiaoxiao",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "你好！耐心和敏锐的眼睛能赢棋。打败我，Ming Porcelain 棋子套装就归你。"
+ },
+ "world-venice": {
+  "who": "marco",
+  "voice": "zm_yunjian",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Benvenuto！让我们看看你能用后做些什么。赢了，Murano Glass 棋子套装就归你。"
+ },
+ "world-paris": {
+  "who": "gaston",
+  "voice": "zm_yunjian",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bonjour！在巴黎，每个兵都梦想变成后。赢了，Ruby & Pearl 棋子套装就归你。"
+ },
+ "world-russia": {
+  "who": "mishka",
+  "voice": "zm_yunjian",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Privet！你能在残局里赢一头熊吗？赢了，Tsarina's Treasure 棋子套装就归你。"
+ },
+ "world-deco": {
+  "who": "skye",
+  "voice": "zf_xiaoyi",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "欢迎来到世界之巅！这是最后的挑战。赢了，Manhattan Deco 棋子套装就归你。"
+ }
+}
