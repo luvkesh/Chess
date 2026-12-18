@@ -7,6 +7,8 @@
 #   bash apps/web-prototype/tools/model/setup.sh pictures   the picture maker only (12 GB)
 #   bash apps/web-prototype/tools/model/setup.sh triposr    the depth helper only (1.7 GB)
 #   bash apps/web-prototype/tools/model/setup.sh triposg    the true-3D model's weights (7.5 GB; not part of "everything")
+#   bash apps/web-prototype/tools/model/setup.sh trellis    TRELLIS on the CPU, the free method since 2026-12-18
+#                                                           (9 GB; not part of "everything")
 #
 # What it fetches, all OK'd by the owner for this project (2026-11-13):
 #   bpy (Blender as a Python wheel, GPL), Segment Anything ViT-H (Apache-2.0, ONNX export
@@ -15,6 +17,10 @@
 #   fp16 VAE (MIT). TripoSG's weights (VAST-AI/TripoSG, MIT; OK'd 2026-11-14, and what they make
 #   may ship: owner, 2026-12-03). Only its weight files are fetched: VAST's own code carries
 #   Tencent licences in two places and is never downloaded or run (tsg.py is our runner).
+#   Microsoft TRELLIS (MIT; owner wrote "OK TRELLIS" 2026-12-18): its code at a pinned commit, its
+#   TRELLIS-image-large weights without the gaussian and radiance-field decoders, FlexiCubes
+#   (Apache-2.0) at a pinned commit where TRELLIS expects it, and DINOv2-L/14 with registers from
+#   timm's copy (Apache-2.0); spconv's CPU build (Apache-2.0). trellis_cpu.py is our runner.
 #   Nothing else: a new tool or model needs the owner's OK first.
 #
 # Where things go (override with the variable in brackets):
@@ -24,6 +30,8 @@
 #   ~/.cache/chackmate/pv         picture venv (torch)    [CHACK_PV]
 #   ~/.cache/chackmate/sdxl       SDXL-Lightning files    [SDXL_DIR]
 #   ~/.cache/chackmate/triposg    TripoSG weights         [TRIPOSG_DIR]
+#   ~/.cache/chackmate/tv         TRELLIS venv            [CHACK_TV]
+#   ~/.cache/chackmate/trellis    TRELLIS code + weights  [TRELLIS_DIR]
 set -euo pipefail
 export HF_HUB_DISABLE_XET=1    # the Xet host is blocked from these containers; plain HTTPS works
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -32,6 +40,8 @@ PV="${CHACK_PV:-$HOME/.cache/chackmate/pv}"
 SDXL="${SDXL_DIR:-$HOME/.cache/chackmate/sdxl}"
 TSR="${TRIPOSR_DIR:-$HOME/.cache/chackmate/triposr}"
 TSG="${TRIPOSG_DIR:-$HOME/.cache/chackmate/triposg}"
+TV="${CHACK_TV:-$HOME/.cache/chackmate/tv}"
+TRL="${TRELLIS_DIR:-$HOME/.cache/chackmate/trellis}"
 WHAT="${*:-model pictures triposr}"
 
 model() {
@@ -86,13 +96,42 @@ print('triposg weights ready')
 EOF
 }
 
+fetch() {   # a repository at one commit, without its history: fetch URL COMMIT DIR
+  [ -d "$3/.git" ] || git init -q "$3"
+  git -C "$3" fetch -q --depth 1 "$1" "$2"
+  git -C "$3" -c advice.detachedHead=false checkout -q FETCH_HEAD
+}
+
+trellis() {
+  # its own venv: TRELLIS wants a newer torch than the pictures venv's pinned 2.5.1
+  [ -x "$TV/bin/python" ] || python3 -m venv "$TV"
+  "$TV/bin/pip" install -q --no-cache-dir torch==2.16.0 torchvision==0.29.2 spconv==2.3.8 timm==1.0.32 \
+    transformers==4.46.3 safetensors easydict plyfile imageio opencv-python-headless scipy trimesh pillow numpy \
+    "huggingface-hub>=0.36,<1" "utils3d @ git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8"
+  fetch https://github.com/microsoft/TRELLIS.git 193e0502b5cb3eb5997ec457d5340e95d09b158e "$TRL/src"
+  fetch https://github.com/MaxtirError/FlexiCubes.git 815e075a2a400d06c48d94c347674344ed6ae5c5 \
+    "$TRL/src/trellis/representations/mesh/flexicubes"
+  "$TV/bin/python" - "$TRL" <<'EOF'
+import sys
+from huggingface_hub import snapshot_download
+d = sys.argv[1]
+snapshot_download('microsoft/TRELLIS-image-large', local_dir=d + '/image-large', allow_patterns=[
+    'pipeline.json', 'ckpts/ss_flow_*', 'ckpts/ss_dec_*', 'ckpts/slat_flow_*', 'ckpts/slat_dec_mesh_*'])
+snapshot_download('timm/vit_large_patch14_reg4_dinov2.lvd142m', local_dir=d + '/dinov2-reg',
+                  allow_patterns=['config.json', 'model.safetensors'])
+print('trellis weights ready')
+EOF
+  "$TV/bin/python" -c "import torch, spconv.pytorch, timm; print('trellis venv ready, torch', torch.__version__)"
+}
+
 for w in $WHAT; do
   case "$w" in
     model) model ;;
     triposr) [ -x "$BV/bin/python" ] || model; triposr ;;
     pictures) pictures ;;
     triposg) [ -x "$PV/bin/python" ] || pictures; triposg ;;
-    *) echo "unknown part: $w (model, pictures, triposr, triposg)"; exit 1 ;;
+    trellis) trellis ;;
+    *) echo "unknown part: $w (model, pictures, triposr, triposg, trellis)"; exit 1 ;;
   esac
 done
 df -h / | tail -1
