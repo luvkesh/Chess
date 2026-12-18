@@ -46,7 +46,7 @@ MATS = {'w': {'crowngold': _GOLD, 'swirl': _ENAMEL, 'pbase': _GOLD, 'pearl': bl.
               'leaf': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9),
               'crowngold': bl.mat((90, 52, 36), 0.15, 0.5, coat=0.9), 'swirl': bl.mat((150, 140, 135), 0.2, 1.0), 'pbase': _ENAMEL, 'pearl': bl.mat((70, 30, 22), 0.05, coat=1.0, glow=0.05),
               'stone': bl.mat((255, 190, 80), 0.0, glass=1.0, ior=1.77, glow=0.6, wear=0.0), 'amber': _AMBER, 'crystal': bl.mat((255, 170, 60), 0.0, glass=1.0, ior=1.6, glow=0.45, wear=0.0),
-              'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((165, 192, 214), 0.3, 0.7, coat=0.4),
+              'body': _ENAMEL, 'gold': _GOLD, 'crown': bl.mat((80, 140, 200), 0.25, 1.0),
               'panel': bl.mat((80, 30, 10), 0.15, coat=0.9, glow=0.12),
               'heart': bl.mat((255, 210, 120), 0.5, glow=0.9, wear=0.0),
               'pilaster': bl.mat((120, 112, 106), 0.25, 1.0), 'light': bl.mat((255, 120, 0), 0.4, glow=0.2, wear=0.0),
@@ -412,20 +412,42 @@ def _glow(pic, side):
     return (m & (pic.dmask > 0)).astype(np.uint8)
 
 
-def paint(P, ob, maps):
+def paint(P, ob, maps, rounds=3):
     """give a figure's faces the material whose picture mask covers their middle (later maps
-    win; the far side as the near one)"""
+    win; the far side as the near one), then a few rounds of majority vote among neighbouring
+    faces so the parts have clean edges instead of pixel steps"""
+    import bmesh
+    me = ob.data
+    nf = len(me.polygons)
+    lab = np.array([p_.material_index for p_ in me.polygons], np.int32)
+    cen = np.array([tuple(ob.matrix_world @ p_.center) for p_ in me.polygons], np.float64)
+    yy = -np.abs(cen[:, 1])
+    cols = np.array([float(P.pic.col(x, y)) for x, y in zip(cen[:, 0], yy)]) * P.pic.f
+    rows = np.array([float(P.pic.row(z, y)) for z, y in zip(cen[:, 2], yy)]) * P.pic.f
     for mat, mask in maps:
-        gi = len(ob.data.materials)
-        ob.data.materials.append(P.m(mat))
+        gi = len(me.materials)
+        me.materials.append(P.m(mat))
         Hg, Wg = mask.shape
-        for poly in ob.data.polygons:
-            p_ = poly.center
-            yy = -abs(p_.y)
-            c_ = int(float(P.pic.col(p_.x, yy)) * P.pic.f)
-            r_ = int(float(P.pic.row(p_.z, yy)) * P.pic.f)
-            if 0 <= r_ < Hg and 0 <= c_ < Wg and mask[r_, c_]:
-                poly.material_index = gi
+        r_, c_ = rows.astype(int), cols.astype(int)
+        ok = (r_ >= 0) & (r_ < Hg) & (c_ >= 0) & (c_ < Wg)
+        hit = np.zeros(nf, bool)
+        hit[ok] = mask[r_[ok], c_[ok]] > 0
+        lab[hit] = gi
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    nb = [[g.index for e in f.edges for g in e.link_faces if g.index != f.index] for f in bm.faces]
+    bm.free()
+    for _ in range(rounds):
+        new = lab.copy()
+        for k in range(nf):
+            if nb[k]:
+                v = np.bincount(np.append(lab[nb[k]], lab[k]))
+                if v.max() * 2 > len(nb[k]) + 1:
+                    new[k] = v.argmax()
+        lab = new
+    for k, p_ in enumerate(me.polygons):
+        p_.material_index = int(lab[k])
 
 
 def carve(P, cut, smooth=10, glow_mat=None):
@@ -493,7 +515,7 @@ def king(P):
     w = P.side == 'w'
     top = 0.1 if w else 0.12
     base = fit(P, 0.0, top + 0.03, tol=0.006)
-    P.lathe(base, [(0.03, 'gold'), (top - 0.015, 'body'), (1.0, 'gold')])
+    P.lathe(base, [(1.0, 'gold')] if w else [(0.03, 'gold'), (top - 0.015, 'body'), (1.0, 'gold')])
     sculpt(P, top - 0.015, glow_mat='light' if w else 'core', soft=20, trim=w)
 
 
@@ -506,16 +528,16 @@ def queen_fig(P):
     turned plinth below; gold where the picture is gold; the lit stone and crystal set in"""
     w = P.side == 'w'
     P.lathe(bl.groove(fit(P, 0.0, 0.13, grow=0.004), 0.1, 0.006, 0.003),
-            [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
-    carve(P, 0.115, smooth=8, glow_mat='light' if w else 'core')
+            [(1.0, 'gold')] if w else [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
+    sculpt(P, 0.105, glow_mat='light' if w else 'core', soft=20, trim=True)
 
 
 def bishop_fig(P):
     w = P.side == 'w'
     P.lathe(bl.groove(fit(P, 0.0, 0.13, grow=0.004), 0.1, 0.006, 0.003),
-            [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
-    carve(P, 0.115, smooth=8, glow_mat='light' if w else 'core')
+            [(1.0, 'gold')] if w else [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
+    sculpt(P, 0.105, glow_mat='light' if w else 'core', soft=20, trim=True)
 
 
-if os.environ.get('FIG'):
+if not os.environ.get('TURNED_QB'):      # TRELLIS's carved blades and petals beat the lathe's
     MODELS.update({'q': queen_fig, 'b': bishop_fig})
