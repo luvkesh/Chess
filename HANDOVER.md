@@ -232,9 +232,19 @@ This is where most of the effort went and where the owner is least satisfied.
 5. **Tripo (paid) + Blender finish** (`tools/model/tripo.py`, README section 8): ordered by the
    owner 12–17 Dec, runner built and proven on stand-ins, but **never run**: the API balance was $0.
 6. On 18 Dec the owner said: **"I don't want to use Tripo. Can you give me a free alternative?"**
-   Tripo is OFF; spend nothing. The suggestion on the table was **Microsoft TRELLIS** (MIT, free,
-   needs a cloud GPU) with a Blender finish, TripoSG as fallback, trialled on Olympian first. The
-   owner has not yet given a written OK naming TRELLIS.
+   Tripo is OFF; spend nothing (the key was deleted, nothing was ever spent). The owner then wrote
+   **"OK TRELLIS"**: **Microsoft TRELLIS / TRELLIS.2** (MIT, free) with a Blender finish, trialled
+   on Olympian against TripoSG. The cloud containers have **no GPU**, and TRELLIS needs a big
+   CUDA card (TRELLIS.2 24 GB+), so it runs only through Hugging Face's free ZeroGPU demos
+   (`microsoft/TRELLIS.2`, `trellis-community/TRELLIS`, called with `gradio_client`; both hosts
+   are allowed in the Default environment). Anonymous calls are refused (the containers share
+   one exit address, whose free minutes are used up), so it waits on the owner's free Hugging
+   Face account and token, saved as an environment secret, never in chat. Free quota is 5 GPU
+   minutes a day, about one TRELLIS.2 piece (each run asks for 4 minutes); Hugging Face PRO
+   ($9 a month, only with the owner's word) gives 40. TripoSG runs on the container's CPU
+   meanwhile (`tools/model/tsg.py`, about 7 to 10 minutes a piece). `Piece.tripo(path=...)` and
+   `Piece.gild()` in `bl.py` finish any model's GLB, and `tripo.py sheet` makes the owner's
+   comparison sheet; `tripo.py`'s run commands are Tripo-only and unused.
 
 **What a good result needs (lessons):** clean, sharp, front-facing, symmetrical hero pictures
 first (one per piece, 12 per set); a mesh with crisp turned bodies (lathe) under generated
@@ -302,7 +312,8 @@ instead of the "Trainer" Rooky; no answer yet.
 ## 10. Open work at handover
 
 In flight on 18 Dec (the owner said "continue what's on" while moving):
-- Set redo in all groups (section 7), blocked on choosing a free method after Tripo was dropped.
+- Set redo in all groups (section 7): the free method is on trial on Olympian (TRELLIS against
+  TripoSG, Blender finish); TRELLIS waits on the owner's free Hugging Face token.
 - Open PRs: **#265** Sapphire true 3D, **#270** Staunton + Tsarina true 3D (draft, held).
 - Owner to pick colour-set designs (C), Murano A2, Astro C, Ming; Robots B picked.
 - Owner's review pending of: the website, the king-falling ending, Rooky's horse look, the Three
