@@ -40,6 +40,9 @@ def paint(P, ob, sat=1.4, gamma=1.1, coat=0.8, rough=0.18, rounds=4, chrome=Fals
     if chrome:
         # mid-grey, colourless parts (joints, antennae, rims) are polished steel
         lab[(lab == 0) & (ss < 0.12) & (vv > 0.3) & (vv < 0.72)] = 2
+        if P.side == 'b':
+            # pale flecks on a black robot (TRELLIS's guesses at the far side) are steel too
+            lab[(lab == 0) & (ss < 0.15) & (vv >= 0.72)] = 2
     bm = bmesh.new()
     bm.from_mesh(me)
     pairs = np.array([(e.link_faces[0].index, e.link_faces[1].index) for e in bm.edges

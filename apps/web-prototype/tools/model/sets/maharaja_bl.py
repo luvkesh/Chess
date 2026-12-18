@@ -155,10 +155,12 @@ def rook(P):
 
 def pawn(P):
     # gold foot, jade bell and stem, gold jewelled collar, agate ring, round head, gold cup, ruby
-    body = fit(P, 0.0, 0.63, sigma=1.2)
-    P.lathe(bl.groove(body, 0.035, 0.006, 0.004),
+    foot = fit(P, 0.0, 0.12, sigma=3.0)
+    body = foot + [p for p in fit(P, 0.0, 0.63, sigma=1.2) if p[0] > foot[-1][0]]
+    P.lathe(body,
             [(0.05, 'gold'), (0.16, 'body'), (0.17, 'gold'), (0.205, 'body'), (0.225, 'agate'), (0.555, 'body'),
              (0.60, 'gold'), (1.0, 'agate')])
+    rope(P, 0.02, 0.018)
     P.lathe(fit(P, 0.625, 0.875, sigma=1.2), [(1.0, 'body')], name='head')
     P.lathe(P.fit(0.865, 0.915, core=True), [(1.0, 'gold')], name='cup')
     P.lathe([(0.905, 0.0), (0.905, 0.01)] + P.fit(0.91, 1.0, core=True), [(1.0, 'gem')], name='ball')
@@ -227,9 +229,10 @@ def queen(P):
 
 def bishop(P):
     # gold foot, fluted jade stem, a jewelled gold collar, the fluted turban, its crown band
-    body = fit(P, 0.0, 0.77, sigma=1.5)
-    P.lathe(bl.groove(body, 0.015, 0.006, 0.004),
-            [(0.032, 'gold'), (0.455, 'body'), (0.56, 'gold'), (0.748, 'body'), (1.0, 'gold')])
+    foot = fit(P, 0.0, 0.1, sigma=3.0)
+    body = foot + [p for p in fit(P, 0.0, 0.77, sigma=1.5) if p[0] > foot[-1][0]]
+    P.lathe(body, [(0.032, 'gold'), (0.455, 'body'), (0.56, 'gold'), (0.748, 'body'), (1.0, 'gold')])
+    rope(P, 0.015, 0.015)
     for k in range(18):
         P.meridian(k * math.pi / 9, 0.12, 0.45, 'body', 0.008)
     for k in range(22):
