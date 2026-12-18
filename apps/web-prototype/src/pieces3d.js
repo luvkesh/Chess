@@ -6980,7 +6980,7 @@ function ChacklatePieces(THREE, K) {
   const SETS = {
     regency: {
       id: 'regency', name: 'Regency Gilt', era: 'Regency England', year: 'c. 1815', tint: '#5c1428', sided: true,
-      mesh: 'regency1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'regency2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for a royal summer house by the sea, where the Prince Regent played on a lacquered table under painted dragons. White and black lacquer, polished until it mirrors candlelight, with crowns, pearls and manes laid in real-looking gold leaf.',
       lore: {
         k: 'His crown has eight arches, each set with four pearls, and a gold cross to show he is the most important piece on the board.',
@@ -6999,6 +6999,7 @@ function ChacklatePieces(THREE, K) {
     },
     staunton: {
       id: 'staunton', name: 'Classic Staunton', era: 'Victorian London', year: '1849', tint: '#1d4a32',
+      sided: true, mesh: 'staunton2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'In 1849 a London games maker launched a design so clear that players anywhere could read it at a glance. Boxwood and ebony, turned on a lathe and carved by hand: almost every chess set since has learned from this one.',
       lore: {
         k: 'A ribbed crown and a carved cross. The tallest piece, and the one you must protect.',
@@ -7031,7 +7032,7 @@ function ChacklatePieces(THREE, K) {
 
     olympian: {
       id: 'olympian', name: 'Olympian Marble', era: 'Ancient Greece', year: 'c. 440 BC', tint: '#2a5a7a',
-      mesh: 'olympian', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'olympian', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Carved in the spirit of the Parthenon in Athens: white marble from Mount Pentelicus, dark marble from Eleusis, and bronze that shines like the shields of Olympia. Look for the Greek key that runs round every base like a little maze.',
       lore: {
         k: 'An Ionic column with curling scrolls, a crown of olive leaves and a bronze cross.',
@@ -7046,7 +7047,7 @@ function ChacklatePieces(THREE, K) {
     },
     imperial: {
       id: 'imperial', name: 'Imperial Rome', era: 'Ancient Rome', year: 'AD 113', tint: '#4a1840',
-      mesh: 'imperial', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'imperial', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Fit for an emperor: purple porphyry, a stone so rare that only emperors could use it, set against white Carrara marble and gilded bronze. Every column winds with a spiral band, like Trajan\'s Column, which still stands in Rome today.',
       lore: {
         k: 'A golden laurel crown, an orb and a cross above a spiral column.',
@@ -7060,7 +7061,8 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => Object.assign(side === 'w' ? { body: MATS.carrara() } : { body: MATS.porphyry() }, { trim: MATS.gilt() }),
     },
     maharaja: {
-      id: 'maharaja', name: "Maharaja's Jade", era: 'Mughal India', year: 'c. 1640', tint: '#0e5a52',
+      id: 'maharaja', name: "Maharaja's Jade", era: 'Mughal India', year: 'c. 1640', tint: '#0e5a52', sided: true,
+      mesh: 'maharaja1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'From the age of the Taj Mahal, when Shah Jahan\'s craftsmen carved white and deep green jade as thin as a leaf and set it with rubies and emeralds. Lotus cushions, pointed arches and onion domes: every piece is a little palace.',
       lore: {
         k: 'An onion dome on a drum of pointed arches, set with rubies and crowned with a golden cross.',
@@ -7103,7 +7105,8 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => Object.assign(side === 'w' ? { body: MATS.porcelain() } : { body: MATS.cinnabar() }, { trim: MAT.gold('#ecbc58'), accent: MATS.jade() }),
     },
     murano: {
-      id: 'murano', name: 'Murano Glass', era: 'Venice', year: 'c. 1700', tint: '#14506a',
+      id: 'murano', name: 'Murano Glass', era: 'Venice', year: 'c. 1700', tint: '#14506a', sided: true,
+      mesh: 'murano1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.6, glow: 0.5 },
       story: 'Blown by the glassmakers of Murano, an island so secret that its masters were not allowed to leave. Milk-white lattimo glass, made to rival Chinese porcelain, faces deep cobalt blue, with gold leaf and twisted stems that catch the light.',
       lore: {
         k: 'A goblet crown under a glass ball and a golden cross.',
@@ -7118,6 +7121,7 @@ function ChacklatePieces(THREE, K) {
     },
     tsarina: {
       id: 'tsarina', name: "Tsarina's Treasure", era: 'Imperial Russia', year: 'c. 1900', tint: '#13563a',
+      sided: true, mesh: 'tsarina2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Inspired by the jewellers who made Easter eggs for the Tsars: shimmering white enamel over engraved waves, green malachite from the Ural Mountains, gold, pearls and diamonds. The rooks wear the swallowtail battlements of the Moscow Kremlin.',
       lore: {
         k: 'The Great Imperial Crown: two half-domes, an arch of pearls, a red spinel and a cross.',
@@ -7192,7 +7196,7 @@ function ChacklatePieces(THREE, K) {
     },
     army: {
       id: 'army', name: 'The Royal Army', era: 'Ancient India', year: 'c. 600 AD', tint: '#7a2a1a', sided: true,
-      mesh: 'india1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'india2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Chess began in India as chaturanga, "the four arms": a battle game of elephants, horsemen, chariots and foot soldiers. This set turns the pieces back into an army, carved in sandalwood and ebony with silk robes, gold armour and jewels.',
       lore: {
         k: 'A proud king with a jewelled crown, royal robes and a fine beard. Keep him safe: if he is trapped, the battle is lost.',
@@ -7208,7 +7212,8 @@ function ChacklatePieces(THREE, K) {
         : { body: MATS.rosewood(), cloth: MATS.silkIndigo(), trim: MAT.gold('#e2b04e'), accent: MAT.gem('#12905a'), steel: MAT.silver(), tusk: MATS.ivoryEnamel(), eye: MAT.lacquer('#f4ecdc') }),
     },
     robots: {
-      id: 'robots', name: 'Robot Squad', era: 'The robot workshop', year: 'The future', tint: '#1e6c8c',
+      id: 'robots', name: 'Robot Squad', era: 'The robot workshop', year: 'The future', tint: '#1e6c8c', sided: true,
+      mesh: 'robots1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'A squad of friendly toy robots in glossy plastic and chrome, with eyes that glow. Every robot still wears its piece\'s badge, so you always know who is who.',
       lore: {
         k: 'The biggest robot, with a crown of five antennas and a glowing cross on top.',
@@ -7253,7 +7258,7 @@ function ChacklatePieces(THREE, K) {
   Object.assign(SETS, {
     sarsen: {
       id: 'sarsen', name: 'Sarsen Stones', era: 'Stone Age Britain', year: 'c. 2500 BC', tint: '#6a6a5a',
-      mesh: 'sarsen', meshLook: { clearcoat: 0 },
+      mesh: 'sarsen', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0 },
       story: 'Carved the way the builders of Stonehenge shaped their giant stones: with round hammer stones, one chip at a time. Pale sarsen from the downs faces blue-grey bluestone from the hills of Wales, and no two pieces are quite the same.',
       lore: {
         k: 'A tall standing stone wearing a tiny trilithon, two uprights and a lintel, just like the great stones of Stonehenge.',
@@ -7268,7 +7273,7 @@ function ChacklatePieces(THREE, K) {
     },
     harappa: {
       id: 'harappa', name: 'Indus Terracotta', era: 'The Indus Valley', year: 'c. 2500 BC', tint: '#8a3a1e',
-      mesh: 'harappa', face: 'viewer', meshLook: { clearcoat: 0 }, meshLook: { clearcoat: 0.3, clearcoatRoughness: 0.2 },
+      mesh: 'harappa', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0 },
       story: 'Shaped by hand from river clay and fired in a kiln, like the toys and figures found at Mohenjo-daro and Harappa: one of the very first cities in the world. Pale buff clay faces clay dipped in red slip, both painted with bands of black.',
       lore: {
         k: 'A figure like the famous "priest-king" of Mohenjo-daro, with a headband and a round ornament on his brow.',
@@ -7285,7 +7290,7 @@ function ChacklatePieces(THREE, K) {
     },
     inca: {
       id: 'inca', name: 'Inca Stone', era: 'The Inca Empire', year: 'c. 1450', tint: '#4a4a52',
-      mesh: 'inca', meshLook: { clearcoat: 0.35, clearcoatRoughness: 0.15 },
+      mesh: 'inca', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.2 },
       story: 'Dressed by Inca masons at Machu Picchu, who fitted stones so closely that not even a blade of grass fits between them. Pale granite faces dark andesite from the mountain, with the sun, the moon and a tumi knife in hammered gold.',
       lore: {
         k: 'A stepped stone crowned with Inti, the golden sun. The Inca kings said they were his children.',
@@ -7300,7 +7305,7 @@ function ChacklatePieces(THREE, K) {
     },
     norse: {
       id: 'norse', name: 'Norse Carved', era: 'The Viking Age', year: 'c. 900',
-      mesh: 'norse', meshLook: { clearcoat: 0.25, clearcoatRoughness: 0.25 },
+      mesh: 'norse', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.2 },
       tint: '#5a3a22',
       story: 'Whittled by the fire in a Norse longhouse, the way old sets were made through the long northern winters. Pale birch faces smoked bog oak, each piece turned in stacked rings and cut with a knife.',
       lore: {
@@ -7318,7 +7323,7 @@ function ChacklatePieces(THREE, K) {
     },
     sounion: {
       id: 'sounion', name: 'Gods of Sounion', era: 'Classical Greece', year: 'c. 440 BC', tint: '#2e6a5a',
-      mesh: 'sounion', meshLook: { clearcoat: 0.6, b: { clearcoat: 0.15, metal: 0.6 } },
+      mesh: 'sounion', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Little statues for the temple of Poseidon on Cape Sounion, high above the Aegean. White is cut from Parian marble; black is cast in bronze that the sea air has turned green.',
       lore: {
         k: 'Poseidon, god of the sea, raising his trident over the waves.',
@@ -7334,7 +7339,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('verdigris', { map: TEX.stone('#3e7a66', '#8a6a3a', { scale: 5, cloud: 0.5, speckMix: 0.4 }), metalness: 0.55, roughness: 0.5, clearcoat: 0.2 }), cloth: phys('verdigris-2', { map: TEX.stone('#2e6a58', '#6a5a30', { scale: 5, cloud: 0.5, speckMix: 0.4 }), metalness: 0.5, roughness: 0.55 }), trim: MAT.bronze(), accent: MAT.bronze(), eye: MAT.matte('#1a2a24') }),
     },
     astro: {
-      id: 'astro', name: 'Space Explorers', era: 'The space age', year: 'Tomorrow', tint: '#1a2a5a',
+      id: 'astro', name: 'Space Explorers', era: 'The space age', year: 'Tomorrow', tint: '#1a2a5a', sided: true,
+      mesh: 'astro1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for a game on the icy moon of Saturn: rockets, a space station and little astronauts, in gloss white ceramic against deep space blue, with chrome fins and portholes that glow.',
       lore: {
         k: 'The great rocket, ready for lift-off, with a shining star on its nose.',
@@ -7366,8 +7372,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('black-pearl', { color: '#161618', roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: 0.8, iridescenceIOR: 1.6, iridescenceThicknessRange: [300, 800], sheen: 0.4, sheenColor: new THREE.Color('#d8c0ff'), sheenRoughness: 0.4 }), trim: MAT.gold('#e2b860'), pearl: phys('pearl-grey', { color: '#5a5e6a', roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.8, iridescenceIOR: 1.5, sheen: 0.8, sheenColor: new THREE.Color('#c8b0ff'), sheenRoughness: 0.3 }) }),
     },
     astral: {
-      id: 'astral', name: 'Astral Glass', era: 'The star observatory', year: 'Tonight', tint: '#1e2650',
-      mesh: 'glass1', meshLook: { clearcoat: 0.9, clearcoatRoughness: 0.05 },
+      id: 'astral', name: 'Astral Glass', era: 'The star observatory', year: 'Tonight', tint: '#1e2650', bySide: true,
+      mesh: 'astral1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3, glow: 1 },
       story: 'Frosted moon-glass against midnight-blue glass, and inside every piece a little star that glows. Silver ribbons wind round the pieces like the paths of planets.',
       lore: {
         k: 'A tall glass spire holding a glowing star inside two spinning silver rings, with a compass star on top.',
@@ -7384,7 +7390,7 @@ function ChacklatePieces(THREE, K) {
     },
     elemental: {
       id: 'elemental', name: 'Fire and Ice', era: 'Where the volcano meets the glacier', year: 'Long ago', tint: '#5a1e1a', bySide: true,
-      mesh: 'elemental1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'elemental1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3, glow: 1 },
       story: 'Two kingdoms meet across the board. White is the Ice Court, carved from glacier ice with frost-wolf knights; Black is the Fire Court, cast in red-hot stone with dragon knights. Every piece glows from inside, and every one stands on the same rune stone.',
       lore: {
         k: 'A bearded king in a cloak, his crown and his staff made of ice or of fire.',
@@ -7400,8 +7406,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('fire-rock', { map: TEX.stone('#3a1610', '#ff6a1a', { scale: 5, cloud: 0.5, speckScale: 160, speckCut: 0.4, speckMix: 0.6 }), roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.1, emissive: '#ff2a00', emissiveIntensity: 0.07 }), skin: phys('fire-skin', { color: '#d08050', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: new THREE.Color('#ffb070') }), cloth: phys('fire-robe', { color: '#5a1a10', roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.12, emissive: '#ff3a08', emissiveIntensity: 0.22 }), trim: MAT.gold('#e2a040'), accent: phys('fire-tongue', { color: '#ff8a2a', roughness: 0.25, emissive: '#ff5a10', emissiveIntensity: 1.0 }), glow: phys('fire-glow', { color: '#ffc060', roughness: 0.2, emissive: '#ff7a10', emissiveIntensity: 1.8 }), eye: MAT.lacquer('#1a0a06') }),
     },
     clockwork: {
-      id: 'clockwork', name: 'Clockwork Brass', era: 'The age of steam', year: 'About 1890', tint: '#4a3018', bySide: ['n'],
-      mesh: 'glass1', meshLook: { b: { clearcoat: 0.5 } },
+      id: 'clockwork', name: 'Clockwork Brass', era: 'The age of steam', year: 'About 1890', tint: '#4a3018', bySide: true,
+      mesh: 'clockwork1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3, glow: 1 },
       story: 'Built in an inventor\'s workshop at the top of a clock tower. Ivory enamel faces dark bronze, all set in polished brass, with gears you can see turning and little lights glowing in glass.',
       lore: {
         k: 'A cage of turning gears under a jewelled crown, with a cross made from a cog.',
@@ -7417,8 +7423,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('clock-bronze', { color: '#3a2a22', metalness: 0.7, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.15 }), trim: MAT.brass(), accent: MAT.gem('#c0142e'), glass: phys('clock-glass-b', { color: '#e8d8c0', roughness: 0.05, clearcoat: 1, iridescence: 0.3, emissive: '#ffb860', emissiveIntensity: 0.1, transparent: true, opacity: 0.5 }), glow: phys('clock-glow', { color: '#fff0c0', roughness: 0.3, emissive: '#ffb84a', emissiveIntensity: 1.5 }) }),
     },
     neon: {
-      id: 'neon', name: 'Neon City', era: 'A city of the future', year: 'Tomorrow night', tint: '#3a1450',
-      mesh: 'glass1', meshLook: { clearcoat: 0.9, clearcoatRoughness: 0.05, glow: 1.6 },
+      id: 'neon', name: 'Neon City', era: 'A city of the future', year: 'Tomorrow night', tint: '#3a1450', bySide: true,
+      mesh: 'neon1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3, glow: 1 },
       story: 'Made for a rooftop high above a city of the future, in the rain. Polished chrome lit in electric blue faces black chrome lit in neon pink: an emperor in a long cloak, hooded bishops, cyber-horses and a squad of little robots.',
       lore: {
         k: 'An emperor in a long cloak with a glowing visor and a crown of light.',
@@ -7434,8 +7440,8 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('neon-black', { color: '#18141e', metalness: 0.6, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.04, sheen: 0.25, sheenColor: new THREE.Color('#ff5ad8') }), trim: phys('neon-gunmetal', { color: '#5a5266', metalness: 1, roughness: 0.2 }), glow: phys('neon-pink', { color: '#ff9ae8', roughness: 0.2, emissive: '#ff1ac8', emissiveIntensity: 1.9 }) }),
     },
     lumen: {
-      id: 'lumen', name: 'Light and Void', era: 'A citadel in the sky', year: 'Far in the future', tint: '#1a2440',
-      mesh: 'lumen1', face: 'viewer', meshLook: { clearcoat: 0, glow: 1.3 },
+      id: 'lumen', name: 'Light and Void', era: 'A citadel in the sky', year: 'Far in the future', tint: '#1a2440', bySide: true,
+      mesh: 'lumen1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3, glow: 1 },
       story: 'Two armies from a citadel floating above the clouds. Light is pearl-white marble veined in gold and lit amber; Void is black glass lit electric blue. Look for the glowing diamond every piece carries at its foot.',
       lore: {
         k: 'A robed sentinel in a crowned helm with a glowing visor, under a double chevron.',
@@ -7469,7 +7475,7 @@ function ChacklatePieces(THREE, K) {
     },
     sunshadow: {
       id: 'sunshadow', name: 'Sun Kingdom & Shadow Legion', era: 'A storybook land in the clouds', year: 'Once upon a time', tint: '#3a2a6a', sided: true,
-      mesh: 'sunshadow1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'sunshadow2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'A storybook set from the floating isles. The Sun Kingdom wears royal blue, cream and gold: a white-bearded king, a princess, a star wizard and loyal guards. The Shadow Legion wears deep purple and gold, with horned lords, hooded mages and grinning imps.',
       lore: {
         k: 'White: the white-bearded Sun King in red and blue robes, holding a golden sceptre. Black: the Shadow King in horned armour of purple and gold.',
@@ -7503,7 +7509,7 @@ function ChacklatePieces(THREE, K) {
     },
     dino: {
       id: 'dino', name: 'Dino Kingdom', era: 'Long, long ago', year: '66 million years ago', tint: '#6a3a12', sided: true,
-      mesh: 'dino1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'dino2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for the table in Dinosaur Valley, under the smoking volcano. White is carved from fossil bone with amber and ferns, and black is dark lava stone with glowing cracks.',
       lore: {
         k: 'A crowned tyrant lizard king in a royal cape, roaring as loud as he can.',
