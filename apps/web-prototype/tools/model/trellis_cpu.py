@@ -10,6 +10,8 @@ model-<seed>.glb for each seed and model.glb (a copy of the first seed's: copy a
 it). A piece takes 2.5 to 5 minutes on 4 cores and up to 13 GB of memory (a rook's 20,000
 voxels; 9 to 10 GB for most pieces): one run at a time,
 never beside TripoSG, blpack or a game shoot. `setup.sh trellis` fetches everything first.
+A folder is made one model at a time, each in a process of its own: torch keeps what a finished
+model used, and a third piece in one process ran out of memory (group 5, 2026-12-18).
 
 Our containers have no GPU. TRELLIS's own code runs unchanged; only what needs CUDA is replaced:
   * attention: flash_attn's functions as a small shim over torch's scaled_dot_product_attention
@@ -35,9 +37,68 @@ import importlib.machinery
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 import types
+
+
+TYPES = 'kqbnrp'
+
+
+def _args():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('inp', help='a picture, or a folder of <side>-<type>.png')
+    ap.add_argument('out', help='a .glb, or a folder')
+    ap.add_argument('--only', help='pieces, e.g. w-k,b-q')
+    ap.add_argument('--seeds', type=int, nargs='+', default=[1])
+    ap.add_argument('--steps', type=int, nargs=2, default=(12, 12))
+    ap.add_argument('--cfg', type=float, nargs=2, default=(7.5, 3.0))
+    ap.add_argument('--close', type=int, default=3, help='close slits up to this many grid steps; 0: off')
+    ap.add_argument('--again', action='store_true', help='make a try again where it exists')
+    ap.add_argument('--keep-input', help='one picture: also save what the model saw, here')
+    return ap.parse_args()
+
+
+def _folder(a):
+    """a folder of pictures: each model made by a child process (this one never loads torch, so
+    it costs nothing beside them)"""
+    only = set(a.only.split(',')) if a.only else None
+    names = [f'{s}-{t}' for s in 'wb' for t in TYPES
+             if os.path.exists(os.path.join(a.inp, f'{s}-{t}.png')) and (only is None or f'{s}-{t}' in only)]
+    failed = []
+    for n in names:
+        d = os.path.join(a.out, n)
+        os.makedirs(d, exist_ok=True)
+        for k, seed in enumerate(a.seeds):
+            glb = os.path.join(d, f'model-{seed}.glb')
+            if os.path.exists(glb) and not a.again:
+                print(f'{glb}: made before', flush=True)
+                continue
+            tmp = os.path.join(d, f'.model-{seed}.tmp.glb')   # never a half-written model.glb
+            cmd = [sys.executable, '-I', os.path.abspath(__file__), os.path.join(a.inp, f'{n}.png'), tmp,
+                   '--seeds', str(seed), '--steps', *map(str, a.steps), '--cfg', *map(str, a.cfg),
+                   '--close', str(a.close)]
+            if k == 0:
+                cmd += ['--keep-input', os.path.join(d, 'input.png')]
+            if subprocess.run(cmd).returncode != 0 or not os.path.exists(tmp):
+                failed.append(f'{n} seed {seed}')
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+                continue
+            shutil.move(tmp, glb)
+        first = os.path.join(d, f'model-{a.seeds[0]}.glb')
+        if os.path.exists(first) and not os.path.exists(os.path.join(d, 'model.glb')):
+            shutil.copyfile(first, os.path.join(d, 'model.glb'))
+    if failed:
+        raise SystemExit('not made (out of memory? run alone): ' + ', '.join(failed))
+
+
+if __name__ == '__main__':
+    ARGS = _args()
+    if not os.path.isfile(ARGS.inp):
+        _folder(ARGS)
+        sys.exit(0)
 
 os.environ.setdefault('ATTN_BACKEND', 'sdpa')
 os.environ.setdefault('SPARSE_BACKEND', 'spconv')
@@ -50,7 +111,6 @@ import torch.nn.functional as F  # noqa: E402
 
 WEIGHTS = os.environ.get('TRELLIS_DIR', os.path.expanduser('~/.cache/chackmate/trellis'))
 SRC = os.path.join(WEIGHTS, 'src')
-TYPES = 'kqbnrp'
 
 
 # ------------------------------------------------------------------ flash_attn shim (CPU)
@@ -296,41 +356,12 @@ def make(png, out, seed, steps, cfg, keep_input=None):
     print(f'{out}: {coords.shape[0]} voxels, {n} faces, {time.time() - t0:.0f}s', flush=True)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('inp', help='a picture, or a folder of <side>-<type>.png')
-    ap.add_argument('out', help='a .glb, or a folder')
-    ap.add_argument('--only', help='pieces, e.g. w-k,b-q')
-    ap.add_argument('--seeds', type=int, nargs='+', default=[1])
-    ap.add_argument('--steps', type=int, nargs=2, default=(12, 12))
-    ap.add_argument('--cfg', type=float, nargs=2, default=(7.5, 3.0))
-    ap.add_argument('--close', type=int, default=3, help='close slits up to this many grid steps; 0: off')
-    ap.add_argument('--again', action='store_true', help='make a try again where it exists')
-    a = ap.parse_args()
+
+def main(a):
     CLOSE[0] = a.close
-    if os.path.isfile(a.inp):
-        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-        make(a.inp, a.out, a.seeds[0], a.steps, a.cfg)
-        return
-    only = set(a.only.split(',')) if a.only else None
-    names = [f'{s}-{t}' for s in 'wb' for t in TYPES
-             if os.path.exists(os.path.join(a.inp, f'{s}-{t}.png')) and (only is None or f'{s}-{t}' in only)]
-    for n in names:
-        d = os.path.join(a.out, n)
-        os.makedirs(d, exist_ok=True)
-        for k, seed in enumerate(a.seeds):
-            glb = os.path.join(d, f'model-{seed}.glb')
-            if os.path.exists(glb) and not a.again:
-                print(f'{glb}: made before', flush=True)
-                continue
-            tmp = os.path.join(d, f'.model-{seed}.tmp.glb')   # never a half-written model.glb
-            make(os.path.join(a.inp, f'{n}.png'), tmp, seed, a.steps, a.cfg,
-                 keep_input=os.path.join(d, 'input.png') if k == 0 else None)
-            shutil.move(tmp, glb)
-        first = os.path.join(d, f'model-{a.seeds[0]}.glb')
-        if os.path.exists(first) and not os.path.exists(os.path.join(d, 'model.glb')):
-            shutil.copyfile(first, os.path.join(d, 'model.glb'))
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    make(a.inp, a.out, a.seeds[0], a.steps, a.cfg, keep_input=a.keep_input)
 
 
 if __name__ == '__main__':
-    main()
+    main(ARGS)

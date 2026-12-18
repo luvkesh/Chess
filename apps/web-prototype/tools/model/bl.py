@@ -1795,11 +1795,9 @@ class Piece:
         # and any other hole: a generated model can be open (TRELLIS's leave a few hundred edges
         # open), and the game skin (blpack.py) is a voxel remesh, whose inside leaks out through
         # a hole: a knight came out of the game export as scattered flakes
-        rest = [e for e in bm.edges if e.is_boundary]
-        if rest:
-            bmesh.ops.holes_fill(bm, edges=rest)
-            left = sum(1 for e in bm.edges if e.is_boundary)
-            print(f'    tripo {self.side}{self.t}: {len(rest)} open edges closed' + (f', {left} left' if left else ''), flush=True)
+        found, fans = close_holes(bm)
+        if found:
+            print(f'    tripo {self.side}{self.t}: {found} open edges closed' + (f', {fans} by a fan' if fans else ''), flush=True)
         bm.to_mesh(me)
         bm.free()
         for slot in ob.material_slots:
@@ -1964,6 +1962,253 @@ class Piece:
         share = float(idx.mean()) if nf else 0.0
         print(f'    vgild {self.side}{self.t}: gold on {share:.0%} of the faces', flush=True)
         return share
+
+    def paint(self, ob, palette, seen=0.25, clusters=32, lean=0.3, reg=24, rounds=2, island=0.0002, tol=0.015):
+        """A generated model (TRELLIS) in the set's own materials as the picture shows them: the
+        gold, enamel and stone of a figure that vgild leaves blotchy (Pharaoh, 2026-12-18).
+        palette: the module's PALETTE[side], {material name: BGR samples as the picture shows it};
+        every name must be one of the side's materials.
+        TRELLIS's colours are pale but follow its own carving all round; the picture is sharp but
+        shows only the front, and a figure TRELLIS set straighter than its picture (a turned head,
+        a staff held out) never lines up with it face for face. So the model's colours are sorted
+        into `clusters` groups and each group takes one material, chosen by (1) the picture's
+        classes on the group's faces that the picture's camera sees (facing it by `seen`, nearest
+        at their pixel) and (2) how near the group's colour, matched to the picture's colour range,
+        comes to each material's samples, weighed by `lean`. A stripe the picture shows a pixel
+        off still goes with its own colour, and a face or an arm TRELLIS made golden stays stone
+        where the picture shows stone. For that reading the model is turned (up to `reg` degrees
+        each way) to where the picture's classes and its colours agree best. Then `rounds` of a
+        vote among neighbours, and islands of a class under `island` of the faces go to the class
+        around them. Without vertex colours, a seen face takes the picture's class and a hidden
+        one that of the seen face nearest it from the front. Returns {name: share of the faces}."""
+        import scipy.sparse
+        import scipy.sparse.csgraph
+        from scipy.spatial import cKDTree
+        me = ob.data
+        nf = len(me.polygons)
+        names, cls = self.pic.classes(palette)
+        nc = len(names)
+        votes = np.stack([cv2.blur((cls == i).astype(np.float32), (5, 5)) for i in range(nc)], -1)
+        cls = np.where(cls >= 0, votes.argmax(-1), -1)               # the picture's speckle out
+        C = np.empty(nf * 3)
+        me.polygons.foreach_get('center', C)
+        C = C.reshape(nf, 3)
+        Nn = np.empty(nf * 3)
+        me.polygons.foreach_get('normal', Nn)
+        Nn = Nn.reshape(nf, 3)
+        f = self.pic.f
+        H, W = cls.shape
+
+        def look(C, Nn):
+            """the faces the picture's camera sees (facing it by `seen`, the nearest at their
+            3-pixel cell, toward -y) and the picture's row and column of every face"""
+            c = np.round(np.asarray(self.pic.col(C[:, 0], C[:, 1])) * f).astype(np.int64)
+            r = np.round(np.asarray(self.pic.row(C[:, 2], C[:, 1])) * f).astype(np.int64)
+            inside = (r >= 0) & (r < H) & (c >= 0) & (c < W)
+            cell = 3
+            zb = np.full(((H + cell - 1) // cell, (W + cell - 1) // cell), 1e9, np.float32)
+            np.minimum.at(zb, (r[inside] // cell, c[inside] // cell), C[inside, 1].astype(np.float32))
+            zb = cv2.erode(zb, np.ones((3, 3), np.uint8))      # the cells' gaps from their neighbours
+            vis = np.zeros(nf, bool)
+            vis[inside] = C[inside, 1] <= zb[r[inside] // cell, c[inside] // cell] + tol
+            vis &= -Nn[:, 1] >= seen
+            vis[vis] &= cls[r[vis], c[vis]] >= 0
+            return vis, r, c
+
+        def turned(d):
+            a_ = math.radians(d)
+            R = np.array([[math.cos(a_), -math.sin(a_), 0], [math.sin(a_), math.cos(a_), 0], [0, 0, 1]])
+            return C @ R.T, Nn @ R.T
+
+        ca = me.color_attributes.active_color or (me.color_attributes[0] if len(me.color_attributes) else None)
+        best = 0
+        if ca is not None:
+            col = np.empty(len(ca.data) * 4, np.float32)
+            ca.data.foreach_get('color_srgb', col)
+            col = col.reshape(-1, 4)[:, :3]
+            li = np.empty(len(me.loops), np.int64)
+            me.loops.foreach_get('vertex_index', li)
+            if ca.domain == 'POINT':
+                col = col[li]
+            ls = np.empty(nf, np.int64)
+            me.polygons.foreach_get('loop_start', ls)
+            tot = np.empty(nf, np.int64)
+            me.polygons.foreach_get('loop_total', tot)
+            fc = (np.add.reduceat(col, ls, axis=0) / tot[:, None]).clip(0, 1).astype(np.float32)
+            L = cv2.cvtColor(fc[None], cv2.COLOR_RGB2LAB)[0]            # L 0..100, a, b
+            X = np.c_[L[:, 0] * 0.5, L[:, 1], L[:, 2]].astype(np.float32)
+            sub = X[np.random.default_rng(0).choice(nf, min(nf, 60000), replace=False)]
+            kc = min(clusters, len(sub))
+            _, _, cen = cv2.kmeans(sub, kc, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 50, 0.1), 3,
+                                   cv2.KMEANS_PP_CENTERS)
+            clu = cKDTree(cen).query(X)[1]
+
+            def tally(d):
+                """each colour group's picture classes as the camera sees it turned d degrees"""
+                vis, r, c = look(*turned(d))
+                q = np.zeros((kc, nc), np.float32)
+                np.add.at(q, clu[vis], votes[r[vis], c[vis]])
+                return vis, q
+
+            def agree(q):
+                pj = q / max(float(q.sum()), 1e-9)
+                px_, py_ = pj.sum(1, keepdims=True), pj.sum(0, keepdims=True)
+                nz = pj > 0
+                return float((pj[nz] * np.log(pj[nz] / (px_ @ py_)[nz])).sum())
+            if reg:
+                mi = {d: agree(tally(d)[1]) for d in range(-reg, reg + 1, 6)}
+                d0 = max(mi, key=mi.get)
+                for d in range(d0 - 4, d0 + 5, 2):
+                    if d not in mi:
+                        mi[d] = agree(tally(d)[1])
+                d1 = max(mi, key=mi.get)
+                if mi[d1] > 1.03 * mi[0]:
+                    best = d1
+            vis, q = tally(best)
+            q = (q + 2.0) / (q + 2.0).sum(1, keepdims=True)
+            # (2) the colours matched to the picture's range (mean and spread of each Lab channel),
+            # then Pic.classes' nearness to each material's samples
+            lp = self.pic.lab()[cls >= 0]
+            Lp = np.c_[lp[:, 0] * (100 / 255), lp[:, 1] - 128, lp[:, 2] - 128]
+            ar = np.empty(nf, np.float32)
+            me.polygons.foreach_get('area', ar)
+            w = ar / max(float(ar.sum()), 1e-12)
+            mt = (L * w[:, None]).sum(0)
+            st = np.sqrt(((L - mt) ** 2 * w[:, None]).sum(0)).clip(1e-3, None)
+            Lx = (L - mt) * (Lp.std(0) / st) + Lp.mean(0)
+            D = []
+            for n in names:
+                smp = palette[n] if isinstance(palette[n][0], (tuple, list)) else [palette[n]]
+                Pp = cv2.cvtColor(np.array([smp], np.uint8), cv2.COLOR_BGR2LAB)[0].astype(np.float32)
+                Pp = np.c_[Pp[:, 0] * (100 / 255), Pp[:, 1] - 128, Pp[:, 2] - 128]
+                D.append(np.min(np.stack([((Lx[:, 1:] - p_[1:]) ** 2).sum(-1) + 0.25 * (Lx[:, 0] - p_[0]) ** 2
+                                          for p_ in Pp], -1), -1))
+            D = np.stack(D, -1)
+            pd = np.exp(-(D - D.min(1, keepdims=True)) / 300.0)
+            pd /= pd.sum(1, keepdims=True)
+            pc = np.full((kc, nc), 1e-3, np.float32)
+            np.add.at(pc, clu, pd)
+            pc /= pc.sum(1, keepdims=True)
+            lab = (np.log(q) + lean * np.log(pc)).argmax(1)[clu]
+            how = f'{kc} colour groups' + (f', read turned {best:+d} deg' if best else '')
+        else:
+            vis, r, c = look(C, Nn)
+            if not vis.any():
+                raise ValueError(f'paint {self.side}{self.t}: the picture sees none of the model')
+            lab = np.zeros(nf, np.int64)
+            lab[vis] = cls[r[vis], c[vis]]
+            hid = ~vis
+            if hid.any():
+                idx = np.nonzero(vis)[0]
+                if len(idx) > 60000:
+                    idx = np.random.default_rng(0).choice(idx, 60000, replace=False)
+                kk = min(9, len(idx))
+                _, nb = cKDTree(C[idx][:, [0, 2]]).query(C[hid][:, [0, 2]], k=kk)
+                got = lab[idx][np.asarray(nb).reshape(int(hid.sum()), -1)]
+                lab[hid] = np.argmax(np.stack([(got == i).sum(1) for i in range(nc)], 1), 1)
+            how = 'no colours: hidden faces from the front'
+        # neighbours: faces sharing an edge (each corner's face, from loop_start and loop_total)
+        nl = len(me.loops)
+        ev = np.empty(nl, np.int64)
+        me.loops.foreach_get('edge_index', ev)
+        ls = np.empty(nf, np.int64)
+        me.polygons.foreach_get('loop_start', ls)
+        tot = np.empty(nf, np.int64)
+        me.polygons.foreach_get('loop_total', tot)
+        fl = np.empty(nl, np.int64)
+        fl[np.repeat(ls, tot) + np.arange(nl) - np.repeat(np.cumsum(tot) - tot, tot)] = np.repeat(np.arange(nf), tot)
+        o = np.argsort(ev, kind='stable')
+        e_s, f_s = ev[o], fl[o]
+        same = e_s[1:] == e_s[:-1]
+        pairs = np.c_[f_s[:-1][same], f_s[1:][same]]
+        for _ in range(rounds):
+            acc = np.zeros((nf, nc), np.float32)
+            acc[np.arange(nf), lab] += 1.5                             # its own class counts a little more
+            np.add.at(acc, (pairs[:, 0], lab[pairs[:, 1]]), 1)
+            np.add.at(acc, (pairs[:, 1], lab[pairs[:, 0]]), 1)
+            lab = acc.argmax(1)
+        # islands: faces of one class joined by edges; the small ones take the class around them
+        keep = lab[pairs[:, 0]] == lab[pairs[:, 1]]
+        g = scipy.sparse.coo_matrix((np.ones(int(keep.sum())), (pairs[keep, 0], pairs[keep, 1])), shape=(nf, nf))
+        n_isl, comp = scipy.sparse.csgraph.connected_components(g, directed=False)
+        size = np.bincount(comp, minlength=n_isl)
+        small = size[comp] < max(8, island * nf)
+        lab = np.where(small, -1, lab)
+        for _ in range(200):
+            todo = lab < 0
+            if not todo.any():
+                break
+            acc = np.zeros((nf, nc), np.float32)
+            a, b = pairs[:, 0], pairs[:, 1]
+            m1, m2 = lab[b] >= 0, lab[a] >= 0
+            np.add.at(acc, (a[m1], lab[b][m1]), 1)
+            np.add.at(acc, (b[m2], lab[a][m2]), 1)
+            fill = todo & (acc.sum(1) > 0)
+            if not fill.any():
+                break
+            lab[fill] = acc[fill].argmax(1)
+        lab[lab < 0] = 0
+        me.materials.clear()
+        for n in names:
+            me.materials.append(self.m(n))
+        me.polygons.foreach_set('material_index', lab.astype(np.int32))
+        me.update()
+        share = {n: float((lab == i).mean()) for i, n in enumerate(names)}
+        print(f'    paint {self.side}{self.t}: ' + ', '.join(f'{n} {s:.0%}' for n, s in share.items())
+              + f' ({how}; {vis.mean():.0%} of the faces seen, {int(small.sum())} in islands)', flush=True)
+        return share
+
+    def vshade(self, ob, k=1.6, name='body', slot=None):
+        """A TRELLIS model in one of the set's materials (`name`), its light and dark taken from
+        the model's own colours: weathering, a carving's grooves, lichen, grain. The colours are
+        read against their median, so the material keeps the set's tint:
+        base = material colour x (vertex colour / median) ^ k. Group 5's helper (Sarsen, Norse,
+        Inca, 2026-12-18): k 2.2 to 2.5 for stone and carved wood. slot None puts the whole model
+        in it; slot 0 only vgild's body faces. Over a veined material (mat(veins=...)) the veins
+        drown it: give such a part a plain material."""
+        me = ob.data
+        ca = me.color_attributes.active_color or me.color_attributes[0]
+        col = np.empty(len(ca.data) * 4, np.float32)
+        ca.data.foreach_get('color', col)                       # linear
+        med = np.median(col.reshape(-1, 4)[:, :3], axis=0).clip(0.02, 1)
+        m = self.m(name).copy()
+        m.name = f'{self.side}{self.t}-{name}-vc'
+        nt, L = m.node_tree, m.node_tree.links
+        bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        src = bsdf.inputs['Base Color'].links[0].from_socket if bsdf.inputs['Base Color'].links else None
+        at = nt.nodes.new('ShaderNodeAttribute')
+        at.attribute_name = ca.name
+        lum = float(med.mean())
+        div = nt.nodes.new('ShaderNodeVectorMath')
+        div.operation = 'DIVIDE'
+        div.inputs[1].default_value = (lum, lum, lum)              # grey, so TRELLIS's tint stays out
+        bw = nt.nodes.new('ShaderNodeRGBToBW')
+        pw = nt.nodes.new('ShaderNodeMath')
+        pw.operation = 'POWER'
+        pw.inputs[1].default_value = k
+        cl = nt.nodes.new('ShaderNodeClamp')
+        cl.inputs['Max'].default_value = 1.6
+        mul = nt.nodes.new('ShaderNodeMix')
+        mul.data_type = 'RGBA'
+        mul.blend_type = 'MULTIPLY'
+        mul.inputs['Factor'].default_value = 1.0
+        L.new(at.outputs['Color'], div.inputs[0])
+        L.new(div.outputs[0], bw.inputs[0])
+        L.new(bw.outputs[0], pw.inputs[0])
+        L.new(pw.outputs[0], cl.inputs['Value'])
+        if src is not None:
+            L.new(src, mul.inputs['A'])
+        else:
+            mul.inputs['A'].default_value = bsdf.inputs['Base Color'].default_value
+        L.new(cl.outputs[0], mul.inputs['B'])
+        L.new(mul.outputs['Result'], bsdf.inputs['Base Color'])
+        if slot is None:                                         # the whole model in this material
+            me.materials.clear()
+            me.materials.append(m)
+            me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32))
+        else:                                                    # only one slot (vgild's body, 0)
+            me.materials[slot] = m
+        me.update()
 
     # ------------------------------------------------------------ the finished piece
     # ------------------------------------------------------------ ornaments (from the royal and jewel sets)
@@ -2552,6 +2797,40 @@ def cutmask(path, out=None, keep=None):
     out = out or os.path.splitext(path)[0] + '-mask.png'
     cv2.imwrite(out, m * 255)
     return out
+
+
+def close_holes(bm):
+    """close every hole of a generated model (a bmesh), so the game skin (blpack.py's voxel remesh)
+    has an inside. holes_fill first; a hole it skips (it skipped a long slit where TRELLIS's grid
+    had cut a toadstool's wide base flat, and that pawn reached the game as flakes, 2026-12-18) is
+    fanned to its middle, which always closes. Returns (open edges found, holes fanned)."""
+    rest = [e for e in bm.edges if e.is_boundary]
+    if not rest:
+        return 0, 0
+    bmesh.ops.holes_fill(bm, edges=rest)
+    left = {e for e in bm.edges if e.is_boundary}
+    fans = 0
+    while left:
+        e0 = left.pop()
+        grp, stack = [e0], [e0]
+        while stack:
+            for v in stack.pop().verts:
+                for g in v.link_edges:
+                    if g in left:
+                        left.discard(g)
+                        grp.append(g)
+                        stack.append(g)
+        vs = list({v for e in grp for v in e.verts})
+        c = bm.verts.new(sum((v.co for v in vs), Vector()) / len(vs), vs[0])     # vs[0]'s colours
+        for e in grp:
+            la = e.link_loops[0]                  # the edge as its face runs it, a -> b
+            lb = la.link_loop_next
+            f = bm.faces.new((lb.vert, la.vert, c))
+            f.material_index, f.smooth = la.face.material_index, la.face.smooth
+            for nl, src in zip(f.loops, (lb, la, la)):
+                nl.copy_from(src)                 # corner colours and UVs
+        fans += 1
+    return len(rest), fans
 
 
 # the yaw (degrees) at which a Tripo model, as imported, faces the picture's camera: Tripo builds

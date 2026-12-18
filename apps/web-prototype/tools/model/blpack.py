@@ -76,6 +76,7 @@ def game_mesh(hi, cap, height):
         d.ratio = cap / tris
         d.use_collapse_triangulate = True
         kit.apply_mods(lo)
+    leak_check(lo, hi.name)
     lo.data.materials.clear()
     for p in lo.data.polygons:
         p.use_smooth = True
@@ -86,6 +87,40 @@ def game_mesh(hi, cap, height):
                              correct_aspect=True, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode='OBJECT')
     return lo
+
+
+def leak_check(lo, name):
+    """stop before a leaked game skin ships. A voxel remesh of a model with a hole in it leaks: its
+    inside runs out through the hole and the skin comes out as hundreds of loose flakes (the
+    'thousands of tiny islands' in the atlas). Sound skins measured 1 to 11 loose parts with at
+    most 0.2% of their faces in bits under 50 faces; leaked ones 700 to 900 parts and 12 to 18%.
+    LEAK_OK=1 lets a pack through with only the warning (a piece made of many floating bits)."""
+    me = lo.data
+    ev = np.empty(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get('vertices', ev)
+    ev = ev.reshape(-1, 2)
+    n = len(me.vertices)
+    import scipy.sparse
+    import scipy.sparse.csgraph
+    g = scipy.sparse.coo_matrix((np.ones(len(ev)), (ev[:, 0], ev[:, 1])), shape=(n, n))
+    k, lab = scipy.sparse.csgraph.connected_components(g, directed=False)
+    ls = np.empty(len(me.polygons), np.int64)
+    me.polygons.foreach_get('loop_start', ls)
+    lv = np.empty(len(me.loops), np.int64)
+    me.loops.foreach_get('vertex_index', lv)
+    size = np.bincount(lab[lv[ls]], minlength=k)
+    flakes = float(size[size < 50].sum()) / max(1, len(ls))
+    if k > 200 or flakes > 0.05:
+        msg = (f'{name}: the game skin came out as {k} loose parts, {flakes:.0%} of it in flakes: the '
+               'model is open somewhere and the remesh leaked through it. Piece.tripo closes a '
+               "generated model's holes; a part built some other way may need it (bl.close_holes), "
+               'or try another TRELLIS seed, or turn that part in Blender.')
+        if os.environ.get('LEAK_OK') != '1':
+            raise SystemExit(msg)
+        print('WARNING ' + msg, flush=True)
+    elif k > 30 or flakes > 0.01:
+        print(f'WARNING {name}: the game skin has {k} loose parts, {flakes:.1%} of it in small bits: '
+              'look at it in the game before shipping', flush=True)
 
 
 def _rewire(hi, which):
@@ -239,7 +274,10 @@ def build_set(name, only='kqbnrp', sides='wb'):
         mr[..., 1] = maps['rough'][..., 0]
         mr[..., 2] = maps['metal'][..., 0]
         hw = (W // 2, H // 2)
-        mr8 = cv2.resize((np.clip(mr, 0, 1) * 255 + 0.5).astype(np.uint8), hw, interpolation=cv2.INTER_AREA)
+        # metalness and roughness at the albedo's own size: at half size a gold edge's metal was
+        # averaged with the stone beside it, and in the game the edge of every gold part (and
+        # all of a small one) came out brown (Pharaoh, 2026-12-18)
+        mr8 = (np.clip(mr, 0, 1) * 255 + 0.5).astype(np.uint8)
         nrm8 = cv2.resize((np.clip(maps['nrm'], 0, 1) * 255 + 0.5).astype(np.uint8), hw, interpolation=cv2.INTER_AREA)
         glow8 = cv2.resize((_srgb(maps['glow']) * 255 + 0.5).astype(np.uint8), hw, interpolation=cv2.INTER_AREA)
         out[s] = {'albedo': build.webp(bgr(alb), 88), 'mr': build.webp(bgr(mr8), 82), 'normal': build.webp(bgr(nrm8), 92)}
