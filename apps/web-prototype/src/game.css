@@ -873,6 +873,19 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
   .set-back { display: inline-flex; }
   .set-page-head { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
+/* short landscape phones (667 x 375, 740 x 360): a slimmer head and foot leave room for the sections */
+@media (max-height: 440px) and (min-width: 560px) {
+  .modal .card.settings-card { padding: 6px 8px; }
+  .card.settings-card .set-head { padding: 12px 0 8px; padding-inline: 22px 64px; }
+  .card.settings-card .set-head h2 { margin: 0; font-size: 24px; }
+  .modal .card.settings-card .x { top: 6px; width: 40px; height: 40px; }
+  .set-body { grid-template-columns: 240px 1fr; }
+  .set-cat { padding: 6px 8px; }
+  .set-cat-t small { display: none; }
+  .set-panel { padding: 12px 20px 16px; }
+  .set-foot { padding: 6px 14px; }
+  .modal .card .set-foot .btn.primary { min-height: 40px; }
+}
 /* ---------- Labs */
 .labs-btn { color: #9fd8c4; }
 .card.labs-card .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
@@ -1882,6 +1895,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .hud-top .pz-streak .faint { color: var(--muted); font-size: 12px; }
 .hud-top .pz-streak .short { display: none; }
 @media (max-width: 420px) { .hud-top:has(.pz-streak) .title { display: none; } .hud-top .pz-streak .full { display: none; } .hud-top .pz-streak .short { display: inline; } .hud-top .pz-streak { gap: 5px; } }
+/* 320-360 px phones: the rating pill keeps its star and number, so the full-screen and settings buttons fit */
+@media (max-width: 360px) { .hud-top #pz-rating { font-size: 0; } .hud-top #pz-rating b, .hud-top #pz-rating span { font-size: 13px; } }
 .hud-top .pz-streak.bump { animation: pzBump .6s var(--ease); }
 .hud-top .pz-streak.broke { animation: pzShake .5s; border-color: rgba(255, 90, 80, 0.6); }
 @keyframes pzBump { 0% { transform: scale(1); } 35% { transform: scale(1.12); box-shadow: 0 0 22px rgba(255, 170, 70, 0.55); } 100% { transform: scale(1); } }

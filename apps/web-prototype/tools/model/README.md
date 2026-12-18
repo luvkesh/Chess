@@ -26,7 +26,7 @@ pictures into shapes. Do it first and do it well.
   only. No franchise names, logos, characters or signature props. Design new figures.
 - **Children's game, premium, never casino.** No gore, nothing frightening beyond storybook.
 - **New downloads need the owner's OK in your own thread, naming the tool.** Already OK'd:
-  Blender (bpy), Segment Anything, TripoSR, SDXL-Lightning, TripoSG. Hunyuan3D is refused
+  Blender (bpy), Segment Anything, TripoSR, SDXL-Lightning, TripoSG, TRELLIS. Hunyuan3D is refused
   (its licence excludes the EU, UK and South Korea); check a tool's licence before asking.
 - **Never spend the owner's credits** (Tripo, Rodin, Meshy) without their word for that use.
 - **Shared code is owned by the recipe thread.** Do not edit `kit.py`, `classic.py`,
@@ -497,6 +497,153 @@ pieces only when its pack has both sides. To look at it in the game before shipp
 pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
 `TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
 Royal Navy's queen and rook were the first through (2026-12-11).
+
+Glass (Murano, crystal): put `GLASS = True` in the set's module. The parts whose material lets
+light through (`bl.mat(..., glass=0.5)` or more) are then packed as a slot of their own,
+`glass`, which the game draws with transmission (`meshLook.transmission`, default 0.85;
+thickness 0.4, ior 1.5), tinted by the atlas colour, while gold beside it stays metal. Without
+it, glass and gems stay in the one skin, glossy and lit as stones (every set before
+2026-12-18). Test sheet: `/mnt/project-files/set-remodel/trellis/glass/glass-slot-test.jpg`.
+
+## 8. TRELLIS + Blender (`trellis_cpu.py`): the free method since 2026-12-18
+
+The owner, 2026-12-12, on the live sets shaped by TripoSG (section 5): "Every piece should look
+like a royal piece of art. Not like badly crafted clay." Paid Tripo was planned on 2026-12-17
+and dropped the next day ("I don't want to use Trippo. Can you give me a free alternative?");
+the owner OK'd Microsoft TRELLIS ("OK TRELLIS"). TRELLIS (MIT) runs here on the CPU through
+`trellis_cpu.py`: free, no daily limit, about 2.5 minutes a piece. The bar is unchanged: the
+owner's picture, seen up close on the Collection turntable, and the owner says it matches
+before a set ships.
+
+**Which tool makes which part** (tried on Olympian, 2026-12-18: picture, TRELLIS alone and
+Blender alone side by side in `/mnt/project-files/set-remodel/trellis/olympian/`):
+- Sculpted parts, the ones a lathe cannot make: a knight's horse, figures, animals, faces,
+  drapery. These come from TRELLIS. Its Olympian horse (ears, eyes, braided mane, a bridle in
+  its own colours) is the best free model we have made.
+- Turned and geometric parts: feet, columns and their flutes, bands, cups, crowns of points,
+  crosses, merlons, mitres. These come from Blender (section 7). TRELLIS draws them rough
+  (flutes like bark, bent crown points) and invents what the picture cannot show (an openwork
+  hole in the back of Olympian's bishop), and nothing generated is as crisp as a lathe.
+- So a knight is a lathed plinth with TRELLIS's horse standing on it; a king or a queen is
+  Blender, unless its carving (a leaf crown, a figure on top) comes out better from TRELLIS,
+  judged side by side.
+
+**The inputs are the instructions.** TRELLIS reproduces what it is shown. One PNG per piece in
+`/mnt/project-files/set-remodel/tripo-inputs/<set>/<side>-<type>.png` plus a `README.md`
+(where each picture came from, its flaws; group 5 keeps its sets' in
+`/mnt/project-files/set-remodel/group5-3d/tripo-inputs/<set>/`):
+- the owner's own picture of that piece (`pics/<set>-ref` cut-outs, else the approved hero or
+  design picture), at full source resolution, never recoloured;
+- RGBA with a transparent background; the alpha is a clean mask: no floor, shadow, table
+  reflection, neighbouring piece, or fringe of the old background; open gaps stay open;
+- the whole piece, upright, in a front view (a side view where the design is a side view, as
+  for knights and animals with riders);
+- a picture that is cut off, hidden behind another piece, split by a mask gap or seen 3/4 gets
+  a clean front redrawn first (section 1); say which in the README. A small piece cut from a
+  lineup, seen turned, reads to TRELLIS as a flat relief on a backdrop: turn it to face front,
+  mirror its fully visible half, then redraw it at 0.45 (the Light king, 2026-12-18: scripts
+  and notes in `/mnt/project-files/set-remodel/trellis/lumen/w-k-front/how/`).
+- Where a set has a hero picture of a piece (768 x 1024, one piece filling it), use it rather
+  than a cut-out from the lineup: group 2 found 18 of 21 figures came out crisper from it
+  (2026-12-18).
+- Sets drawn after a franchise (Orcs and Elves, Sun Kingdom, Galactic) use their original
+  redrawn designs, never the close-copy references.
+
+**A run** (from `apps/web-prototype`; one at a time on a machine: a piece takes up to 13 GB of
+memory, so never beside TripoSG, `blpack.py`, a game shoot or a Blender render of a big model,
+or the memory killer takes the run):
+
+```
+bash tools/model/setup.sh trellis               # once per container: code, venv, weights (9 GB)
+~/.cache/chackmate/tv/bin/python -I tools/model/trellis_cpu.py \
+    /mnt/project-files/set-remodel/tripo-inputs/<set> /mnt/project-files/set-remodel/trellis/<set> \
+    [--only w-n,b-n] [--seeds 1 2 3]
+```
+
+Each piece's folder gets `input.png` (what TRELLIS saw), `model-<seed>.glb` for each seed and
+`model.glb` (a copy of the first seed's: copy a better try over it). Every model runs in a
+process of its own (torch keeps what a finished model used; a third piece in one process ran
+out of memory). The model has the picture's front toward glTF +Z and vertex colours (pale;
+only a guide to where gold is). A symmetric figure is the exception: TRELLIS can put its face
+toward -Z, and `P.tripo()`'s outline fit cannot tell front from back (it keeps yaw 0), so
+check the face and pass `yaw=180` where it is behind (the Light king). Judge it before
+finishing: `/opt/bv/bin/python tools/model/bl.py turntable MODEL.glb OUT.jpg` (front, both
+sides, back). Try other seeds when a part is missing, doubled, fused or broken; redraw the
+picture when TRELLIS misreads it (a dark band taken for a hole).
+
+**Finishing in Blender** (`sets/<set>_bl.py`, section 7's kit): `TRIPO =
+'/mnt/project-files/set-remodel/trellis/<set>'` in the module, and in a piece's model:
+
+```
+P.lathe(P.fit(0.0, 0.185), [(0.045, 'gold'), (1.0, 'body')])        # the knight's plinth
+ob = P.tripo(cut=0.17, turned=False, iters=2, soft=30)                # the horse above it
+P.vgild(ob, palette=PALETTE[P.side])                                  # the set's stone and gold
+```
+
+`P.tripo()` stands the model on its foot at height 1, turns it to face the picture's camera and
+warps it toward the cut-out's outline (section 7 has the details); `cut` keeps what stands
+above that height, so sink the plinth 1 to 2 mm into it. For a horse keep the warp gentle,
+`soft=30` (the warp's blur over the height; the default follows every band and ripples the
+neck under the jaw) or `iters=0` (none); judge by eye, not by IoU alone. A figure whose parts
+stand apart (a staff held out, a raised arm) fits its outline better with group 2's
+`P.warp_outline(ob, iters=3, hmin=<the plinth seam>)` after `P.tripo()` (Pharaoh's king: 0.89
+to 0.95), but it bends a thin part that sits off its place in the picture (that king's ankh
+crumpled): cut such a part off and rebuild it as a rod or wire, as group 2 does. `P.vgild()` gives the
+model the set's own `body` and `gold` materials: gold where TRELLIS's colours are golden on
+every side (they are pale, but their hue holds) and, with `palette`, where the picture shows
+gold; on warm ivory raise its `sat` (Olympian's white knight: 0.3, else its mane turns gold).
+Thin gold lines the picture shows and the model painted only in part, such as a bridle, go on
+as wire: `P.wire(P.lines(PALETTE[P.side], 'gold', box), 'gold', 0.004, onto='tripo', repeat=1)`.
+Stone and carved wood take their weathering and grooves from TRELLIS's own colours:
+`P.vshade(ob, k=2.5)` (group 5's Sarsen, Norse and Inca; not over a veined material, whose
+veins drown it).
+
+A figure of three or more materials (Pharaoh's king: ivory, gold and blue enamel) goes on with
+`P.paint(ob, PALETTE[P.side])` instead of `vgild`; every name in the palette must be one of the
+side's materials. Laying the picture straight onto the model does not work: the camera sees only
+the front, and TRELLIS sets a figure straighter than its picture (a turned head, a staff held
+out), so stripes land a band off and come out in blotches. `paint` sorts TRELLIS's own colours
+into 32 groups and gives each group one material, chosen by the picture's classes on the faces
+its camera sees and by how near the group's colour, matched to the picture's colour range,
+comes to each material's samples (`lean`, 0.3). So a stripe keeps the model's own edges, the
+back follows the front, and a face TRELLIS made golden stays ivory where the picture shows
+ivory. Judge the back as well as the front; raise `lean` where the picture's classes are off,
+lower it where TRELLIS's colours mislead. `vgild` still suits a piece of stone and gold.
+
+The game skin (`blpack.py`) is a voxel remesh, which leaks through any hole in a model: the
+piece reaches the game as scattered flakes, and the `--preview` atlas shows thousands of tiny
+islands. `P.tripo()` closes every hole (`bl.close_holes`: `holes_fill`, then a fan for any hole
+it skips, such as the slit TRELLIS's grid leaves where it cuts a wide base flat), and
+`blpack.py` stops on a skin of hundreds of loose parts (`LEAK_OK=1` lets it through with a
+warning). A part closed some other way can still leak: try another seed, or turn it in
+Blender. The metal map is packed at full size since 2026-12-18: at half size its gold edges
+fell a texel off the colour map's, and gilded pieces showed brown edges in the game (Pharaoh).
+It adds about half a megabyte to an army.
+Then the check (section 7: every detail present; about 0.95 for a horse's outline, 0.985 for
+turned pieces), the export (`blpack.py`) and the trial pack shot on the Collection turntable and
+on the board. Olympian was the first set through (2026-12-18: G5's Blender pieces and TRELLIS
+knights; outlines 0.95 to 0.99).
+
+**Before any merge**: a sheet per set, both armies: the owner's picture | the Blender model |
+the game's turntable, and the owner says it matches. The 2026-12-11 merge hold stands until then.
+
+```
+TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' VIEWS=turn \
+    node tools/model/shots.js <set> /tmp/<set>-game        # <side>-<type>-t0/t90/t180/t270.png
+python3 tools/model/tripo.py sheet /mnt/project-files/set-remodel/tripo-inputs/<set> \
+    /mnt/project-files/set-remodel/trellis/<set> SHEET.jpg --game /tmp/<set>-game \
+    --col 'Blender=/tmp/bl-check/<set>_bl-{side}{type}.png' [--sides w]
+```
+
+A row per piece: the picture, TRELLIS's model alone where its folder has a `render-*.png`
+(`--model` names that column), any `--col` (a path with `{piece}`, as `w-k`, or `{side}` and
+`{type}`; `bl.py <module> OUT.jpg` leaves each piece's front in `$BL_TMP`, default
+`/tmp/bl-check`), and the game's front, side and back. `tripo.py`'s `run`, `fetch`, `status`
+and `balance` were for the paid Tripo service and are not used.
+
+**The other free routes, and why not:** TRELLIS.2 (MIT, sharper) needs a GPU and runs only on
+Hugging Face's shared demo, about one piece a day on a free account; TripoSG (section 5) is
+softer than TRELLIS everywhere we compared.
 
 ## Sets, packs and who has them
 
