@@ -12,6 +12,7 @@ import g1paint
 PICS = 'tools/model/pics/sapphire-ref'
 DETAIL = 'tools/model/pics/sapphire'          # the hero pictures (sharper), painted onto the knights
 TRIPO = '/mnt/project-files/set-remodel/trellis/sapphire'   # TRELLIS's knights (README section 8)
+HEIGHTS = {'k': 1.600, 'q': 1.350, 'b': 1.150, 'n': 1.155, 'r': 1.090, 'p': 0.760}   # game units (sets/sapphire.py)
 TILT = 4.0
 STRAIGHTEN = True
 

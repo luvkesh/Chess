@@ -11,6 +11,7 @@ import g1paint
 PICS = 'tools/model/pics/fantasy-ref'
 DETAIL = 'tools/model/pics/fantasy'    # the hero pictures (sharper), painted onto TRELLIS's carving
 TRIPO = '/mnt/project-files/set-remodel/trellis/fantasy'   # TRELLIS's pieces (README section 8)
+HEIGHTS = {'k': 1.660, 'q': 1.426, 'b': 1.345, 'n': 1.285, 'r': 1.104, 'p': 0.884}   # game units (sets/fantasy.py)
 TILT = 3.0
 STRAIGHTEN = True
 

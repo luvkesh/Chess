@@ -13,6 +13,7 @@ import g1paint
 PICS = 'tools/model/pics/opulent-ref'
 DETAIL = 'tools/model/pics/opulent'          # the hero pictures (sharper), painted onto the knights
 TRIPO = '/mnt/project-files/set-remodel/trellis/opulent'   # TRELLIS's knights (README section 8)
+HEIGHTS = {'k': 1.600, 'q': 1.285, 'b': 1.195, 'n': 1.176, 'r': 1.002, 'p': 0.885}   # game units (sets/opulent.py)
 TILT = 16.0
 STRAIGHTEN = True
 
