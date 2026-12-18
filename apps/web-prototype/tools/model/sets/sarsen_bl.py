@@ -23,7 +23,7 @@ PALETTE = {}
 YAW = {}                    # 'auto' unless set: the best outline
 
 
-def vshade(P, ob, k=1.6, name='body'):
+def vshade(P, ob, k=1.6, name='body', slot=None):
     """the set's stone, its light and dark taken from TRELLIS's own colours (the weathering, the
     carving's grooves, the lichen), relative to their median so the stone keeps the set's tint:
     base = stone colour x (vertex colour / median) ^ k"""
@@ -63,9 +63,12 @@ def vshade(P, ob, k=1.6, name='body'):
         mul.inputs['A'].default_value = bsdf.inputs['Base Color'].default_value
     L.new(cl.outputs[0], mul.inputs['B'])
     L.new(mul.outputs['Result'], bsdf.inputs['Base Color'])
-    me.materials.clear()
-    me.materials.append(m)
-    me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32))
+    if slot is None:                                         # the whole model in this stone
+        me.materials.clear()
+        me.materials.append(m)
+        me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32))
+    else:                                                    # only one slot (vgild's body, 0)
+        me.materials[slot] = m
     me.update()
 
 
