@@ -112,13 +112,13 @@ def finish(P, ob, st, smooth=3):
     print(f'    vc {P.side}{P.t}: glow {glow.mean():.0%} metal {metal.mean():.0%}', flush=True)
 
 
-def figure(P, tripo, style, yaw=None, foot=0.03):
+def figure(P, tripo, style, yaw=None, foot=0.03, glb=None):
     """TRELLIS's sculpture (tripo: its folder) standing on a crisp turned foot"""
     P.lathe(P.fit(0.0, foot + 0.01), [(1.0, 'body')], name='foot')
     y = (yaw or {}).get(P.side + P.t)
     if os.environ.get('EYAW'):
         y = float(os.environ['EYAW'])
-    ob = P.tripo(os.path.join(tripo, f'{P.side}-{P.t}', 'model.glb'), cut=foot - 0.012, turned=False, iters=2,
+    ob = P.tripo(os.path.join(tripo, f'{P.side}-{P.t}', (glb or {}).get(P.side + P.t, 'model.glb')), cut=foot - 0.012, turned=False, iters=2,
                  yaw=y, soft=20 if P.t in 'kqn' else 30)
     finish(P, ob, style[P.side])
     return ob
