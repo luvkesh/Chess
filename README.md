@@ -2,6 +2,8 @@
 
 A premium, AI-backed 3D chess game for iOS, Android, PC/Mac and the web, made for players of every age: no chat, no ads, no tracking, and a parent's permission for under-18 online accounts. See `docs/planning/children.md`.
 
+New here (person or AI agent)? Read [`HANDOVER.md`](HANDOVER.md) first.
+
 ## Repository layout
 
 ```
