@@ -252,7 +252,7 @@ def horse(P, cut, smooth=10, c_min=35.0, hue=(40, 85)):
     P.figure(cut=cut, gold=gold_mask(P.pic, c_min, hue) if c_min else None, smooth=smooth)
 
 
-def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None):
+def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None, hue=(22, 68)):
     """a knight by the free method (README section 8): the turned plinth lathed up to `cut`
     (its gold bands read from the picture, or all `plinth` material), and TRELLIS's sculpted
     horse standing on it, sunk 1.5 mm into the plinth, warped gently to the outline, given the
@@ -262,7 +262,7 @@ def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None):
     P.lathe(foot, [(foot[-1][0], plinth)] if plinth else P.gold_rows(0.0, cut + 0.015))
     ob = P.tripo(cut=cut, turned=False, iters=2, soft=30, yaw=yaw)
     if sat < 1.0:
-        P.vgild(ob, palette=palette, sat=sat)
+        P.vgild(ob, palette=palette, sat=sat, hue=hue)
     else:                                       # no gold in this set: all the set's body
         ob.data.materials.clear()
         ob.data.materials.append(P.m(plinth or 'body'))

@@ -3,6 +3,7 @@
 enamel and green malachite, rose gold, rubies, pearls and diamonds. Cut-outs in pics/tsarina-ref.
   /opt/bv/bin/python tools/model/bl.py tsarina_bl OUT.jpg kqbrp wb"""
 import math
+import os
 
 import numpy as np
 
@@ -16,7 +17,7 @@ TRIPO = '/mnt/project-files/set-remodel/trellis/tsarina'
 DETAIL = 'tools/model/pics/tsarina-ref'       # the design pictures themselves (figure() needs them)
 
 _ENAMEL = bl.mat((236, 240, 242), 0.12, coat=0.8)
-_MALACHITE = bl.mat((50, 92, 6), 0.12, coat=0.85,
+_MALACHITE = bl.mat((78, 112, 12), 0.12, coat=0.85,
                     veins={'colour': (40, 70, 8), 'scale': 0.08, 'width': 0.01, 'amount': 0.7, 'warp': 0.6})
 _ROSE = bl.mat((105, 150, 215), 0.2, 1.0)
 _PEARL = bl.mat((222, 230, 236), 0.25, coat=1.0)
@@ -24,7 +25,12 @@ MATS = {'w': {'body': _ENAMEL, 'gold': _ROSE, 'pearl': _PEARL, 'gem': bl.gem((40
               'stone': bl.gem((240, 225, 215), ior=2.42)},
         'b': {'body': _MALACHITE, 'gold': _ROSE, 'pearl': _PEARL, 'gem': bl.gem((40, 20, 200)),
               'stone': bl.gem((200, 200, 60), ior=1.62)}}
-PALETTE = {}
+PALETTE = {'w': {'gold': [(47, 82, 136), (97, 131, 179), (67, 106, 160), (160, 189, 224), (126, 158, 200), (31, 56, 104)],
+                 'body': [(228, 227, 228), (167, 170, 173), (12, 25, 60), (190, 191, 193), (138, 145, 152), (109, 119, 133),
+                          (209, 209, 210), (77, 89, 109)]},
+           'b': {'gold': [(130, 160, 181), (24, 53, 79), (93, 128, 157), (47, 78, 104), (65, 102, 134)],
+                 'body': [(74, 100, 27), (81, 101, 105), (55, 74, 26), (75, 93, 54), (28, 41, 28), (177, 200, 213),
+                          (51, 66, 53), (120, 135, 122), (96, 115, 72)]}}   # rose gold vs enamel, from the knights (BGR)
 
 
 def fit(P, h0, h1, sigma=2.0, **kw):
@@ -164,7 +170,7 @@ def pawn(P):
 
 
 def knight(P):
-    steed(P, 0.1, sat=0.3 if P.side == 'w' else 0.2)
+    steed(P, 0.1, PALETTE['w'] if P.side == 'w' else None, sat=0.25, hue=(5, 55))   # rose gold sits redder than yellow gold; harness from the picture
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}
