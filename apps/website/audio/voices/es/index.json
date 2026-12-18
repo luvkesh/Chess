@@ -1,0 +1,121 @@
+{
+ "friend-truffle": {
+  "who": "truffle",
+  "voice": "ef_dora",
+  "speed": 1.04,
+  "pitch": 5.5,
+  "text": "¡Hola! Soy Truffle. Acabo de aprender cómo se mueven las piezas. ¡Vamos a divertirnos!"
+ },
+ "friend-bramble": {
+  "who": "bramble",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 4.5,
+  "text": "Hola, soy Bramble. Me gusta construir mi posición pieza a pieza."
+ },
+ "friend-zippy": {
+  "who": "zippy",
+  "voice": "em_santa",
+  "speed": 1.14,
+  "pitch": 3.8,
+  "text": "¡Aquí Zippy! Preparados, listos, ¡al ataque!"
+ },
+ "friend-shelly": {
+  "who": "shelly",
+  "voice": "ef_dora",
+  "speed": 0.9,
+  "pitch": 2.8,
+  "text": "Buenos días. Soy Shelly. Me tomo mi tiempo y nunca me rindo."
+ },
+ "friend-rocco": {
+  "who": "rocco",
+  "voice": "em_santa",
+  "speed": 1.02,
+  "pitch": 1.8,
+  "text": "¡Psst! Soy Rocco. Guardo algunos trucos bajo la manga. ¿Los verás?"
+ },
+ "friend-ivy": {
+  "who": "ivy",
+  "voice": "ef_dora",
+  "speed": 0.97,
+  "pitch": 0.8,
+  "text": "¡Hola desde aquí arriba! Soy Ivy, y veo todo el tablero."
+ },
+ "friend-onyx": {
+  "who": "onyx",
+  "voice": "em_santa",
+  "speed": 0.94,
+  "pitch": 0,
+  "text": "¡Cra! Soy Onyx. Calculo cada jugada. ¿Y tú?"
+ },
+ "friend-ember": {
+  "who": "ember",
+  "voice": "em_santa",
+  "speed": 0.86,
+  "pitch": -3.2,
+  "text": "¿Así que te atreves a enfrentarte a Ember the Dragon? ¡Juguemos!"
+ },
+ "world-egypt": {
+  "who": "miu",
+  "voice": "ef_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Aprendiste bien. ¡Ahora juega contra mí! Si ganas, el juego Pharaoh's Treasure es tuyo."
+ },
+ "world-greece": {
+  "who": "sophie",
+  "voice": "ef_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Veamos si eres tan sabio como una lechuza. Si ganas, el juego Olympian Marble es tuyo."
+ },
+ "world-rome": {
+  "who": "marcus",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "¡Ave! Muéstrame el valor de un romano. Si ganas, el juego Imperial Rome es tuyo."
+ },
+ "world-mughal": {
+  "who": "moti",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bienvenido a la corte del emperador. Si ganas, el juego Maharaja's Jade es tuyo."
+ },
+ "world-ming": {
+  "who": "bao",
+  "voice": "ef_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "¡Ni hao! La paciencia y la vista aguda ganan partidas. Gáname y el juego Ming Porcelain es tuyo."
+ },
+ "world-venice": {
+  "who": "marco",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "¡Benvenuto! Veamos qué sabes hacer con una dama. Si ganas, el juego Murano Glass es tuyo."
+ },
+ "world-paris": {
+  "who": "gaston",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "¡Bonjour! En París cada peón sueña con convertirse en dama. Si ganas, el juego Ruby & Pearl es tuyo."
+ },
+ "world-russia": {
+  "who": "mishka",
+  "voice": "em_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "¡Privet! ¿Puedes ganarle un final a un oso? Si ganas, el juego Tsarina's Treasure es tuyo."
+ },
+ "world-deco": {
+  "who": "skye",
+  "voice": "ef_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "¡Bienvenido a la cima del mundo! Este es el desafío final. Si ganas, el juego Manhattan Deco es tuyo."
+ }
+}

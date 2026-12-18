@@ -57,6 +57,14 @@ for (const f of code) {
     if (m[2] === '+') { if (!area || !Object.keys(area).some((k) => k.startsWith(key.slice(i + 1)))) problems.push(path.basename(f) + ': no keys start with ' + key); }
     else if (!area || !area[key.slice(i + 1)]) problems.push(path.basename(f) + ': t(\'' + key + '\') has no string');
   }
+  // keys chosen inside the call, t(on ? 'area.a' : 'area.b'): the plain search above skips both
+  for (const m of text.matchAll(/\bt\([^()]*?\?\s*'([a-z][\w-]*\.[\w.-]*)'\s*:\s*'([a-z][\w-]*\.[\w.-]*)'\s*[,)]/g)) {
+    for (const key of [m[1], m[2]]) {
+      const i = key.indexOf('.');
+      used++;
+      if (!(strings[key.slice(0, i)] || {})[key.slice(i + 1)]) problems.push(path.basename(f) + ': t(… ? \'' + key + '\') has no string');
+    }
+  }
   for (const m of text.matchAll(/data-t(?:-aria)?="([a-z][\w-]*)\.([\w.-]+)"/g)) {
     used++;
     if (!(strings[m[1]] || {})[m[2]]) problems.push(path.basename(f) + ': data-t="' + m[1] + '.' + m[2] + '" has no string');
