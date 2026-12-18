@@ -1,0 +1,121 @@
+{
+ "friend-truffle": {
+  "who": "truffle",
+  "voice": "af_sky",
+  "speed": 1.04,
+  "pitch": 5.5,
+  "text": "Hi! I'm Truffle. I only just learned how the pieces move. Let's have fun!"
+ },
+ "friend-bramble": {
+  "who": "bramble",
+  "voice": "am_puck",
+  "speed": 1.0,
+  "pitch": 4.5,
+  "text": "Hello, I'm Bramble. I like to build my position one piece at a time."
+ },
+ "friend-zippy": {
+  "who": "zippy",
+  "voice": "am_echo,am_puck",
+  "speed": 1.14,
+  "pitch": 3.8,
+  "text": "Zippy here! Ready, set, attack!"
+ },
+ "friend-shelly": {
+  "who": "shelly",
+  "voice": "af_heart",
+  "speed": 0.9,
+  "pitch": 2.8,
+  "text": "Good day. I'm Shelly. I take my time, and I never give up."
+ },
+ "friend-rocco": {
+  "who": "rocco",
+  "voice": "am_eric",
+  "speed": 1.02,
+  "pitch": 1.8,
+  "text": "Psst! I'm Rocco. I have a few tricks up my sleeve. Can you spot them?"
+ },
+ "friend-ivy": {
+  "who": "ivy",
+  "voice": "bf_emma",
+  "speed": 0.97,
+  "pitch": 0.8,
+  "text": "Hello from up here! I'm Ivy, and I can see the whole board."
+ },
+ "friend-onyx": {
+  "who": "onyx",
+  "voice": "bm_lewis",
+  "speed": 0.94,
+  "pitch": 0,
+  "text": "Caw! I'm Onyx. I calculate every move. Do you?"
+ },
+ "friend-ember": {
+  "who": "ember",
+  "voice": "bm_george,am_fenrir",
+  "speed": 0.86,
+  "pitch": -3.2,
+  "text": "So, you dare to face Ember the Dragon? Let us play!"
+ },
+ "world-egypt": {
+  "who": "miu",
+  "voice": "af_bella",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "You have learned well. Now play me! Win, and the Pharaoh's Treasure set is yours."
+ },
+ "world-greece": {
+  "who": "sophie",
+  "voice": "bf_isabella",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Let us see if you are as wise as an owl. Win, and the Olympian Marble set is yours."
+ },
+ "world-rome": {
+  "who": "marcus",
+  "voice": "am_michael,am_fenrir",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Ave! Show me the courage of a Roman. Win, and the Imperial Rome set is yours."
+ },
+ "world-mughal": {
+  "who": "moti",
+  "voice": "bm_fable,bm_lewis",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Welcome to the emperor's court. Win, and the Maharaja's Jade set is yours."
+ },
+ "world-ming": {
+  "who": "bao",
+  "voice": "af_sky",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Ni hao! Patience and sharp eyes win games. Beat me, and the Ming Porcelain set is yours."
+ },
+ "world-venice": {
+  "who": "marco",
+  "voice": "bm_george,bm_fable",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Benvenuto! Let us see what you can do with a queen. Win, and the Murano Glass set is yours."
+ },
+ "world-paris": {
+  "who": "gaston",
+  "voice": "am_puck",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Bonjour! In Paris every pawn dreams of becoming a queen. Win, and the Ruby & Pearl set is yours."
+ },
+ "world-russia": {
+  "who": "mishka",
+  "voice": "am_fenrir",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Privet! Can you win an endgame against a bear? Win, and the Tsarina's Treasure set is yours."
+ },
+ "world-deco": {
+  "who": "skye",
+  "voice": "af_nova",
+  "speed": 0.95,
+  "pitch": 0,
+  "text": "Welcome to the top of the world! This is the final challenge. Win, and the Manhattan Deco set is yours."
+ }
+}

@@ -1,0 +1,61 @@
+{
+  "note": "Who speaks when a visitor picks a friend (Friends) or a world (Worlds): the character says its own hello from packages/content/campaign.json, in its own voice. The eight friends grow up from Truffle to Ember: the first sound like small children (a Kokoro voice raised by 'pitch' semitones, voice and formants together), each one older and calmer, and Ember the dragon a deep, serious adult (owner, 2026-12-12: 'kiddish at first, increasingly serious and adult-like up to the dragon'). The world champions speak in the voice and speed they have in the game (packages/content/guide.json speakers). Other languages use the female or male voice for that language in tools/voice/langs.json ('as': whose voice), with the same pitch and speed. Record with tools/record-voices.py.",
+  "friends": {
+    "truffle": {
+      "en": "af_sky",
+      "as": "miu",
+      "pitch": 5.5,
+      "speed": 1.04
+    },
+    "bramble": {
+      "en": "am_puck",
+      "as": "marcus",
+      "pitch": 4.5,
+      "speed": 1.0
+    },
+    "zippy": {
+      "en": "am_echo,am_puck",
+      "as": "marcus",
+      "pitch": 3.8,
+      "speed": 1.14
+    },
+    "shelly": {
+      "en": "af_heart",
+      "as": "miu",
+      "pitch": 2.8,
+      "speed": 0.9
+    },
+    "rocco": {
+      "en": "am_eric",
+      "as": "marcus",
+      "pitch": 1.8,
+      "speed": 1.02
+    },
+    "ivy": {
+      "en": "bf_emma",
+      "as": "sophie",
+      "pitch": 0.8,
+      "speed": 0.97
+    },
+    "onyx": {
+      "en": "bm_lewis",
+      "as": "marcus",
+      "pitch": 0,
+      "speed": 0.94
+    },
+    "ember": {
+      "en": "bm_george,am_fenrir",
+      "as": "mishka",
+      "pitch": -3.2,
+      "speed": 0.86
+    }
+  },
+  "langs": [
+    "en",
+    "es",
+    "fr",
+    "pt",
+    "hi",
+    "zh"
+  ]
+}

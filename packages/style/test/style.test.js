@@ -52,5 +52,16 @@ for (const f of files) {
   else seen.set(h, f);
 }
 
+// 5. A shared component's class names a button. The website once used .cta for the row around its
+// buttons, and the row took on the gold button's fill and rim (13 Dec 2026): a page element that
+// carries a one-class component (such as .cta) is an <a> or a <button>.
+const lone = new Set([...read('packages/style/components.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[,}]\s*)\.([\w-]+)(?=\s*[,{:])/gm)].map((m) => m[1]));
+for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index.html']) {
+  for (const m of read(page).matchAll(/<([a-z][\w-]*)\b[^>]*\sclass="([^"]*)"/g)) {
+    const own = m[2].split(/\s+/).filter((c) => lone.has(c));
+    if (own.length && m[1] !== 'a' && m[1] !== 'button') fail(page + ': a <' + m[1] + '> carries the shared button class .' + own[0] + ' (packages/style/components.css): give it a class of its own');
+  }
+}
+
 if (failed) { console.error(failed + ' style guide problem(s)'); process.exit(1); }
 console.log('style guide: page has no styles, ' + tokens.size + ' tokens defined once, ' + files.length + ' asset files with no copies');

@@ -1,0 +1,121 @@
+{
+ "friend-truffle": {
+  "who": "truffle",
+  "voice": "pf_dora",
+  "speed": 1.04,
+  "pitch": 5.5,
+  "text": "Oi! Eu sou Truffle. Acabei de aprender como as peças se movem. Vamos nos divertir!"
+ },
+ "friend-bramble": {
+  "who": "bramble",
+  "voice": "pm_santa",
+  "speed": 1.0,
+  "pitch": 4.5,
+  "text": "Olá, eu sou Bramble. Gosto de construir minha posição peça por peça."
+ },
+ "friend-zippy": {
+  "who": "zippy",
+  "voice": "pm_santa",
+  "speed": 1.14,
+  "pitch": 3.8,
+  "text": "Zippy na área! Preparar, apontar, atacar!"
+ },
+ "friend-shelly": {
+  "who": "shelly",
+  "voice": "pf_dora",
+  "speed": 0.9,
+  "pitch": 2.8,
+  "text": "Bom dia. Eu sou Shelly. Vou com calma, e nunca desisto."
+ },
+ "friend-rocco": {
+  "who": "rocco",
+  "voice": "pm_santa",
+  "speed": 1.02,
+  "pitch": 1.8,
+  "text": "Psiu! Eu sou Rocco. Tenho uns truques na manga. Consegue perceber?"
+ },
+ "friend-ivy": {
+  "who": "ivy",
+  "voice": "pf_dora",
+  "speed": 0.97,
+  "pitch": 0.8,
+  "text": "Olá aqui de cima! Eu sou Ivy, e vejo o tabuleiro inteiro."
+ },
+ "friend-onyx": {
+  "who": "onyx",
+  "voice": "pm_santa",
+  "speed": 0.94,
+  "pitch": 0,
+  "text": "Crá! Eu sou Onyx. Eu calculo cada lance. E você?"
+ },
+ "friend-ember": {
+  "who": "ember",
+  "voice": "pm_santa",
+  "speed": 0.86,
+  "pitch": -3.2,
+  "text": "Então você ousa enfrentar Ember the Dragon? Vamos jogar!"
+ },
+ "world-egypt": {
+  "who": "miu",
+  "voice": "pf_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Você aprendeu bem. Agora jogue comigo! Se vencer, o conjunto Pharaoh's Treasure é seu."
+ },
+ "world-greece": {
+  "who": "sophie",
+  "voice": "pf_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Vamos ver se você é sábio como uma coruja. Se vencer, o conjunto Olympian Marble é seu."
+ },
+ "world-rome": {
+  "who": "marcus",
+  "voice": "pm_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Ave! Mostre a coragem de um romano. Se vencer, o conjunto Imperial Rome é seu."
+ },
+ "world-mughal": {
+  "who": "moti",
+  "voice": "pm_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bem-vindo à corte do imperador. Se vencer, o conjunto Maharaja's Jade é seu."
+ },
+ "world-ming": {
+  "who": "bao",
+  "voice": "pf_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Ni hao! Paciência e olhos atentos vencem partidas. Ganhe de mim, e o conjunto Ming Porcelain é seu."
+ },
+ "world-venice": {
+  "who": "marco",
+  "voice": "pm_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Benvenuto! Vamos ver o que você consegue fazer com uma dama. Se vencer, o conjunto Murano Glass é seu."
+ },
+ "world-paris": {
+  "who": "gaston",
+  "voice": "pm_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bonjour! Em Paris, todo peão sonha em virar dama. Se vencer, o conjunto Ruby & Pearl é seu."
+ },
+ "world-russia": {
+  "who": "mishka",
+  "voice": "pm_santa",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Privet! Você consegue ganhar um final contra um urso? Se vencer, o conjunto Tsarina's Treasure é seu."
+ },
+ "world-deco": {
+  "who": "skye",
+  "voice": "pf_dora",
+  "speed": 1.0,
+  "pitch": 0,
+  "text": "Bem-vindo ao topo do mundo! Este é o desafio final. Se vencer, o conjunto Manhattan Deco é seu."
+ }
+}
