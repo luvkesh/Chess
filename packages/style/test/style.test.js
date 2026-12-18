@@ -41,7 +41,7 @@ for (const f of ['apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu
 }
 
 // 4. No file is committed twice (byte for byte) under the asset folders.
-const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n')
+const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
   .filter((f) => /\.(webp|png|jpe?g|svg|mp3|txt|woff2?|ttf)$/i.test(f) && /^apps\/(web-prototype|website)\//.test(f) && !/\/tools\/|\/test\//.test(f));
 const seen = new Map();
 for (const f of files) {
