@@ -2,6 +2,7 @@
 2026-12-10 (/mnt/project-files/set-remodel/designs/staunton.jpg): turned boxwood and walnut,
 the classic club shapes. Cut-outs in pics/staunton-ref (from the approved design pictures).
   /opt/bv/bin/python tools/model/bl.py staunton_bl OUT.jpg kqbrp wb"""
+import os
 import math
 
 import numpy as np
@@ -15,9 +16,9 @@ STRAIGHTEN = True
 TRIPO = '/mnt/project-files/set-remodel/trellis/staunton'
 DETAIL = 'tools/model/pics/staunton-ref'       # the design pictures themselves (figure() needs them)
 
-_BOX = bl.mat((70, 172, 215), 0.42, coat=0.2)
-_WALNUT = bl.mat((7, 16, 34), 0.5, coat=0.12)
-GRAIN = {'w': (35, 120, 180), 'b': (4, 10, 20)}       # the darker growth rings (BGR)
+_BOX = bl.mat((60, 150, 205), 0.42, coat=0.2)           # honey boxwood, as the king and knight in the design
+_WALNUT = bl.mat((10, 24, 46), 0.45, coat=0.15)
+GRAIN = {'w': (30, 95, 150), 'b': (3, 8, 16)}       # the darker growth rings (BGR)
 
 
 def wood(P):
@@ -106,6 +107,14 @@ def bishop(P):
 def rook(P):
     recentre(P)
     wood(P)
+    if P.side == 'b':
+        # the dark rook's hand-carved wavy crown is TRELLIS's sculpt on the crisp turned tower
+        tower = fit(P, 0.0, 0.8)
+        P.lathe(tower, [(tower[-1][0], 'body')])
+        ob = P.tripo(cut=0.785, turned=True, iters=2, soft=30)
+        ob.data.materials.clear()
+        ob.data.materials.append(P.m('body'))
+        return
     prof = fit(P, 0.0, 1.0)
     R = bl.radius(prof, 0.97)
     head = [(h, r) for h, r in prof if h <= 0.99] + [(1.0, R), (1.0, R - 0.05), (0.9, R - 0.05), (0.9, 0.0)]
@@ -132,7 +141,7 @@ def fit(P, h0, h1, sigma=2.0, **kw):
 
 def knight(P):
     wood(P)
-    steed(P, 0.15, sat=1.0, plinth='body')
+    steed(P, 0.15 if P.side == 'w' else 0.04, sat=1.0, plinth='body')   # the dark foot is carved: TRELLIS's
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

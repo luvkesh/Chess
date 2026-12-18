@@ -261,7 +261,13 @@ def steed(P, cut, palette=None, sat=0.2, plinth=None, yaw=None):
     foot = fit(P, 0.0, cut + 0.015)
     P.lathe(foot, [(foot[-1][0], plinth)] if plinth else P.gold_rows(0.0, cut + 0.015))
     ob = P.tripo(cut=cut, turned=False, iters=2, soft=30, yaw=yaw)
-    P.vgild(ob, palette=palette, sat=sat)
+    if sat < 1.0:
+        P.vgild(ob, palette=palette, sat=sat)
+    else:                                       # no gold in this set: all the set's body
+        ob.data.materials.clear()
+        ob.data.materials.append(P.m(plinth or 'body'))
+        for f in ob.data.polygons:
+            f.material_index = 0
     return ob
 
 
