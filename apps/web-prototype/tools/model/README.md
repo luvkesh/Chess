@@ -498,6 +498,13 @@ pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
 `TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
 Royal Navy's queen and rook were the first through (2026-12-11).
 
+Glass (Murano, crystal): put `GLASS = True` in the set's module. The parts whose material lets
+light through (`bl.mat(..., glass=0.5)` or more) are then packed as a slot of their own,
+`glass`, which the game draws with transmission (`meshLook.transmission`, default 0.85;
+thickness 0.4, ior 1.5), tinted by the atlas colour, while gold beside it stays metal. Without
+it, glass and gems stay in the one skin, glossy and lit as stones (every set before
+2026-12-18). Test sheet: `/mnt/project-files/set-remodel/trellis/glass/glass-slot-test.jpg`.
+
 ## 8. TRELLIS + Blender (`trellis_cpu.py`): the free method since 2026-12-18
 
 The owner, 2026-12-12, on the live sets shaped by TripoSG (section 5): "Every piece should look
