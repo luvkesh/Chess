@@ -330,7 +330,12 @@ PRICING · ABOUT. The page drives a live 3D table with the game's own renderer. 
 required" was removed on request. CSS lives in `apps/website/src/site.css`. Phone rules from the
 owner's iPhone review are in `apps/website/README.md` and the code comments. When a set's look
 changes, re-shoot its website pictures (`tools/shoot.js`, `shoot-tabs.js`, `record-fx.js`).
-Last open item: the owner was asked whether Section II should use the mock-up's chestnut Rooky
+A board picture draws its suite's king and knight and a place picture eight of its pieces, so
+shoot `items pieces.<set>.v1,board.<board>.v1,room.<room>.v1` together (the suite is in
+`src/suites3d.js`), plus `shoot.js <era>` for an era set, then `tools/to-webp.py` and both builds.
+A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as the site shows it.
+Pending: when #298 merges, re-shoot Royal Navy, Sapphire, Opulent and Fantasy this way.
+Also open: the owner was asked whether Section II should use the mock-up's chestnut Rooky
 instead of the "Trainer" Rooky; no answer yet.
 
 ## 10. Open work at handover
