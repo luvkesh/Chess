@@ -9,6 +9,9 @@
 //                            streaky bases: judge here, not from the high default view.
 //   board-white.png, board-black.png   the default playing view
 //   lineup.png               all six pieces of both sides in a row
+//   <side>-<type>-t<deg>.png the turntable (VIEWS=turn, not in the default run): each piece turned
+//                            to each of TURNS degrees (default 0,90,180,270), for the owner's sheet
+//                            beside the picture and the Blender model (bl.py turntable)
 // VIEWS=pieces,low,board,lineup picks a subset; TYPES and SIDES narrow the piece pictures.
 // TRIAL=<pack> shows the set from meshes/<pack>.txt (a trial build, `build.py tst ...`) instead
 // of its own pack, and LOOK='{"clearcoat":0,"b":{"env":1}}' gives it that meshLook; SET='{"face":"viewer"}'
@@ -25,6 +28,7 @@ const dist = process.env.DIST || path.join(__dirname, '..', '..', 'dist');
 const views = (process.env.VIEWS || 'pieces,low,board,lineup').split(',');
 const types = (process.env.TYPES || 'k,q,b,n,r,p').split(',');
 const sides = (process.env.SIDES || 'w,b').split(',');
+const turns = (process.env.TURNS || '0,90,180,270').split(',').map(Number);
 const save = (name, url) => fs.writeFileSync(path.join(out, name), Buffer.from(url.split(',')[1], 'base64'));
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -43,13 +47,18 @@ const save = (name, url) => fs.writeFileSync(path.join(out, name), Buffer.from(u
   await page.goto('http://127.0.0.1:' + server.address().port + '/chackmate.html', { waitUntil: 'commit', timeout: 0 });
   await page.waitForFunction(() => window.__view && window.__cam, null, { timeout: 300000 });
   await page.waitForTimeout(1500);
-  const piece = (t, side, turn, w, h) => page.evaluate(([set, t, side, turn, w, h]) => window.__view.snapshot({ kind: 'piece', set, type: t, side, floor: false, level: turn === 0, turn, detail: 'show' }, w, h), [set, t, side, turn, w, h]);
+  const piece = (t, side, turn, w, h, level = turn === 0) => page.evaluate(([set, t, side, turn, w, h, level]) => window.__view.snapshot({ kind: 'piece', set, type: t, side, floor: false, level, turn, detail: 'show' }, w, h), [set, t, side, turn, w, h, level]);
   // the first snapshot of a modelled set waits for its mesh pack; ask once and let it settle
   await piece('p', 'w', 0.5, 64, 64); await page.waitForTimeout(1500);
   if (views.includes('pieces')) {
     for (const side of sides) for (const t of types) {
       save(`${side}-${t}.png`, await piece(t, side, 0.5, 600, 800));
       save(`${side}-${t}-front.png`, await piece(t, side, 0, 600, 800));
+    }
+  }
+  if (views.includes('turn')) {
+    for (const side of sides) for (const t of types) for (const d of turns) {
+      save(`${side}-${t}-t${d}.png`, await piece(t, side, d * Math.PI / 180, 600, 800, false));
     }
   }
   if (views.includes('lineup')) save('lineup.png', await page.evaluate((set) => window.__view.snapshot({ kind: 'pieces', set }, 1400, 800), set));

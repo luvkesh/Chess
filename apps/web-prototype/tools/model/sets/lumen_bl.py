@@ -361,6 +361,8 @@ MODELS = {'r': rook, 'q': queen, 'b': bishop, 'p': pawn}
 
 
 DETAIL = 'tools/model/pics/lumen-detail'
+HEIGHTS = {'k': 1.750, 'q': 1.499, 'b': 1.339, 'n': 1.234, 'r': 1.239, 'p': 0.900}   # game units (sets/lumen.py)
+SET = 'lumen'
 TRIPO = '/mnt/project-files/set-remodel/trellis/lumen'   # TRELLIS's sculptures (trellis_cpu.py)   # lineup crops 3x (white) and the hero pictures (black)
 
 
@@ -382,7 +384,8 @@ def _gold(pic, c_min=40.0, min_area=0.0003):
 def _clean(m, k=7, min_area=0.0006):
     """a class mask made into parts: median smoothed, opened and closed, specks dropped"""
     m = cv2.medianBlur((m > 0).astype(np.uint8) * 255, k) > 0
-    m = m.astype(np.uint8)
+    # smooth contours: the detail pictures are 3x crops of a small lineup, whose pixels show as steps
+    m = (cv2.GaussianBlur(m.astype(np.float32), (0, 0), float(os.environ.get('MSIG', 4.0))) > 0.5).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
@@ -412,7 +415,7 @@ def _glow(pic, side):
     return (m & (pic.dmask > 0)).astype(np.uint8)
 
 
-def paint(P, ob, maps, rounds=3):
+def paint(P, ob, maps, rounds=int(os.environ.get('ROUNDS', 10))):
     """give a figure's faces the material whose picture mask covers their middle (later maps
     win; the far side as the near one), then a few rounds of majority vote among neighbouring
     faces so the parts have clean edges instead of pixel steps"""
@@ -458,6 +461,8 @@ def carve(P, cut, smooth=10, glow_mat=None):
     if glow_mat:
         maps.append((glow_mat, _clean(_glow(P.pic, P.side), k=5, min_area=0.0003)))
     paint(P, ob, maps)
+    if not os.environ.get('NOSKIN'):
+        skin(P, ob)
     return ob
 
 
@@ -481,23 +486,116 @@ def _trim(P, ob, grow=4):
     bm.free()
     print(f'    trim: {len(dead)} faces outside the outline dropped', flush=True)
 
+def skin(P, ob, smooth=2):
+    """one material for a sculpture whose faces carry the set's material slots: each slot's
+    share at every corner (smoothed over neighbours) drives a Principled shader's colour,
+    metal, roughness, coat and glow, so the borders between ivory, gold and glow are smooth
+    curves instead of the steps of the mesh's faces (blpack bakes the inputs as they are)"""
+    import bpy
+    import bmesh
+    me = ob.data
+    names = [sl.material.name if sl.material else '' for sl in ob.material_slots]
+    nf, nv = len(me.polygons), len(me.vertices)
+    fl = np.array([p_.material_index for p_ in me.polygons])
+    used = sorted(set(fl.tolist()))
+    if len(used) < 2:
+        return
+    # each used slot's share at every vertex
+    loops = [list(p_.vertices) for p_ in me.polygons]
+    W = np.zeros((len(used), nv), np.float32)
+    cnt = np.zeros(nv, np.float32)
+    for f, vs in enumerate(loops):
+        k = used.index(fl[f])
+        W[k, vs] += 1
+        cnt[vs] += 1
+    W /= np.maximum(cnt, 1)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    a = np.array([e.verts[0].index for e in bm.edges]); b = np.array([e.verts[1].index for e in bm.edges])
+    bm.free()
+    for _ in range(smooth):
+        acc = W.copy(); c = np.ones(nv, np.float32)
+        np.add.at(acc.T, a, W[:, b].T); np.add.at(acc.T, b, W[:, a].T)
+        np.add.at(c, a, 1); np.add.at(c, b, 1)
+        W = acc / c
+    specs = []
+    for k in used:
+        spec = None
+        for key, sp in MATS[P.side].items():
+            if P.m(key) is ob.material_slots[k].material:
+                spec = sp
+                break
+        specs.append(spec or bl.mat((200, 200, 200)))
+    m = bpy.data.materials.new(f'skin-{P.side}{P.t}')
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    bsdf = N['Principled BSDF']
 
-def sculpt(P, cut, glow_mat=None, soft=30, trim=False):
+    def const(v):
+        n = N.new('ShaderNodeValue'); n.outputs[0].default_value = v; return n.outputs[0]
+
+    def rgb(c):
+        n = N.new('ShaderNodeRGB'); n.outputs[0].default_value = (*bl._lin(c), 1.0); return n.outputs[0]
+    sp0 = specs[0]
+    col, met, rou, coa = rgb(sp0['colour']), const(sp0['metal']), const(sp0['rough']), const(sp0['coat'])
+    em = rgb((0, 0, 0)) if not sp0['glow'] else rgb(tuple(c * sp0['glow'] for c in sp0['colour']))
+    gmax = max(sp['glow'] for sp in specs) or 0.0
+    for k in range(1, len(used)):
+        sp = specs[k]
+        attr = f'w{k}'
+        ca = me.color_attributes.new(attr, 'FLOAT_COLOR', 'POINT')
+        vals = np.repeat(W[k][:, None], 4, 1).astype(np.float32); vals[:, 3] = 1
+        ca.data.foreach_set('color', vals.ravel())
+        at = N.new('ShaderNodeAttribute'); at.attribute_name = attr
+        mr = N.new('ShaderNodeMapRange')
+        mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = 0.35, 0.65
+        L.new(at.outputs['Fac'], mr.inputs['Value'])
+        f = mr.outputs['Result']
+
+        def mixc(A, B):
+            n = N.new('ShaderNodeMix'); n.data_type = 'RGBA'
+            L.new(f, n.inputs['Factor']); L.new(A, n.inputs['A']); L.new(B, n.inputs['B']); return n.outputs['Result']
+
+        def mixf(A, B):
+            n = N.new('ShaderNodeMix'); n.data_type = 'FLOAT'
+            L.new(f, n.inputs['Factor']); L.new(A, n.inputs[2]); L.new(B, n.inputs[3]); return n.outputs[0]
+        col = mixc(col, rgb(sp['colour']))
+        met, rou, coa = mixf(met, const(sp['metal'])), mixf(rou, const(sp['rough'])), mixf(coa, const(sp['coat']))
+        g = sp['glow'] / gmax if gmax else 0.0
+        em = mixc(em, rgb(tuple(c * g for c in sp['colour'])))
+    L.new(col, bsdf.inputs['Base Color'])
+    L.new(met, bsdf.inputs['Metallic'])
+    L.new(rou, bsdf.inputs['Roughness'])
+    L.new(coa, bsdf.inputs['Coat Weight'])
+    bsdf.inputs['Coat Roughness'].default_value = 0.04
+    if gmax:
+        L.new(em, bsdf.inputs['Emission Color'])
+        bsdf.inputs['Emission Strength'].default_value = 4.0 * gmax
+    me.materials.clear()
+    me.materials.append(m)
+    for p_ in me.polygons:
+        p_.material_index = 0
+
+
+def sculpt(P, cut, glow_mat=None, soft=30, trim=False, picgold=True, vsat=None):
     """TRELLIS's sculpture of the picture standing on the turned plinth: the set's stone and
     gold by its colours and the picture's, its lit parts glowing where the picture's are"""
     w = P.side == 'w'
-    ob = P.tripo(cut=cut, turned=False, iters=2, soft=soft)
+    ob = P.tripo(os.path.join(TRIPO, f'{P.side}-{P.t}', 'model.glb'), cut=cut, turned=False, iters=2, soft=soft)
     if trim:
         _trim(P, ob)
-    P.vgild(ob, palette=None if w else PALETTE[P.side], sat=float(os.environ.get('VSAT', 0.45)) if w else 0.2)
+    P.vgild(ob, palette=None if w else PALETTE[P.side], sat=vsat or (float(os.environ.get('VSAT', 0.45)) if w else 0.2))
     maps = []
-    if w:   # the picture's gold, whole parts (TRELLIS paints warm ivory and gold alike pale)
+    if w and picgold:   # the picture's gold, whole parts (TRELLIS paints warm ivory and gold alike pale)
         maps.append(('gold', _clean(_gold(P.pic, c_min=float(os.environ.get('GMIN', 38))), k=5, min_area=0.0004)))
     if not w:
         maps.append(('robe', _clean(_deep(P.pic), k=9, min_area=0.002)))
     if glow_mat:
         maps.append((glow_mat, _clean(_glow(P.pic, P.side), k=7, min_area=0.0008)))
     paint(P, ob, maps)
+    if not os.environ.get('NOSKIN'):
+        skin(P, ob)
     return ob
 
 
@@ -516,7 +614,15 @@ def king(P):
     top = 0.1 if w else 0.12
     base = fit(P, 0.0, top + 0.03, tol=0.006)
     P.lathe(base, [(1.0, 'gold')] if w else [(0.03, 'gold'), (top - 0.015, 'body'), (1.0, 'gold')])
-    sculpt(P, top - 0.015, glow_mat='light' if w else 'core', soft=20, trim=w)
+    # Light's king is TRELLIS's figure of a clean front redraw (the lineup shows it turned and
+    # half hidden): its own colours say where its gold is, not the turned lineup picture's
+    sculpt(P, top - 0.015, glow_mat=None if w else 'core', soft=20, picgold=not w,
+           vsat=float(os.environ.get('KSAT', 0.22)) if w else None)
+    if w:   # its crown, crisp: five gold points round the helm and the tall centre spike
+        P.lathe([(0.855, 0.0), (0.855, 0.05), (0.875, 0.052), (0.885, 0.0)], [(1.0, 'gold')], name='circlet')
+        P.crown(0.87, 0.95, 0.05, 0.075, 5, 'gold', rim='gold', shape='flame', phase=0.0, width=0.75, flare=1.3,
+                thick=0.012)
+        P.lathe([(0.9, 0.0), (0.9, 0.018), (0.94, 0.02), (1.0, 0.0)], [(1.0, 'gold')], name='spike', sides=4)
 
 
 MODELS.update({'n': knight, 'k': king})
@@ -529,14 +635,14 @@ def queen_fig(P):
     w = P.side == 'w'
     P.lathe(bl.groove(fit(P, 0.0, 0.13, grow=0.004), 0.1, 0.006, 0.003),
             [(1.0, 'gold')] if w else [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
-    sculpt(P, 0.105, glow_mat='light' if w else 'core', soft=20, trim=True)
+    sculpt(P, 0.105, glow_mat='light' if w else 'core', soft=20)
 
 
 def bishop_fig(P):
     w = P.side == 'w'
     P.lathe(bl.groove(fit(P, 0.0, 0.13, grow=0.004), 0.1, 0.006, 0.003),
             [(1.0, 'gold')] if w else [(0.015, 'gold'), (0.09, 'body'), (0.105, 'gold'), (1.0, 'body')])
-    sculpt(P, 0.105, glow_mat='light' if w else 'core', soft=20, trim=True)
+    sculpt(P, 0.105, glow_mat='light' if w else 'core', soft=20)
 
 
 if not os.environ.get('TURNED_QB'):      # TRELLIS's carved blades and petals beat the lathe's
