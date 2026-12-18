@@ -9,7 +9,8 @@ import bl
 import g1paint
 
 PICS = 'tools/model/pics/fantasy-ref'
-DETAIL = PICS                          # the knight's free-model shape comes from its cut-out
+DETAIL = 'tools/model/pics/fantasy'    # the hero pictures (sharper), painted onto TRELLIS's carving
+TRIPO = '/mnt/project-files/set-remodel/trellis/fantasy'   # TRELLIS's pieces (README section 8)
 TILT = 3.0
 STRAIGHTEN = True
 
@@ -136,4 +137,23 @@ def knight(P):
         g1paint.paint(P, part, gold, P.mats['body'], P.mats['gold'])
 
 
-MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+# Fantasy's pieces are carved all over (ribbons winding round, petal crowns, the bishop's
+# window): TRELLIS's carving of each, stood on a crisp lathed plinth (the gold disc and ring),
+# the hero picture painted on with its gold as metal. The Blender-only models above stay for
+# comparison.
+PLINTH = {'k': 0.11, 'q': 0.11, 'b': 0.11, 'n': 0.11, 'r': 0.11, 'p': 0.14}
+
+
+def sculpted(P):
+    top = PLINTH[P.t]
+    P.lathe(P.fit(0.0, top), [(0.03, 'gold'), (top - 0.03, 'body'), (1.0, 'gold')])
+    foot(P, top)
+    ob = P.tripo(cut=top - 0.015, turned=P.t != 'n', iters=2, soft=30)
+    dark = P.side == 'b'
+    stone = dict(P.mats['body'], coat=0.25, rough=0.25) if dark else P.mats['body']   # the picture's own sheen is painted in
+    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 40.0 if dark else 22.0), stone, P.mats['gold'],
+                  lift=0.5 if dark else 1.0)
+
+
+MODELS = {t: sculpted for t in 'kqbnp'}
+MODELS['r'] = rook                       # TRELLIS runs out of memory on the wide rook; Blender's is crisp anyway
