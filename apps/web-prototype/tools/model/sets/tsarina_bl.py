@@ -135,15 +135,41 @@ def bishop(P):
 def rook(P):
     recentre(P)
     prof = fit(P, 0.0, 0.95)
-    P.lathe(prof, [(0.02, 'gold'), (0.14, 'body'), (0.155, 'gold'), (0.735, 'body'), (0.75, 'gold'), (0.79, 'body'),
-                   (0.805, 'gold'), (1.0, 'body')])
-    pearls(P, 0.03, 40, 0.007)
-    pearls(P, 0.09, 36, 0.007)
-    pearls(P, 0.16, 40, 0.006)
-    pearls(P, 0.73, 40, 0.0065)
-    pearls(P, 0.81, 40, 0.0065)
-    for k in range(24):
-        P.meridian(k * math.pi / 12, 0.17, 0.72, 'body', 0.008, proud=0.1)
+    if P.side == 'w' and os.path.exists(os.path.join(TRIPO, 'w-r', 'model.glb')):
+        # as drawn: a gold pearl-set foot band, white pearl row, gold rim, fluted waist, a broad
+        # gold collar of big pearls, then TRELLIS's jagged ivory crown
+        prof = [(h, r) for h, r in prof if h <= 0.765]
+        P.lathe(prof, [(0.06, 'gold'), (0.18, 'body'), (0.222, 'gold'), (0.66, 'body'), (0.675, 'gold'),
+                       (0.73, 'body'), (0.745, 'gold'), (1.0, 'body')])
+        pearls(P, 0.03, 44, 0.008)
+        pearls(P, 0.115, 30, 0.011)
+        pearls(P, 0.2, 44, 0.008)
+        pearls(P, 0.702, 40, 0.010)
+        for k in range(24):
+            P.meridian(k * math.pi / 12, 0.215, 0.655, 'body', 0.008, proud=0.1)
+    else:
+        P.lathe(prof, [(0.02, 'gold'), (0.14, 'body'), (0.155, 'gold'), (0.735, 'body'), (0.75, 'gold'), (0.79, 'body'),
+                       (0.805, 'gold'), (1.0, 'body')])
+        pearls(P, 0.03, 40, 0.007)
+        pearls(P, 0.09, 36, 0.007)
+        pearls(P, 0.16, 40, 0.006)
+        pearls(P, 0.73, 40, 0.0065)
+        pearls(P, 0.81, 40, 0.0065)
+        for k in range(24):
+            P.meridian(k * math.pi / 12, 0.17, 0.72, 'body', 0.008, proud=0.1)
+    if P.side == 'w' and os.path.exists(os.path.join(TRIPO, 'w-r', 'model.glb')):
+        # the white rook's jagged ivory crown is TRELLIS's sculpt above the gold collar
+        ob = P.tripo(cut=0.755, turned=True, iters=2, soft=30, name='crown')
+        ob.data.materials.clear()
+        ob.data.materials.append(P.m('body'))
+        gems(P, 0.86, 6, 0.014, mat='stone', cut='rhombus')
+        ob.data.materials.append(P.m('gold'))      # its finial knob in gold, as drawn
+        mw = ob.matrix_world
+        for f in ob.data.polygons:
+            c = mw @ f.center
+            if c.z > 0.93 and math.hypot(c.x, c.y) < 0.06:
+                f.material_index = 1
+        return
     gems(P, 0.88, 6, 0.014, mat='stone', cut='rhombus')
     R = bl.radius(prof, 0.94)
     P.lathe([(0.95, 0.0), (0.95, 0.03), (0.965, 0.03)] + [(0.965 + 0.035 * math.sin(a), 0.03 * math.cos(a)) for a in np.linspace(0, math.pi / 2, 10)],
