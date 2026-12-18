@@ -6980,7 +6980,7 @@ function ChacklatePieces(THREE, K) {
   const SETS = {
     regency: {
       id: 'regency', name: 'Regency Gilt', era: 'Regency England', year: 'c. 1815', tint: '#5c1428', sided: true,
-      mesh: 'regency1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'regency2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for a royal summer house by the sea, where the Prince Regent played on a lacquered table under painted dragons. White and black lacquer, polished until it mirrors candlelight, with crowns, pearls and manes laid in real-looking gold leaf.',
       lore: {
         k: 'His crown has eight arches, each set with four pearls, and a gold cross to show he is the most important piece on the board.',
@@ -6999,6 +6999,7 @@ function ChacklatePieces(THREE, K) {
     },
     staunton: {
       id: 'staunton', name: 'Classic Staunton', era: 'Victorian London', year: '1849', tint: '#1d4a32',
+      sided: true, mesh: 'staunton2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'In 1849 a London games maker launched a design so clear that players anywhere could read it at a glance. Boxwood and ebony, turned on a lathe and carved by hand: almost every chess set since has learned from this one.',
       lore: {
         k: 'A ribbed crown and a carved cross. The tallest piece, and the one you must protect.',
@@ -7012,7 +7013,7 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => (side === 'w' ? { body: MATS.boxwood() } : { body: MATS.ebony() }),
     },
     pharaoh: {
-      mesh: 'pharaoh1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'pharaoh1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'pharaoh', name: "Pharaoh's Treasure", era: 'Ancient Egypt', year: 'c. 1330 BC', tint: '#1d2f7a',
       story: 'Inspired by the treasures of the boy king Tutankhamun: alabaster that glows like moonlight, black basalt from the desert, and collars of gold, blue lapis lazuli and red carnelian. Every piece stands on a drum of gold set with a gem.',
       lore: {
@@ -7118,6 +7119,7 @@ function ChacklatePieces(THREE, K) {
     },
     tsarina: {
       id: 'tsarina', name: "Tsarina's Treasure", era: 'Imperial Russia', year: 'c. 1900', tint: '#13563a',
+      sided: true, mesh: 'tsarina2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Inspired by the jewellers who made Easter eggs for the Tsars: shimmering white enamel over engraved waves, green malachite from the Ural Mountains, gold, pearls and diamonds. The rooks wear the swallowtail battlements of the Moscow Kremlin.',
       lore: {
         k: 'The Great Imperial Crown: two half-domes, an arch of pearls, a red spinel and a cross.',
@@ -7131,7 +7133,7 @@ function ChacklatePieces(THREE, K) {
       mats: (side) => Object.assign(side === 'w' ? { body: MATS.enamel() } : { body: MATS.malachite() }, { trim: MATS.roseGold(), accent: MATS.diamond(), accent2: MATS.spinel(), accent3: MATS.pearl() }),
     },
     manhattan: {
-      mesh: 'manhattan1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'manhattan1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'manhattan', name: 'Manhattan Deco', era: 'New York', year: '1930', tint: '#2a2a36',
       story: 'Made in the year the Chrysler Building reached for the clouds: cream enamel and black onyx with gold, standing on stepped plinths like skyscrapers. The people of the jazz-age city are the pieces, with emeralds for white and rubies for black.',
       lore: {
@@ -7224,6 +7226,7 @@ function ChacklatePieces(THREE, K) {
         : { body: lacquer('robot-b', '#2a2e36', { roughness: 0.24 }), trim: MAT.chrome(), joint: lacquer('robot-joint-b', '#12141a', { roughness: 0.4 }), accent: MAT.emissive('#ff9a2e', 1.6) }),
     },
     ocean: {
+      mesh: 'ocean1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'ocean', name: 'Coral Kingdom', era: 'Under the sea', year: 'Long ago, down deep', tint: '#0e5a6e',
       story: 'The court of a city that sank beneath the waves, carved in mother-of-pearl and gold: a sea king and a mermaid queen, glowing jellyfish, spiny seahorses, lighthouses that still shine, and pearls resting in open shells.',
       lore: {
@@ -7468,7 +7471,7 @@ function ChacklatePieces(THREE, K) {
     },
     sunshadow: {
       id: 'sunshadow', name: 'Sun Kingdom & Shadow Legion', era: 'A storybook land in the clouds', year: 'Once upon a time', tint: '#3a2a6a', sided: true,
-      mesh: 'sunshadow1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'sunshadow2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'A storybook set from the floating isles. The Sun Kingdom wears royal blue, cream and gold: a white-bearded king, a princess, a star wizard and loyal guards. The Shadow Legion wears deep purple and gold, with horned lords, hooded mages and grinning imps.',
       lore: {
         k: 'White: the white-bearded Sun King in red and blue robes, holding a golden sceptre. Black: the Shadow King in horned armour of purple and gold.',
@@ -7502,7 +7505,7 @@ function ChacklatePieces(THREE, K) {
     },
     dino: {
       id: 'dino', name: 'Dino Kingdom', era: 'Long, long ago', year: '66 million years ago', tint: '#6a3a12', sided: true,
-      mesh: 'dino1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'dino2', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       story: 'Made for the table in Dinosaur Valley, under the smoking volcano. White is carved from fossil bone with amber and ferns, and black is dark lava stone with glowing cracks.',
       lore: {
         k: 'A crowned tyrant lizard king in a royal cape, roaring as loud as he can.',
@@ -7692,7 +7695,7 @@ function ChacklatePieces(THREE, K) {
         : { body: phys('em-green', { map: TEX.marble('#13221c', '#5a8a74', { scale: 2.2, sharp: 8, strength: 0.45, cloud: 0.2 }), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }), trim: MAT.gold('#e2b050'), gem: phys('em-gem', { color: '#12b47e', roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, emissive: '#0a8a5a', emissiveIntensity: 0.35 }), window: phys('em-window', { color: '#ffd890', emissive: '#ffb040', emissiveIntensity: 1.6, roughness: 0.4 }) }),
     },
     pagoda: {
-      mesh: 'pagoda1', face: 'viewer', meshLook: { clearcoat: 0 },
+      mesh: 'pagoda1', face: 'viewer', meshLook: { metal: 1, baked: 0, clearcoat: 0.3 },
       id: 'pagoda', name: 'Dragon & Pagoda', era: 'A pavilion by a mountain waterfall', year: 'Long ago', tint: '#3a1418',
       story: 'Made for a pavilion high in the mountains, beside a waterfall. Porcelain white with crimson silk faces midnight lacquer with glowing blue, all in gold: an emperor and an empress, dragon knights, lotus-flame bishops and lantern pagodas for rooks.',
       lore: {
