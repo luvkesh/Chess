@@ -7733,7 +7733,9 @@ function ChacklatePieces(THREE, K) {
     marble: { tint: '#45454c', name: 'Carrara & Nero', pieces: MODERN, lore: { k: "A tall clean cone under a plain cross: the tallest piece.", q: "A ball resting on a flat disc ringed with nine little beads.", b: "A ball with a deep slanted cut: the bishop's slit.", n: "A smooth horse head with no mane at all, like a modern sculpture.", r: "A plain round tower with four square battlements.", p: "A small ball on a cone." }, era: 'Tuscany and Spain', year: 'Today',
       story: 'White marble from Carrara in Tuscany, the stone Michelangelo used for his statue of David, faces black Nero Marquina from northern Spain.',
       w: () => ({ body: MATS.carrara() }), b: () => ({ body: MATS.nero() }) },
-    'cocoa-gilt': { tint: '#4a2410', name: 'Cocoa & Gilt', pieces: PRALINE, lore: { k: "Two truffles and a piped rosette, crowned with a gilt cross.", q: "A crown of piped chocolate with a gilt cherry on top.", b: "A swirl of piped chocolate with the bishop's slit.", n: "A horse on a pleated paper cup, ready for the shop window.", r: "A layered chocolate cake with eight chocolate squares on top.", p: "A truffle in a paper cup, drizzled with gold." }, era: 'A chocolatier\'s salon', year: 'c. 1900',
+    'cocoa-gilt': { tint: '#4a2410', name: 'Cocoa & Gilt', pieces: PRALINE, lore: { k: "A cocoa column ringed in gilt, under a gilt crown and cross.", q: "A pierced gilt crown over a lattice collar and a tall cocoa column.", b: "A faceted gilt mitre on a cocoa column ringed in gilt.", n: "A horse with a carved mane on a square stepped plinth.", r: "A cocoa tower with gilt bands and gilt battlements.", p: "A gilt ball on a cocoa bell, with a tiny emerald on top." }, era: 'A chocolatier\'s salon', year: 'c. 1900',
+      // modelled from design C (Vienna 1900, tools/model/sets/cocoagilt_c.py): gilt is metal, so metal: 1
+      mesh: 'cocoagilt1', face: 'viewer', meshLook: { clearcoat: 0, metal: 1, env: 1.1 },
       story: 'A chocolatier kept this set in the shop window: bright gilt against dark cocoa lacquer, polished until it looked good enough to eat. (Please do not try.)',
       w: () => ({ body: MAT.gold('#e2b45c'), trim: lacquer('cocoa-trim', '#2a140c') }), b: () => ({ body: lacquer('cocoa', '#2a140c', { sheen: 0.4, sheenColor: new THREE.Color('#d89060') }), trim: MAT.goldLeaf() }) },
     'jade-onyx': { tint: '#1e5a46', name: 'Jade & Onyx', pieces: MONOLITH, lore: { k: "A square obelisk with a pointed cap and an eight-pointed cross.", q: "A square tower opening into four rounded points round a stone ball.", b: "A square pillar under a rounded mitre with the bishop's slit.", n: "A horse with a bowed head on a square stone.", r: "A square tower with eight square battlements.", p: "A stone ball on a little square pillar." }, era: 'Stones of legend', year: 'Ancient and modern',
@@ -7754,6 +7756,8 @@ function ChacklatePieces(THREE, K) {
   };
   for (const [id, c] of Object.entries(COLOURWAYS)) {
     SETS[id] = { id, name: c.name, era: c.era, year: c.year, story: c.story, tint: c.tint, lore: c.lore, pieces: c.pieces, mats: (side) => (side === 'w' ? c.w() : c.b()) };
+    // a colourway modelled in Blender (tools/model) brings its pack; its coded pieces stand in until it loads
+    if (c.mesh) Object.assign(SETS[id], { mesh: c.mesh, face: c.face, meshLook: c.meshLook });
   }
 
   // ------------------------------------------------------------------ building and caching
