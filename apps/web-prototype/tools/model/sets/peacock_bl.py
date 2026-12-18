@@ -94,21 +94,29 @@ def pawn(P):
     P.plate(top + 0.01, 1.0, 0.02, 'gold')
 
 
+def _paint(P, ob, body_below=None):
+    """the figure's gold, blue enamel and stone as the picture shows them (kit P.paint); the
+    smooth body's painted feathers (blue drops, gold lines) projected from the picture below
+    `body_below`, where TRELLIS carved none"""
+    pal = PALETTE[P.side]
+    P.paint(ob, {'gold': pal['gold'], 'enamel': pal['blue'], 'body': pal['body']})
+    if body_below:
+        vpaint(P, ob, pal, 'gold', 'gold', zmax=body_below)
+        vpaint(P, ob, pal, 'blue', 'enamel', zmax=body_below)
+
+
 def king(P):
     """the crowned peacock on its turned foot, carved as a figure from the design picture"""
-    ob = steed(P, 0.2, PALETTE[P.side], gold_above=0.66)
-    vpaint(P, ob, PALETTE[P.side], 'blue', 'enamel')
+    _paint(P, steed(P, 0.2, PALETTE[P.side]), 0.55)
 
 
 def queen(P):
     """the crowned peahen, a figure from the design picture over a low plinth"""
-    ob = steed(P, 0.04 if P.side == 'w' else 0.08, PALETTE[P.side], gold_above=0.62)
-    vpaint(P, ob, PALETTE[P.side], 'blue', 'enamel')
+    _paint(P, steed(P, 0.04 if P.side == 'w' else 0.08, PALETTE[P.side]), 0.5)
 
 def knight(P):
     """the plumed horse: TRELLIS's sculpt of the picture on a lathed plinth"""
-    ob = steed(P, 0.08, PALETTE[P.side])
-    vpaint(P, ob, PALETTE[P.side], 'blue', 'enamel')
+    _paint(P, steed(P, 0.08, PALETTE[P.side]))
 
 
 MODELS = {'k': king, 'q': queen, 'n': knight, 'b': bishop, 'r': rook, 'p': pawn}

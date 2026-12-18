@@ -308,7 +308,7 @@ def gold_top(P, cut, name='crown'):
     return ob
 
 
-def vpaint(P, ob, palette, cls, mat, opening=3):
+def vpaint(P, ob, palette, cls, mat, opening=3, zmax=None):
     """after vgild: the faces of a TRELLIS model whose middle the picture shows in colour class
     `cls` (a key of palette, e.g. 'blue' enamel or sapphires) take material `mat`, the far side as
     the near one (as vgild's palette pass)"""
@@ -326,6 +326,8 @@ def vpaint(P, ob, palette, cls, mat, opening=3):
     ok = (r >= 0) & (r < pg.shape[0]) & (c >= 0) & (c < pg.shape[1])
     hit = np.zeros(nf, bool)
     hit[ok] = pg[r[ok], c[ok]] > 0
+    if zmax is not None:                        # only below this height (a smooth body, not a crown)
+        hit &= np.array([(ob.matrix_world @ f.center).z < zmax for f in me.polygons])
     m = P.m(mat)
     if m.name not in [x.name for x in me.materials]:
         me.materials.append(m)
