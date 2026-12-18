@@ -151,7 +151,7 @@ def sculpted(P):
     ob = P.tripo(cut=top - 0.015, turned=P.t != 'n', iters=2, soft=30)
     dark = P.side == 'b'
     stone = dict(P.mats['body'], coat=0.25, rough=0.25) if dark else P.mats['body']   # the picture's own sheen is painted in
-    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 40.0 if dark else 22.0), stone, P.mats['gold'],
+    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 30.0 if dark else 22.0), stone, P.mats['gold'],
                   lift=0.5 if dark else 1.0)
 
 
