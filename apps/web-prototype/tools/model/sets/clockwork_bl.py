@@ -23,7 +23,7 @@ _BRONZE = bl.mat((30, 50, 75), 0.3, 1.0)
 MATS = {'w': {'body': _BRASS, 'gold': _BRASS}, 'b': {'body': _BRONZE, 'gold': _BRASS}}
 PALETTE = {'w': {}, 'b': {}}
 YAW = {}
-GLB = {'br': 'model-2.glb'}     # seed 1's rook was open (the game skin leaked)
+GLB = {'br': 'model-2.glb', 'bp': 'model-2.glb'}     # seed 1's rook was open (the game skin leaked)
 
 _gold = lambda H, S, V: _vc.ss(S, env('MS0', 0.3), env('MS1', 0.45)) * ((H > 20) & (H < 62)) * _vc.ss(V, 0.25, 0.4)
 _lamp = lambda H, S, V: _vc.ss(V, env('GLO', 0.9), env('GHI', 0.99)) * ((H > 25) & (H < 65)) * _vc.ss(S, 0.25, 0.45)

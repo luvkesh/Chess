@@ -126,7 +126,7 @@ WEB = {'regency', 'staunton', 'pharaoh', 'olympian', 'imperial', 'maharaja', 'dy
        'forest'}
 # Packs already live on the web for sets outside the 20. They stay until one of the 20 needs the
 # room: the sets lead takes one off (and tells its thread) when a new pack of the 20 would not fit.
-KEEP = {'navy', 'elemental1', 'lumen1', 'classic1', 'glass1', 'figures2', 'india1', 'sounion'}
+KEEP = {'navy', 'elemental1', 'lumen1', 'clockwork1', 'astral1', 'neon1', 'classic1', 'figures2', 'india1', 'sounion'}
 
 
 def set_packs(js):
