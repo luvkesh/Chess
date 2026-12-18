@@ -7,10 +7,57 @@ import os
 
 import numpy as np
 
-from sets.army_bl import seal, vc_material
+
+def vc_material(P, attr, sat=1.6, gamma=1.25, coat=0.6, rough=0.25):
+    """the sculpt's own colours (TRELLIS paints them pale), richer and deeper, as glazed stone:
+    the robes, saddle cloths and faces keep the picture's colours, softly shaded"""
+    import bpy
+    name = f'{P.side}.vc'
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = bpy.data.materials.new(name)
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    ca = nt.nodes.new('ShaderNodeVertexColor')
+    ca.layer_name = attr
+    hs = nt.nodes.new('ShaderNodeHueSaturation')
+    hs.inputs['Saturation'].default_value = sat
+    gm = nt.nodes.new('ShaderNodeGamma')
+    gm.inputs['Gamma'].default_value = gamma
+    nt.links.new(ca.outputs['Color'], hs.inputs['Color'])
+    nt.links.new(hs.outputs['Color'], gm.inputs['Color'])
+    nt.links.new(gm.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Coat Weight'].default_value = coat
+    return m
 
 
-def paint(P, ob, sat=1.4, gamma=1.1, coat=0.8, rough=0.18, rounds=4, chrome=False):
+def seal(P, ob, rounds=4):
+    """close the sculpt for the game's voxel skin: holes the kit could not fill (tangled rims)
+    lose the faces round them and are filled again, until nothing is open (an open model comes
+    out of the game export as flakes)"""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    nb = lambda: [e for e in bm.edges if e.is_boundary]
+    start = len(nb())
+    for _ in range(rounds):
+        if not nb():
+            break
+        bad = {f for e in nb() for f in e.link_faces}
+        bmesh.ops.delete(bm, geom=list(bad), context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+        bmesh.ops.holes_fill(bm, edges=nb())
+    left = len(nb())
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+    if start:
+        print(f'    seal {P.side}{P.t}: {start} open edges -> {left}', flush=True)
+
+
+def paint(P, ob, sat=1.4, gamma=1.1, coat=0.8, rough=0.18, rounds=4, chrome=False, glass=0.0):
     import bmesh
     import cv2
     me = ob.data
@@ -55,7 +102,12 @@ def paint(P, ob, sat=1.4, gamma=1.1, coat=0.8, rough=0.18, rounds=4, chrome=Fals
         np.add.at(votes, (pairs[:, 1], lab[pairs[:, 0]]), 1)
         lab = votes.argmax(1)
     me.materials.clear()
-    me.materials.append(vc_material(P, ca.name, sat=sat, gamma=gamma, coat=coat, rough=rough))
+    body = vc_material(P, ca.name, sat=sat, gamma=gamma, coat=coat, rough=rough)
+    if glass:
+        # light through the body (blpack packs it as the game's 'glass' slot, GLASS = True)
+        body.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = glass
+        body.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.04
+    me.materials.append(body)
     me.materials.append(P.m('gold'))
     me.materials.append(P.m('chrome'))
     me.polygons.foreach_set('material_index', lab.astype(np.int32))
@@ -63,7 +115,7 @@ def paint(P, ob, sat=1.4, gamma=1.1, coat=0.8, rough=0.18, rounds=4, chrome=Fals
     print(f'    paint {P.side}{P.t}: gold {(lab == 1).mean():.2f} chrome {(lab == 2).mean():.2f} (median sat {med:.2f})', flush=True)
 
 
-def make_models(yaw=None, sat=None, gamma=None, chrome=None, front=180):
+def make_models(yaw=None, sat=None, gamma=None, chrome=None, front=180, glass=None):
     """front: TRELLIS faces a front-view picture away from the camera at 0 deg, so every piece
     turns by this unless yaw names its own angle (None lets the outline search pick)"""
     yaw = yaw or {}
@@ -74,5 +126,5 @@ def make_models(yaw=None, sat=None, gamma=None, chrome=None, front=180):
                      yaw=float(y) if y is not None else None)
         seal(P, ob)
         paint(P, ob, sat=(sat or {}).get(P.side, 1.4), gamma=(gamma or {}).get(P.side, 1.1),
-              chrome=(chrome or {}).get(P.side, False))
+              chrome=(chrome or {}).get(P.side, False), glass=(glass or {}).get(P.side, 0.0))
     return {t: figure for t in 'kqbnrp'}

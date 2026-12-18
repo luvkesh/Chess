@@ -10,6 +10,7 @@ import os
 import numpy as np
 
 import bl
+from sets._figset import seal, vc_material
 
 PICS = 'tools/model/pics/army-ref'
 TRIPO = '/mnt/project-files/set-remodel/trellis/army'
@@ -43,31 +44,6 @@ PLINTH = {'w': {'k': 0.134, 'q': 0.177, 'b': 0.137, 'n': 0.195, 'r': 0.212, 'p':
 YAW = {'w': {'k': 180, 'q': 196, 'p': 168},
        'b': {'k': 183, 'q': 176, 'p': 195}}     # the animals (b, n, r) are side views: the search finds them
 BLOCK = {'r'}           # the elephant's plinth is a stepped block, not turned: TRELLIS keeps it
-
-
-def vc_material(P, attr, sat=1.6, gamma=1.25, coat=0.6, rough=0.25):
-    """the sculpt's own colours (TRELLIS paints them pale), richer and deeper, as glazed stone:
-    the robes, saddle cloths and faces keep the picture's colours, softly shaded"""
-    import bpy
-    name = f'{P.side}.vc'
-    m = bpy.data.materials.get(name)
-    if m:
-        return m
-    m = bpy.data.materials.new(name)
-    nt = m.node_tree
-    b = nt.nodes['Principled BSDF']
-    ca = nt.nodes.new('ShaderNodeVertexColor')
-    ca.layer_name = attr
-    hs = nt.nodes.new('ShaderNodeHueSaturation')
-    hs.inputs['Saturation'].default_value = sat
-    gm = nt.nodes.new('ShaderNodeGamma')
-    gm.inputs['Gamma'].default_value = gamma
-    nt.links.new(ca.outputs['Color'], hs.inputs['Color'])
-    nt.links.new(hs.outputs['Color'], gm.inputs['Color'])
-    nt.links.new(gm.outputs['Color'], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = rough
-    b.inputs['Coat Weight'].default_value = coat
-    return m
 
 
 def paint(P, ob, rounds=4, gold_sat=0.1, col_sat=0.08):
@@ -166,30 +142,6 @@ def paint(P, ob, rounds=4, gold_sat=0.1, col_sat=0.08):
     me.update()
     share = {nm: round(float((lab == i).mean()), 2) for i, nm in enumerate(names)}
     print(f'    paint {P.side}{P.t}: {share} (median sat {med:.2f})', flush=True)
-
-
-def seal(P, ob, rounds=4):
-    """close the sculpt for the game's voxel skin: holes the kit could not fill (tangled rims)
-    lose the faces round them and are filled again, until nothing is open (an open model comes
-    out of the game export as flakes)"""
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    nb = lambda: [e for e in bm.edges if e.is_boundary]
-    start = len(nb())
-    for _ in range(rounds):
-        if not nb():
-            break
-        bad = {f for e in nb() for f in e.link_faces}
-        bmesh.ops.delete(bm, geom=list(bad), context='FACES')
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-        bmesh.ops.holes_fill(bm, edges=nb())
-    left = len(nb())
-    bm.to_mesh(ob.data)
-    bm.free()
-    ob.data.update()
-    if start:
-        print(f'    seal {P.side}{P.t}: {start} open edges -> {left}', flush=True)
 
 
 def figure(P):
