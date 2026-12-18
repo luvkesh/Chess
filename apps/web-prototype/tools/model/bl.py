@@ -1615,9 +1615,10 @@ class Piece:
         return ob
 
     def tripo(self, path=None, turned=None, yaw=None, iters=4, name='tripo', cut=None, depth=1.0,
-              rough=None, coat=None):
-        """Tripo's model of this piece (tripo.py's model.glb: its sculpt and PBR textures) as a
-        part, its UVs and textures kept: stood on its foot, scaled to height 1 on the axis, turned
+              rough=None, coat=None, soft=2.0):
+        """Tripo's model of this piece (tripo.py's model.glb: its sculpt and PBR textures), or
+        TRELLIS's (trellis_cpu.py: vertex colours, which vgild() reads), as a part, its UVs and
+        textures kept: stood on its foot, scaled to height 1 on the axis, turned
         to face the picture's camera (the yaw whose outline best matches the cut-out, unless `yaw`
         in degrees is given) and warped gently until its outline is the cut-out's. path: default
         the module's TRIPO folder, <side>-<type>/model.glb (set by main()). turned (default: all
@@ -1625,7 +1626,9 @@ class Piece:
         round; otherwise the warp moves the outline across the picture only, as figure() does.
         cut: keep only what stands above this height (a crisp lathed foot or body below; sink it
         1-2 mm into that part). rough, coat: the set's polish over Tripo's roughness map (a
-        factor, e.g. 0.6 for polished marble) and a clearcoat weight."""
+        factor, e.g. 0.6 for polished marble) and a clearcoat weight. soft: how smoothly the warp
+        changes with height (a blur, in 1/240ths of the height): the default follows every band;
+        a horse's head wants 25 or more, else the band under the jaw ripples; iters=0 no warp."""
         from scipy.ndimage import gaussian_filter1d
         path = path or self.tripo_path
         if not path or not os.path.exists(path):
@@ -1690,8 +1693,8 @@ class Piece:
             ca, sa = math.cos(a), math.sin(a)
             return np.stack([P_[:, 0] * ca - P_[:, 1] * sa, P_[:, 0] * sa + P_[:, 1] * ca, P_[:, 2]], 1)
         if yaw is None:
-            # Tripo faces its model the way the picture looks (glTF +Z, here -Y: toward the
-            # picture's camera). A turned piece's outline is nearly the same from every side, so
+            # Tripo and trellis_cpu.py face a model the way the picture looks (glTF +Z, here -Y:
+            # toward the picture's camera). A turned piece's outline is nearly the same from every side, so
             # of the yaws that fit about as well as the best, the one nearest that front is kept
             def off(d):
                 return abs((d - TRIPO_FRONT + 180) % 360 - 180)
@@ -1735,7 +1738,7 @@ class Piece:
                 if not ok.any():
                     break
                 s = np.interp(hs, hs[ok], s[ok])
-                s = gaussian_filter1d(np.clip(s, 0.8, 1.25), 2.0, mode='nearest')
+                s = gaussian_filter1d(np.clip(s, 0.8, 1.25), soft, mode='nearest')
                 s = 1 + (s - 1) * 0.8
                 for P_ in (V, sub):
                     f_ = np.interp(P_[:, 2], hs, s)
@@ -1764,9 +1767,9 @@ class Piece:
                 scale = np.interp(hs, hs[ok], scale[ok])
                 d = np.interp(hs, hs[ok], d[ok])
                 cb = np.interp(hs, hs[ok], cb[ok])
-                scale = 1 + (gaussian_filter1d(scale, 2.0, mode='nearest') - 1) * 0.8
-                d = gaussian_filter1d(d, 2.0, mode='nearest') * 0.8
-                cb = gaussian_filter1d(cb, 2.0, mode='nearest')
+                scale = 1 + (gaussian_filter1d(scale, soft, mode='nearest') - 1) * 0.8
+                d = gaussian_filter1d(d, soft, mode='nearest') * 0.8
+                cb = gaussian_filter1d(cb, soft, mode='nearest')
                 for P_ in (V, sub):
                     z = P_[:, 2]
                     mid = np.interp(z, hs, cb)
@@ -1888,6 +1891,70 @@ class Piece:
                 bsdf.inputs['Coat Weight'].default_value = coat
                 bsdf.inputs['Coat Roughness'].default_value = 0.04
         print(f'    gild {self.side}{self.t}: gold {share:.0%} of the map', flush=True)
+        return share
+
+    def vgild(self, ob, palette=None, hue=(22, 68), sat=0.2, val=0.25, rounds=2, body='body', gold='gold'):
+        """A TRELLIS model (trellis_cpu.py: vertex colours, no textures) as two of the set's own
+        materials, `body` and `gold`. Its colours are pale but their hue holds, on every side: a
+        face is gold where its corners' mean colour has a gold hue (`hue`, degrees) and stands
+        clear of the stone's own tint (saturation at least `sat` and 0.1 over the median face, so
+        warm ivory stays stone; value at least `val`); a majority vote among neighbours (`rounds`)
+        cleans the edges. palette (the module's PALETTE[side]): faces whose middle the picture shows
+        gold are gold too (the far side as the near one), for a gold part the model painted pale,
+        such as a king's cross. Returns the gold share of the faces."""
+        me = ob.data
+        ca = me.color_attributes.active_color or (me.color_attributes[0] if len(me.color_attributes) else None)
+        nf = len(me.polygons)
+        g = np.zeros(nf, np.float32)
+        if ca is not None and nf:
+            n = len(ca.data)
+            col = np.empty(n * 4, np.float32)
+            ca.data.foreach_get('color_srgb', col)
+            col = col.reshape(n, 4)[:, :3]
+            li = np.empty(len(me.loops), np.int64)
+            me.loops.foreach_get('vertex_index', li)
+            if ca.domain == 'POINT':
+                col = col[li]                                  # per corner
+            ls = np.empty(nf, np.int64)
+            me.polygons.foreach_get('loop_start', ls)
+            tot = np.empty(nf, np.int64)
+            me.polygons.foreach_get('loop_total', tot)
+            fc = (np.add.reduceat(col, ls, axis=0) / tot[:, None]).clip(0, 1)
+            hsv = cv2.cvtColor((fc[None] * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)[0].astype(np.float32)
+            hh, ss, vv = hsv[:, 0] * 2, hsv[:, 1] / 255, hsv[:, 2] / 255
+            s_min = max(sat, float(np.median(ss)) + 0.1)
+            g = ((hh >= hue[0]) & (hh <= hue[1]) & (ss >= s_min) & (vv >= val)).astype(np.float32)
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            pairs = np.array([(e.link_faces[0].index, e.link_faces[1].index) for e in bm.edges
+                              if len(e.link_faces) == 2], np.int64).reshape(-1, 2)
+            bm.free()
+            for _ in range(rounds):
+                acc, deg = g.copy(), np.ones(nf, np.float32)
+                np.add.at(acc, pairs[:, 0], g[pairs[:, 1]])
+                np.add.at(acc, pairs[:, 1], g[pairs[:, 0]])
+                np.add.at(deg, pairs[:, 0], 1)
+                np.add.at(deg, pairs[:, 1], 1)
+                g = (acc / deg > 0.5).astype(np.float32)
+        if palette is not None and nf:
+            names, cls = self.pic.classes(palette)
+            pg = cv2.morphologyEx((cls == names.index('gold')).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            C = np.empty(nf * 3)
+            me.polygons.foreach_get('center', C)
+            C = C.reshape(nf, 3)
+            yy = -np.abs(C[:, 1])
+            c = np.round(np.asarray(self.pic.col(C[:, 0], yy)) * self.pic.f).astype(np.int64)
+            r = np.round(np.asarray(self.pic.row(C[:, 2], yy)) * self.pic.f).astype(np.int64)
+            ok = (r >= 0) & (r < pg.shape[0]) & (c >= 0) & (c < pg.shape[1])
+            g[ok] = np.maximum(g[ok], pg[r[ok], c[ok]])
+        me.materials.clear()
+        me.materials.append(self.m(body))
+        me.materials.append(self.m(gold))
+        idx = g.astype(np.int32)
+        me.polygons.foreach_set('material_index', idx)
+        me.update()
+        share = float(idx.mean()) if nf else 0.0
+        print(f'    vgild {self.side}{self.t}: gold on {share:.0%} of the faces', flush=True)
         return share
 
     # ------------------------------------------------------------ the finished piece

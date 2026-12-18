@@ -26,7 +26,7 @@ pictures into shapes. Do it first and do it well.
   only. No franchise names, logos, characters or signature props. Design new figures.
 - **Children's game, premium, never casino.** No gore, nothing frightening beyond storybook.
 - **New downloads need the owner's OK in your own thread, naming the tool.** Already OK'd:
-  Blender (bpy), Segment Anything, TripoSR, SDXL-Lightning, TripoSG. Hunyuan3D is refused
+  Blender (bpy), Segment Anything, TripoSR, SDXL-Lightning, TripoSG, TRELLIS. Hunyuan3D is refused
   (its licence excludes the EU, UK and South Korea); check a tool's licence before asking.
 - **Never spend the owner's credits** (Tripo, Rodin, Meshy) without their word for that use.
 - **Shared code is owned by the recipe thread.** Do not edit `kit.py`, `classic.py`,
@@ -498,86 +498,85 @@ pack `tst<set>` (scratch, never committed), run `python3 build.py`, then
 `TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' node tools/model/shots.js <set> OUT`.
 Royal Navy's queen and rook were the first through (2026-12-11).
 
-## 8. Tripo + Blender (`tripo.py`): the method since 2026-12-17
+## 8. TRELLIS + Blender (`trellis_cpu.py`): the free method since 2026-12-18
 
-The owner, 2026-12-12, on the live Imperial, Pharaoh, Manhattan, Royal Army and Olympian sets
-(all shaped by the free model, section 5): "Every piece should look like a royal piece of art.
-Not like badly crafted clay." They paid for Tripo (the commercial picture-to-3D service) and
-asked for **all the pieces** to be made "with that + blender", with "top class instructions".
-So every piece is now sculpted by Tripo from the owner's picture and finished in Blender with
-section 7's kit. The bar is unchanged: the owner's picture, seen up close on the Collection
-turntable, and the owner says it matches before a set ships.
+The owner, 2026-12-12, on the live sets shaped by TripoSG (section 5): "Every piece should look
+like a royal piece of art. Not like badly crafted clay." Paid Tripo was planned on 2026-12-17
+and dropped the next day ("I don't want to use Trippo. Can you give me a free alternative?");
+the owner OK'd Microsoft TRELLIS ("OK TRELLIS"). TRELLIS (MIT) runs here on the CPU through
+`trellis_cpu.py`: free, no daily limit, about 2.5 minutes a piece. The bar is unchanged: the
+owner's picture, seen up close on the Collection turntable, and the owner says it matches
+before a set ships.
 
-**Who does what.** The sets lead runs Tripo for every group: the key and the prepaid balance
-stay in one place (never in the repo, a log, memory or a message; see the top of `tripo.py`).
-Set threads make the inputs, then finish the models in Blender, export, and show the owner.
+**Which tool makes which part** (tried on Olympian, 2026-12-18: picture, TRELLIS alone and
+Blender alone side by side in `/mnt/project-files/set-remodel/trellis/olympian/`):
+- Sculpted parts, the ones a lathe cannot make: a knight's horse, figures, animals, faces,
+  drapery. These come from TRELLIS. Its Olympian horse (ears, eyes, braided mane, a bridle in
+  its own colours) is the best free model we have made.
+- Turned and geometric parts: feet, columns and their flutes, bands, cups, crowns of points,
+  crosses, merlons, mitres. These come from Blender (section 7). TRELLIS draws them rough
+  (flutes like bark, bent crown points) and invents what the picture cannot show (an openwork
+  hole in the back of Olympian's bishop), and nothing generated is as crisp as a lathe.
+- So a knight is a lathed plinth with TRELLIS's horse standing on it; a king or a queen is
+  Blender, unless its carving (a leaf crown, a figure on top) comes out better from TRELLIS,
+  judged side by side.
 
-**The inputs are the instructions.** Tripo reproduces what it is shown, so the picture is
-everything. One PNG per piece in
+**The inputs are the instructions.** TRELLIS reproduces what it is shown. One PNG per piece in
 `/mnt/project-files/set-remodel/tripo-inputs/<set>/<side>-<type>.png` plus a `README.md`
-(where each picture came from, its flaws):
+(where each picture came from, its flaws; group 5 keeps its sets' in
+`/mnt/project-files/set-remodel/group5-3d/tripo-inputs/<set>/`):
 - the owner's own picture of that piece (`pics/<set>-ref` cut-outs, else the approved hero or
-  design picture), at full source resolution, never downscaled, never recoloured;
+  design picture), at full source resolution, never recoloured;
 - RGBA with a transparent background; the alpha is a clean mask: no floor, shadow, table
   reflection, neighbouring piece, or fringe of the old background; open gaps stay open;
 - the whole piece, upright, in a front view (a side view where the design is a side view, as
-  for animals with riders), 24 px margin;
+  for knights and animals with riders);
 - a picture that is cut off, hidden behind another piece, split by a mask gap or seen 3/4 gets
   a clean front redrawn first (section 1); say which in the README.
 - Sets drawn after a franchise (Orcs and Elves, Sun Kingdom, Galactic) use their original
   redrawn designs, never the close-copy references.
 
-**A run** (sets lead; from `apps/web-prototype`):
+**A run** (from `apps/web-prototype`; one at a time on a machine: a piece takes up to 13 GB of
+memory, so never beside TripoSG, `blpack.py`, a game shoot or a Blender render of a big model,
+or the memory killer takes the run):
 
 ```
-python3 tools/model/tripo.py balance
-python3 tools/model/tripo.py run /mnt/project-files/set-remodel/tripo-inputs/<set> \
-    /mnt/project-files/set-remodel/tripo/<set> [--only w-k,b-q] [--max-cost 15]
+bash tools/model/setup.sh trellis               # once per container: code, venv, weights (9 GB)
+~/.cache/chackmate/tv/bin/python -I tools/model/trellis_cpu.py \
+    /mnt/project-files/set-remodel/tripo-inputs/<set> /mnt/project-files/set-remodel/trellis/<set> \
+    [--only w-n,b-n] [--seeds 1 2 3]
 ```
 
-Each picture is centred on a transparent square (the piece 88% of its height, every source
-pixel kept), uploaded, and made on the newest H model (H3.5) with PBR textures at 8K
-(`extreme`) and detailed (Ultra) geometry; inputs under 1536 px are upscaled by Tripo first.
-That is $0.75 a try (`--preset hd`, $0.65, for 4K-class textures; `shape`, $0.45, untextured).
-Up to six run at once. Each piece's folder gets `input.png`, `task-<n>.json`, `model-<n>.glb`,
-Tripo's `render-<n>` and `model.glb` (a copy of the newest good try: the project files' folder
-takes no symlinks); `ledger.tsv` logs every task and its cost. Two tries a piece at most without
-asking the sets lead (`--again --seed N` makes a new one); a run stops at `--max-cost`. A task
-that was paid for is never sent again: if a run stops before its tasks end (or a download
-fails), `tripo.py fetch OUT` collects them (Tripo keeps the links about a day), and `run` skips
-a piece whose last try was never collected. `tripo.py status OUT` lists every piece's tries.
+Each piece's folder gets `input.png` (what TRELLIS saw), `model-<seed>.glb` for each seed and
+`model.glb` (a copy of the first seed's: copy a better try over it). The model has the picture's
+front toward glTF +Z and vertex colours (pale; only a guide to where gold is). Judge it before
+finishing: `/opt/bv/bin/python tools/model/bl.py turntable MODEL.glb OUT.jpg` (front, both
+sides, back). Try other seeds when a part is missing, doubled, fused or broken; redraw the
+picture when TRELLIS misreads it (a dark band taken for a hole).
 
-**Judge Tripo's model before finishing it.** Look at it from the front, both sides and the
-back: Tripo's render plus `/opt/bv/bin/python tools/model/bl.py turntable MODEL.glb OUT.jpg`
-(front, both sides and back in one picture). Redo a piece (new seed, or a cleaner
-picture) when: its outline or proportions differ from the picture; a crown point, cross,
-merlon, stone, band, face, weapon or tail is missing, doubled or fused; a surface is melted,
-lumpy or soft where the picture is crisp; the back or sides are smeared or blank; a turned
-piece is not round. Small lumps on turned bodies are fine: Blender replaces those surfaces.
+**Finishing in Blender** (`sets/<set>_bl.py`, section 7's kit): `TRIPO =
+'/mnt/project-files/set-remodel/trellis/<set>'` in the module, and in a piece's model:
 
-**Finishing in Blender** (`sets/<set>_bl.py`, section 7's kit; Tripo's model is a part like
-any other): `TRIPO = '/mnt/project-files/set-remodel/tripo/<set>'` in the module and
-`P.tripo()` in a piece's model stands Tripo's model on its foot at height 1, turns it to face
-the picture's camera (Tripo builds a model looking the way its picture looks; of the yaws that
-fit, the one nearest that front is kept, `bl.TRIPO_FRONT`) and warps it gently until its
-outline is the cut-out's: a turned piece ring by ring round its axis, a figure (`turned=False`,
-the default for knights) band by band across the picture. Tripo's sculpt and textures stay
-for everything carved: crowns, crosses, finials, knights, figures, emblems, ornament. `cut=h`
-keeps only what stands above height h, for a crisp part below. A GLB whose geometry is Draco or
-meshopt compressed (this Blender reads neither) is decoded first by glTF-Transform through npx
-(`bl.plain_glb`, a `.plain.glb` beside it); WebP textures import as they are.
-`P.gild(ob, MATS[side]['gold'], coat=0.5)` reads Tripo's colour map as two materials: its gold
-texels (hue 20-64 degrees, saturation and value at least 0.3 and 0.2; it prints their share, to
-tune the bounds by) become true metal toned toward the set's gold, the rest polished stone under
-a clear coat; the new colour, metal and roughness maps feed both the check render and the bake. Under a
-turned piece's lumpy body put a crisp `P.fit` + `P.lathe` (sink touching parts 1 to 2 mm into
-each other: faces that only meet bake to dark rings in the game). Then real materials, judged
-against the picture: gold as true metal in the set's own gold (measured from the picture),
-stones as cut glass with a little glow, marble or ivory polished with veins, lacquer deep and
-glossy, wood with its grain. The check is section 7's (IoU >= 0.985 for turned pieces, about
-0.97 for figures, every detail present), then `blpack.py` bakes Tripo's full detail into the
-game mesh's maps, and the trial pack is shot in the game's Collection turntable as well as on
-the board.
+```
+P.lathe(P.fit(0.0, 0.185), [(0.045, 'gold'), (1.0, 'body')])        # the knight's plinth
+ob = P.tripo(cut=0.17, turned=False, iters=2, soft=30)                # the horse above it
+P.vgild(ob, palette=PALETTE[P.side])                                  # the set's stone and gold
+```
+
+`P.tripo()` stands the model on its foot at height 1, turns it to face the picture's camera and
+warps it toward the cut-out's outline (section 7 has the details); `cut` keeps what stands
+above that height, so sink the plinth 1 to 2 mm into it. For a horse keep the warp gentle,
+`soft=30` (the warp's blur over the height; the default follows every band and ripples the
+neck under the jaw) or `iters=0` (none); judge by eye, not by IoU alone. `P.vgild()` gives the
+model the set's own `body` and `gold` materials: gold where TRELLIS's colours are golden on
+every side (they are pale, but their hue holds) and, with `palette`, where the picture shows
+gold; on warm ivory raise its `sat` (Olympian's white knight: 0.3, else its mane turns gold).
+Thin gold lines the picture shows and the model painted only in part, such as a bridle, go on
+as wire: `P.wire(P.lines(PALETTE[P.side], 'gold', box), 'gold', 0.004, onto='tripo', repeat=1)`.
+Then the check (section 7: every detail present; about 0.95 for a horse's outline, 0.985 for
+turned pieces), the export (`blpack.py`) and the trial pack shot on the Collection turntable and
+on the board. Olympian was the first set through (2026-12-18: G5's Blender pieces and TRELLIS
+knights; outlines 0.95 to 0.99).
 
 **Before any merge**: a sheet per set, both armies: the owner's picture | the Blender model |
 the game's turntable, and the owner says it matches. The 2026-12-11 merge hold stands until then.
@@ -586,12 +585,19 @@ the game's turntable, and the owner says it matches. The 2026-12-11 merge hold s
 TRIAL=tst<set> LOOK='{"metal":1,"baked":0,"clearcoat":0.3}' VIEWS=turn \
     node tools/model/shots.js <set> /tmp/<set>-game        # <side>-<type>-t0/t90/t180/t270.png
 python3 tools/model/tripo.py sheet /mnt/project-files/set-remodel/tripo-inputs/<set> \
-    /mnt/project-files/set-remodel/tripo/<set> SHEET.jpg --game /tmp/<set>-game \
-    [--col 'Blender=/tmp/<set>-bl/{piece}.jpg'] [--sides w]
+    /mnt/project-files/set-remodel/trellis/<set> SHEET.jpg --game /tmp/<set>-game \
+    --col 'Blender=/tmp/bl-check/<set>_bl-{side}{type}.png' [--sides w]
 ```
 
-A row per piece: the picture, Tripo's render, any `--col` (a path with `{piece}`), and the
-game's front, side and back.
+A row per piece: the picture, TRELLIS's model alone where its folder has a `render-*.png`
+(`--model` names that column), any `--col` (a path with `{piece}`, as `w-k`, or `{side}` and
+`{type}`; `bl.py <module> OUT.jpg` leaves each piece's front in `$BL_TMP`, default
+`/tmp/bl-check`), and the game's front, side and back. `tripo.py`'s `run`, `fetch`, `status`
+and `balance` were for the paid Tripo service and are not used.
+
+**The other free routes, and why not:** TRELLIS.2 (MIT, sharper) needs a GPU and runs only on
+Hugging Face's shared demo, about one piece a day on a free account; TripoSG (section 5) is
+softer than TRELLIS everywhere we compared.
 
 ## Sets, packs and who has them
 
