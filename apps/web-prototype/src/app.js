@@ -116,16 +116,29 @@
   // arrow and back point the way the page reads, so they turn round in right-to-left languages.
   const icon = (k, cls) => '<svg class="ico ' + (k === 'arrow' || k === 'back' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
   // Full screen: one round button beside Settings on the menu bar and on every game and lesson
-  // screen. It only shows where the browser can do it for the page (desktop, Android, iPad);
-  // iPhone Safari keeps full screen for videos, so there the button is left out. Esc, or the
-  // browser's own control, leaves full screen too, and every button follows along.
+  // screen, always there. Where the browser can do it for the page (desktop, Android, iPad) it
+  // toggles full screen; Esc, or the browser's own control, leaves it too, and every button
+  // follows along. iPhone Safari keeps full screen for videos, and a page shown inside another
+  // window may be refused it, so there the button says how: add to Home Screen, or open the
+  // game in its own tab. Only an installed app, already full screen, leaves the button out.
   const FS = {
     can: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
     on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
+    show: () => FS.can() || !((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true),
     toggle() {
+      if (!FS.can()) { FS.how(); return; }
       const d = document, el = d.documentElement;
       const run = FS.on() ? (d.exitFullscreen || d.webkitExitFullscreen) : (el.requestFullscreen || el.webkitRequestFullscreen);
       try { const r = run && run.call(FS.on() ? d : el); if (r && r.catch) r.catch(() => {}); } catch (e) { /* refused: nothing changes */ }
+    },
+    how() {
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+      const tab = framed && !ios;
+      modal('<div class="eyebrow">' + t('settings.fullscreen') + '</div><h2>' + t(ios ? 'settings.fs.iosTitle' : 'settings.fs.blockedTitle') + '</h2>' +
+        '<p class="sub">' + t(ios ? 'settings.fs.ios' : tab ? 'settings.fs.frame' : 'settings.fs.browser') + '</p>' +
+        '<div class="row">' + (tab ? '<a class="btn primary" href="https://chackmate.chacklate.com/" target="_blank" rel="noopener">' + t('settings.fs.open') + '</a>' : '') +
+        '<button class="btn' + (tab ? ' ghost' : ' primary') + '" data-close>' + t('common.ok') + '</button></div>', { x: true });
     },
     label: () => t(FS.on() ? 'settings.exitFullscreen' : 'settings.fullscreen'),
     sync() {
@@ -134,7 +147,7 @@
       });
     },
   };
-  const fsBtn = () => (FS.can() ? '<button class="round" data-fs aria-pressed="' + FS.on() + '" aria-label="' + FS.label() + '" title="' + FS.label() + '">' + icon(FS.on() ? 'shrink' : 'expand') + '</button>' : '');
+  const fsBtn = () => (FS.show() ? '<button class="round" data-fs aria-pressed="' + FS.on() + '" aria-label="' + FS.label() + '" title="' + FS.label() + '">' + icon(FS.on() ? 'shrink' : 'expand') + '</button>' : '');
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-fs]'); if (b) { AU.play('tap'); FS.toggle(); } });
   document.addEventListener('fullscreenchange', FS.sync);
   document.addEventListener('webkitfullscreenchange', FS.sync);
