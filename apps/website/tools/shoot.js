@@ -40,7 +40,9 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
   await page.goto('http://127.0.0.1:' + server.address().port + '/' + path.basename(built), { waitUntil: 'commit', timeout: 0 });
   await page.waitForFunction(() => window.__view && window.__cam, null, { timeout: 300000 });
   await page.waitForTimeout(2500);
-  await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+  // Only the table: every element but the canvas is hidden, to the last button (the coach's corner panel
+  // makes its own bubble visible, which once left its replay, captions and sound buttons in the pictures).
+  await page.addStyleTag({ content: 'body *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
   if (!only || only.includes('crest')) {
     // The logo: the black gold-and-silver knight, alone. Dropping CircleGeometry leaves out the floor disc.
     const url = await page.evaluate(() => {

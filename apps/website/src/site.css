@@ -982,7 +982,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
   .pz-btns .btn { letter-spacing: 0.06em; font-size: 11px; padding: 0 8px; }
 }
 /* ---------- v2: progress ---------- */
-#progress { padding-bottom: 56px; }   /* the strip ends the chapter: no extra band of empty page under it */
+#progress { padding-bottom: 18px; }   /* the strip ends the chapter: no band of empty page under it, the next chapter starts right after */
 .pg { display: grid; grid-template-columns: minmax(250px, 0.36fr) minmax(0, 1fr); column-gap: clamp(24px, 3vw, 48px); align-items: start; }
 .pg-copy { grid-row: 1 / span 2; position: relative; display: flex; flex-direction: column; align-items: flex-start; padding-top: 6px; }   /* beside the dashboard and the strip under it, so no gap opens below */
 .pg-copy .chapter { align-self: center; margin-inline: auto; }
@@ -1424,4 +1424,37 @@ html.nonlatin .bl-words small { text-transform: uppercase !important; letter-spa
 .zoompair button svg { width: 17px; height: 17px; }
 .zoompair button:disabled { opacity: 0.35; cursor: default; }
 @media (hover: hover) { .zoompair button:not(:disabled):hover { background: rgba(255, 210, 122, 0.14); color: #fff3d6; } }
+.zoompair button[hidden] { display: none; }
+/* full screen sits in the same pill, set off from the zoom by a thin line */
+.zoompair .zoom-full { position: relative; }
+.zoompair .zoom-full::before { content: ''; position: absolute; inset-inline-start: -2px; top: 9px; bottom: 9px; width: 1px; background: var(--line); }
+.zoompair .zoom-in[hidden] + .zoom-full::before { display: none; }
+/* ---------- the puzzle in full screen ---------- */
+/* The puzzle's card, its board space and Rooky's bar leave the page for a layer of their own, over the
+   table, which takes the whole screen. The page under them keeps its length and place (see Full). */
+html.immersed { overflow: hidden; }
+html.immersed #world { z-index: 44; }
+html.immersed #world canvas { touch-action: none; }   /* one finger turns the table, two zoom; nothing scrolls */
+.pzf { position: fixed; inset: 0; z-index: 45; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); pointer-events: none; }
+.pzf .pz-card { grid-row: 1; justify-self: start; max-width: min(860px, calc(100% - 58px)); align-items: center; gap: 14px; padding: 10px 22px 10px 12px; border-radius: 22px; pointer-events: auto; }
+.pzf .pz-card .ic3d { width: 56px; height: 56px; margin: 0; }
+.pzf .pz-kind { display: none; }
+.pzf .pz-card > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.pzf .pz-card h3 { font-size: clamp(24px, 2.3vw, 34px); }
+.pzf .pz-card b { margin: 0; font-size: clamp(16px, 1.35vw, 21px); }
+.pzf .pz-card p { flex-basis: 100%; margin: 2px 0 0; font-size: clamp(15px, 1.2vw, 19px); }
+.pzf .pz-space { grid-row: 2; height: auto; min-height: 0; margin: 0; }
+.pzf .pz-space .zoompair { position: fixed; top: max(14px, env(safe-area-inset-top)); inset-inline-end: max(16px, env(safe-area-inset-right)); flex-direction: column; }
+.pzf .zoompair .zoom-full::before { inset: -2px 9px auto; width: auto; height: 1px; }
+.pzf .pz-bar { grid-row: 3; justify-self: center; width: min(1100px, 100%); pointer-events: auto; }
+.pzf .pz-prog { display: none; }
+@media (hover: none) { .pzf .pz-keys { display: none; } }
+@media (max-width: 760px) {
+  .pzf { gap: 8px; padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
+  .pzf .pz-card { padding: 8px 14px 8px 8px; gap: 10px; border-radius: 18px; max-width: calc(100% - 52px); }
+  .pzf .pz-card .ic3d { width: 44px; height: 44px; }
+  .pzf .pz-card h3 { font-size: 23px; } .pzf .pz-card b { font-size: 16px; } .pzf .pz-card p { font-size: 15px; }
+  .pzf .pz-say { min-height: 56px; }
+  .pzf .pz-space .zoompair { inset-inline-end: max(10px, env(safe-area-inset-right)); }
+}
 .w-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
