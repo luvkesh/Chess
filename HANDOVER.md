@@ -55,8 +55,10 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
   **both updated together**.
 - Story website: `chacklate.com/chackmate/` and `beta.chacklate.com/chackmate/`, inside Pages
   projects `chacklate` / `chacklate-beta`. The hub around it is assembled by an `assemble.py` +
-  `deploy/tools/hostmap.js` that are **not in this repo** (nor in the owner's other repos); ask the
-  owner for them before redeploying the hub. The Chackmate part is `apps/website/build.py --preview` output.
+  `deploy/tools/hostmap.js` that are **not in this repo** (nor in the owner's other repos, nor on
+  the owner's Mac: searched on 19 Dec); ask the owner for them before redeploying the hub. A direct
+  upload replaces every file of a Pages project, so never redeploy the hub without them. The
+  Chackmate part is `apps/website/build.py --preview` output.
 - Online relay: `wss://chackmate-rt.luvkesh.workers.dev` (`DEFAULT_URL` in `src/wsroom.js`; only
   https pages use it). In the Claude-hosted preview, online play used the artifact "room"
   capability instead (`src/relay.js`); on the public site it uses the Worker.
@@ -338,7 +340,7 @@ The playable tables zoom (the − / + pill, the wheel over the board, a pinch). 
 a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
 bar move into a layer over the table, which takes the whole screen, and move back on Esc.
 The public story site was last deployed before 17 Dec, so it lacks the zoom, the full screen and
-the tighter Progress chapter until the hub is redeployed from the owner's Mac (section 2).
+the tighter Progress chapter until the hub is redeployed (section 2: its scripts are missing).
 Also open: the owner was asked whether Section II should use the mock-up's chestnut Rooky
 instead of the "Trainer" Rooky; no answer yet.
 
@@ -350,8 +352,12 @@ best effort basis... so close everything and submit"):
   section 7 lists what shipped and the known limits of each. None of it is yet at the owner's
   bar (the reference picture, about 99%): the next step for any set is the owner's look at
   picture | model | in-game, then refinement.
-- The public game (`chackmate.chacklate.com` and beta) does not update itself: deploy it from
-  the owner's Mac as below to put the 18 Dec sets live.
+- The public game (`chackmate.chacklate.com` and beta) was deployed on 19 Dec from `main`
+  723484a3 (every 18 Dec set, Royal Navy, the full-screen game bar). It does not update itself:
+  deploy it again from the owner's Mac as below after later merges.
+- Three voice packs are over Pages' 25 MiB file limit (`voice/priya.mp3`, `voice/dev.mp3`,
+  `voice/nicole.mp3`), so those three voices do not load on the public game. Splitting or
+  re-encoding them would fix it.
 - Owner to pick designs for the seven unshipped colour sets (A, B or C); Ming Porcelain waits on
   the owner's note on its design changes.
 - Rooky's voiced website line for Cocoa & Gilt (`item-sets-cocoa-gilt` in `apps/website/guide.json`,
@@ -368,7 +374,10 @@ best effort basis... so close everything and submit"):
 `dist/chackmate.html` renamed to `index.html`, delete files over 25 MiB, then
 `npx wrangler@4 pages deploy <dir> --project-name chackmate --branch prod` and again with
 `--project-name chackmate-beta --branch beta`. About 18,000 files (Pages caps at 20,000).
-The relay: `cd services/realtime && npx wrangler deploy`.
+Deploy beta first and check it before live: the page's `CHACKLATE_LOOK_ID` must equal the one in
+`dist/chackmate.html`, and a pack such as `meshes/navy.wasm` must answer as `application/wasm`
+(a missing file answers with the page itself and status 200, so check the type, not the status).
+The relay: `cd services/realtime && npx wrangler deploy` (only when `services/realtime` changed).
 
 ## 11. The reference pack (`chackmate-references.zip`)
 
