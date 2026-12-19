@@ -7,7 +7,7 @@ from sets import opulent as live
 SCULPT = True
 SIDED = set('kqbnrp')
 SQUARE = 0.94
-SEEDS = {}
+SEEDS = {'wb': 1234}   # seed 42 and 7 both broke the ivory bishop into glassy shards; 7 was no better for the pawns
 TURN = {}
 HEIGHTS = live.HEIGHTS
 # the live set's gold tone lifts the gold leaf (without it the dark army's gold reads copper); a touch of blue on the

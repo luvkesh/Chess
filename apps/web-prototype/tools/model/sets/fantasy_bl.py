@@ -6,8 +6,12 @@ import math
 import bpy
 
 import bl
+import g1paint
 
 PICS = 'tools/model/pics/fantasy-ref'
+DETAIL = 'tools/model/pics/fantasy'    # the hero pictures (sharper), painted onto TRELLIS's carving
+TRIPO = '/mnt/project-files/set-remodel/trellis/fantasy'   # TRELLIS's pieces (README section 8)
+HEIGHTS = {'k': 1.660, 'q': 1.426, 'b': 1.345, 'n': 1.285, 'r': 1.104, 'p': 0.884}   # game units (sets/fantasy.py)
 TILT = 3.0
 STRAIGHTEN = True
 
@@ -53,9 +57,9 @@ def king(P):
     P.lathe(P.fit(0.0, 0.645), [(0.03, 'gold'), (0.085, 'body'), (0.11, 'gold'), (0.62, 'body'), (1.0, 'gold')])
     foot(P, 0.11)
     ribbons(P, 0.115, 0.615)
-    dome = [(0.64, 0.0), (0.64, 0.11), (0.72, 0.112), (0.78, 0.105), (0.83, 0.085), (0.86, 0.055), (0.875, 0.0)]
+    dome = [(0.64, 0.0), (0.64, 0.105), (0.72, 0.1), (0.78, 0.085), (0.82, 0.062), (0.85, 0.04), (0.87, 0.0)]
     P.lathe(dome, [(1.0, 'body')], name='dome')
-    P.crown(0.64, 0.835, 0.118, 0.185, 8, 'body', rim='gold', shape='flame', width=1.25, flare=0.6, curl=0.012)
+    P.crown(0.64, 0.825, 0.118, 0.185, 8, 'body', rim='gold', shape='flame', width=0.85, flare=0.6, curl=0.012)
     P.lathe([(0.865, 0.0)] + P.fit(0.865, 0.885, core=True) + [(0.885, 0.0)], [(1.0, 'gold')], name='knop')
     P.cross(0.88, 1.0, depth=0.022)
 
@@ -124,4 +128,33 @@ def pawn(P):
     P.lathe([(0.6, 0.0)] + P.fit(0.6, 1.0) + [(1.0, 0.0)], [(1.0, 'pearl')], name='ball')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """gold disc foot with its ribs, then the carved horse (the free model's shape warped onto
+    the cut-out), gold where the picture's mane ribbons are gold"""
+    base = P.lathe(P.fit(0.0, 0.11), [(0.03, 'gold'), (0.075, 'body'), (1.0, 'gold')])
+    ob = P.figure(cut=0.1, smooth=12)
+    gold = g1paint.gold_mask(P.pic, 26.0)
+    for part in (ob,):
+        g1paint.paint(P, part, gold, P.mats['body'], P.mats['gold'])
+
+
+# Fantasy's pieces are carved all over (ribbons winding round, petal crowns, the bishop's
+# window): TRELLIS's carving of each, stood on a crisp lathed plinth (the gold disc and ring),
+# the hero picture painted on with its gold as metal. The Blender-only models above stay for
+# comparison.
+PLINTH = {'k': 0.11, 'q': 0.11, 'b': 0.11, 'n': 0.11, 'r': 0.11, 'p': 0.14}
+
+
+def sculpted(P):
+    top = PLINTH[P.t]
+    P.lathe(P.fit(0.0, top), [(0.03, 'gold'), (top - 0.03, 'body'), (1.0, 'gold')])
+    foot(P, top)
+    ob = P.tripo(cut=top - 0.015, turned=P.t != 'n', iters=2, soft=30)
+    dark = P.side == 'b'
+    stone = dict(P.mats['body'], coat=0.25, rough=0.25) if dark else P.mats['body']   # the picture's own sheen is painted in
+    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 30.0 if dark else 22.0), stone, P.mats['gold'],
+                  lift=0.5 if dark else 1.0)
+
+
+MODELS = {t: sculpted for t in 'kqbnp'}
+MODELS['r'] = rook                       # TRELLIS runs out of memory on the wide rook; Blender's is crisp anyway

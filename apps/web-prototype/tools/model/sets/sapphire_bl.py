@@ -7,8 +7,12 @@ import math
 import bpy
 
 import bl
+import g1paint
 
 PICS = 'tools/model/pics/sapphire-ref'
+DETAIL = 'tools/model/pics/sapphire'          # the hero pictures (sharper), painted onto the knights
+TRIPO = '/mnt/project-files/set-remodel/trellis/sapphire'   # TRELLIS's knights (README section 8)
+HEIGHTS = {'k': 1.600, 'q': 1.350, 'b': 1.150, 'n': 1.155, 'r': 1.090, 'p': 0.760}   # game units (sets/sapphire.py)
 TILT = 4.0
 STRAIGHTEN = True
 
@@ -196,4 +200,15 @@ def pawn(P):
     P.lathe([(H['ball'] - 0.005, 0.0)] + P.fit(H['ball'], 1.0) + [(1.0, 0.0)], [(1.0, 'body')], name='ball')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """turned foot and bell as every piece, a gold collar band, then TRELLIS's horse fitted to
+    the cut-out, gold where the model and the picture's mane and trim are gold"""
+    prof = P.fit(0.0, 0.35)
+    P.lathe(bl.groove(prof, 0.088, 0.006, 0.004), [(0.012, 'gold'), (0.085, 'enamel'), (0.102, 'gold'),
+                                                   (0.30, 'body'), (1.0, 'gold')])
+    foot(P, 0.012, 0.085, 0.102)
+    ob = P.tripo(cut=0.315, turned=False, iters=2, soft=30)
+    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 35.0), P.mats['body'], P.mats['gold'])
+
+
+MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}

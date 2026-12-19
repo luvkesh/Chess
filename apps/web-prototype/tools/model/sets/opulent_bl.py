@@ -8,8 +8,12 @@ import math
 import bpy
 
 import bl
+import g1paint
 
 PICS = 'tools/model/pics/opulent-ref'
+DETAIL = 'tools/model/pics/opulent'          # the hero pictures (sharper), painted onto the knights
+TRIPO = '/mnt/project-files/set-remodel/trellis/opulent'   # TRELLIS's knights (README section 8)
+HEIGHTS = {'k': 1.600, 'q': 1.285, 'b': 1.195, 'n': 1.176, 'r': 1.002, 'p': 0.885}   # game units (sets/opulent.py)
 TILT = 16.0
 STRAIGHTEN = True
 
@@ -118,4 +122,13 @@ def pawn(P):
     P.lathe([(0.87, 0.0)] + P.fit(0.875, 1.0, core=True) + [(1.0, 0.0)], [(1.0, 'gold')], name='finial')
 
 
-MODELS = {'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
+def knight(P):
+    """the shared foot and bulb, a gold ring, then TRELLIS's horse fitted to the
+    cut-out, gold where the model and the picture's mane and harness are gold"""
+    P.lathe(P.fit(0.0, 0.30, tol=1.5), [(0.03, 'gold'), (0.23, 'body'), (0.26, 'gold'), (1.0, 'body')])
+    foot(P)
+    ob = P.tripo(cut=0.265, turned=False, iters=2, soft=30)
+    g1paint.paint(P, ob, g1paint.gold_mask(P.pic, 35.0), P.mats['body'], P.mats['gold'], lift=0.8 if P.side == 'b' else 1.0)
+
+
+MODELS = {'n': knight, 'k': king, 'q': queen, 'b': bishop, 'r': rook, 'p': pawn}
