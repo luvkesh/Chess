@@ -334,7 +334,11 @@ A board picture draws its suite's king and knight and a place picture eight of i
 shoot `items pieces.<set>.v1,board.<board>.v1,room.<room>.v1` together (the suite is in
 `src/suites3d.js`), plus `shoot.js <era>` for an era set, then `tools/to-webp.py` and both builds.
 A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as the site shows it.
-Pending: when #298 merges, re-shoot Royal Navy, Sapphire, Opulent and Fantasy this way.
+The playable tables zoom (the − / + pill, the wheel over the board, a pinch). The puzzle also has
+a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
+bar move into a layer over the table, which takes the whole screen, and move back on Esc.
+The public story site was last deployed before 17 Dec, so it lacks the zoom, the full screen and
+the tighter Progress chapter until the hub is redeployed from the owner's Mac (section 2).
 Also open: the owner was asked whether Section II should use the mock-up's chestnut Rooky
 instead of the "Trainer" Rooky; no answer yet.
 

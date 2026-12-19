@@ -140,7 +140,7 @@
   <div class="pz-grid">
     <div class="pz-board">
       <p class="pz-how glass hit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V5.2a1.5 1.5 0 0 1 3 0v5.3m0-2.2a1.5 1.5 0 0 1 3 0v2.9m0-1.3a1.5 1.5 0 0 1 3 0v4.6a6 6 0 0 1-6 6h-1.1a6 6 0 0 1-4.7-2.3L3.4 15a1.6 1.6 0 0 1 2.4-2.1L9 15.6"/><path d="M6.5 3.2l-1-1.7M10.5 1.8V0M14.6 3.2l1-1.7"/></svg><b>Playable Puzzle</b><span id="pz-howto">Click a piece, then a highlighted square to make a move.</span></p>
-      <div class="pz-space" id="pz-space"><div class="pz-flat hit" id="pz-flat" hidden></div><span class="zoompair hit"><button type="button" class="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
+      <div class="pz-space" id="pz-space"><div class="pz-flat hit" id="pz-flat" hidden></div><span class="zoompair hit"><button type="button" class="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="zoom-full" id="pz-full" aria-label="Full screen" data-tip="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></span></div>
       <div class="pz-bar hit">
       <div class="pz-say glass" id="pz-say" aria-live="polite"><span class="crest"><img src="@@ART:coach@@" alt="@@COACH@@" width="52" height="52"></span><p id="pz-line">Your move. I am watching!</p></div>
         <div class="pz-btns">
@@ -512,9 +512,10 @@
     if (window.__SHOT) window.__view = view;   // screenshot tooling
     // The wheel (or a trackpad pinch) over the board of a playable table zooms it; anywhere else,
     // and once the zoom reaches its end, the page scrolls on as usual, so the page is never trapped.
+    // In full screen there is no page to scroll, so the wheel zooms wherever it turns.
     world.addEventListener('wheel', function (e) {
       e.stopPropagation();   // the table's own handler would always swallow the wheel
-      if (zoomOf[mode] === undefined || !overBoard(e.clientX, e.clientY)) return;
+      if (zoomOf[mode] === undefined || (!immersed && !overBoard(e.clientX, e.clientY))) return;
       var px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 4 : 1);
       if (zoomStep(Math.exp(Math.max(-120, Math.min(120, px)) * 0.0012))) e.preventDefault();
     }, { capture: true, passive: false });
@@ -532,6 +533,13 @@
         var f = Math.floor(hitAt.x + 4), k = Math.floor(4 - hitAt.z);
         return f >= 0 && f < 8 && k >= 0 && k < 8 ? k * 8 + f : -1;
       };
+      // A pinch zooms the table by itself. Once the fingers lift, the page keeps that zoom for the
+      // table (a new puzzle keeps it), eased back inside the page's range if it went past it.
+      cv.addEventListener('touchend', function (e) {
+        if (e.touches.length || zoomOf[mode] === undefined || !view.zoom) return;
+        var r = zoomRange(), z = view.zoom().now, c = Math.min(r[1], Math.max(r[0], z));
+        zoomOf[mode] = c; if (Math.abs(c - z) > 1e-3) view.setFocus({ zoom: c }); zoomButtons();
+      }, { passive: true });
       cv.addEventListener('touchstart', function (e) {
         if (!active || e.touches.length !== 1 || (mode !== 'mates' && mode !== 'learn')) return;
         var t = e.touches[0];
@@ -613,6 +621,12 @@
   function insetsFor(mode) {
     // the table's own height, which stays the same while a phone's toolbars slide in and out
     var W = window.innerWidth, H = world.clientHeight || window.innerHeight, phone = W <= 760, rtl = document.documentElement.dir === 'rtl';
+    // full screen: the board takes all the height between the puzzle's card and Rooky's bar, and the
+    // whole width (nothing sits beside it)
+    if (mode === 'mates' && immersed) {
+      var fr = world.getBoundingClientRect(), fs = $('pz-space').getBoundingClientRect();
+      return { top: Math.max(0, fs.top - fr.top), bottom: Math.max(0, fr.bottom - fs.bottom), left: 6, right: 6 };
+    }
     if (mode === 'mates' && flowOn) {
       var wr = world.getBoundingClientRect(), sb = $('pz-space').getBoundingClientRect();
       return { top: sb.top - wr.top, bottom: Math.max(0, wr.bottom - sb.bottom), left: Math.max(8, sb.left - wr.left), right: Math.max(8, wr.right - sb.right) };
@@ -641,22 +655,27 @@
   // ---------------------------------------------------------------- zoom on the playable tables
   // Each playable table (the coach's game, the puzzles, the worlds) keeps its own zoom, so a new
   // puzzle or a new world keeps the camera where the visitor left it. The page's range is narrower
-  // than the game's: close enough to read a piece, never so far that the board turns small.
-  var zoomOf = { learn: 1, mates: 1, wonders: 1 }, ZMIN = 0.5, ZMAX = 1.15;
+  // than the game's: close enough to read a piece, never so far that the board turns small. In full
+  // screen nothing sits beside the board, so the camera may come as close as the game lets it.
+  var zoomOf = { learn: 1, mates: 1, wonders: 1 }, ZMIN = 0.5, ZMAX = 1.15, immersed = false;
+  function zoomRange() { return immersed ? [0.42, 1.3] : [ZMIN, ZMAX]; }
   function zoomStep(k) {
     if (!view || !view.zoomBy || zoomOf[mode] === undefined) return false;
-    var now = zoomOf[mode], next = Math.min(ZMAX, Math.max(ZMIN, now * k));
+    // from where the camera is now: a pinch or a trackpad may have moved it since the last step
+    var r = zoomRange(), now = view.zoom ? view.zoom().now : zoomOf[mode], next = Math.min(r[1], Math.max(r[0], now * k));
     if (Math.abs(next - now) < 1e-3) return false;
     zoomOf[mode] = next; view.setFocus({ zoom: next }); zoomButtons();
     return true;
   }
   function keepZoom() { if (view && zoomOf[mode] !== undefined) view.setFocus({ zoom: zoomOf[mode] }); zoomButtons(); }
   function zoomButtons() {
-    var z = zoomOf[mode];
+    var z = zoomOf[mode], r = zoomRange();
     [].forEach.call(document.querySelectorAll('.zoompair'), function (p) {
-      p.hidden = !view;
+      // without the 3D table only full screen is left in the pill (the flat board can take the screen too)
+      p.hidden = !view && !p.querySelector('.zoom-full');
+      p.querySelector('.zoom-in').hidden = p.querySelector('.zoom-out').hidden = !view;
       if (z === undefined) return;
-      p.querySelector('.zoom-in').disabled = z <= ZMIN + 1e-3; p.querySelector('.zoom-out').disabled = z >= ZMAX - 1e-3;
+      p.querySelector('.zoom-in').disabled = z <= r[0] + 1e-3; p.querySelector('.zoom-out').disabled = z >= r[1] - 1e-3;
     });
   }
   [].forEach.call(document.querySelectorAll('.zoompair'), function (p) {
@@ -699,15 +718,21 @@
       if (m === 'wonders') keepZoom();
       if (m === 'close') Closing.start();
     }
-    var side = (m === 'mates') !== rtl ? '270deg' : '90deg';
-    world.style.setProperty('--shade', flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.7), transparent 26%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.7) 0%, transparent 35%, transparent 65%, rgba(18,12,10,.8) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)');
+    world.style.setProperty('--shade', shade(m));
+  }
+  // the shading over the table, so the cards and text beside it stay easy to read
+  function shade(m) {
+    var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl', side = (m === 'mates') !== rtl ? '270deg' : '90deg';
+    // full screen: only a light band under the card at the top and under Rooky's bar at the foot
+    if (immersed) return 'linear-gradient(180deg, rgba(18,12,10,.62) 0%, transparent 20%, transparent 74%, rgba(18,12,10,.8) 100%)';
+    return flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.7), transparent 26%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.7) 0%, transparent 35%, transparent 65%, rgba(18,12,10,.8) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)';
   }
   zoomButtons();
   var fitW = window.innerWidth, fitH = world.clientHeight;
   window.addEventListener('resize', function () {
     if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH)) return;
     fitW = window.innerWidth; fitH = world.clientHeight;
-    if (flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
+    if (!immersed && flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
     view.setInsets(insetsFor(mode), true);
   });
 
@@ -1087,6 +1112,93 @@
     };
   })();
 
+  // ---------------------------------------------------------------- the puzzle in full screen
+  // The button in the board's corner gives the puzzle the whole screen: the board as large as the
+  // screen allows, the camera free to come closer and to turn round the table, and over it only the
+  // puzzle's card, Rooky's line and the buttons. Where the browser can put the page in full screen
+  // (desktop, Android, iPad) it does; iPhone Safari keeps full screen for videos, so there the puzzle
+  // fills the window instead. The button again, Esc or the browser's own control brings the page
+  // back as it was, at the same place. The card, the board's space and the bar are moved, not
+  // copied, so the puzzle carries on exactly where it was.
+  var Full = (function () {
+    var btn = $('pz-full'), grid = document.querySelector('#mates .pz-grid'), d = document, root = d.documentElement;
+    if (!btn || !grid) return null;
+    var parts = [document.querySelector('#mates .pz-card'), $('pz-space'), document.querySelector('#mates .pz-bar')];
+    var box = d.createElement('div'), on = false, asked = false, spots = [], quiet = [], back = 0, zoomBack = 1;
+    box.className = 'pzf'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Playable Puzzle');
+    var ICON = { open: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', shut: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' };
+    function fsEl() { return d.fullscreenElement || d.webkitFullscreenElement || null; }
+    function exitFs() { var ex = d.exitFullscreen || d.webkitExitFullscreen; try { var q = ex && ex.call(d); if (q && q.catch) q.catch(function () {}); } catch (e) {} }
+    function label() {
+      var t = on ? 'Exit full screen' : 'Full screen';
+      btn.setAttribute('aria-label', t); btn.setAttribute('data-tip', t);
+      btn.querySelector('svg').innerHTML = on ? ICON.shut : ICON.open;
+    }
+    // the table fitted to wherever the board's space now is, shaded for what sits over it
+    function fit(instant) {
+      if (!view || mode !== 'mates') return;
+      world.style.setProperty('--shade', shade('mates'));
+      view.setInsets(insetsFor('mates'), instant);
+      keepZoom();
+    }
+    function enter() {
+      if (on) return;
+      if (view && mode !== 'mates') setMode('mates');
+      // the browser's full screen first, while the tap that asked for it still counts
+      var el = root, go = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (go && !fsEl() && (d.fullscreenEnabled || d.webkitFullscreenEnabled)) {
+        asked = true;
+        try { var q = go.call(el); if (q && q.catch) q.catch(function () { asked = false; }); } catch (e) { asked = false; }
+      }
+      on = true; immersed = true; back = window.pageYOffset; zoomBack = zoomOf.mates;
+      // the page under keeps its length, so it is the same page, at the same place, on the way back
+      grid.style.minHeight = grid.getBoundingClientRect().height + 'px';
+      spots = parts.map(function (p) { var c = d.createComment('full screen'); p.parentNode.insertBefore(c, p); box.appendChild(p); return c; });
+      d.body.appendChild(box);
+      // nothing behind the puzzle can be reached with the keyboard or a screen reader meanwhile
+      quiet = [].filter.call(d.body.children, function (el) { return el !== box && el !== world && el.tagName !== 'SCRIPT' && !el.classList.contains('ck-tip') && !el.inert; });
+      quiet.forEach(function (el) { el.inert = true; });
+      root.classList.add('immersed');
+      setFlow(false);
+      fit(false);
+      label();
+      btn.focus({ preventScroll: true });
+    }
+    function leave() {
+      if (!on) return;
+      on = false; immersed = false;
+      if (asked && fsEl() === root) exitFs();
+      root.classList.remove('immersed');
+      parts.forEach(function (p, i) { var c = spots[i]; c.parentNode.insertBefore(p, c); c.parentNode.removeChild(c); });
+      spots = [];
+      if (box.parentNode) box.parentNode.removeChild(box);
+      quiet.forEach(function (el) { el.inert = false; }); quiet = [];
+      grid.style.minHeight = '';
+      // straight back to where the visitor was, without the page's smooth scrolling
+      root.style.scrollBehavior = 'auto'; window.scrollTo(0, back); root.style.scrollBehavior = '';
+      // the board as close as it was on the page before
+      zoomOf.mates = zoomBack;
+      if (view && mode === 'mates') setFlow(window.innerWidth <= 1100);
+      fit(false);
+      label();
+      btn.focus({ preventScroll: true });
+      pick();
+    }
+    btn.addEventListener('click', function () { if (on) leave(); else enter(); });
+    // Esc leaves (in the browser's full screen the browser may take Esc itself, and then says so here)
+    d.addEventListener('keydown', function (e) { if (on && e.key === 'Escape') { e.preventDefault(); leave(); } });
+    var changed = function () {
+      var el = fsEl();
+      if (el === root && asked) { if (!on) exitFs(); }   // it came after the visitor had already left
+      else if (!el && asked) { asked = false; if (on) leave(); }
+    };
+    d.addEventListener('fullscreenchange', changed); d.addEventListener('webkitfullscreenchange', changed);
+    // Rooky's line growing to two lines, or the window changing size, moves the board's space: the
+    // camera eases to the new frame (on the way in, too, as the space takes the screen)
+    if ('ResizeObserver' in window) new ResizeObserver(function () { if (on) fit(false); }).observe(parts[1]);
+    return { on: function () { return on; }, leave: leave };
+  })();
+
   // ---------------------------------------------------------------- carousels
   // A row that pages sideways: the arrows move a page at a time and switch off at the ends, and
   // the dots show which page is in view. The row itself scrolls (with snap), so a swipe works too.
@@ -1250,6 +1362,7 @@
   var clear = [].slice.call(document.querySelectorAll('[data-mode]'));
   var shownSec = null;
   function pick() {
+    if (immersed) return;   // the puzzle has the whole screen; the page under it is not being read
     var best = null, bestR = 0;
     clear.forEach(function (s) { var r = seen.get(s) || 0; if (r > bestR) { bestR = r; best = s; } });
     // Two clear sections meeting on screen: the one showing keeps the table until the other has
