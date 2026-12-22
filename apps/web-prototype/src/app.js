@@ -4242,7 +4242,8 @@
     }
     // Only ordinary games become the defaults for the next one; dojo, journey and online
     // games keep their own setup.
-    if (!setup.dojo && !setup.journey && !setup.dev && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') {
+    // Quick match (personal) is one tap that picks for the player: it leaves their choices alone.
+    if (!setup.dojo && !setup.journey && !setup.dev && !setup.personal && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') {
       // a game at one table keeps the rival and colour last picked against the computer
       state.setup = Object.assign({}, setup, setup.mode === 'local' ? { level: state.setup.level, color: state.setup.color } : {});
     }
