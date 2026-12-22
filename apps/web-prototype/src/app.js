@@ -791,7 +791,13 @@
     el.className = 'toast glass' + (kind ? ' ' + kind : '');
     el.innerHTML = msg;
     $('toasts').appendChild(el);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, kind === 'ach' ? 3600 : 2400);
+    const out = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 400); };
+    el.out = out;
+    setTimeout(out, kind === 'ach' ? 3600 : 2400);
+    // a burst (a won game's coins, achievements and missions) shows three at a time, not a pile
+    // over the result card: the oldest makes room
+    const live = [...$('toasts').children].filter((n) => !n.classList.contains('out'));
+    if (live.length > 3 && live[0].out) live[0].out();
   }
   // Show XP, level-ups, achievements and unlocks from a progress result.
   function celebrate(res, quiet) {
@@ -808,7 +814,8 @@
     }, lag + i * 900));
     if (res.missionsAll) setTimeout(() => toast(t('home.toast.allMissions', { n: CHACKLATE_MISSIONS.allDoneXp })), lag + (res.missions || []).length * 900);
     if (res.seasonTier && !res.levelUp) setTimeout(() => toast(t('home.toast.tier', { n: res.seasonTier })), lag + 300);
-    if (res.levelUp) setTimeout(() => levelUpModal(res.levelUp, res.unlocked), lag + (res.missions || []).length * 900);
+    const fromLevel = PG.levelFor(state.progress.xp - (res.xp || 0)).level;
+    if (res.levelUp) setTimeout(() => levelUpModal(res.levelUp, res.unlocked, fromLevel), lag + (res.missions || []).length * 900);
     else if (res.unlocked.length && !quiet) toast(t('home.toast.unlocked', { list: res.unlocked.map((u) => esc(u.name)).join(', ') }));
     save();
     renderNav();
@@ -1804,12 +1811,18 @@
       '<h2 class="result-title">' + t(retake ? 'learn.place.retake' : 'learn.place.before') + '</h2>' +
       '<p class="sub">' + esc(t('guide.placement.offer')) + '</p>' +
       '<div class="offer-tools"><button class="round sm" id="po-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round sm" id="po-voice" data-voice="' + esc(COACH.name) + '"></button></div></div>' +
-      '<div class="row"><button class="btn" data-close>' + t(retake ? 'common.notNow' : 'learn.place.skip') + '</button><button class="btn primary" id="po-go" autofocus>' + t('learn.place.go') + '</button></div>', { onClose() { AU.hush(); } });
+      '<div class="row"><button class="btn" data-close>' + t(retake ? 'common.notNow' : 'learn.place.skip') + '</button><button class="btn primary" id="po-go" autofocus>' + t('learn.place.go') + '</button></div>', { onClose() {
+        // Skip (or a tap beside the card) must not have the question said again by the first-tap
+        // catch-up, and Rooky's card goes back to the screen's own line
+        AU.hush(); guideSt.pending = null;
+        if (!going && state.screen === from && (from === 'home' || from === 'learn')) guideScreen(from);
+      } });
+    let going = false;
     const voice = m.querySelector('#po-voice');
     voiceIcon(voice, COACH.name);
     voice.onclick = () => { AU.unlock(); setVoice(!state.settings.narration, true); if (state.settings.narration) guideSay('placement.offer', { force: true }); };
     m.querySelector('#po-again').onclick = () => { AU.unlock(); if (!state.settings.narration) setVoice(true, true); guideSay('placement.offer', { force: true }); };
-    m.querySelector('#po-go').onclick = () => { AU.unlock(); AU.play('tap'); guideSt.pending = null; m.close(); go('lesson', { placement: true, from }); };
+    m.querySelector('#po-go').onclick = () => { AU.unlock(); AU.play('tap'); guideSt.pending = null; going = true; m.close(); go('lesson', { placement: true, from }); };
     guideSay('placement.offer', { force: true });
   }
 
@@ -2017,7 +2030,8 @@
   }
   function quickPlayOffline() {
     const lv = PG.personalLevel(state.progress, state.progress.premium ? 7 : 3);
-    toast(t('play.quickToast', { name: esc(oppFull(persona(lv))) }));
+    // "picked from your recent games" only once there are some (a new player's first game has none)
+    toast(t(Object.keys(state.progress.stats.byLevel).length ? 'play.quickToast' : 'play.playName', { name: esc(oppFull(persona(lv))) }));
     startGame({ mode: 'ai', color: 'random', level: lv, tc: 'none', fen: '', personal: true });
   }
 
@@ -4193,14 +4207,17 @@
   }
 
   let luOpen = null;
-  function levelUpModal(level, unlocked) {
-    if (luOpen && luOpen.isConnected) { if (luOpen.level >= level) return; unlocked = luOpen.unlocked.concat(unlocked); luOpen.close(); }
+  // from: the level before (when known). "You are now ..." is said only when the rank's title is new,
+  // so levels 2 to 4 do not announce the Cocoa Bean the player already was.
+  function levelUpModal(level, unlocked, from) {
+    if (luOpen && luOpen.isConnected) { if (luOpen.level >= level) return; unlocked = luOpen.unlocked.concat(unlocked); from = Math.min(from || 0, luOpen.from || 0) || undefined; luOpen.close(); }
     AU.play('levelUp');
     const lv = PG.levelFor(PG.xpFor(level));
-    const m = modal('<div class="result-hero">' + avatarHtml('xl') + '<span class="result-badge win">' + t('home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2><p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' +
+    const newTitle = !from || PG.levelFor(PG.xpFor(from)).title !== lv.title;
+    const m = modal('<div class="result-hero">' + avatarHtml('xl') + '<span class="result-badge win">' + t('home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
       (unlocked.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="unlocks">' + unlocked.map((u) => '<span class="pill gold">' + esc(u.name) + '</span>').join('') + '</div>' : '') +
       '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
-    m.level = level; m.unlocked = unlocked; luOpen = m;
+    m.level = level; m.unlocked = unlocked; m.from = from; luOpen = m;
     if (KIND[state.screen] === 'hud') view.celebrate('win', -1, null, -1);
     const b = m.querySelector('#lu-col'); if (b) b.onclick = () => { m.close(); go('collection', unlocked[0].category); };
   }
