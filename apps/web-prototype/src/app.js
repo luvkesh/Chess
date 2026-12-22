@@ -1087,7 +1087,16 @@
   // The line for a menu screen. Era, lesson, puzzle and game screens choose their own as things change.
   function guideScreen(name) {
     // a game on the table: its own line, not the last screen's (resumed games, dojo games, back from review)
-    if (name === 'game') { const G = state.game; if (G && (G.g.moves.length || G.setup.dojo)) { const k = G.g.outcome ? 'game.over' : 'game.idle'; if (GUIDE.lines[k]) guideShow(k); } return; }
+    // ("tap Hint" only where there is a Hint button: not online, nor with the coach switched off; there
+    // he keeps quiet rather than show the last screen's words)
+    if (name === 'game') {
+      const G = state.game;
+      if (G && (G.g.moves.length || G.setup.dojo)) {
+        const hintable = G.kind !== 'online' && !(G.kind === 'ai' && !(state.settings.coachCfg || {}).on);
+        if (G.g.outcome) guideShow('game.over'); else if (hintable) guideShow('game.idle'); else guideCard().hidden = true;
+      }
+      return;
+    }
     if (['era', 'lesson', 'puzzle', 'drill'].includes(name)) return;
     let key = name;
     if (name === 'home') {
@@ -4821,7 +4830,7 @@
   function gameNudge(G) {
     if (state.game !== G || G.g.outcome || G.kind === 'online' || G.setup.dojo || G.g.pos.side !== G.human && G.kind !== 'local') return;
     if (G.g.pos.inCheck() && (G.checkTips = (G.checkTips || 0) + 1) <= 2) guideSay('game.check', { force: true, delay: 1100 });
-    if (G.kind === 'ai') guideIdle('game.idle', 40000);
+    if (G.kind === 'ai' && CFG().on) guideIdle('game.idle', 40000);   // "tap Hint": only with a Hint button
   }
   function maybeComputer() {
     const G = state.game, g = G.g;
