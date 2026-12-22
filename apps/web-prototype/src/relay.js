@@ -592,7 +592,7 @@
       if (e.result === theyLose && e.reason === 'disconnected') finish(e.result, 'abandoned', true);
       else if (e.result === iLose && e.reason === 'abandoned' && wasAway) finish(e.result, 'disconnected', true);
       else if (e.result === theyLose && (['resignation', 'timeout'].includes(e.reason) || (e.reason === 'aborted' && early))) finish(e.result, e.reason, true);
-      else if (e.result === '1/2-1/2' && ((e.reason === 'aborted' && early) || (e.reason === 'timeout-insufficient' && running() && left(toMove()) <= 0) || (e.reason === g.claimable()))) finish(e.result, e.reason, true);
+      else if (e.result === '1/2-1/2' && ((e.reason === 'aborted' && early) || (e.reason === 'timeout-insufficient' && running() && left(toMove()) <= 0) || (g.claimable() !== null && e.reason === g.claimable()))) finish(e.result, e.reason, true);
     }
   }
 

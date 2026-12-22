@@ -116,6 +116,21 @@ const fake = fs.readFileSync(path.join(__dirname, 'fake-room.js'), 'utf8');
   const ew = (await color(e)) === 'white';
   const [W, B] = ew ? [e, f] : [f, e];
   await play(W, B, 'g1f3'); await play(B, W, 'g8f6');
+  // What the other side puts in its presence is checked: a move out of turn, an illegal move,
+  // malformed values and a draw with no reason behind it change nothing on this page.
+  const cheat = (p, patch) => p.evaluate((x) => ChacklateNet._relay.state().game.room.presence(x), patch);
+  const still = async (n) => { await W.waitForTimeout(1200); assert.deepStrictEqual(await W.evaluate(() => [ChacklateApp.state.game.g.moves.length, !!ChacklateApp.state.game.online.ended]), [n, false]); };
+  await cheat(B, { moves: 'g1f3 g8f6 e2e4' });
+  await cheat(B, { moves: 123, clock: 'x', emote: { id: '<b>hi</b>', n: 99 }, toss: 7, undo: 'x', drawOffer: 'x', drawAccept: {}, end: 'x' });
+  await cheat(B, { end: { result: '1/2-1/2', reason: null } });
+  await still(2);
+  assert.strictEqual(await W.evaluate(() => document.querySelectorAll('.emote-bubble').length), 0);
+  await cheat(B, { end: null, moves: 'g1f3 g8f6', clock: { w: 600000, b: 600000 } });
+  await play(W, B, 'e2e4');
+  await cheat(B, { moves: 'g1f3 g8f6 e2e4 e8e6' });
+  await still(3);
+  await play(B, W, 'e7e5');
+  console.log('ok out-of-turn, illegal and malformed moves from the other side are ignored');
   // White thinks for "ten minutes".
   await W.evaluate(() => { ChacklateNet._relay.state().game.clock.w = 300; });
   const [tw, tb] = [await outcome(W), await outcome(B)];
@@ -166,6 +181,8 @@ const fake = fs.readFileSync(path.join(__dirname, 'fake-room.js'), 'utf8');
 
   // 6. Coming back: a reloaded page and a closed tab pick the game up again; a player who never
   // comes back loses once the time is up, and the next visit says so.
+  // The pages of the finished games close first: a browser with many busy tabs stops drawing some of them.
+  for (const p of [a, b, c, d]) await p.close();
   const h = await open(), i = await open();
   await h.evaluate(() => ChacklateNet.createFriend({ tc: '5+3', rule: 'standard', undo: 0 }));
   const code3 = await (await h.waitForSelector('.code2')).textContent();
