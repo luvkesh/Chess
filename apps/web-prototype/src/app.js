@@ -190,17 +190,21 @@
   // Labs (testing tools, see labsModal) is hidden from players: a tester turns it on for their own
   // device with seven taps on the version line in Settings, App (behind the grown-up check).
   const LABS_DEFAULT = false;
-  const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } })() || {};
+  // A save that is not an object (damaged, or hand-edited to a bare value) reads as no save; so does each part.
+  const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  const saved = plain((() => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } })()) || {};
   const state = {
     settings: Object.assign({ quality: 'high', animations: !reducedMotion, sfx: true, sfxVol: 0.8, music: true, musicVol: 0.35, narration: true, guide: true, captions: false, voiceCoach: 'toby', voiceCalls: 'toby', announce: false, coach: 'normal', captureScenes: true, elements: true, colourToss: true,
-      legal: true, turnBoard: true, view: 'player', evalBar: false, server: '', name: 'You', lang: I18N.guess(navigator.languages || [navigator.language]) }, saved.settings || {}),
-    setup: Object.assign({ mode: 'ai', color: 'white', level: 1, tc: 'none', fen: '', personal: false }, saved.setup || {}),
+      legal: true, turnBoard: true, view: 'player', evalBar: false, server: '', name: 'You', lang: I18N.guess(navigator.languages || [navigator.language]) }, plain(saved.settings) || {}),
+    setup: Object.assign({ mode: 'ai', color: 'white', level: 1, tc: 'none', fen: '', personal: false }, plain(saved.setup) || {}),
     progress: PG.migrate(saved.progress),
     screen: 'home',
     screenArg: undefined,
     game: null,
-    account: saved.account || null,
+    account: plain(saved.account),
   };
+  if (!plain(saved.game)) saved.game = null;
+  if (!plain(saved.xq)) saved.xq = null;
   // A damaged or hand-edited save cannot break sound or the screens: settings get the type they need.
   {
     const st = state.settings, vol = (v, def) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(1, Math.max(0, +v)) : def);
@@ -209,7 +213,12 @@
     if (!I18N.ALL.some((l) => l.id === st.lang)) st.lang = I18N.guess(navigator.languages || [navigator.language]);
     if (typeof st.name !== 'string' || !st.name.trim()) st.name = 'You';
     if (typeof st.server !== 'string') st.server = '';
-    if (!state.setup || typeof state.setup !== 'object') state.setup = { mode: 'ai', color: 'white', level: 1, tc: 'none', fen: '', personal: false };
+    const su = state.setup;
+    if (!LEVELS[su.level]) su.level = 1;
+    if (!['ai', 'local', 'online'].includes(su.mode)) su.mode = 'ai';
+    if (!['white', 'black', 'random'].includes(su.color)) su.color = 'white';
+    if (typeof su.tc !== 'string') su.tc = 'none';
+    if (typeof su.fen !== 'string') su.fen = '';
   }
   PG.mergeLessons(state.progress, LESSONS.lessons);
   // Premium comes from the account's entitlements on the server. The device-only preview switch
@@ -299,9 +308,9 @@
     let cur = null;
     try { cur = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { cur = null; }
     rev = readRev();
-    if (!cur || typeof cur !== 'object') return false;
+    if (!plain(cur)) return false;
     const st = state.settings, lang = st.lang;   // each tab keeps the language it shows
-    if (cur.settings && typeof cur.settings === 'object') {
+    if (plain(cur.settings)) {
       const wasReset = st.resetAt;
       for (const k of Object.keys(st)) if (k !== 'lang' && !(k in cur.settings)) delete st[k];
       Object.assign(st, cur.settings, { lang });
@@ -317,9 +326,9 @@
     PG.mergeLessons(state.progress, LESSONS.lessons);
     PG.setSeason(state.progress);
     base = { coins: state.progress.coins, xp: state.progress.xp };
-    state.account = cur.account || null;
-    if (!state.game) saved.game = cur.game || null;
-    if (!state.xq) saved.xq = cur.xq || null;
+    state.account = plain(cur.account);
+    if (!state.game) saved.game = plain(cur.game);
+    if (!state.xq) saved.xq = plain(cur.xq);
     setEntitlements(state.account && state.account.ent);
     return true;
   }
@@ -4341,6 +4350,7 @@
     // times inside it, and moves as text. Anything else starts from what can be trusted.
     const setup = Object.assign({}, state.setup, s.setup && typeof s.setup === 'object' ? s.setup : {});
     if (!LEVELS[setup.level]) setup.level = 1;
+    if (setup.mode !== 'local') setup.mode = 'ai';   // only these two are saved (an online game never is)
     if (setup.tc !== 'none' && !/^\d{1,2}\+\d{1,2}$/.test(String(setup.tc))) setup.tc = 'none';
     const tc = parseTc(setup.tc);
     let clock = null;
@@ -5429,7 +5439,7 @@
     pop.onclick = (e) => { const b = e.target.closest('[data-emote]'); if (!b) return; pop.remove(); document.removeEventListener('pointerdown', away, true); AU.play('tap'); ChacklateNet.send({ type: 'emote', id: b.dataset.emote }); };
   }
   function showEmote(id, mine) {
-    const G = state.game, em = EMOTES[id];
+    const G = state.game, em = Object.prototype.hasOwnProperty.call(EMOTES, id) ? EMOTES[id] : null;   // an id from the network names one of ours
     if (!G || !em || state.screen !== 'game') return;
     const side = mine ? G.human : -G.human;
     const card = document.querySelector('.player-card[data-side="' + side + '"]');
@@ -7804,7 +7814,7 @@
     },
     onlineEnd(result, reason, rating) {
       const G = state.game; if (!G || G.kind !== 'online') return;
-      if (rating) { G.online.rating = rating.after; G.online.ratingDelta = rating.after - rating.before; }
+      if (rating && Number.isFinite(+rating.after) && Number.isFinite(+rating.before)) { G.online.rating = Math.round(+rating.after); G.online.ratingDelta = Math.round(+rating.after - +rating.before); }   // numbers only: it is shown as HTML
       G.online.ended = true; clearTimeout(G.online.endWait);
       if (!G.g.outcome) G.g.finish(result, reason);
       endGame();
