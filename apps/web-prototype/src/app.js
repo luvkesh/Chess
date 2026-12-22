@@ -6529,8 +6529,9 @@
     // a lesson opened from the rule book goes back to the game it came from
     const toGame = arg && arg.back === 'game' && state.game ? state.game : null;
     const fromTr = !!(arg && arg.back === 'trainers');   // opened from a trainer card's Lesson button
+    const headLine = () => (test ? t('common.nav.learn') : trn ? t('learn.sub.trainers') : own ? eraName(era) : vr ? I18N.text(vr.name) : t('learn.ls.chapter', { n: L.chapter })) + ' · ' + I18N.text(L.title);
     mount('<div class="hud-top"><button class="backbtn" id="ls-back">' + icon('back') + '<span>' + esc(toGame ? t('learn.rv.backGame') : era ? eraName(era) : vr ? I18N.text(vr.name) : trn || fromTr ? t('learn.sub.trainers') : t('common.nav.learn')) + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span>' + (test ? t('common.nav.learn') : trn ? t('learn.sub.trainers') : own ? esc(eraName(era)) : vr ? esc(I18N.text(vr.name)) : t('learn.ls.chapter', { n: L.chapter })) + ' · ' + esc(I18N.text(L.title)) + '</span></div><span class="spacer"></span>' +
+      '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span id="ls-title">' + esc(headLine()) + '</span></div><span class="spacer"></span>' +
       '<button class="round" id="ls-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round" id="ls-voice" data-voice="' + esc(guide.name) + '"></button>' +
       labsBtn('ls-labs') + fsBtn() + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
@@ -7046,7 +7047,13 @@
       celebrate(res);
     }
     if (quiz) { if (ex.length) renderEx(); else finish(); } else if (S.phase === 'ex') renderEx(); else renderStep();
-    return { leave() { AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
+    // A new language (Settings): the lines drawn with a number in them are drawn again.
+    const relabel = () => {
+      if ($('ls-title')) $('ls-title').textContent = headLine();
+      if (S.phase === 'steps' && L.steps[S.i]) $('ls-phase').textContent = t('learn.ls.step', { n: S.i + 1, of: L.steps.length });
+      else if (S.phase === 'ex' && ex[S.i]) $('ls-phase').textContent = trn ? t('learn.tr.position', { n: S.i + 1, of: ex.length }) : t(test ? 'learn.ls.question' : 'learn.ls.exercise', { n: S.i + 1, of: ex.length });
+    };
+    return { refresh: relabel, leave() { AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
   };
 
   // ---------------------------------------------------------------- drills
@@ -7243,6 +7250,18 @@
       $('pz-prog').querySelector('i').style.width = Math.round(n / Math.max(1, all.length) * 100) + '%';
       $('pz-prog').querySelector('small').textContent = t('learn.mateDone', { n, of: all.length });
     };
+    // The words drawn for the puzzle on show, drawn again in a new language (Settings, Language).
+    const relabel = () => {
+      ratingPill(); streakPill(); setProgress();
+      const pz = S.cur;
+      if (!pz || !$('pz-fb')) return;
+      const solverSide = -E.positionFrom(pz.fen, []).side, copy = puzzleCopy(pz, 0);
+      const num = list && list.length > 1 ? t('learn.pz.nOf', { n: S.idx + 1, of: list.length }) : SET ? t('learn.pz.nOf', { n: SET.order.indexOf(pz) + 1, of: SET.order.length }) : '';
+      $('pz-eyebrow').textContent = S.unrated ? t('learn.dailyPuzzle') + ' · ' + t('learn.pz.unrated') : (num ? num + ' · ' : arg.daily ? t('learn.dailyPuzzle') + ' · ' : '') + t('learn.pz.rated', { n: pz.rating });
+      $('pz-title').textContent = t(solverSide === WHITE ? copy.white : copy.black, copy.vars);
+      const say = $('pz-content').querySelector('p.say');
+      if (say && !(arg.intro && S.idx <= 0)) say.textContent = t(copy.intro, copy.vars);
+    };
     const dots = () => { if (list && list.length > 1) $('pz-dots').innerHTML = list.map((_, k) => '<i class="' + (k < S.idx || (k === S.idx && S.solved) ? 'ok' : k === S.idx ? 'on' : '') + '"></i>').join(''); };
     function load() {
       const pz = pickNext();
@@ -7425,7 +7444,7 @@
     load();
     // Leaving after a wrong move or a hint, before the puzzle is over, counts it as missed (as the
     // rules say): otherwise the rating never moves, and the daily puzzle could simply be opened again.
-    return { leave() {
+    return { refresh: relabel, leave() {
       if (!S.cur || S.solved || !S.failed || S.unrated) return;
       S.solved = true;
       PG.puzzleFinished(P, S.cur, false, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed });
