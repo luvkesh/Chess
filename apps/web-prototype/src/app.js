@@ -1735,7 +1735,7 @@
   // Coins are earned by playing and spent on looks. They are never sold, so spending them needs no
   // parent gate; every real-money step stays in the gated part of the store.
   const coinCount = (n) => I18N.num(n) + ' ' + t(n === 1 ? 'common.coin' : 'common.coins');
-  const coinsPill = () => '<span class="pill gold coins" title="' + t('home.coins.pillTip', { coins: t('common.coins') }) + '">' + icon('coin') + '<b>' + state.progress.coins.toLocaleString('en-IN') + '</b> ' + t('common.coins') + '</span>';
+  const coinsPill = () => '<span class="pill gold coins" title="' + t('home.coins.pillTip', { coins: t('common.coins') }) + '">' + icon('coin') + '<b>' + I18N.num(state.progress.coins) + '</b> ' + t('common.coins') + '</span>';
   // Level items the player can buy now or soon, nearest first.
   function coinShelf() {
     const P = state.progress;
@@ -2949,7 +2949,8 @@
   // A smooth line chart: pts [{v}], lines [{v, cls, label}]. Points are spread evenly by game.
   function lineChart(pts, o) {
     // past eight games the line is a three-game running average, so one odd game does not spike it
-    if (pts.length > 8) pts = pts.map((p, i) => { const w = pts.slice(Math.max(0, i - 1), i + 2); return { t: p.t, v: Math.round(w.reduce((a, q) => a + q.v, 0) / w.length) }; });
+    // (the last point stays as it is, so the line ends at the value the legend gives)
+    if (pts.length > 8) pts = pts.map((p, i) => { if (i === pts.length - 1) return p; const w = pts.slice(Math.max(0, i - 1), i + 2); return { t: p.t, v: Math.round(w.reduce((a, q) => a + q.v, 0) / w.length) }; });
     const W = o.w || 320, H = 150, L = 34, R = 30, T = 12, B = 24;
     const vals = pts.map((p) => p.v).concat((o.lines || []).map((l) => l.v));
     let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -3447,20 +3448,22 @@
   SCREENS.profile = function (section) {
     idleBoard();
     const P = state.progress, st = P.stats, lv = PG.levelFor(P.xp);
-    const acc = st.accuracy.length ? Math.round(st.accuracy.reduce((a, b) => a + b, 0) / st.accuracy.length) + '%' : '–';
+    const acc = st.accuracy.length ? I18N.num(st.accuracy.reduce((a, b) => a + b, 0) / st.accuracy.length / 100, { style: 'percent', maximumFractionDigits: 0 }) : '–';
     const eras = CAMPAIGN.eras.filter((e) => PG.journeyInfo(P, e.id).done).length;
-    const rate = st.games ? Math.round(st.wins / st.games * 100) + '%' : '–';
+    // the win rate is over games with a result for the player (a game at one table has none)
+    const decided = st.wins + st.draws + st.losses;
+    const rate = decided ? I18N.num(st.wins / decided, { style: 'percent', maximumFractionDigits: 0 }) : '–';
     const got = Object.keys(P.achievements).length;
     const stat = (ic, label, v) => '<div class="stat"><span class="ic">' + icon(ic) + '</span><span><small>' + label + '</small><b>' + v + '</b></span></div>';
     mount('<div class="page"><div class="page-in">' +
       '<section class="pbanner glass"><button class="pav" id="pf-av" aria-label="' + t('profile.changePic') + '">' + avatarHtml('xl') + '<span class="round sm">' + icon('edit') + '</span></button>' +
       '<div class="who"><div class="eyebrow">' + esc(levelTitle(lv)) + ' · ' + t('common.level', { n: lv.level }) + '</div><h1' + (myName().length > 12 ? ' class="long"' : '') + '><span class="nm">' + esc(myName()) + '</span> <button class="round sm" id="pf-name" aria-label="' + t('profile.changeName') + '">' + icon('edit') + '</button></h1>' +
-      '<div class="xp"><div class="bar"><i style="width:' + Math.round(lv.into / lv.need * 100) + '%"></i></div><small>' + t('profile.xpTo', { n: lv.into, of: lv.need, level: lv.level + 1 }) + '</small></div>' +
+      '<div class="xp"><div class="bar"><i style="width:' + Math.round(lv.into / lv.need * 100) + '%"></i></div><small>' + t('profile.xpTo', { n: I18N.num(lv.into), of: I18N.num(lv.need), level: lv.level + 1 }) + '</small></div>' +
       '<div class="chips">' + (P.streak.count > 1 ? '<span class="pill gold">' + icon('flame') + ' ' + t('profile.streak', { n: P.streak.count }) + '</span>' : '') +
       '<span class="pill">' + icon('journey') + ' ' + t('profile.eras', { n: eras, of: CAMPAIGN.eras.length }) + '</span>' + (P.premium ? '<span class="pill gold">' + icon('crown') + ' ' + t('common.premium') + '</span>' : '') + '</div></div></section>' +
-      '<section class="stats glass"><div class="stat big"><span class="ic">' + icon('star') + '</span><small>' + t('profile.stat.rating') + '</small><b>' + st.puzzles.rating + '</b></div>' +
-      stat('swords', t('profile.stat.games'), st.games) + stat('trophy', t('profile.stat.wins'), st.wins) + stat('percent', t('profile.stat.rate'), rate) + stat('flame', t('profile.stat.streak'), P.streak.count) +
-      stat('learn', t('profile.stat.lessons'), Object.keys(P.lessons).length) + stat('puzzle', t('profile.stat.puzzles'), st.puzzles.solved) + stat('chart', t('profile.stat.accuracy'), acc) + stat('collection', t('profile.stat.collected'), CATALOG.items.filter((i) => PG.isUnlocked(P, i)).length) +
+      '<section class="stats glass"><div class="stat big"><span class="ic">' + icon('star') + '</span><small>' + t('profile.stat.rating') + '</small><b>' + I18N.num(Math.round(st.puzzles.rating)) + '</b></div>' +
+      stat('swords', t('profile.stat.games'), I18N.num(st.games)) + stat('trophy', t('profile.stat.wins'), I18N.num(st.wins)) + stat('percent', t('profile.stat.rate'), rate) + stat('flame', t('profile.stat.streak'), I18N.num(P.streak.count)) +
+      stat('learn', t('profile.stat.lessons'), I18N.num(Object.keys(P.lessons).length)) + stat('puzzle', t('profile.stat.puzzles'), I18N.num(st.puzzles.solved)) + stat('chart', t('profile.stat.accuracy'), acc) + stat('collection', t('profile.stat.collected'), I18N.num(CATALOG.items.filter((i) => PG.isUnlocked(P, i)).length)) +
       '</section>' +
       '<div class="row pg-link"><button class="btn" data-nav="progress">' + icon('chart') + ' ' + t('learn.pg.title') + '</button></div>' +
       sec('medal', t('profile.achievements'), t('collection.count', { n: got, of: PG.ACHIEVEMENTS.length })) +
