@@ -38,7 +38,19 @@
   let lobby = null, ready = false, game = null, seek = null, hosting = null, waitModal = null, ticker = null;
 
   // ---------------------------------------------------------------- the link
+  // One try at a time. A page that could not reach the room at load (no network yet, the relay
+  // briefly down) tries again when the device comes back online or the player returns to the tab,
+  // so online play does not stay Coming soon until a reload.
+  let dialling = false, lastTry = 0;
   async function connect() {
+    if (dialling || lobby) return;
+    dialling = true; lastTry = Date.now();
+    try { await openLobby(); } finally { dialling = false; }
+  }
+  const tryAgain = () => { if (link === 'unavailable' && !lobby && !dialling && Date.now() - lastTry > 20000) connect(); };
+  addEventListener('online', () => { lastTry = 0; tryAgain(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tryAgain(); });
+  async function openLobby() {
     let c = null;
     // The live room only exists inside the published preview, which always runs in a frame. A page
     // that is the top window (the public site before its game server, a downloaded file) has none,
@@ -65,7 +77,7 @@
     lobby.onConnection((on) => {
       const was = ready; ready = on;
       if (on) { setLink('ready'); clubCard(); setTimeout(offerResume, 300); }
-      if (was !== on && A() && ['home', 'play'].includes(A().state.screen) && !serverOn() && !document.querySelector('.modal')) A().go(A().state.screen);
+      if (was !== on) redrawCards();
     }, () => { ready = false; setLink('unavailable'); });
     // A room that never says it is connected is as good as none.
     setTimeout(() => { if (link === 'connecting') setLink('unavailable'); }, 15000);
@@ -79,9 +91,18 @@
     const was = link;
     link = v;
     // The online cards on Home, Play and the Club follow: Coming soon once the room cannot be reached.
-    if (v === 'unavailable' && was === 'connecting' && !serverOn() && A() && ['home', 'play'].includes(A().state.screen) && !document.querySelector('.modal')) setTimeout(() => A().go(A().state.screen), 0);
+    if (v === 'unavailable' && was === 'connecting') setTimeout(redrawCards, 0);
     const w = linkWaiters; linkWaiters = [];
     if (v !== 'connecting') for (const f of w) f(v === 'ready');
+  }
+  // Home's and Play's online cards show the link as it is now. A card open on top (the daily bonus,
+  // the placement offer) is left alone, and the cards are redrawn once it closes.
+  let redrawWait = null;
+  function redrawCards() {
+    clearTimeout(redrawWait); redrawWait = null;
+    if (serverOn() || !A() || !['home', 'play'].includes(A().state.screen)) return;
+    if (document.querySelector('.modal')) { redrawWait = setTimeout(redrawCards, 1000); return; }
+    A().go(A().state.screen);
   }
   // Resolves true once the room is connected, false when it cannot be.
   function whenReady() { return ready ? Promise.resolve(true) : link === 'unavailable' ? Promise.resolve(false) : new Promise((r) => linkWaiters.push(r)); }
@@ -276,20 +297,24 @@
     if (hosting !== h || (game && !game.ended)) return;
     const peers = h.room.peers().filter((p) => !(p.isMe && p.sameTab) && p.kind === 'viewer');
     if (h.host) {
-      const guest = peers.find((p) => p.presence && p.presence.role === 'guest' && (!h.expect || p.peer === h.expect));
+      const guests = peers.filter((p) => p.presence && p.presence.role === 'guest' && (!h.expect || p.peer === h.expect));
+      // The player who sat down first keeps the seat; anyone else with the code finds the table full.
+      const guest = guests.find((p) => p.peer === h.opp) || guests[0];
       if (h.world) { if (guest) deal(h, guest); return; }
       if (!guest) {
         // The player who sat down left again: the table is open once more.
-        if (h.opp) { h.opp = null; h.myReady = false; h.room.presence({ ready: null }).catch(() => {}); hostWaits(h); listTable(h, true); }
+        if (h.opp) { h.opp = null; h.myReady = false; h.room.presence({ ready: null, seat: null }).catch(() => {}); hostWaits(h); listTable(h, true); }
         return;
       }
-      if (h.opp !== guest.peer) { h.opp = guest.peer; h.oppName = clean(guest.presence.name); h.myReady = false; listTable(h, false); bothSeated(h); }
+      if (h.opp !== guest.peer) { h.opp = guest.peer; h.oppName = clean(guest.presence.name); h.myReady = false; h.room.presence({ seat: guest.peer }).catch(() => {}); listTable(h, false); bothSeated(h); }
       if (h.myReady && guest.presence.ready === true) deal(h, guest);
       return;
     }
     const host = peers.find((p) => p.presence && p.presence.role === 'host' && (!h.expect || p.peer === h.expect));
     if (!host) { if (h.opp) { cancelAll(); A().toast(t('online.hostLeft'), 'bad'); } return; }
     const hp = host.presence;
+    // Another player already has the seat at this table: it is full.
+    if (!h.world && typeof hp.seat === 'string' && hp.seat !== h.me && !hp.start) { cancelAll(); A().toast(t(h.kind === 'table' ? 'online.tableGone' : 'online.started'), 'bad'); return; }
     const s = hp.start;
     if (s && typeof s === 'object') {
       const r = { tc: s.tc, rule: s.rule || 'standard', undo: s.undo || 0 };
