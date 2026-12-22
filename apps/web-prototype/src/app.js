@@ -626,7 +626,7 @@
   }
   else if (view.perf) document.body.classList.toggle('lite', view.perf() >= 2);
   if (window.__SHOT) window.__view = view;   // screenshot tooling drives the table directly
-  if (state.settings.devFps) setTimeout(() => fpsMeter(true), 0);
+  if (state.settings.devFps && labsOn()) setTimeout(() => fpsMeter(true), 0);
   function nullView() {
     const noop = () => {};
     let sets = null;
@@ -4124,7 +4124,7 @@
       m.close();
       parentGate('Labs', { always: true }).then((ok) => { if (!ok || !labsOn()) return; resetDevice(); applyLook(); go('home'); toast('Profile reset to a new player.'); });
     };
-    q('#lb-hide').onclick = () => { s.labs = false; save(); m.close(); renderNav(); refreshScreenTools(); toast('Labs is hidden. Tap the version line in Settings seven times to bring it back.'); };
+    q('#lb-hide').onclick = () => { s.labs = false; setEntitlements(state.account && state.account.ent); save(); m.close(); fpsMeter(false); renderNav(); refreshScreenTools(); if (['store', 'home'].includes(state.screen)) go(state.screen); toast('Labs is hidden. Tap the version line in Settings seven times to bring it back.'); };
     q('#lb-set').onclick = () => { m.close(); settingsModal(); };
   }
   // The frame-rate readout: frames the table drew in the last second (it draws only when
