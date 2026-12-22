@@ -109,6 +109,7 @@ const ChacklateI18n = (function () {
   }
   // s in the language now chosen: from English, or (during a change) from the language before.
   function swap(s) {
+    if (!/\p{L}/u.test(s)) return null;   // numbers, board squares' marks
     const k = s.replace(/\s+/g, ' ').trim();
     if (from) {
       const en = look(k, back(from));
