@@ -97,6 +97,11 @@ assert(M.threats(lk).some((x) => /checkmate/i.test(x.text)), 'threat of mate is 
 assert(M.threats(lk, M.threats(lk).map((x) => x.id)).length === 0, 'a warning already shown is not repeated');
 const guide = M.phaseGuide(lk, 'beginner');
 assert(guide.lines.some((l) => /Scholar/.test(l)), guide.lines.join(' | '));
+// The book's usual next moves are said in words ("pawn to e4"), never in notation ("e4").
+{
+  const start = M.look(E.START_FEN, [], T);
+  for (const lv of ['beginner', 'intermediate']) for (const l of M.phaseGuide(start, lv).lines) if (/^Usual moves/.test(l)) assert(!/: [KQRBN]?[a-h][1-8]\b|, [KQRBN]?[a-h][1-8]\b/.test(l), l);
+}
 // Mistake prevention catches the blunder and lets a good move through.
 let ck = M.check(E.START_FEN, scholar.slice(0, 5), 'g8f6', T);
 assert(!ck.ok && /checkmate/i.test(M.warning(ck).text), JSON.stringify(ck && ck.grade));
