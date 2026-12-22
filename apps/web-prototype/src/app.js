@@ -4499,7 +4499,11 @@
     $('g-rules').setAttribute('aria-expanded', String(open));
     $('g-rules').classList.toggle('on', open);
     let el = $('rulebook');
-    if (!open) { if (el) el.remove(); return; }
+    if (!open) {
+      // focus inside the closing book goes back to the button that opened it
+      if (el) { const had = el.contains(document.activeElement); el.remove(); if (had) $('g-rules').focus({ preventScroll: true }); }
+      return;
+    }
     if (!el) {
       el = document.createElement('aside');
       el.id = 'rulebook';
@@ -5185,7 +5189,20 @@
     AU.play('open');
     pop.querySelectorAll('[data-cm]').forEach((b) => { b.onclick = () => { pop.remove(); AU.play('tap'); coachDo(b.dataset.cm, lastMine); }; });
     const first = pop.querySelector('[data-cm]:not([disabled])'); if (first) first.focus({ preventScroll: true });
-    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { pop.remove(); $('g-coach').focus(); } });
+    // Keys as in any menu: up and down walk the items, Escape or Tab closes it and goes back to the button.
+    pop.addEventListener('keydown', (e) => {
+      const btn = $('g-coach');
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+        pop.remove(); if (btn) btn.focus();   // Tab then moves on from the button
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+        const list = [...pop.querySelectorAll('[data-cm]:not([disabled])')];
+        if (!list.length) return;
+        const i = list.indexOf(document.activeElement), n = list.length;
+        const k = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+        list[k].focus(); e.preventDefault();
+      }
+    });
     setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!pop.contains(e.target) && e.target !== $('g-coach') && !$('g-coach').contains(e.target)) { pop.remove(); } if (!pop.isConnected) document.removeEventListener('pointerdown', off); }), 0);
   }
   function coachDo(id, lastMine) {
