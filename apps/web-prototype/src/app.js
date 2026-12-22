@@ -942,7 +942,10 @@
     el.addEventListener('focusin', () => guidePeek(0)); el.addEventListener('focusout', () => guidePeek(1200));
     AU.onTalk((on, what) => {
       if (what === 'coach') return;   // the coach card shows its own words while Rooky talks
-      const mine = on && what !== 'pitch' && what !== 'tale';
+      // only his own line: a lesson's words, a variation's step, a story or an item's word are shown
+      // in their own panel, and his bubble would show this screen's line under them as subtitles
+      const mine = on && what === 'guide' && !!guideSt.own && guideSt.own === guideSt.key;
+      if (on) guideSt.own = null;
       el.classList.toggle('speaking', mine);
       if (mine) el.classList.remove('edge');
       if (!on) guidePeek(captionsOn() ? 2500 : 600);
@@ -1068,7 +1071,8 @@
       if (!state.settings.narration || !fresh || !AU.canTalk()) { if (opts.then) opts.then(); return; }
       guideSt.pending = null;
       guideSt.said[key] = Date.now();
-      AU.guide(key, GUIDE.lines[key].text).then(() => { if (run === guideSt.run && opts.then) opts.then(); });
+      guideSt.own = key;
+      AU.guide(key, GUIDE.lines[key].text).then(() => { if (guideSt.own === key) guideSt.own = null; if (run === guideSt.run && opts.then) opts.then(); });
     };
     if (opts.delay) setTimeout(go, opts.delay); else go();
   }
