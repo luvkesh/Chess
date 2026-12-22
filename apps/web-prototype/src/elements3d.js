@@ -1074,6 +1074,11 @@ function ChacklateElements(THREE, o) {
       for (const p of parts) { const left = p.born + p.life - clock; if (left > 500) { p.life = clock - p.born + 500; } }
       for (const p of petalList) p.life = Math.min(p.life, clock - p.born + 500);
       for (const b of bolts) b.life = Math.min(b.life, clock - b.born);
+      for (const c of chipList) c.life = Math.min(c.life, clock - c.born + 500);
+      // the puddle and the cracks start their own fade now (they fade over the last 35 and 40 %)
+      const fadeNow = (d, from) => { const life = 500 / (1 - from); if (d.born + d.life - clock > 500 && (clock - d.born) / d.life < from) { d.life = life; d.born = clock - from * life; } };
+      if (pool.visible) fadeNow(pool.userData, 0.65);
+      if (crack.visible) fadeNow(crack.userData, 0.6);
       return true;
     },
     // Everything gone at once (a new game, the home screen).
