@@ -797,7 +797,12 @@ function ChacklateScene(canvas, options) {
   }
   // a short jolt of the camera at a hit (on top of any element shake)
   let jolt = 0, joltAt = 0;
-  function bump(k) { if (!animations || window.__SHOT) return; jolt = Math.max(k, jolt * Math.exp(-(performance.now() - joltAt) / 170)); joltAt = performance.now(); }
+  // effects that wait a moment to start (a capture's burst, a win's confetti): forgotten when the
+  // board is replaced, a new game starts, the menus take the table or a tap ends the celebration
+  const fxTimers = new Set();
+  function later(fn, ms) { const id = setTimeout(() => { fxTimers.delete(id); fn(); }, ms); fxTimers.add(id); }
+  function dropLater() { for (const id of fxTimers) clearTimeout(id); fxTimers.clear(); }
+  function bump(k) { if (!animations || window.__SHOT || reducedMotion()) return; jolt = Math.max(k, jolt * Math.exp(-(performance.now() - joltAt) / 170)); joltAt = performance.now(); }
 
   // ------------------------------------------------------------------ capture scenes
   // A capture is one continuous sequence: the attacker sets off from its own square and the
@@ -1521,6 +1526,7 @@ function ChacklateScene(canvas, options) {
       mate = null;
     }
     clearTimeout(stormWait); stormWait = 0;
+    dropLater();
     if (EL) EL.calm();
     requestRender();
   }
@@ -1583,7 +1589,7 @@ function ChacklateScene(canvas, options) {
   function applyCamera() {
     if (fly.on) flyCamera(); else orbitCamera();
     if (fly.glide) blendGlide();
-    if (EL && !fly.on) { const k = EL.shake(); camera.position.x += k.x; camera.position.y += k.y; camera.position.z += k.z; }
+    if (EL && !fly.on && !reducedMotion()) { const k = EL.shake(); camera.position.x += k.x; camera.position.y += k.y; camera.position.z += k.z; }
     if (jolt && !fly.on) {
       const k = jolt * Math.exp(-(performance.now() - joltAt) / 170) * Math.cos((performance.now() - joltAt) / 22);
       if (Math.abs(k) < 0.001 && performance.now() - joltAt > 200) jolt = 0;
@@ -3025,6 +3031,7 @@ function ChacklateScene(canvas, options) {
     ready: () => new Promise((r) => { if (drawnOnce) r(); else { readyWaits.push(r); requestRender(); } }),
     setBoard(pieces, captured) {
       endCine(false, true);
+      dropLater();
       if (mate) { dropMate(); mate = null; if (stormWait === -1) stormWait = 0; }
       sprites.forEach(dropSprite);
       sprites = pieces.map(([sq, piece]) => makeSprite(piece, sq));
@@ -3095,7 +3102,7 @@ function ChacklateScene(canvas, options) {
     zoom: () => ({ now: cam.tZoom, min: ZOOM_MIN, max: ZOOM_MAX }),
     // Home-screen showcase: a low, slowly circling view across the board.
     setAttract(on, instant) {
-      stopFly(true); if (on) dropMate();
+      stopFly(true); if (on) { dropMate(); dropLater(); if (EL) EL.calm(); }
       if (cam.intro) endIntro(true);
       attract = on;
       if (on) { const a = attractPose(); cam.tPitch = a.pitch; cam.tLookY = a.lookY; cam.tZoom = 1; }
@@ -3145,6 +3152,7 @@ function ChacklateScene(canvas, options) {
     intro(done) {
       stopFly(true); dropMate(); mate = null;
       clearTimeout(stormWait); stormWait = 0;
+      dropLater();
       if (EL) EL.clear();
       if (introDone) { const cb = introDone; introDone = null; cb(); }
       if (!animations || reducedMotion() || !room) { cam.intro = null; cam.free = 0; if (done) done(); return 0; }
@@ -3222,9 +3230,9 @@ function ChacklateScene(canvas, options) {
         const vx = victim.x, vz = victim.z;
         const impact = now + dur * 0.8;
         if (!quick && captureFxOn && fx.capture && fx.capture.kind !== 'none') {
-          setTimeout(() => spawn(fx.capture.kind, vx, 0.4, vz, fx.capture.colors, fx.capture.kind === 'sparks' ? 46 : 30), Math.max(0, impact - performance.now()));
+          later(() => spawn(fx.capture.kind, vx, 0.4, vz, fx.capture.colors, fx.capture.kind === 'sparks' ? 46 : 30), Math.max(0, impact - performance.now()));
         }
-        if (!quick && !(o && o.elements === false)) setTimeout(() => strikeAt(vx, vz), Math.max(0, impact - performance.now()));
+        if (!quick && !(o && o.elements === false)) later(() => strikeAt(vx, vz), Math.max(0, impact - performance.now()));
         victim.anim = { type: 'grave', start: impact, dur: quick ? 220 : 560, fx: vx, fz: vz, tx: gx, tz: gz, fyaw: victim.yaw, done: () => toGrave(victim) };
       }
       if (castleRook) {
@@ -3271,7 +3279,7 @@ function ChacklateScene(canvas, options) {
         if (animations && fx.victory && fx.victory.kind !== 'none') {
           const v = fx.victory;
           const at = w ? [w.x, 1.4, w.z] : [0, 1.2, 0];
-          const burst = (dx, dz, delay) => setTimeout(() => spawn(v.kind === 'fireworks' ? 'firework' : v.kind === 'petals' ? 'petals' : v.kind === 'sparks' ? 'sparks' : 'confetti', at[0] + dx, at[1] + (v.kind === 'fireworks' ? 2 : 0), at[2] + dz, v.colors, v.kind === 'fireworks' ? 80 : 100), delay + hit);
+          const burst = (dx, dz, delay) => later(() => spawn(v.kind === 'fireworks' ? 'firework' : v.kind === 'petals' ? 'petals' : v.kind === 'sparks' ? 'sparks' : 'confetti', at[0] + dx, at[1] + (v.kind === 'fireworks' ? 2 : 0), at[2] + dz, v.colors, v.kind === 'fireworks' ? 80 : 100), delay + hit);
           burst(0, 0, 500);
           if (v.kind === 'fireworks') { burst(-2, -1, 900); burst(2, 1, 1300); }
           if (v.kind === 'confetti') burst(0, 0, 900);
