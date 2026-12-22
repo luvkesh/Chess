@@ -6521,7 +6521,10 @@
         pool.forEach((p) => ex.push({ type: 'puzzle', prompt: x.prompt, puzzle: p }));
       } else ex.push(x);
     }
-    const S = { phase: quiz ? 'ex' : 'steps', i: 0, results: [], tries: 0, found: [], hintN: 0, pos: null, done: false, talk: 0, t0: Date.now() };
+    const S = { phase: quiz ? 'ex' : 'steps', i: 0, results: [], tries: 0, found: [], hintN: 0, pos: null, done: false, talk: 0, gen: 0, t0: Date.now() };
+    // Moves still playing out (a step's moves, an answer, a puzzle's reply) belong to the step or
+    // exercise they started in: once the player has moved on, they must not touch the new board.
+    const mine = (fn) => { const gen = S.gen; return (...a) => { if (S.gen === gen && state.screen === 'lesson') fn(...a); }; };
     // Back and Forward (and a refresh) come back to the step the player was on, with the answers
     // they had given: the lesson is kept by its link for this visit. A lesson opened from a list
     // or a button starts at the beginning. Trainer rounds and the placement test are drawn fresh.
@@ -6581,21 +6584,21 @@
       view.setView(p.side === BLACK && S.phase === 'ex' ? 'black' : 'white', state.settings.view === 'top' ? 'top' : 'player');
       if (playMoves && playMoves.length) {
         let k = 0;
-        const stepPlay = () => {
-          if (state.screen !== 'lesson' || k >= playMoves.length) { if (cb) cb(); return; }
+        const stepPlay = mine(() => {
+          if (k >= playMoves.length) { if (cb) cb(); return; }
           const g = new E.Game(S.pos.fen());
           const info = g.playText(playMoves[k++]);
           if (!info) return;
-          quickMove(info, () => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to }); AU.play(info.captured ? 'capture' : 'move', info); setTimeout(stepPlay, 650); });
-        };
+          quickMove(info, mine(() => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to }); AU.play(info.captured ? 'capture' : 'move', info); setTimeout(stepPlay, 650); }));
+        });
         setTimeout(stepPlay, 700);
       } else if (cb) cb();
     }
     // A word at the table: the English that Rooky says beside the Hindi that Priya says. Tap either to hear it.
     function tableWord(w) {
       return '<div class="tw">' +
-        '<button class="tw-en" data-word="' + esc(L.voice) + '" data-text="' + esc(w.en) + '" aria-label="' + esc(t('learn.ls.hear', { word: w.en })) + '">' + icon('speaker') + '<b>' + esc(w.en) + '</b>' + (w.note ? '<small>' + esc(w.note) + '</small>' : '') + '</button>' +
-        '<button class="tw-hi" data-word="priya" data-text="' + esc(w.hi) + '" aria-label="' + esc(t('learn.ls.hearHindi', { word: w.latin })) + '">' + icon('speaker') + '<b lang="hi">' + esc(w.hi) + '</b><small>' + esc(w.latin) + '</small></button></div>';
+        '<button class="tw-en" data-word="' + esc(L.voice) + '" data-text="' + esc(w.en) + '" aria-label="' + esc(t('learn.ls.hear', { word: w.en })) + '">' + icon('speaker') + '<b lang="en" translate="no">' + esc(w.en) + '</b>' + (w.note ? '<small>' + esc(w.note) + '</small>' : '') + '</button>' +
+        '<button class="tw-hi" data-word="priya" data-text="' + esc(w.hi) + '" aria-label="' + esc(t('learn.ls.hearHindi', { word: w.latin })) + '">' + icon('speaker') + '<b lang="hi">' + esc(w.hi) + '</b><small translate="no">' + esc(w.latin) + '</small></button></div>';
     }
     function dots() {
       remember();
@@ -6611,6 +6614,7 @@
     }
     function renderStep() {
       const st = L.steps[S.i];
+      S.gen++;
       $('ls-phase').textContent = t('learn.ls.step', { n: S.i + 1, of: L.steps.length });
       $('ls-content').innerHTML = (st.differs ? differs() : '') + '<p class="say">' + esc(I18N.text(st.say)) + '</p>' + (st.word ? tableWord(st.word) : '') +
         (st.glossary ? '<div class="tw-list">' + L.steps.filter((x) => x.word).map((x) => tableWord(x.word)).join('') + '</div>' : '') +
@@ -6629,6 +6633,7 @@
     }
     function renderEx() {
       const x = ex[S.i];
+      S.gen++;
       S.tries = 0; S.found = []; S.hintN = 0; S.selected = -1; S.answered = false; S.wait = false;
       if (window.__SHOT) window.__ex = x;   // test tooling reads the position on the board
       $('ls-phase').textContent = trn ? t('learn.tr.position', { n: S.i + 1, of: ex.length }) : t(test ? 'learn.ls.question' : 'learn.ls.exercise', { n: S.i + 1, of: ex.length });
@@ -6854,20 +6859,20 @@
             const info = g.play(m);
             AU.play(info.captured ? 'capture' : 'move', info);
             S.wait = true;
-            quickMove(info, () => {
+            quickMove(info, mine(() => {
               S.pos = g.pos; view.setBoard(piecesOf(g.pos), null);
               const reply = g.playText(x.puzzle.moves[S.pz * 2 + 2]);
               S.pz++;
               fb('ok', t('learn.ls.keepGoing'));
-              setTimeout(() => quickMove(reply, () => { S.wait = false; S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move', reply); }), 350);
-            });
+              setTimeout(mine(() => quickMove(reply, mine(() => { S.wait = false; S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move', reply); }))), 350);
+            }));
             return;
           }
         }
         if (ok) {
           const info = g.play(m);
           AU.play(info.captured ? 'capture' : info.check ? 'check' : 'move', info);
-          quickMove(info, () => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); });
+          quickMove(info, mine(() => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); }));
           answer(S.tries === 0, msg);
         } else if (test) {
           view.setBoard(piecesOf(S.pos), null); view.setHighlights({});
@@ -6889,7 +6894,7 @@
       const good = (msg) => {
         const info = g.play(m);
         AU.play(info.captured ? 'capture' : info.check ? 'check' : 'move', info);
-        quickMove(info, () => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); });
+        quickMove(info, mine(() => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); }));
         answer(S.tries === 0, msg);
       };
       const bad = (msg) => { S.tries++; AU.play('wrong'); fb('bad', msg + ' ' + t('learn.ls.tryAgain')); view.setBoard(S.hidden ? [] : piecesOf(S.pos), null); view.setHighlights({ marks: hillMarks(x.fen) }); };
@@ -6948,6 +6953,7 @@
     }
     function finish() {
       S.phase = 'done';
+      S.gen++;
       remember();
       setHooks({});
       if (test) return placed();
@@ -7055,7 +7061,7 @@
       celebrate(res);
     }
     if (quiz) { if (ex.length) renderEx(); else finish(); } else if (S.phase === 'ex') renderEx(); else renderStep();
-    return { leave() { AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
+    return { leave() { S.gen++; AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
   };
 
   // ---------------------------------------------------------------- drills
