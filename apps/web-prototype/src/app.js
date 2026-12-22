@@ -678,6 +678,7 @@
     view.setQuality(s.quality);
     view.setAnimations(s.animations && (!window.__SHOT || !!window.__ANIM));   // tooling can ask for motion (the opening shot)
     view.setElements(s.elements !== false);
+    if (XQ) XQ.setAnimations(s.animations && !REDUCED());   // the Xiangqi table too, in a game on show
     document.body.classList.toggle('lowfx', s.quality === 'low');
     AU.setSfx(s.sfx, s.sfxVol);
     AU.setMusic(s.music, s.musicVol);
@@ -3989,7 +3990,12 @@
     { const box = m.querySelector('#s-coachcfg'); const redraw = () => { box.innerHTML = coachSettingsHtml(); wireCoachSettings(box, redraw); }; wireCoachSettings(box, redraw); }
     on('#s-eval', 'change', (e) => { s.evalBar = e.target.checked; save(); renderEval(); applyInsets(); });
     on('#s-legal', 'change', (e) => { s.legal = e.target.checked; save(); refreshHighlights(); });
-    on('#s-turn', 'change', (e) => { s.turnBoard = e.target.checked; save(); });
+    on('#s-turn', 'change', (e) => {
+      s.turnBoard = e.target.checked; save();
+      // switched on in a pass-and-play game: the board turns to the side to move now, not after the next move
+      const G = state.game;
+      if (s.turnBoard && G && state.screen === 'game' && G.kind === 'local' && !G.g.outcome && !G.busy) { G.viewSide = G.g.pos.side === WHITE ? 'white' : 'black'; view.setView(G.viewSide, s.view); renderCards(); renderHud(); }
+    });
     on('#s-server', 'change', (e) => { s.server = e.target.value.trim(); save(); if (window.ChacklateNet) ChacklateNet.connect(); });
     wireAppSection(m);
     on('#s-ver', 'click', () => versionTap(m));
