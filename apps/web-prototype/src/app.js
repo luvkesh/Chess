@@ -165,7 +165,7 @@
   const persona = (lv) => OPP[lv] || OPP[0];
   const species = (p) => (p.species || (p.full || '').replace(p.name, '')).trim().replace(/^the /, '');
   const face = (who, o) => ART.portraitUri(who.animal, Object.assign({ from: who.colors[0], to: who.colors[1] }, o || {}));
-  const faceImg = (who, cls) => '<img class="portrait ' + (cls || '') + '" src="' + face(who) + '" alt="' + esc(who.full || who.name) + '">';
+  const faceImg = (who, cls) => '<img class="portrait ' + (cls || '') + '" src="' + face(who) + '" alt="' + esc(fullName(who)) + '">';   // in the player's language, as the name beside it
   const eraById = (id) => CAMPAIGN.eras.find((e) => e.id === id) || null;
   // the friends' portraits breathe, sway and blink; Rooky nods and talks when his voice plays (live.js)
   if (typeof ChacklateLive !== 'undefined' && typeof document !== 'undefined') { ChacklateLive.start(ART.liveOf); AU.onTalk((on) => ChacklateLive.talk(on)); }
@@ -295,7 +295,13 @@
     out.coins = Math.max(0, theirs.coins + (mine.coins - base.coins));
     out.xp = Math.max(theirs.xp, theirs.xp + (mine.xp - base.xp));
     out.bought = [...new Set([...theirs.bought, ...mine.bought])];
+    const theirEras = theirs.journey || {};   // (out is theirs: read it before it is replaced)
     for (const k of ['lessons', 'achievements', 'granted', 'journey', 'openings', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    // an era is merged stage by stage: a stale record here must not take back a stamp the other tab won
+    for (const [id, a] of Object.entries(theirEras)) {
+      const b = (mine.journey || {})[id];
+      if (b && a && b !== a) out.journey[id] = { stages: Array.from({ length: Math.max(a.stages.length, b.stages.length) }, (_, i) => b.stages[i] || a.stages[i] || null), done: b.done || a.done };
+    }
     const pz = out.stats.puzzles, mz = mine.stats.puzzles;
     pz.seen = [...new Set([...(pz.seen || []), ...(mz.seen || [])])];
     pz.done = [...new Set([...(pz.done || []), ...(mz.done || [])])];
