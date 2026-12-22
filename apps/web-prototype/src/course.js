@@ -426,6 +426,8 @@ const ChackmateCourse = function (D) {
     }
 
     function finishPart() {
+      if (S.done) return;   // Enter on the result card must not finish the course again
+      S.done = true;
       stopTimers();
       rec.parts[part.id] = true;
       if (!practice) { D.save(); D.go('lesson', { id: L.id, part: parts[pIndex + 1].id }); return; }
@@ -462,7 +464,7 @@ const ChackmateCourse = function (D) {
       key(e) {
         if (e.target && e.target.closest && e.target.closest('button')) return;
         if (S.v && !S.v.branch && !S.v.waiting && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { stop(); if (e.key === 'ArrowRight') forward(); else goPly(Math.max(S.v.from, S.v.ply - 1)); return; }
-        if (part && e.key === 'Enter' && (!beats[S.i].ask || S.answered)) next();
+        if (part && !S.done && e.key === 'Enter' && (!beats[S.i].ask || S.answered)) next();
       },
     };
   };
