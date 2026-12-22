@@ -70,4 +70,16 @@ assert(/35 moves/.test(rule(b, 'draws').line));
 b = book('r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1', [], E.BLACK, false);
 assert(/^Black can castle right now/.test(rule(b, 'castling').line));
 
+// A finished game offers no move: after a resignation the castling and en passant chances are gone.
+{
+  const g = new E.Game(E.START_FEN);
+  for (const u of ['e2e4', 'a7a6', 'e4e5', 'd7d5']) assert(g.playText(u), u);
+  g.resign(E.BLACK);
+  const ended = R.forGame(g, E.WHITE, true);
+  assert(!rule(ended, 'en-passant').now, rule(ended, 'en-passant').line);
+  const c = new E.Game('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
+  c.resign(E.WHITE);
+  assert(!rule(R.forGame(c, E.WHITE, true), 'castling').now);
+}
+
 console.log('rules ok');

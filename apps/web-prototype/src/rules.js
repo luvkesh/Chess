@@ -92,7 +92,8 @@ function ChacklateRules(E) {
     const rights = [(pos.castle & ks) && 'kingside', (pos.castle & qs) && 'queenside'].filter(Boolean);
     if (!rights.length) return { now: false, line: L('castle.gone.' + who, sv) };
     const home = side === E.WHITE ? 4 : 60;
-    const legal = g.pos.side === side ? g.legal.filter((m) => E.mFlags(m) & E.F_CASTLE).map((m) => (E.mTo(m) > home ? 'kingside' : 'queenside')) : [];
+    // a finished game (resigned, flagged, agreed) keeps its list of moves, but none can be played
+    const legal = g.pos.side === side && !g.outcome ? g.legal.filter((m) => E.mFlags(m) & E.F_CASTLE).map((m) => (E.mTo(m) > home ? 'kingside' : 'queenside')) : [];
     if (legal.length) return { now: true, line: L('castle.now.' + who, Object.assign({ ways: legal.length > 1 ? L('both') : L(legal[0]) }, sv)) };
     // Still allowed later: say what is in the way today.
     const why = [];
@@ -107,7 +108,7 @@ function ChacklateRules(E) {
   }
 
   function enPassantNow(g, side, mine) {
-    const caps = g.legal.filter((m) => E.mFlags(m) & E.F_EP);
+    const caps = g.outcome ? [] : g.legal.filter((m) => E.mFlags(m) & E.F_EP);
     if (!caps.length) return { now: false, line: L('ep.none') };
     const sqName = name64(E.mTo(caps[0]));
     const mover = g.pos.side === side;
