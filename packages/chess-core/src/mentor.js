@@ -1053,8 +1053,9 @@ function ChacklateMentor(E, C, strings, nameOf) {
       const o = lk.opening;
       if (o.name) out.lines.push(tr('o.name', { name: nm(o.name) }));
       if (o.left && o.name) out.lines.push(tr('o.left', { name: nm(o.name) }));
-      if (o.next.length && level !== 'beginner') out.lines.push(tr('o.next', { list: list(o.next) }));
-      if (o.next.length && level === 'beginner' && o.inBook) out.lines.push(tr('o.next', { list: o.next[0] }));
+      // the book's next moves are named the way a person says them too ("pawn to e4"), not "e4"
+      if (o.next.length && level !== 'beginner') out.lines.push(tr('o.next', { list: list(o.next.map(C.sayMove)) }));
+      if (o.next.length && level === 'beginner' && o.inBook) out.lines.push(tr('o.next', { list: C.sayMove(o.next[0]) }));
     }
     if (lk.phase === 'endgame' && lk.enteredEndgame) out.lines.push(tr('eg.enter'));
     for (const p of plans(lk).slice(0, level === 'beginner' ? 2 : 3)) { out.lines.push(p.text); out.marks.push(...p.marks); }

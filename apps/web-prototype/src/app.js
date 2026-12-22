@@ -938,7 +938,10 @@
     el.addEventListener('focusin', () => guidePeek(0)); el.addEventListener('focusout', () => guidePeek(1200));
     AU.onTalk((on, what) => {
       if (what === 'coach') return;   // the coach card shows its own words while Rooky talks
-      const mine = on && what !== 'pitch' && what !== 'tale';
+      // only his own line: a lesson's words, a variation's step, a story or an item's word are shown
+      // in their own panel, and his bubble would show this screen's line under them as subtitles
+      const mine = on && what === 'guide' && !!guideSt.own && guideSt.own === guideSt.key;
+      if (on) guideSt.own = null;
       el.classList.toggle('speaking', mine);
       if (mine) el.classList.remove('edge');
       if (!on) guidePeek(captionsOn() ? 2500 : 600);
@@ -948,9 +951,11 @@
     guideEdge(el);
     return el;
   }
-  // On phones Rooky's face floats over the page, so it would sit on top of the arrow buttons at the
-  // right of the cards as they scroll past. While the page scrolls he slides to the edge, leaving a
-  // sliver to tap; when it stops he comes back only if nothing tappable is under his spot.
+  // Rooky's face floats over the page, so it would sit on top of the arrow buttons at the right of
+  // the cards as they scroll past (on phones, and on laptops too: a trainer's Lesson button, an era
+  // stage's arrow). While the page scrolls he slides to the edge, leaving a sliver to tap; when it
+  // stops he comes back only if nothing tappable is under his spot. With a mouse he stays put while
+  // the page scrolls, and steps aside only once it stops with a button under him.
   function guideEdge(el) {
     const phone = matchMedia('(max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
     let tm = 0;
@@ -971,10 +976,12 @@
       return hit || bHit;
     };
     const settle = () => { if (el.classList.contains('edge') && !blocked()) el.classList.remove('edge'); };
-    const dodge = () => {
-      if (!phone.matches || document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
+    const dodge = (now) => {
+      if (document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
+      clearTimeout(tm);
+      if (!phone.matches) { if (now === true) el.classList.add('edge'); else tm = setTimeout(() => el.classList.toggle('edge', blocked()), 250); return; }
       el.classList.add('edge');
-      clearTimeout(tm); tm = setTimeout(settle, 650);
+      tm = setTimeout(settle, 650);
     };
     document.addEventListener('scroll', dodge, { capture: true, passive: true });
     // a new screen can put a button right under his spot before anything scrolls: look once he is
@@ -984,8 +991,8 @@
       const check = () => {
         const n = $('gd-show'), away = !n || !n.getBoundingClientRect().width || el.matches(':not(.nocap):is(.open, .speaking)');
         if (away) { if (++tries < 40) tm = setTimeout(check, 1000); return; }
-        if (el.classList.contains('edge')) return;
-        if (blocked()) dodge();
+        if (el.classList.contains('edge')) { settle(); return; }   // aside from the last screen: back if this one is clear
+        if (blocked()) dodge(true);
         else if (++looks < 3) tm = setTimeout(check, 1200);
       };
       clearTimeout(tm); tm = setTimeout(check, 700);
@@ -1060,7 +1067,8 @@
       if (!state.settings.narration || !fresh || !AU.canTalk()) { if (opts.then) opts.then(); return; }
       guideSt.pending = null;
       guideSt.said[key] = Date.now();
-      AU.guide(key, GUIDE.lines[key].text).then(() => { if (run === guideSt.run && opts.then) opts.then(); });
+      guideSt.own = key;
+      AU.guide(key, GUIDE.lines[key].text).then(() => { if (guideSt.own === key) guideSt.own = null; if (run === guideSt.run && opts.then) opts.then(); });
     };
     if (opts.delay) setTimeout(go, opts.delay); else go();
   }
@@ -1083,7 +1091,16 @@
   // The line for a menu screen. Era, lesson, puzzle and game screens choose their own as things change.
   function guideScreen(name) {
     // a game on the table: its own line, not the last screen's (resumed games, dojo games, back from review)
-    if (name === 'game') { const G = state.game; if (G && (G.g.moves.length || G.setup.dojo)) { const k = G.g.outcome ? 'game.over' : 'game.idle'; if (GUIDE.lines[k]) guideShow(k); } return; }
+    // ("tap Hint" only where there is a Hint button: not online, nor with the coach switched off; there
+    // he keeps quiet rather than show the last screen's words)
+    if (name === 'game') {
+      const G = state.game;
+      if (G && (G.g.moves.length || G.setup.dojo)) {
+        const hintable = G.kind !== 'online' && !(G.kind === 'ai' && !(state.settings.coachCfg || {}).on);
+        if (G.g.outcome) guideShow('game.over'); else if (hintable) guideShow('game.idle'); else guideCard().hidden = true;
+      }
+      return;
+    }
     if (['era', 'lesson', 'puzzle', 'drill'].includes(name)) return;
     let key = name;
     if (name === 'home') {
@@ -3441,7 +3458,8 @@
       sayBtn.setAttribute('aria-label', t(on ? 'collection.rooky.stopLabel' : 'collection.rooky.again', { coach: COACH.name }));
       sayBtn.title = tip(on ? 'collection.rooky.stop' : 'collection.rooky', { coach: COACH.name });
     }
-    pitchTalk = (on, what) => { if ((!on || what !== 'pitch') && talkingNow) talkState(false); };
+    // (a new item's word cuts the last one short: its stop comes first, then the new start)
+    pitchTalk = (on, what) => { if (on && what === 'pitch') { if (!talkingNow) talkState(true); } else if (talkingNow) talkState(false); };
     function pitch(it) {
       const p = PITCH[it.id];
       const my = ++talk;
@@ -4852,7 +4870,7 @@
   function gameNudge(G) {
     if (state.game !== G || G.g.outcome || G.kind === 'online' || G.setup.dojo || G.g.pos.side !== G.human && G.kind !== 'local') return;
     if (G.g.pos.inCheck() && (G.checkTips = (G.checkTips || 0) + 1) <= 2) guideSay('game.check', { force: true, delay: 1100 });
-    if (G.kind === 'ai') guideIdle('game.idle', 40000);
+    if (G.kind === 'ai' && CFG().on) guideIdle('game.idle', 40000);   // "tap Hint": only with a Hint button
   }
   function maybeComputer() {
     const G = state.game, g = G.g;
@@ -5110,7 +5128,8 @@
       (m.kind === 'hint' && G.hintStep < 3 && !G.g.outcome ? btn('hint-more', t('play.coach.anotherHint')) : '') +
       (m.kind === 'chance' && m.show ? btn('hint', t('play.coach.showMe')) : '') +
       (m.steps ? btn('think-show', t('play.coach.showLine')) : '') +
-      (m.kind === 'mentor' || m.steps || m.kind === 'chance' ? btn('practice', t('play.coach.practice')) : '') +
+      // "Try it" only where there is something to try ("No big chance right now" has nothing)
+      (m.kind === 'mentor' || m.steps || (m.kind === 'chance' && (m.show || (m.arrows || []).length)) ? btn('practice', t('play.coach.practice')) : '') +
       '</div></div></div>';
     slot.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = () => coachAction(b.dataset.coach); });
     slot.querySelectorAll('[data-term]').forEach((b) => { b.onclick = () => termPop(b.dataset.term, b); });
@@ -5265,7 +5284,8 @@
   function hint() {
     const G = state.game;
     if (!humanTurn()) return;
-    if (G.hintData && G.hintKey === G.g.moves.length && G.hintStep < 3) { G.hintStep++; showHintStep(); return; }
+    // the next level, or the last one again once all three are out (not back to the first)
+    if (G.hintData && G.hintKey === G.g.moves.length) { if (G.hintStep < 3) G.hintStep++; showHintStep(); return; }
     if ($('g-hint')) $('g-hint').disabled = true;
     const key = G.g.moves.length;
     lookAt(G, (lk) => {
@@ -7052,7 +7072,9 @@
       $('ls-prev').innerHTML = icon('back') + '<span>' + t(used ? 'learn.tr.backTrainers' : 'learn.sub.trainers') + '</span>';
       $('ls-prev').onclick = () => { AU.play('tap'); go('trainers'); };
       AU.play(score >= 50 ? 'win' : 'correct');
-      guideSay(score >= 80 ? 'lesson.done' : 'puzzle.solved', { delay: 1600 });
+      // "Tap the gold button" only when it plays again ("Tap Next puzzle" pointed at a button this card
+      // does not have, and with the free round used the gold button is See Premium)
+      if (score >= 80 && !used) guideSay('lesson.done', { delay: 1600 });
       if (score >= 80) view.celebrate('win', -1, null, -1);
       dots();
       celebrate(res);
