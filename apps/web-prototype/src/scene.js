@@ -1957,7 +1957,9 @@ function ChacklateScene(canvas, options) {
       if (stormHint && !celebrating()) { stormHint = false; if (!cine) showSkip(false); }
     }
     if (particles.length || motesOn()) { stepParticles(now, dt); busy = busy || particles.some((p) => p.kind !== 'mote'); }
-    if (alt && alt.step && alt.step(now)) { busy = true; dirtyShadows(); }
+    // another game's table: a moving piece moves its shadow; a pulsing mark casts none
+    const altStep = alt && alt.step ? alt.step(now) : 0;
+    if (altStep) { busy = true; if (altStep !== 1) dirtyShadows(); }
     return busy;
   }
   const pulsing = () => (highlights.spots && highlights.spots.some((s) => s.pulse !== false)) || highlights.hintFrom >= 0 || highlights.hintTo >= 0;
