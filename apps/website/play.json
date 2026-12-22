@@ -2,43 +2,43 @@
  "note": "Made by tools/pick-play.js from packages/content; every position is proved with the game engine.",
  "mate": [
   {
-   "id": "puzzle.m13cf0f57fb8",
-   "fen": "r2qkbnr/1p2pppp/8/1p6/5n2/2B5/PPP2PPP/1RK4R w kq - 2 18",
-   "pre": "h1g1",
+   "id": "puzzle.m1a747d3c729",
+   "fen": "r3k2r/ppp2pp1/2n5/2Pp1bp1/1b6/2NKP2P/PPP2qP1/R1BQ1BR1 w kq - 1 15",
+   "pre": "e3e4",
    "line": [
-    "f4e2"
+    "c6e5"
    ]
   },
   {
-   "id": "puzzle.m10bb306794c",
-   "fen": "r2qk3/ppp2pp1/4b3/3pP3/8/4bnn1/PPP3P1/3RKBr1 w q - 0 21",
-   "pre": "g2f3",
+   "id": "puzzle.m1402c7041d6",
+   "fen": "1Q2k2r/6p1/b1pRppqp/2N5/2P2B2/5N2/PP3PPP/2K4R b - - 0 22",
+   "pre": "e8e7",
    "line": [
-    "g1f1"
+    "d6d7"
    ]
   },
   {
-   "id": "puzzle.m193b6f3e891",
-   "fen": "r1b1kbnr/1p3ppp/p7/4p3/P2p2PP/3KP1N1/1P1P1P2/1q3B1R w kq - 4 15",
-   "pre": "d3c4",
+   "id": "puzzle.m1e40015fe3d",
+   "fen": "r1b2bnr/1pp1ppp1/1N5p/p3k3/5Q2/4B3/PPP2PPP/R3KBNR b KQ - 1 10",
+   "pre": "e5e6",
    "line": [
-    "c8e6"
+    "f1c4"
    ]
   },
   {
-   "id": "puzzle.m1af95151539",
-   "fen": "r1b3nN/1pQ1k2p/p3ppp1/3p4/3P1B2/5N2/PPP2PPP/R3KB1R b KQ - 1 16",
-   "pre": "e7f8",
+   "id": "puzzle.m10ff82fe25b",
+   "fen": "rn1B3r/pppbQ2p/3k4/5p2/3P4/8/PPP2PPP/RN2KBNR b KQ - 0 10",
+   "pre": "d6c6",
    "line": [
-    "c7f7"
+    "e7c5"
    ]
   },
   {
-   "id": "puzzle.m136b52a9a33",
-   "fen": "r7/p4p2/2Q4p/2p1k2p/N3P3/8/PPP1NPPP/3RKB1R b K - 2 15",
-   "pre": "a8g8",
+   "id": "puzzle.m11c675a4ba6",
+   "fen": "r1b1kb1r/ppp1pppp/2nq4/8/2pP2n1/4KN2/PPP1PPPP/R1BQ1B1R w kq - 4 7",
+   "pre": "e3e4",
    "line": [
-    "f2f4"
+    "f7f5"
    ]
   }
  ],
@@ -109,30 +109,30 @@
   ],
   "skewer": [
    {
-    "id": "puzzle.301fae1ab2",
-    "fen": "r1bqk2r/pppp1ppp/2nbp3/8/3Pn3/3B1N2/PPP2PPP/RNBQ1RK1 b kq - 4 8",
-    "pre": "h8g8",
-    "last": "h8g8",
+    "id": "411b9da4bf",
+    "fen": "r3kbr1/ppp3pp/n1P5/4pp2/7P/1b6/5Pp1/R3K2R b - - 0 22",
+    "pre": null,
+    "last": "c5c6",
     "line": [
-     "d3e4"
+     "g2h1q"
     ]
    },
    {
-    "id": "puzzle.d6db307652",
-    "fen": "1rbqkb1r/ppppp3/2n3p1/3n1pNp/2NP4/6P1/PPP1PPBP/R1BQ1RK1 b k - 3 8",
-    "pre": "a7a5",
-    "last": "a7a5",
+    "id": "d960d79298",
+    "fen": "r1b1kb1r/ppp1pppp/n7/3N4/3q4/1P3p2/P1PB1PPP/R3K2R b KQkq - 1 10",
+    "pre": null,
+    "last": "c3d5",
     "line": [
-     "g2d5"
+     "d4a1"
     ]
    },
    {
-    "id": "puzzle.0b05339616",
-    "fen": "r2qkbr1/p1pb1p1p/3p4/6N1/4Qp2/2P5/P1P1PPPP/3RKB1R b Kq - 2 13",
-    "pre": "d8e7",
-    "last": "d8e7",
+    "id": "6ab07f1d93",
+    "fen": "r1bq1bnr/pp1p2pp/n3pk2/2p2p2/2BPP3/2N2N2/PPP2PPP/R1BQ1RK1 w - c6 0 7",
+    "pre": null,
+    "last": "c7c5",
     "line": [
-     "e4a8"
+     "c1g5"
     ]
    }
   ],
@@ -196,14 +196,25 @@
   ],
   "deflect": [
    {
-    "id": "puzzle.m21ecf5419c8",
-    "fen": "1r2kb2/pp1n1ppr/8/2Ppp3/4q3/2P2K2/1P2PP2/1R6 w - - 1 24",
-    "pre": "f3g3",
-    "last": "f3g3",
+    "id": "puzzle.m2b5cf5727b2",
+    "fen": "r1bq3r/ppp2kpp/2n5/8/2p5/4p2P/PP3PP1/R2K1B1R w - - 0 14",
+    "pre": "d1c2",
+    "last": "d1c2",
     "line": [
-     "e4g6",
-     "g3f3",
-     "h7h3"
+     "d8d2",
+     "c2b1",
+     "d2d1"
+    ]
+   },
+   {
+    "id": "puzzle.m271c639b6b7",
+    "fen": "2Q5/p4kp1/7p/p1P1Bp2/8/8/PPP2PPP/R2R2K1 b - - 0 30",
+    "pre": "f7e7",
+    "last": "f7e7",
+    "line": [
+     "d1d7",
+     "e7e6",
+     "c8e8"
     ]
    },
    {
@@ -215,19 +226,6 @@
      "d5e6",
      "e7d8",
      "g5f7"
-    ]
-   },
-   {
-    "id": "puzzle.m3ed59488c1a",
-    "fen": "5k2/5P2/1p2Qn1p/p7/P2N3P/P3P1PR/3N4/R3K3 b - - 2 37",
-    "pre": "f8g7",
-    "last": "f8g7",
-    "line": [
-     "d4f5",
-     "g7h7",
-     "e6f6",
-     "b6b5",
-     "f6h6"
     ]
    }
   ]
@@ -241,7 +239,8 @@
     "d5e4",
     "e7e6",
     "d8a5",
-    "g8f6"
+    "g8f6",
+    "c8e6"
    ],
    "note": "Trade the d-pawn for White's e-pawn."
   },
