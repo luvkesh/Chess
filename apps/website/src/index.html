@@ -1995,7 +1995,8 @@
     function failed(a, why) { trace('failed ' + why); if (audio !== a) return; audio = null; live.classList.remove('talking'); clearInterval(capTimer); cap.textContent = 'No sound from ' + D.coach + '. Check the volume, then tap replay.'; var w = document.createElement('span'); w.setAttribute('data-no-i18n', ''); w.textContent = ' (' + why + ')'; cap.appendChild(w); peek(6000); }
     function speak(key, from, retry) {
       var L = G[key]; if (!L) return; from = from || 0; trace('speak ' + key + ' ' + from);
-      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      // a friend's hello still playing (or still loading) stops for Rooky, as Rooky stops for it
+      stopVoice();
       fadeOut(); hideCue(); held = null;
       var a = { key: key, sec: sectionOf(key), src: null, el: null, gain: null, now: null, retry: !!retry }; audio = a; lastKey = key;
       if (!side(key)) lastSection = key;
@@ -2093,7 +2094,8 @@
       // page is still gliding; one that only flashes past during a fast flick does not.
       if (k === pending) return;
       pending = k; clearTimeout(settle);
-      settle = setTimeout(function () {
+      settle = setTimeout(function tick() {
+        if (vnow) { settle = setTimeout(tick, 300); return; }   // a friend's hello finishes first
         pending = undefined;
         var k2 = current();
         if (k2 !== k) return onScroll();
@@ -2153,6 +2155,7 @@
         bytes(src).then(function (ab) { return new Promise(function (res, rej) { var r = vctx.decodeAudioData(ab, res, rej); if (r && r.catch) r.catch(function () {}); }); }).then(function (buf) {
           if (mine !== vrun) return;
           var s = vctx.createBufferSource(); s.buffer = buf; s.connect(vctx.destination); s.start(); vnow = s;
+          s.onended = function () { if (vnow === s) vnow = null; };
         }).catch(function () {});
       } else if ('speechSynthesis' in window && d.el) {
         // the line as the page shows it, once the page has put it in its language

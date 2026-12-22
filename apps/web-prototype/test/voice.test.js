@@ -152,3 +152,15 @@ console.log('voice tests passed:', V.voices.length, 'voices,', Object.values(wan
   const src = fs.readFileSync(path.join(__dirname, '../src/audio.js'), 'utf8');
   assert(/voice\/samples\.json/.test(src) && /return viaDevice\(\);\s*\},/.test(src), 'a voice sample plays from the samples file and falls back to the device voice');
 }
+// Nothing makes sound before the player's first tap: a dialog's sound as the page opens must not
+// make the audio context early (the browser warns), and a line asked for then stays unsaid.
+{
+  let made = 0;
+  const nav = { userActivation: { hasBeenActive: false } };
+  const box = { window: { AudioContext: function () { made++; throw new Error('made early'); } }, navigator: nav, location: { protocol: 'file:' }, CHACKLATE_VOICE: V, console };
+  vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/audio.js'), 'utf8') + '\nthis.AU = ChacklateAudio();', box);
+  box.AU.play('open'); box.AU.unlock();
+  assert.strictEqual(made, 0, 'no audio context before the first tap');
+  box.AU.say('Hello').then((said) => assert.strictEqual(said, false, 'no line before the first tap'));
+}
