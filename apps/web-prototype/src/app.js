@@ -604,6 +604,7 @@
       flat = ChacklateBoard2D($('stage'), {
         onSquare: (sq, how) => ctlHooks.onSquare(sq, how), canDrag: (sq) => ctlHooks.canDrag(sq), onDrop: (f, t2) => ctlHooks.onDrop(f, t2),
         label: t('common.flatLabel'), caption: t('common.flatBoard'), captionKey: 'common.flatBoard',
+        pieceName: (p) => t(p > 0 ? 'play.capWhite' : 'play.capBlack', { piece: PIECE_NAME['pnbrqk'[Math.abs(p) - 1]].toLowerCase() }), moveHere: () => t('play.b2.moveHere'),
       });
     } catch (e) { console.error(e); flat = null; }
     view = Object.assign(nullView(), flat || {});

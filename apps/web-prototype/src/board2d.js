@@ -7,7 +7,7 @@
 // Squares are numbered as in the game: a1 = 0, h1 = 7, a8 = 56. Pieces are signed numbers:
 // 1 pawn, 2 knight, 3 bishop, 4 rook, 5 queen, 6 king; white above zero, black below.
 function ChacklateBoard2D(host, options) {
-  const opts = Object.assign({ onSquare() {}, canDrag() { return false; }, onDrop() { return false; }, label: 'Chess board', caption: '' }, options);
+  const opts = Object.assign({ onSquare() {}, canDrag() { return false; }, onDrop() { return false; }, label: 'Chess board', caption: '', pieceName: null, moveHere: 'move here' }, options);
   const FILES = 'abcdefgh';
   const NAMES = { 1: 'pawn', 2: 'knight', 3: 'bishop', 4: 'rook', 5: 'queen', 6: 'king' };
   // The filled shapes for both sides (coloured by CSS); U+FE0E keeps phones from drawing emoji.
@@ -58,7 +58,10 @@ function ChacklateBoard2D(host, options) {
       c.style.setProperty('--mk', markColor[sq] || '');
       c.innerHTML = (p ? '<span class="b2-pc ' + (p > 0 ? 'w' : 'b') + '">' + GLYPH[Math.abs(p)] + '</span>' : '') +
         (f === 0 ? '<i class="b2-rk">' + (1 + (sq >> 3)) + '</i>' : '') + (r === 7 ? '<i class="b2-fl">' + FILES[sq & 7] + '</i>' : '');
-      c.setAttribute('aria-label', sqName(sq) + (p ? ', ' + (p > 0 ? 'white ' : 'black ') + NAMES[Math.abs(p)] : '') + (marks[sq] && marks[sq].includes('target') ? ', move here' : ''));
+      // A screen reader hears the square, the piece on it in the player's language, and whether
+      // the picked-up piece can go there.
+      const go = marks[sq] && (marks[sq].includes('target') || marks[sq].includes('capture'));
+      c.setAttribute('aria-label', sqName(sq) + (p ? ', ' + (opts.pieceName ? opts.pieceName(p) : (p > 0 ? 'white ' : 'black ') + NAMES[Math.abs(p)]) : '') + (go ? ', ' + (typeof opts.moveHere === 'function' ? opts.moveHere() : opts.moveHere) : ''));
       c.tabIndex = sq === focusSq ? 0 : -1;
     }
     drawArrows();
