@@ -4302,7 +4302,7 @@
       wait = setTimeout(() => pick(randomHand()), 10000);
     } else if (watch) wait = setTimeout(finish, 14000);  // a friend who never picks does not hold the game up
     $('toss-skip').onclick = () => { AU.play('tap'); skip(); };
-    G.toss = { skip: () => skip(), reveal: pick };
+    G.toss = { skip: () => skip(), reveal: pick, then };
     if (watch && G.tossHand) pick(G.tossHand);
   }
   // The game Home's big card goes back to: one left on the table for Home (live), or the one
@@ -4448,6 +4448,8 @@
     renderCards();
     refreshHighlights();
     renderHud();
+    // back on a table left while the paws were still closed (Back, then Forward): they come back
+    if (G.tossing && G.toss && !document.querySelector('.toss')) colourToss(G, G.toss.then);
     return {
       leave() { if (exploring) view.explore(false, true); view.setClock(null); document.body.classList.remove('tossing'); save(); },
       escape() { if (exploring) view.explore(false); else if (G.toss) G.toss.skip(); else if (G.rulebook) ruleBook(false); else if (G.selected >= 0) { G.selected = -1; refreshHighlights(); } },
