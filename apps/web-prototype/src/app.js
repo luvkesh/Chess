@@ -7246,6 +7246,15 @@
     // over midnight still holds yesterday's, which must not count as today's).
     const isDaily = () => !!arg.daily && S.day === PG.today() && !!S.cur && (dailyPuzzle() || {}).id === S.cur.id;
     const dots = () => { if (list && list.length > 1) $('pz-dots').innerHTML = list.map((_, k) => '<i class="' + (k < S.idx || (k === S.idx && S.solved) ? 'ok' : k === S.idx ? 'on' : '') + '"></i>').join(''); };
+    // The eyebrow ("Puzzle 24 of 100 · Rated 1200") and the task, written again when the language changes.
+    function heads() {
+      const pz = S.cur; if (!pz) return;
+      const num = list && list.length > 1 ? t('learn.pz.nOf', { n: S.idx + 1, of: list.length }) : SET ? t('learn.pz.nOf', { n: SET.order.indexOf(pz) + 1, of: SET.order.length }) : '';
+      $('pz-eyebrow').textContent = S.unrated ? t('learn.dailyPuzzle') + ' · ' + t('learn.pz.unrated') : (num ? num + ' · ' : arg.daily ? t('learn.dailyPuzzle') + ' · ' : '') + t('learn.pz.rated', { n: pz.rating });
+      // Every text follows what the puzzle asks: a checkmate puzzle says so wherever it is opened.
+      const copy = puzzleCopy(pz, 0);
+      $('pz-title').textContent = t(-E.positionFrom(pz.fen, []).side === WHITE ? copy.white : copy.black, copy.vars);
+    }
     function load() {
       const pz = pickNext();
       if (!pz) { $('pz-content').innerHTML = '<p class="say">' + t('learn.pz.noMore') + '</p>'; $('pz-next').hidden = true; return; }
@@ -7258,17 +7267,13 @@
       view.setBoard(piecesOf(pre), null);
       view.setHighlights({}); view.setArrows([]);
       view.setView(solverSide === WHITE ? 'white' : 'black', 'player');
-      const num = list && list.length > 1 ? t('learn.pz.nOf', { n: S.idx + 1, of: list.length }) : SET ? t('learn.pz.nOf', { n: SET.order.indexOf(pz) + 1, of: SET.order.length }) : '';
-      $('pz-eyebrow').textContent = (num ? num + ' · ' : arg.daily ? t('learn.dailyPuzzle') + ' · ' : '') + t('learn.pz.rated', { n: pz.rating });
-      // Every text follows what the puzzle asks: a checkmate puzzle says so wherever it is opened.
       const copy = puzzleCopy(pz, 0);
-      $('pz-title').textContent = t(solverSide === WHITE ? copy.white : copy.black, copy.vars);
       // Today's daily puzzle, opened again: its result stands and this is a replay that counts for nothing.
       const dd = P.daily;
       S.unrated = !!(arg.daily && dd.date === PG.today() && dd.id === pz.id && dd.result);
       const replay = S.unrated ? '<div class="feedback hint pz-replay"><b>' + t('learn.pz.unrated') + '</b> ' +
         esc(t(dd.result === 'solved' ? 'learn.pz.dailySolved' : 'learn.pz.dailyMissed', { delta: (dd.delta > 0 ? '+' : '') + (dd.delta || 0) })) + '</div>' : '';
-      if (S.unrated) $('pz-eyebrow').textContent = t('learn.dailyPuzzle') + ' · ' + t('learn.pz.unrated');
+      heads();
       $('pz-content').innerHTML = replay + '<p class="say">' + esc(arg.intro && S.idx <= 0 ? arg.intro : t(copy.intro, copy.vars)) + '</p><div id="pz-fb" role="status" aria-live="polite"></div>' +
         keyBox('pz-key', moveHint(pre)) +
         (S.unrated || j ? '' : '<details class="pz-rules"><summary>' + icon('hint') + ' ' + t('learn.pz.rulesQ') + '</summary><p>' + esc(t('learn.pz.rulesClean')) + '</p><p>' + esc(t('learn.pz.rulesHint')) + '</p><p>' + esc(t('learn.pz.rulesMiss')) + '</p></details>');
@@ -7430,7 +7435,7 @@
     load();
     // Leaving after a wrong move or a hint, before the puzzle is over, counts it as missed (as the
     // rules say): otherwise the rating never moves, and the daily puzzle could simply be opened again.
-    return { leave() {
+    return { refresh() { heads(); streakPill(); ratingPill(); setProgress(); if (S.key && S.pos && !S.busy && !S.solved) S.key.turn(S.pos); }, leave() {
       S.gone = true;   // this screen's timers and landing moves stop here
       if (!S.cur || S.solved || !S.failed || S.unrated) return;
       S.solved = true;
