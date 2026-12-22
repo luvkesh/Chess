@@ -168,7 +168,13 @@ function ChacklateBoard2D(host, options) {
     setBoard(list) { pieces = new Map((list || []).map(([sq, p]) => [sq, p])); draw(); },
     setHighlights(h) { hl = h || {}; draw(); },
     setArrows(list) { arrows = list || []; drawArrows(); },
-    setView(s) { if (s === 'white' || s === 'black') { side = s; draw(); } },
+    // A turned board draws other squares in the same cells: the keyboard focus stays on its square.
+    setView(s) {
+      if (s !== 'white' && s !== 'black') return;
+      const held = boardEl.contains(document.activeElement);
+      side = s; draw();
+      if (held) { const c = cellOf(focusSq); if (c) c.focus(); }
+    },
     setInsets(ins) { insets = Object.assign({ top: 0, right: 0, bottom: 0, left: 0 }, ins || {}); place(); },
     // The move lands at once (the 3D table animates it); the caller sets the new position after.
     animateMove(info, done) {
