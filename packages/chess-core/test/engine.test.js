@@ -337,5 +337,12 @@ console.log('levels under time pressure ok');
     const r = E.search(E.positionFrom('7k/8/6K1/8/8/8/Q7/8 w - - 99 90', []), Object.assign({}, E.LEVELS[lv], { timeMs: 300 }));
     assert.strictEqual(E.uci(r.move), 'a2a8', E.LEVELS[lv].name + ' mates on move fifty');
   }
+  // The first pass of the lower levels always finishes, so it must be cheap: it searched every root
+  // move with a full window, 440,000 nodes (seconds of thinking for Builder) in this crowded position.
+  const busy = '1rq2N2/4kp1n/1p1N3r/p1pppbpp/1bP1PPPP/PR1P1R2/1B2K1B1/8 w - g6 0 31';
+  for (const lv of [1, 2, 3, 4]) {
+    const r = E.search(E.positionFrom(busy, []), Object.assign({}, E.LEVELS[lv], { timeMs: 1 }));
+    assert.ok(r.nodes < 60000, E.LEVELS[lv].name + ' first pass took ' + r.nodes + ' nodes');
+  }
 }
 console.log('levels finish mates ok');
