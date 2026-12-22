@@ -311,6 +311,12 @@ assert(back.bought.includes(near.id) && back.coins === 10);
 const old = PG.fresh(); delete old.coins; delete old.earned; delete old.bought;
 const mig = PG.migrate(old);
 assert(mig.coins === 0 && Array.isArray(mig.bought) && mig.earned.by);
+// a look you do not own cannot be equipped, and one Premium gave goes back to the default when Premium ends
+{ const q = PG.fresh(), prem = catalog.items.find((i) => i.unlock.type === 'premium' && i.category === 'board');
+  assert(!PG.equip(q, prem) && q.equipped.board === catalog.defaults.board, 'cannot equip what you do not own');
+  q.premium = true; assert(PG.equip(q, prem) && PG.equipped(q, 'board').id === prem.id);
+  q.premium = false; assert.strictEqual(PG.equipped(q, 'board').id, catalog.defaults.board, 'a lapsed Premium board falls back');
+  const neg = PG.migrate(Object.assign(PG.fresh(), { coins: -500 })); assert.strictEqual(neg.coins, 0, 'a purse never loads negative'); }
 
 // Developer mode can grant any item on this device; grants survive a save and reload.
 {
