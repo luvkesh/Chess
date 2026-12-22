@@ -1555,7 +1555,8 @@
     stage.style.setProperty('--lamp', it.glow);
     $('stageimg').src = IMG[it.key];
     $('stageimg').alt = it.name;
-    if (live) live.show(spec(it));
+    // a stage whose GPU context was lost has stopped (its canvas is gone): the next item starts a fresh one
+    if (live) { if (stage.querySelector('canvas')) live.show(spec(it)); else live = view.stage(stage, spec(it), 50 / 43); }
   }
   function tell() { window.dispatchEvent(new CustomEvent('cm:item', { detail: C[tab][at].key })); }
   function stepItem(d) { var j = Math.max(0, Math.min(C[tab].length - 1, at + d)); if (j !== at) { show(j); tell(); } }
