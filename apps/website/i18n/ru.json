@@ -415,6 +415,7 @@
  "Romans built with stone that lasted thousands of years.": "Римляне строили из камня, который стоял тысячи лет.",
  "Rome": "Рим",
  "Rooky is guiding you. Tap to pause.": "Rooky ведёт тебя. Нажми, чтобы поставить на паузу.",
+ "Rooky is paused. Tap to carry on.": "Rooky на паузе. Нажми, чтобы продолжить.",
  "Rosewood and Gold Leaf sets it against honey-coloured squares, and the frame is laid with real gold leaf, one thin sheet at a time.": "Rosewood and Gold Leaf ставит его рядом с медовыми полями, а рама выложена настоящим сусальным золотом, тонкий лист за листом.",
  "Rosewood has a deep red glow that gets richer with time.": "Палисандр светится глубоким красным, который со временем становится только богаче.",
  "Ruby Chocolate is soft, bubbly moulded pieces in rosy ruby and dark bittersweet, with little bumps like chocolate fresh out of the mould.": "Ruby Chocolate — мягкие, пузырчатые литые фигурки из розового рубинового и тёмного горького шоколада, с маленькими бугорками, как у шоколада прямо из формы.",
@@ -438,6 +439,7 @@
  "Shelly the Tortoise guards it, so beat her slow and steady game to take it home.": "Его охраняет черепаха Shelly, так что обыграй её медленную и упорную игру, чтобы забрать его домой.",
  "Shh, this is my favourite place to think.": "Тсс, это моё любимое место, чтобы подумать.",
  "Show captions": "Показать субтитры",
+ "Hide captions": "Скрыть субтитры",
  "Silk, lacquer and gold, the treasures of an emperor's study.": "Шёлк, лак и золото — сокровища императорского кабинета.",
  "Simple, honest and smart.": "Просто, честно и умно.",
  "Skip to content": "Перейти к содержимому",
@@ -1263,7 +1265,7 @@
  "a month": "в месяц",
  "Accordion": "Аккордеон",
  "See Premium in the game": "Посмотреть Premium в игре",
- "See Lifetime in the game": "Посмотреть Lifetime в игре",
+ "See Lifetime in the game": "Посмотреть тариф «Навсегда» в игре",
  "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "Это запланированные цены на момент запуска. Покупки откроются при запуске, поэтому сейчас ничего нельзя купить и ничего не спишется.",
  "Welcome to Chackmate.": "Добро пожаловать в Chackmate.",
  "Together we'll play through the great ages of chess, from ancient Egypt to modern New York.": "Вместе мы пройдём через великие эпохи шахмат, от Древнего Египта до современного Нью-Йорка.",
@@ -1302,5 +1304,10 @@
  "Create your own Nibb": "Создай своего Nibb",
  "Look after them": "Заботься о нём",
  "Explore a massive world": "Исследуй огромный мир",
- "Play 50+ games": "Играй в 50+ игр"
+ "Play 50+ games": "Играй в 50+ игр",
+ "Tap anywhere and I will carry on the tour.": "Нажми в любом месте, и я продолжу экскурсию.",
+ "{0} of {1}": "{0} из {1}",
+ "Tap anywhere and I will carry on.": "Нажми в любом месте, и я продолжу.",
+ "No sound from Rooky. Check the volume, then tap replay.": "Rooky не слышно. Проверь громкость и нажми «Повторить».",
+ "Welcome": "Добро пожаловать"
 }

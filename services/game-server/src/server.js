@@ -31,6 +31,7 @@ const STATIC = {
   '/manifest.webmanifest': path.join(PUBLIC, 'manifest.webmanifest'),
   '/sw.js': path.join(PUBLIC, 'sw.js'),
   '/apple-touch-icon.png': path.join(PUBLIC, 'apple-touch-icon.png'),
+  '/icon-192.png': path.join(PUBLIC, 'icon-192.png'),   // the game page's favicon, at the same path as on a static host
   '/icons/icon-192.png': path.join(PUBLIC, 'icon-192.png'),
   '/icons/icon-512.png': path.join(PUBLIC, 'icon-512.png'),
   '/icons/icon-maskable-512.png': path.join(PUBLIC, 'icon-maskable-512.png'),
@@ -281,6 +282,11 @@ function createServer(opts) {
       }
     }
     const clean = url.pathname.replace(/\/+$/, '') || '/';
+    if (clean === '/robots.txt') {
+      const base = siteBase(req);
+      res.writeHead(200, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }, SECURITY_HEADERS));
+      return res.end(req.method === 'HEAD' ? undefined : 'User-agent: *\nDisallow: /api/\n' + (base ? 'Sitemap: ' + base + '/sitemap.xml\n' : ''));
+    }
     if (clean === '/sitemap.xml') {
       const base = siteBase(req);
       const list = ['/'].concat(pageMeta.sitemapPaths(), ['/privacy', '/terms']);

@@ -65,14 +65,26 @@ const STATES = [[], ['hover'], ['focus', 'focus-visible'], ['hover', 'active'], 
         if (!el || el === document.documentElement) return [[13, 8, 6, 1]];
         const cs = getComputedStyle(el); const under = bgs(el.parentElement);
         let out = under.map((u) => over(parse(cs.backgroundColor)[0] || [0, 0, 0, 0], u));
-        const stops = parse(cs.backgroundImage);
+        const stops = el === band.el ? band.stops(cs.backgroundImage) : parse(cs.backgroundImage);
         if (stops.length) out = stops.flatMap((s) => out.map((u) => over(s, u)));
         return out;
       };
+      // A button's own top-to-bottom gradient only sits behind its text where the text is, so
+      // its colours are read across the text's band, not at the end stops near its rim.
+      const band = { el: null, top: 0, bottom: 1, stops(img) {
+        const m = /^linear-gradient\((rgba?\([^)]*\) [\d.]+%(, )?)+\)$/.test(img) && img.match(/rgba?\([^)]*\) [\d.]+%/g);
+        if (!m) return parse(img);
+        const st = m.map((x) => [parse(x)[0], parseFloat(x.split(') ')[1]) / 100]);
+        const at = (f) => { let i = 0; while (i < st.length - 2 && st[i + 1][1] < f) i++; const [a, fa] = st[i], [b, fb] = st[i + 1]; const k = fb > fa ? Math.min(1, Math.max(0, (f - fa) / (fb - fa))) : 0; return a.map((v, j) => v + (b[j] - v) * k); };
+        return [this.top, ...st.map((x) => x[1]).filter((f) => f > this.top && f < this.bottom), this.bottom].map(at);
+      } };
       const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
       const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
       return [...document.querySelectorAll('[data-audit]')].map((b) => {
         const t = b.querySelector('span') || b;
+        const br = b.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(t);
+        const tr = r.getBoundingClientRect();
+        Object.assign(band, { el: b, top: tr.height ? (tr.top - br.top) / br.height : 0, bottom: tr.height ? (tr.bottom - br.top) / br.height : 1 });
         const under = bgs(b);
         const fg = parse(getComputedStyle(t).color)[0];
         const worst = Math.min(...under.map((u) => ratio(over(fg, u), u)));

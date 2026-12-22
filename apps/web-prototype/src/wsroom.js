@@ -16,8 +16,18 @@
     const site = typeof location !== 'undefined' && location.protocol === 'https:';
     return (u || (site ? DEFAULT_URL : '')).replace(/\/$/, '');
   };
-  // One id per page, kept across a dropped line so a game in progress keeps its player.
-  const me = 'p' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('');
+  // One id per page, kept across a dropped line so a game in progress keeps its player. The relay
+  // derives the id from a secret key that only this page's line carries, so no other page can take
+  // it over (services/realtime/src/room-core.js); the id it says in its hello is the one that counts.
+  const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join('');
+  const key = rnd(24);
+  let me = 'p' + rnd(8);
+  const named = (async () => {
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('chackmate-peer:' + key));
+      me = 'p' + Array.from(new Uint8Array(d).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { /* no digest here (not a secure page): the relay names this page itself */ }
+  })();
 
   const all = new Set();
   // The device is back online: rooms waiting to dial again do it now, not after their back-off.
@@ -25,17 +35,19 @@
   // Tests cut every line, as a dropped Wi-Fi would.
   if (window.__SHOT) window.__rtDrop = () => { for (const r of all) { try { r.ws.close(); } catch (e) { /* closed */ } } };
   function open(name) {
-    const r = { name, mine: {}, others: new Map(), fns: new Set(), conn: new Set(), ws: null, on: false, left: false, tries: 0, hello: null };
-    const snapshot = () => Object.freeze([{ peer: me, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: r.mine },
+    const r = { name, self: me, mine: {}, others: new Map(), fns: new Set(), conn: new Set(), ws: null, on: false, left: false, tries: 0, hello: null };
+    const snapshot = () => Object.freeze([{ peer: r.self, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: r.mine },
       ...[...r.others].map(([peer, presence]) => ({ peer, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence }))]);
     let firing = false;
     const fire = () => { if (firing) return; firing = true; setTimeout(() => { firing = false; if (!r.left) for (const f of [...r.fns]) { try { f({ peers: snapshot() }); } catch (e) { console.error(e); } } }, 0); };
     const setOn = (v) => { if (r.on === v) return; r.on = v; for (const [f] of r.conn) { try { f(v); } catch (e) { console.error(e); } } };
     const send = (patch) => { if (r.ws && r.ws.readyState === 1) r.ws.send(JSON.stringify({ t: 'presence', patch })); };
     let ping = null;
-    function dial() {
+    async function dial() {
+      await named;
       if (r.left) return;
-      const ws = new WebSocket(url() + '/rt/' + encodeURIComponent(name) + '?peer=' + me);
+      if (!r.heard) r.self = me;   // until the relay names this page in its hello
+      const ws = new WebSocket(url() + '/rt/' + encodeURIComponent(name) + '?peer=' + me + '&key=' + key);
       r.ws = ws;
       ws.onmessage = (e) => {
         if (e.data === 'pong') return;
@@ -43,11 +55,12 @@
         if (!m || typeof m !== 'object') return;
         if (m.t === 'hello') {
           r.tries = 0; r.others.clear();
-          for (const p of Array.isArray(m.peers) ? m.peers : []) if (p && typeof p.peer === 'string' && p.peer !== me) r.others.set(p.peer, Object.freeze(p.presence || {}));
+          if (typeof m.you === 'string' && m.you) { r.self = m.you; r.heard = true; }
+          for (const p of Array.isArray(m.peers) ? m.peers : []) if (p && typeof p.peer === 'string' && p.peer !== r.self) r.others.set(p.peer, Object.freeze(p.presence && typeof p.presence === 'object' ? p.presence : {}));
           if (Object.keys(r.mine).length) send(r.mine);   // after a dropped line: say again who this page is
           setOn(true); fire();
           if (r.hello) { r.hello(api); r.hello = null; }
-        } else if (m.t === 'state' && typeof m.peer === 'string' && m.peer !== me) { r.others.set(m.peer, Object.freeze(m.presence || {})); fire(); }
+        } else if (m.t === 'state' && typeof m.peer === 'string' && m.peer !== r.self) { r.others.set(m.peer, Object.freeze(m.presence && typeof m.presence === 'object' ? m.presence : {})); fire(); }
         else if (m.t === 'bye' && typeof m.peer === 'string') { if (r.others.delete(m.peer)) fire(); }
       };
       ws.onclose = () => {
@@ -95,7 +108,8 @@
     lobby() {
       if (!lobby) {
         const o = open('lobby');
-        o.api.join = (name) => { const t = open(name); return t.ready; };
+        // a table whose line never answers stops dialling, instead of trying again for ever
+        o.api.join = (name) => { const t = open(name); return t.ready.catch((e) => { t.api.leave(); throw e; }); };
         lobby = o.ready.catch((e) => { lobby = null; o.api.leave(); throw e; });
       }
       return lobby;

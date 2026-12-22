@@ -7,7 +7,7 @@
 // Squares are numbered as in the game: a1 = 0, h1 = 7, a8 = 56. Pieces are signed numbers:
 // 1 pawn, 2 knight, 3 bishop, 4 rook, 5 queen, 6 king; white above zero, black below.
 function ChacklateBoard2D(host, options) {
-  const opts = Object.assign({ onSquare() {}, canDrag() { return false; }, onDrop() { return false; }, label: 'Chess board', caption: '' }, options);
+  const opts = Object.assign({ onSquare() {}, canDrag() { return false; }, onDrop() { return false; }, label: 'Chess board', caption: '', say: null }, options);
   const FILES = 'abcdefgh';
   const NAMES = { 1: 'pawn', 2: 'knight', 3: 'bishop', 4: 'rook', 5: 'queen', 6: 'king' };
   // The filled shapes for both sides (coloured by CSS); U+FE0E keeps phones from drawing emoji.
@@ -58,7 +58,9 @@ function ChacklateBoard2D(host, options) {
       c.style.setProperty('--mk', markColor[sq] || '');
       c.innerHTML = (p ? '<span class="b2-pc ' + (p > 0 ? 'w' : 'b') + '">' + GLYPH[Math.abs(p)] + '</span>' : '') +
         (f === 0 ? '<i class="b2-rk">' + (1 + (sq >> 3)) + '</i>' : '') + (r === 7 ? '<i class="b2-fl">' + FILES[sq & 7] + '</i>' : '');
-      c.setAttribute('aria-label', sqName(sq) + (p ? ', ' + (p > 0 ? 'white ' : 'black ') + NAMES[Math.abs(p)] : '') + (marks[sq] && marks[sq].includes('target') ? ', move here' : ''));
+      // opts.say names a square in the player's language (the game passes its translations).
+      const target = !!(marks[sq] && (marks[sq].includes('target') || marks[sq].includes('capture')));
+      c.setAttribute('aria-label', opts.say ? opts.say(sqName(sq), p, target) : sqName(sq) + (p ? ', ' + (p > 0 ? 'white ' : 'black ') + NAMES[Math.abs(p)] : '') + (target ? ', move here' : ''));
       c.tabIndex = sq === focusSq ? 0 : -1;
     }
     drawArrows();
@@ -74,17 +76,34 @@ function ChacklateBoard2D(host, options) {
     }).join('');
   }
   // The board sits in the room the menus leave, as big as fits.
-  function place() {
+  // The caption runs to two or three lines on a narrow board, so its real height is measured
+  // (a fixed line's worth let it run on under the buttons below the board).
+  const capEl = wrap.querySelector('.b2-cap');
+  function place(again) {
     const W = innerWidth, H = innerHeight;
-    const cap = opts.caption ? 28 : 0;
+    const cap = capEl ? (capEl.offsetHeight ? capEl.offsetHeight + 8 : 28) : 0;
     const w = Math.max(120, W - insets.left - insets.right - 24), h = Math.max(120, H - insets.top - insets.bottom - 24 - cap);
-    const size = Math.floor(Math.min(w, h, 720) / 8) * 8;
+    let size = Math.floor(Math.min(w, h, 720) / 8) * 8;
+    const at = (s) => [Math.round(insets.left + (W - insets.left - insets.right - s) / 2), Math.round(insets.top + (H - insets.top - insets.bottom - s - cap) / 2)];
+    // Rooky's round face floats by the bottom corner of the table: a board as tall as the room
+    // (iPads in landscape, laptops, panels without a button bar) steps in so he is not on h1
+    const face = document.querySelector('#guide:not(.off):not([hidden]) #gd-show');
+    const f = face && face.getBoundingClientRect();
+    if (f && f.width) {
+      const hits = (s) => { const [l, t] = at(s); return l < f.right + 6 && l + s > f.left - 6 && t < f.bottom + 6 && t + s > f.top - 6; };
+      let s = size;
+      while (s > size * 0.85 && hits(s)) s -= 8;
+      if (!hits(s)) size = s;   // never more than a little smaller: else he stays where he is
+    }
+    const [left, top] = at(size);
     wrap.style.width = size + 'px';
     wrap.style.setProperty('--b2', size / 8 + 'px');
-    wrap.style.left = Math.round(insets.left + (W - insets.left - insets.right - size) / 2) + 'px';
-    wrap.style.top = Math.round(insets.top + (H - insets.top - insets.bottom - size - cap) / 2) + 'px';
+    wrap.style.left = left + 'px';
+    wrap.style.top = top + 'px';
+    // once more if the caption's height changed with the new width
+    if (again !== false && capEl && capEl.offsetHeight && capEl.offsetHeight + 8 !== cap) place(false);
   }
-  addEventListener('resize', place);
+  addEventListener('resize', () => place());
 
   // Taps and drags, as the 3D table sends them: a piece that can move is picked up on press
   // ('down'), any other square is a 'click', and a drag that ends on another square is a drop.
@@ -165,7 +184,7 @@ function ChacklateBoard2D(host, options) {
     },
     // Another game's 3D table (Xiangqi) has no flat drawing yet: the chessboard steps aside.
     setAlt(a) { alt = !!a; wrap.classList.toggle('away', alt); },
-    resize: place,
+    resize: () => place(),
     el: wrap,
   };
 }

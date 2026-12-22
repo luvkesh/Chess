@@ -183,8 +183,8 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
       '<div class="stat"><b>' + a.lessonsDone + '</b><small>Lessons done</small></div><div class="stat"><b>' + esc(ago(a.lastOnline)) + '</b><small>Last online game</small></div></div>' +
       tick('online', c.online, 'Play online against other young players') + tick('rated', c.rated, 'Rated games') +
       (k.band === 'teen' ? tick('openPool', c.openPool, 'Also play adults') : '') + tick('reminders', c.reminders, 'Daily puzzle reminder') +
-      '<label>Daily time limit</label><select data-c="dailyMinutes">' + mins.map((m) => '<option value="' + m + '"' + (c.dailyMinutes === m ? ' selected' : '') + '>' + (m ? m + ' minutes' : 'No limit') + '</option>').join('') + '</select>' +
-      '<label>Purchases</label><select data-c="purchases"><option value="open"' + (c.purchases === 'open' ? ' selected' : '') + '>Allowed</option><option value="pin"' + (c.purchases === 'pin' ? ' selected' : '') + '>Only with my PIN</option><option value="off"' + (c.purchases === 'off' ? ' selected' : '') + '>Off</option></select>' +
+      '<label>Daily time limit</label><select data-c="dailyMinutes" aria-label="Daily time limit">' + mins.map((m) => '<option value="' + m + '"' + (c.dailyMinutes === m ? ' selected' : '') + '>' + (m ? m + ' minutes' : 'No limit') + '</option>').join('') + '</select>' +
+      '<label>Purchases</label><select data-c="purchases" aria-label="Purchases"><option value="open"' + (c.purchases === 'open' ? ' selected' : '') + '>Allowed</option><option value="pin"' + (c.purchases === 'pin' ? ' selected' : '') + '>Only with my PIN</option><option value="off"' + (c.purchases === 'off' ? ' selected' : '') + '>Off</option></select>' +
       '<div class="row"><button class="btn" data-act="export">Download their data</button><button class="btn danger" data-act="delete">Delete this account</button></div></div>';
   }
   async function dashboard() {

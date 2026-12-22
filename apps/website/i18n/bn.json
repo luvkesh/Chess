@@ -415,6 +415,7 @@
  "Romans built with stone that lasted thousands of years.": "রোমানরা এমন পাথর দিয়ে বানাত যা হাজার হাজার বছর টিকে আছে।",
  "Rome": "রোম",
  "Rooky is guiding you. Tap to pause.": "Rooky তোমাকে পথ দেখাচ্ছে। থামাতে ট্যাপ করো।",
+ "Rooky is paused. Tap to carry on.": "Rooky থেমে আছে। চালিয়ে যেতে ট্যাপ করো।",
  "Rosewood and Gold Leaf sets it against honey-coloured squares, and the frame is laid with real gold leaf, one thin sheet at a time.": "Rosewood and Gold Leaf এটাকে মধু-রঙা ঘরের পাশে বসায়, আর ফ্রেমে আসল সোনার পাতা বসানো, একটা একটা পাতলা পাতা করে।",
  "Rosewood has a deep red glow that gets richer with time.": "রোজউডের একটা গাঢ় লাল আভা আছে, যা সময়ের সঙ্গে আরও গাঢ় হয়।",
  "Ruby Chocolate is soft, bubbly moulded pieces in rosy ruby and dark bittersweet, with little bumps like chocolate fresh out of the mould.": "Ruby Chocolate হলো নরম, বুদবুদের মতো ছাঁচে ঢালা ঘুঁটি, গোলাপি রুবি আর গাঢ় তেতো-মিষ্টি রঙে, ছাঁচ থেকে সদ্য বের করা চকোলেটের মতো ছোট্ট ছোট্ট ঢিবি।",
@@ -438,6 +439,7 @@
  "Shelly the Tortoise guards it, so beat her slow and steady game to take it home.": "কচ্ছপ Shelly এটা পাহারা দেয়, তাই এটা বাড়ি নিতে তার ধীর-স্থির খেলায় তাকে হারাও।",
  "Shh, this is my favourite place to think.": "চুপ, ভাবার জন্য এটাই আমার সবচেয়ে প্রিয় জায়গা।",
  "Show captions": "ক্যাপশন দেখাও",
+ "Hide captions": "ক্যাপশন লুকাও",
  "Silk, lacquer and gold, the treasures of an emperor's study.": "রেশম, গালা আর সোনা, সম্রাটের পড়ার ঘরের গুপ্তধন।",
  "Simple, honest and smart.": "সহজ, সৎ আর বুদ্ধিমান।",
  "Skip to content": "সরাসরি মূল অংশে যাও",
@@ -1262,8 +1264,8 @@
  "Electric piano": "ইলেকট্রিক পিয়ানো",
  "a month": "মাসে",
  "Accordion": "অ্যাকর্ডিয়ন",
- "See Premium in the game": "গেমে প্রিমিয়াম দেখুন",
- "See Lifetime in the game": "গেমে লাইফটাইম দেখুন",
+ "See Premium in the game": "গেমে Premium দেখো",
+ "See Lifetime in the game": "গেমে আজীবন দেখো",
  "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "এগুলো লঞ্চের জন্য ঠিক করা দাম। কেনাকাটা লঞ্চের সময় খুলবে, তাই এখন কিছু কেনা যাবে না এবং কোনো টাকা কাটা হবে না।",
  "Welcome to Chackmate.": "Chackmate-এ তোমাকে স্বাগতম।",
  "Together we'll play through the great ages of chess, from ancient Egypt to modern New York.": "আমরা একসাথে দাবার মহান যুগগুলো পেরিয়ে যাব, প্রাচীন মিশর থেকে আজকের নিউ ইয়র্ক পর্যন্ত।",
@@ -1302,5 +1304,10 @@
  "Create your own Nibb": "নিজের Nibb বানাও",
  "Look after them": "ওর যত্ন নাও",
  "Explore a massive world": "বিশাল এক জগৎ ঘুরে দেখো",
- "Play 50+ games": "৫০টিরও বেশি গেম খেলো"
+ "Play 50+ games": "৫০টিরও বেশি গেম খেলো",
+ "Tap anywhere and I will carry on the tour.": "যেকোনো জায়গায় ট্যাপ করো, আমি ঘুরিয়ে দেখানো চালিয়ে যাব।",
+ "{0} of {1}": "{1}-এর {0}",
+ "Tap anywhere and I will carry on.": "যেকোনো জায়গায় ট্যাপ করো, আমি বলে যাব।",
+ "No sound from Rooky. Check the volume, then tap replay.": "Rooky-র কোনো আওয়াজ নেই। ভলিউম দেখে নাও, তারপর আবার চালাও-এ ট্যাপ করো।",
+ "Welcome": "স্বাগত"
 }

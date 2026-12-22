@@ -2,7 +2,7 @@
 
 The public site for Chackmate, served by `services/game-server` at `/`, with the families privacy policy at `/privacy` and the terms at `/terms`.
 
-The audience is players of every age and their families, so the page is built to be safe as well as pretty: it sets no cookies, stores nothing on the device and makes no requests to other companies. Fonts, pictures and art are all inside the one HTML file. On chacklate.com, Cloudflare (the host) adds its cookieless Web Analytics beacon to every page; `privacy.html` says so (his choice, 2026-12-11).
+The audience is players of every age and their families, so the page is built to be safe as well as pretty: it sets no cookies, keeps only the visitor's language and tour choices in the browser's own storage, and makes no requests to other companies. Fonts, pictures and art are all inside the one HTML file. On chacklate.com, Cloudflare (the host) adds its cookieless Web Analytics beacon to every page; `privacy.html` says so (his choice, 2026-12-11).
 
 | Path | What it is |
 | --- | --- |

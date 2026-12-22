@@ -190,17 +190,21 @@
   // Labs (testing tools, see labsModal) is hidden from players: a tester turns it on for their own
   // device with seven taps on the version line in Settings, App (behind the grown-up check).
   const LABS_DEFAULT = false;
-  const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } })() || {};
+  // A save that is not an object (damaged, or hand-edited to a bare value) reads as no save; so does each part.
+  const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  const saved = plain((() => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } })()) || {};
   const state = {
     settings: Object.assign({ quality: 'high', animations: !reducedMotion, sfx: true, sfxVol: 0.8, music: true, musicVol: 0.35, narration: true, guide: true, captions: false, voiceCoach: 'toby', voiceCalls: 'toby', announce: false, coach: 'normal', captureScenes: true, elements: true, colourToss: true,
-      legal: true, turnBoard: true, view: 'player', evalBar: false, server: '', name: 'You', lang: I18N.guess(navigator.languages || [navigator.language]) }, saved.settings || {}),
-    setup: Object.assign({ mode: 'ai', color: 'white', level: 1, tc: 'none', fen: '', personal: false }, saved.setup || {}),
+      legal: true, turnBoard: true, view: 'player', evalBar: false, server: '', name: 'You', lang: I18N.guess(navigator.languages || [navigator.language]) }, plain(saved.settings) || {}),
+    setup: Object.assign({ mode: 'ai', color: 'white', level: 1, tc: 'none', fen: '', personal: false }, plain(saved.setup) || {}),
     progress: PG.migrate(saved.progress),
     screen: 'home',
     screenArg: undefined,
     game: null,
-    account: saved.account || null,
+    account: plain(saved.account),
   };
+  if (!plain(saved.game)) saved.game = null;
+  if (!plain(saved.xq)) saved.xq = null;
   // A damaged or hand-edited save cannot break sound or the screens: settings get the type they need.
   {
     const st = state.settings, vol = (v, def) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(1, Math.max(0, +v)) : def);
@@ -209,7 +213,12 @@
     if (!I18N.ALL.some((l) => l.id === st.lang)) st.lang = I18N.guess(navigator.languages || [navigator.language]);
     if (typeof st.name !== 'string' || !st.name.trim()) st.name = 'You';
     if (typeof st.server !== 'string') st.server = '';
-    if (!state.setup || typeof state.setup !== 'object') state.setup = { mode: 'ai', color: 'white', level: 1, tc: 'none', fen: '', personal: false };
+    const su = state.setup;
+    if (!LEVELS[su.level]) su.level = 1;
+    if (!['ai', 'local', 'online'].includes(su.mode)) su.mode = 'ai';
+    if (!['white', 'black', 'random'].includes(su.color)) su.color = 'white';
+    if (typeof su.tc !== 'string') su.tc = 'none';
+    if (typeof su.fen !== 'string') su.fen = '';
   }
   PG.mergeLessons(state.progress, LESSONS.lessons);
   // Premium comes from the account's entitlements on the server. The device-only preview switch
@@ -299,9 +308,9 @@
     let cur = null;
     try { cur = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { cur = null; }
     rev = readRev();
-    if (!cur || typeof cur !== 'object') return false;
+    if (!plain(cur)) return false;
     const st = state.settings, lang = st.lang;   // each tab keeps the language it shows
-    if (cur.settings && typeof cur.settings === 'object') {
+    if (plain(cur.settings)) {
       const wasReset = st.resetAt;
       for (const k of Object.keys(st)) if (k !== 'lang' && !(k in cur.settings)) delete st[k];
       Object.assign(st, cur.settings, { lang });
@@ -317,9 +326,9 @@
     PG.mergeLessons(state.progress, LESSONS.lessons);
     PG.setSeason(state.progress);
     base = { coins: state.progress.coins, xp: state.progress.xp };
-    state.account = cur.account || null;
-    if (!state.game) saved.game = cur.game || null;
-    if (!state.xq) saved.xq = cur.xq || null;
+    state.account = plain(cur.account);
+    if (!state.game) saved.game = plain(cur.game);
+    if (!state.xq) saved.xq = plain(cur.xq);
     setEntitlements(state.account && state.account.ent);
     return true;
   }
@@ -333,10 +342,12 @@
     if (readRev() > rev) adopt(true);
     try {
       const g = state.game && state.game.kind !== 'online' && !state.game.g.outcome ? state.game : null;
+      // a game not picked up again since the page loaded stays as it was saved (Home's Continue)
+      const kept = !state.game && saved.game && Array.isArray(saved.game.moves) && saved.game.moves.length ? saved.game : null;
       // a Xiangqi game in play is kept too; one not opened since the page loaded stays as it was saved
       const Q = state.xq, xq = Q ? (!Q.g.outcome && Q.g.moves.length ? { moves: Q.g.moves.map(X.uci), human: Q.human, kind: Q.kind, level: Q.level, setup: Q.setup } : null) : saved.xq || null;
       localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, setup: state.setup, progress: state.progress, account: state.account,
-        game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : null, xq }));
+        game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : kept, xq }));
       localStorage.setItem(REV_KEY, String(rev = Math.max(rev, readRev()) + 1));
       base = { coins: state.progress.coins, xp: state.progress.xp };
     } catch (e) {
@@ -604,6 +615,10 @@
       flat = ChacklateBoard2D($('stage'), {
         onSquare: (sq, how) => ctlHooks.onSquare(sq, how), canDrag: (sq) => ctlHooks.canDrag(sq), onDrop: (f, t2) => ctlHooks.onDrop(f, t2),
         label: t('common.flatLabel'), caption: t('common.flatBoard'), captionKey: 'common.flatBoard',
+        say: (sq, p, target) => {
+          const s = p ? sq + ', ' + t(p > 0 ? 'play.capWhite' : 'play.capBlack', { piece: PIECE_NAME[' pnbrqk'[Math.abs(p)]].toLowerCase() }) : sq;
+          return target ? t('common.flatTarget', { sq: s }) : s;
+        },
       });
     } catch (e) { console.error(e); flat = null; }
     view = Object.assign(nullView(), flat || {});
@@ -800,6 +815,7 @@
   }
 
   // ------------------------------------------------------------------ modals
+  let modalIds = 0;
   function modal(html, opts) {
     opts = opts || {};
     const wrap = document.createElement('div');
@@ -821,6 +837,14 @@
     });
     const f = wrap.querySelector('[autofocus]') || wrap.querySelector('.btn.primary, button:not(.x), input');
     if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
+    // A screen reader names the pop-up by its title (some cards fill theirs in just after).
+    const title = () => {
+      const h = wrap.querySelector('h1, h2, h3');
+      if (!h || wrap.hasAttribute('aria-labelledby')) return;
+      if (!h.id) h.id = 'modal-t' + (++modalIds);
+      wrap.setAttribute('aria-labelledby', h.id);
+    };
+    title(); setTimeout(title, 30);
     wrap.close = close;
     wrap.sticky = !!opts.sticky;
     return wrap;
@@ -934,26 +958,42 @@
   function guideEdge(el) {
     const phone = matchMedia('(max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
     let tm = 0;
-    // small controls only (arrow buttons, chips): a whole card that is a button can sit under him
+    // small controls only (arrow buttons, chips, a wide but short button such as "See the store"):
+    // a whole card that is a button can sit under him
     const tappable = (x, y) => document.elementsFromPoint(x, y).some((n) => {
       const c = !el.contains(n) && n.closest('#screens') && (n.closest('.go') || n.closest('button, a, [role="button"], input, select, label'));
-      if (!c) return false; const r = c.getBoundingClientRect(); return r.width < 140 && r.height < 140;
+      if (!c) return false; const r = c.getBoundingClientRect(); return (r.width < 160 || r.height < 60) && r.height < 140;
     });
-    const settle = () => {
-      const n = $('gd-show'); if (!n || !el.classList.contains('edge')) return;
+    const blocked = () => {
+      const n = $('gd-show'); if (!n) return false;
       const r = n.getBoundingClientRect(), w = r.width, x0 = innerWidth - parseFloat(getComputedStyle(el).right) - w, y0 = r.top;
       const pts = [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85], [0, 0.5], [0.5, 0], [0.5, 1]];
       const hit = pts.some(([a, b]) => tappable(x0 + a * w, y0 + b * w));
       // his bubble comes back with him while he talks, so its spot has to be clear too
       const bb = el.matches('.open, .speaking') && $('gd-bubble').getBoundingClientRect();
       const bHit = bb && bb.width && [0.1, 0.5, 0.9].some((a) => [0.2, 0.8].some((b) => tappable(bb.left + a * bb.width, bb.top + b * bb.height)));
-      if (!hit && !bHit) el.classList.remove('edge');
+      return hit || bHit;
     };
-    document.addEventListener('scroll', () => {
+    const settle = () => { if (el.classList.contains('edge') && !blocked()) el.classList.remove('edge'); };
+    const dodge = () => {
       if (!phone.matches || document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
       el.classList.add('edge');
       clearTimeout(tm); tm = setTimeout(settle, 650);
-    }, { capture: true, passive: true });
+    };
+    document.addEventListener('scroll', dodge, { capture: true, passive: true });
+    // a new screen can put a button right under his spot before anything scrolls: look once he is
+    // shown and quiet (a pop-up or his words can be up first), and again once pictures have come in
+    guideSt.dodge = () => {
+      let tries = 0, looks = 0;
+      const check = () => {
+        const n = $('gd-show'), away = !n || !n.getBoundingClientRect().width || el.matches(':not(.nocap):is(.open, .speaking)');
+        if (away) { if (++tries < 40) tm = setTimeout(check, 1000); return; }
+        if (el.classList.contains('edge')) return;
+        if (blocked()) dodge();
+        else if (++looks < 3) tm = setTimeout(check, 1200);
+      };
+      clearTimeout(tm); tm = setTimeout(check, 700);
+    };
   }
   // the bubble shows for a while (ms), or until the pointer or focus leaves (0)
   function guidePeek(ms) {
@@ -1140,12 +1180,22 @@
   }
   // The tab's title names the screen (and what is on it, where that is a name of its own).
   function routeTitle(name, arg) {
-    const top = { home: 'home', play: 'play', game: 'play', review: 'play', minis: 'play', mini: 'play', variants: 'play', variant: 'play', xiangqi: 'play', xqlesson: 'play',
+    let top = { home: 'home', play: 'play', game: 'play', review: 'play', minis: 'play', mini: 'play', variants: 'play', variant: 'play', xiangqi: 'play', xqlesson: 'play',
       journey: 'journey', era: 'journey', learn: 'learn', lesson: 'learn', trainers: 'trainers', trainer: 'trainers', puzzles: 'puzzles', puzzle: 'puzzles',
       training: 'training', progress: 'training', dojo: 'training', openings: 'training', drill: 'training', collection: 'collection', club: 'club', profile: 'profile' }[name];
     let own = '';
+    // a lesson opened from a variation or an era's stage sits under Play or Journey, not Learn
+    const la = name === 'lesson' && arg && typeof arg === 'object' ? arg : null;
+    if (la && la.variant) top = 'play';
+    else if (la && la.journey) top = 'journey';
+    else if (la && (la.trainer || la.back === 'trainers')) top = 'trainers';
     try {
-      if (name === 'era') { const e = eraById(arg); if (e) own = eraName(e); }
+      if (la && la.variant) { const v = variantById(la.variant); if (v) own = varName(v); }
+      else if (la && la.journey) { const e = eraById(la.journey.era); if (e) own = eraName(e); }
+      else if (la && la.id) { const l = LESSONS.lessons.find((x) => x.id === la.id); if (l) own = I18N.text(l.title); }
+      else if (name === 'xqlesson') { const v = variantById('xiangqi'); if (v) own = varName(v); }
+      else if (name === 'xiangqi') { const v = variantById('xiangqi'); if (v) own = varName(v); }
+      else if (name === 'era') { const e = eraById(arg); if (e) own = eraName(e); }
       else if (name === 'variant') { const v = variantById(arg); if (v) own = varName(v); }
       else if (name === 'mini') { const g = MINI.game(arg && arg.id); if (g) own = mg(g, 'title'); }
       else if (name === 'lesson' && typeof arg === 'string') { const l = LESSONS.lessons.find((x) => x.id === arg); if (l) own = I18N.text(l.title); }
@@ -1167,8 +1217,10 @@
       (!opts.modal && (!ROUTE.ready || performance.now() - ROUTE.at < 150 || (onModal && !ROUTE.modal)));
     // Each step remembers the link it was opened from, so a Back button can step back to it.
     const from = replace ? (history.state && history.state.ckm ? history.state.from || null : null) : here;
-    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal, from };
-    try { history[replace ? 'replaceState' : 'pushState'](st, '', url); }
+    // Each step is numbered too, so Back and Forward can tell which way they went (onRoutePop).
+    const i = (history.state && history.state.ckm && typeof history.state.i === 'number' ? history.state.i : 0) + (replace ? 0 : 1);
+    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal, from, i };
+    try { history[replace ? 'replaceState' : 'pushState'](st, '', url); ROUTE.i = i; }
     catch (e) {
       // a sandboxed frame may refuse history: the part after the # still makes a Back step
       try { if (ROUTE.how === 'hash') { if (replace) location.replace('#' + path); else location.hash = path; } } catch (e2) { /* no address bar here */ }
@@ -1187,8 +1239,10 @@
     // a screen drawn again under an open menu (after a sync, say) leaves the menu's link alone
     const again = path === ROUTE.screenPath;
     ROUTE.screenPath = path;
-    if (again && ROUTE.modal) return;
-    document.title = routeTitle(name, arg);
+    document.title = routeTitle(name, arg);   // in the language now on show, even under a menu
+    // (or under one just closed that is about to step back off its link, or is opened again,
+    // as Settings is when the language changes)
+    if (again && (ROUTE.modal || (history.state && history.state.ckm && history.state.modal))) return;
     if (ROUTE.popping) { ROUTE.path = RT.current(window, ROUTE.how) || path; return; }
     urlWrite(path);
   }
@@ -1205,7 +1259,9 @@
       ROUTE.modal = null;
       if (ROUTE.popping) return;
       setTimeout(() => {
-        // still on the pop-up's step (nothing opened from it): step back off it
+        // still on the pop-up's step (nothing opened from it): step back off it, unless a pop-up
+        // took its place on that same step (Settings drawn again in a new language)
+        if (ROUTE.modal) return;
         if (history.state && history.state.ckm && history.state.modal && RT.current(window, ROUTE.how) === rec.path) { ROUTE.skip = rec.path; history.back(); }
       }, 0);
     });
@@ -1243,6 +1299,13 @@
       return;
     }
     if (r.name === 'review') { go(state.game && state.game.g.moves.length ? 'game' : 'play'); return; }
+    // a Xiangqi game comes back on its own link after a refresh, as a chess game does
+    if (r.name === 'xiangqi') {
+      if (state.xq) go('xiangqi');
+      else if (xqResumable()) resumeXq();
+      else go('variant', 'xiangqi');
+      return;
+    }
     if (r.name === 'era') {
       go('era', r.arg);
       const e = eraById(r.arg);
@@ -1299,9 +1362,23 @@
       openRoute(r, false);
     } finally { ROUTE.popping = false; }
   }
-  window.addEventListener('popstate', onRoutePop);
+  // A step the browser made itself (a "#/screen" link followed or typed) gets its number here.
+  function routeStamp() {
+    if (history.state || ROUTE.i == null) return;
+    try { history.replaceState({ ckm: 1, modal: false, from: ROUTE.path, i: ROUTE.i + 1 }, ''); } catch (e) { /* sandboxed frame */ }
+  }
+  window.addEventListener('popstate', () => {
+    routeStamp();
+    const was = ROUTE.i, shown = ROUTE.path, st = history.state;
+    ROUTE.i = st && st.ckm && typeof st.i === 'number' ? st.i : null;
+    onRoutePop();
+    // A step that shows the very page already on screen (a link that opened another page when the
+    // game was refreshed on it: a finished game, a review) would make Back look dead: go on past it.
+    if (ROUTE.i != null && was != null && Math.abs(ROUTE.i - was) === 1 && !st.modal && !ROUTE.modal && ROUTE.path === shown &&
+      RT.current(window, ROUTE.how) === shown) history.go(ROUTE.i - was);
+  });
   window.addEventListener('hashchange', () => {
-    if (ROUTE.how === 'hash') { onRoutePop(); return; }
+    if (ROUTE.how === 'hash') { routeStamp(); if (history.state && history.state.ckm && typeof history.state.i === 'number') ROUTE.i = history.state.i; onRoutePop(); return; }
     // a "#/screen" link opened on a page with clean links (an installed app's shortcut, an old link)
     const h = location.hash || '';
     if (h.startsWith('#/')) { try { history.replaceState({ ckm: 1, modal: false }, '', h.slice(1) + location.search); } catch (e) { return; } onRoutePop(); }
@@ -1320,6 +1397,7 @@
     // host's fallback page): open what the link names, and write the next ones after the #.
     if (ROUTE.how === 'hash' && !start && routesNow().fromPath(location.pathname) && location.pathname.replace(/\/+$/, '') !== '/play') start = location.pathname;
     const r = start ? routesNow().fromPath(start) : { name: 'home' };
+    ROUTE.i = history.state && history.state.ckm && typeof history.state.i === 'number' ? history.state.i : null;
     ROUTE.cold = true;
     try { openRoute(r, true); } finally { ROUTE.cold = false; }
     ROUTE.ready = true;
@@ -1370,6 +1448,7 @@
     current = SCREENS[name](arg) || {};
     guideScreen(name);
     applyInsets();
+    if (guideSt.dodge) guideSt.dodge();
     const scr = $('screens').querySelector('.screen');
     if (scr) scr.classList.add('enter');
     routeWrite(state.screen, state.screenArg);
@@ -1389,7 +1468,7 @@
     const rect = (sel) => { const el = document.querySelector('#screens ' + sel); return el && el.offsetParent !== null ? el.getBoundingClientRect() : null; };
     if (kind === 'hero') { const m = document.querySelector('#screens .motto'); ins.top = m ? m.getBoundingClientRect().bottom - 4 : $('topnav').getBoundingClientRect().bottom; }
     else if (kind === 'hud') {
-      const side = rect('.side') || rect('.lesson');
+      const side = rect('.rulebook') || rect('.side') || rect('.lesson');   // the rule book stands over the side panel, taller on iPads
       // The button bar shares the width left of the side panel: where its words do not fit
       // (about 1024-1200 px) it shows icons only, as on phones, instead of hiding Draw and
       // Resign past its edge.
@@ -1402,6 +1481,9 @@
       const sheet = side && side.top > H * 0.4 && side.width > W * 0.6;   // phone: a sheet along the bottom
       let top = 0;
       document.querySelectorAll('#screens .hud-top > *, #screens .player-card').forEach((el) => {
+        // with the sheet the status chip sits just above it, in the bottom room (on short phones it
+        // used to count as a top bar and shrink the board to its least size)
+        if (sheet && el.classList.contains('status-chip')) return;
         const r = el.getBoundingClientRect();
         if (r.width && r.bottom < H * 0.5 && (sheet || r.left < W * 0.5)) top = Math.max(top, r.bottom);
       });
@@ -1546,7 +1628,7 @@
     // Clocks, pictures and frames are not on the table, so they show on a player card above the bar,
     // the way they look in a game; a clock counts down there and on the chess clock by the board.
     if (['clock', 'avatar', 'frame'].includes(it.category)) peekCard(it);
-    const un = PG.isUnlocked(state.progress, it), on = state.progress.equipped[it.category] === it.id;
+    const un = PG.isUnlocked(state.progress, it), on = PG.equipped(state.progress, it.category).id === it.id;
     const bar = document.createElement('div');
     bar.className = 'peekbar glass' + (stepped ? ' still' : '');
     const many = list.length > 1, at = list.indexOf(it);
@@ -1735,7 +1817,7 @@
   // Coins are earned by playing and spent on looks. They are never sold, so spending them needs no
   // parent gate; every real-money step stays in the gated part of the store.
   const coinCount = (n) => I18N.num(n) + ' ' + t(n === 1 ? 'common.coin' : 'common.coins');
-  const coinsPill = () => '<span class="pill gold coins" title="' + t('home.coins.pillTip', { coins: t('common.coins') }) + '">' + icon('coin') + '<b>' + state.progress.coins.toLocaleString('en-IN') + '</b> ' + t('common.coins') + '</span>';
+  const coinsPill = () => '<span class="pill gold coins" title="' + t('home.coins.pillTip', { coins: t('common.coins') }) + '">' + icon('coin') + '<b>' + I18N.num(state.progress.coins) + '</b> ' + t('common.coins') + '</span>';
   // Level items the player can buy now or soon, nearest first.
   function coinShelf() {
     const P = state.progress;
@@ -1746,12 +1828,15 @@
   // Ask once before spending; returns true when bought.
   function buyWithCoins(it, after) {
     const P = state.progress, o = PG.coinOffer(P, it);
+    if (o.reason === 'owned') { if (after) after(); return; }   // a card drawn before it became yours (a level up, the other tab)
     if (!o.ok) { toast(o.reason === 'short' ? t('store.coin.short', { n: coinCount(o.short) }) : o.reason === 'too-far' ? t('store.coin.far', { reach: PG.COIN_REACH, level: it.unlock.level }) : t('store.coin.never'), 'bad'); return; }
     const m = modal('<div class="eyebrow">' + t('common.coins') + '</div><h2>' + t('store.coin.ask', { name: esc(it.name) }) + '</h2><p class="sub">' + t('store.coin.costs', { price: coinCount(o.price), have: coinCount(P.coins) }) + '</p>' +
       '<div class="row"><button class="btn" data-close>' + t('common.notNow') + '</button><button class="btn gold" id="cb-ok">' + icon('coin') + ' ' + t('store.coin.buyFor', { n: I18N.num(o.price) }) + '</button></div>');
     m.querySelector('#cb-ok').onclick = () => {
       m.close();
-      if (!PG.buyWithCoins(P, it)) { const o2 = PG.coinOffer(P, it); if (o2.reason === 'short') toast(t('store.coin.short', { n: coinCount(o2.short) }), 'bad'); return; }
+      // another tab may have spent coins since this one last heard: take its save first, then the live progress
+      if (readRev() > rev) adopt(true);
+      if (!PG.buyWithCoins(state.progress, it)) { const o2 = PG.coinOffer(state.progress, it); if (o2.reason === 'short') toast(t('store.coin.short', { n: coinCount(o2.short) }), 'bad'); return; }
       AU.play('achievement');
       toast('<i>★</i><div><small>' + t('store.coin.yours') + '</small><b>' + esc(it.name) + '</b></div>', 'ach');
       save(); renderNav();
@@ -1896,8 +1981,8 @@
     const page = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
     const syncDots = () => { const n = pages(), p = Math.min(n - 1, Math.abs(page())); dots.innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => '<i' + (i === p ? ' class="on"' : '') + '></i>').join('') : ''; m.querySelector('.nav.prev').disabled = p <= 0; m.querySelector('.nav.next').disabled = p >= n - 1; };
     const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
-    m.querySelector('.nav.prev').onclick = () => track.scrollBy({ left: -track.clientWidth * dir, behavior: 'smooth' });
-    m.querySelector('.nav.next').onclick = () => track.scrollBy({ left: track.clientWidth * dir, behavior: 'smooth' });
+    m.querySelector('.nav.prev').onclick = () => track.scrollBy({ left: -track.clientWidth * dir, behavior: reducedMotion ? 'auto' : 'smooth' });
+    m.querySelector('.nav.next').onclick = () => track.scrollBy({ left: track.clientWidth * dir, behavior: reducedMotion ? 'auto' : 'smooth' });
     track.addEventListener('scroll', () => requestAnimationFrame(syncDots), { passive: true });
     setTimeout(() => { const el = track.querySelector('[aria-pressed="true"]'); if (el) track.scrollLeft = el.offsetLeft - track.offsetLeft - 4; syncDots(); }, 0);
     track.querySelectorAll('[data-rival]').forEach((b) => {
@@ -2051,10 +2136,13 @@
     new FontFace('XQ Han', 'url(' + CHACKLATE_XQ_FONT + ')', { weight: '900' }).load().then((f) => document.fonts.add(f), () => {});
   }
   function xqTable(on) {
-    if (!on) { view.setAlt(null); return null; }
+    const flat = document.body.classList.contains('flat');
+    if (!on) { view.setAlt(null); if (flat) $('nogl').hidden = true; return null; }
     xqFont();
     if (!XQ && typeof ChacklateXiangqiTable !== 'undefined' && view.three) { XQ = ChacklateXiangqiTable(THREE); XQ.bindRender(view.requestRender); }
-    if (!XQ) return null;
+    // The flat board is a chessboard: rather than chess pieces under a Xiangqi game, it steps
+    // away and the notice says 3D graphics could not start here.
+    if (!XQ) { if (flat) { view.setAlt(true); $('nogl').hidden = false; } return null; }
     XQ.setAnimations(state.settings.animations && !REDUCED());
     view.setAlt(XQ);
     if (window.__SHOT) window.__xq = XQ;
@@ -2949,7 +3037,8 @@
   // A smooth line chart: pts [{v}], lines [{v, cls, label}]. Points are spread evenly by game.
   function lineChart(pts, o) {
     // past eight games the line is a three-game running average, so one odd game does not spike it
-    if (pts.length > 8) pts = pts.map((p, i) => { const w = pts.slice(Math.max(0, i - 1), i + 2); return { t: p.t, v: Math.round(w.reduce((a, q) => a + q.v, 0) / w.length) }; });
+    // (the last point stays as it is, so the line ends at the value the legend gives)
+    if (pts.length > 8) pts = pts.map((p, i) => { if (i === pts.length - 1) return p; const w = pts.slice(Math.max(0, i - 1), i + 2); return { t: p.t, v: Math.round(w.reduce((a, q) => a + q.v, 0) / w.length) }; });
     const W = o.w || 320, H = 150, L = 34, R = 30, T = 12, B = 24;
     const vals = pts.map((p) => p.v).concat((o.lines || []).map((l) => l.v));
     let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -3146,7 +3235,7 @@
       $('ol').innerHTML = OPENINGS.filter((o) => o.side === side).map((o) => {
         const r = P.openings[o.id];
         return '<button class="row-item" data-op="' + o.id + '"' + (locked(o) ? ' disabled' : '') + '><span class="pill">' + esc(o.eco) + '</span><span><b>' + esc(o.name) + '</b><br><small>' + esc(o.summary) + '</small></span>' +
-          (locked(o) ? '<span class="pill lock">' + icon('lock') + ' ' + t('common.premium') + '</span>' : r && r.mastered ? '<span class="pill gold">' + icon('check') + ' ' + t('learn.mastered') + '</span>' : '<small>' + (r ? t('learn.clean', { n: r.clean }) : t('learn.moves', { n: o.moves.length / 2 | 0 })) + '</small>') + '</button>';
+          (locked(o) ? '<span class="pill lock">' + icon('lock') + ' ' + t('common.premium') + '</span>' : r && r.mastered ? '<span class="pill gold">' + icon('check') + ' ' + t('learn.mastered') + '</span>' : '<small>' + (r ? t('learn.clean', { n: r.clean }) : t('learn.moves', { n: Math.ceil(o.moves.length / 2) })) + '</small>') + '</button>';
       }).join('');
       document.querySelectorAll('[data-op]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go('drill', b.dataset.op); }; });
     };
@@ -3286,7 +3375,7 @@
         words.every((w) => (i.name + ' ' + i.desc + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
         (filter === 'all' || (filter === 'owned') === PG.isUnlocked(P, i)));
       $('items').innerHTML = items.length ? items.map((it) => {
-        const un = PG.isUnlocked(P, it), on = P.equipped[it.category] === it.id;
+        const un = PG.isUnlocked(P, it), on = PG.equipped(P, it.category).id === it.id;   // what is really in use (a lapsed Premium look falls back)
         return '<div class="item' + (on ? ' on' : '') + (un ? '' : ' locked') + '" data-item="' + it.id + '"><button class="sw" aria-label="' + t('collection.view', { name: esc(it.name) }) + '"' + tintStyle(it) + '>' + itemArt(it) + '</button>' +
           '<span class="rar ' + it.rarity + '">' + rarity(it) + '</span>' +
           '<div class="ib"><b>' + esc(it.name) + '</b><span class="d">' + esc(it.desc) + '</span><span class="st">' +
@@ -3352,7 +3441,7 @@
     voiceIcon(m.querySelector('#mu-voice'), COACH.name);
     talkState(false);
     function fill(it, dir) {
-      const un = PG.isUnlocked(P, it), on = P.equipped[it.category] === it.id;
+      const un = PG.isUnlocked(P, it), on = PG.equipped(P, it.category).id === it.id;   // what is really in use (a lapsed Premium look falls back)
       const offer = un ? null : PG.coinOffer(P, it);
       const d = it.data || {};
       const set = it.category === 'pieces' ? setInfo(d.set) : null;
@@ -3362,7 +3451,7 @@
         (set ? '<div class="pieces">' + ['k', 'q', 'b', 'n', 'r', 'p'].map((pt) => '<button data-pt="' + pt + '" aria-pressed="false" title="' + PIECE_NAME[pt] + '">' + snap({ kind: 'piece', set: d.set, type: pt, side: 'w' }, 84, 104, ART.pieceUri(pt)) + '</button>').join('') + '</div>' +
           '<p class="plore" id="mu-lore">' + t('collection.tapPiece') + '</p>' : '') +
         (PG.suiteOf(it) ? (() => { const su = PG.suiteOf(it), nm = (id) => '<b>' + esc(PG.item(id).name) + '</b>'; return '<p class="fine">' + t('collection.suite', { room: nm(su.room), board: nm(su.board), pieces: nm(su.pieces) }) + '</p>'; })() : '') +
-        (PITCH[it.id] ? '<p class="mu-quote"><b>' + esc(COACH.name) + ':</b> “' + esc(PITCH[it.id].text) + '”</p>' : '') +
+        (PITCH[it.id] ? '<p class="mu-quote"><b>' + esc(COACH.name) + ':</b> “' + esc(I18N.text(PITCH[it.id].text)) + '”</p>' : '') +
         '<p class="fine">' + (un ? (on ? icon('check') + ' ' + t('collection.equippedDot') : t('collection.yours')) : icon('lock') + ' ' + t('collection.toUnlock', { how: esc(unlockText(it)) })) + '</p>' +
         (offer && offer.price !== null ? '<p class="fine">' + icon('coin') + ' ' + (offer.reason === 'too-far' ? t('collection.coin.far', { price: coinCount(offer.price), n: Math.max(1, it.unlock.level - PG.COIN_REACH) }) : offer.ok ? t('collection.coin.now', { price: coinCount(offer.price) }) : t('collection.coin.short', { price: coinCount(offer.price), n: I18N.num(offer.short) })) + '</p>' : '') +
         '<div class="mu-how" id="mu-how" hidden></div>' +
@@ -3447,20 +3536,22 @@
   SCREENS.profile = function (section) {
     idleBoard();
     const P = state.progress, st = P.stats, lv = PG.levelFor(P.xp);
-    const acc = st.accuracy.length ? Math.round(st.accuracy.reduce((a, b) => a + b, 0) / st.accuracy.length) + '%' : '–';
+    const acc = st.accuracy.length ? I18N.num(st.accuracy.reduce((a, b) => a + b, 0) / st.accuracy.length / 100, { style: 'percent', maximumFractionDigits: 0 }) : '–';
     const eras = CAMPAIGN.eras.filter((e) => PG.journeyInfo(P, e.id).done).length;
-    const rate = st.games ? Math.round(st.wins / st.games * 100) + '%' : '–';
+    // the win rate is over games with a result for the player (a game at one table has none)
+    const decided = st.wins + st.draws + st.losses;
+    const rate = decided ? I18N.num(st.wins / decided, { style: 'percent', maximumFractionDigits: 0 }) : '–';
     const got = Object.keys(P.achievements).length;
     const stat = (ic, label, v) => '<div class="stat"><span class="ic">' + icon(ic) + '</span><span><small>' + label + '</small><b>' + v + '</b></span></div>';
     mount('<div class="page"><div class="page-in">' +
       '<section class="pbanner glass"><button class="pav" id="pf-av" aria-label="' + t('profile.changePic') + '">' + avatarHtml('xl') + '<span class="round sm">' + icon('edit') + '</span></button>' +
       '<div class="who"><div class="eyebrow">' + esc(levelTitle(lv)) + ' · ' + t('common.level', { n: lv.level }) + '</div><h1' + (myName().length > 12 ? ' class="long"' : '') + '><span class="nm">' + esc(myName()) + '</span> <button class="round sm" id="pf-name" aria-label="' + t('profile.changeName') + '">' + icon('edit') + '</button></h1>' +
-      '<div class="xp"><div class="bar"><i style="width:' + Math.round(lv.into / lv.need * 100) + '%"></i></div><small>' + t('profile.xpTo', { n: lv.into, of: lv.need, level: lv.level + 1 }) + '</small></div>' +
+      '<div class="xp"><div class="bar"><i style="width:' + Math.round(lv.into / lv.need * 100) + '%"></i></div><small>' + t('profile.xpTo', { n: I18N.num(lv.into), of: I18N.num(lv.need), level: lv.level + 1 }) + '</small></div>' +
       '<div class="chips">' + (P.streak.count > 1 ? '<span class="pill gold">' + icon('flame') + ' ' + t('profile.streak', { n: P.streak.count }) + '</span>' : '') +
       '<span class="pill">' + icon('journey') + ' ' + t('profile.eras', { n: eras, of: CAMPAIGN.eras.length }) + '</span>' + (P.premium ? '<span class="pill gold">' + icon('crown') + ' ' + t('common.premium') + '</span>' : '') + '</div></div></section>' +
-      '<section class="stats glass"><div class="stat big"><span class="ic">' + icon('star') + '</span><small>' + t('profile.stat.rating') + '</small><b>' + st.puzzles.rating + '</b></div>' +
-      stat('swords', t('profile.stat.games'), st.games) + stat('trophy', t('profile.stat.wins'), st.wins) + stat('percent', t('profile.stat.rate'), rate) + stat('flame', t('profile.stat.streak'), P.streak.count) +
-      stat('learn', t('profile.stat.lessons'), Object.keys(P.lessons).length) + stat('puzzle', t('profile.stat.puzzles'), st.puzzles.solved) + stat('chart', t('profile.stat.accuracy'), acc) + stat('collection', t('profile.stat.collected'), CATALOG.items.filter((i) => PG.isUnlocked(P, i)).length) +
+      '<section class="stats glass"><div class="stat big"><span class="ic">' + icon('star') + '</span><small>' + t('profile.stat.rating') + '</small><b>' + I18N.num(Math.round(st.puzzles.rating)) + '</b></div>' +
+      stat('swords', t('profile.stat.games'), I18N.num(st.games)) + stat('trophy', t('profile.stat.wins'), I18N.num(st.wins)) + stat('percent', t('profile.stat.rate'), rate) + stat('flame', t('profile.stat.streak'), I18N.num(P.streak.count)) +
+      stat('learn', t('profile.stat.lessons'), I18N.num(Object.keys(P.lessons).length)) + stat('puzzle', t('profile.stat.puzzles'), I18N.num(st.puzzles.solved)) + stat('chart', t('profile.stat.accuracy'), acc) + stat('collection', t('profile.stat.collected'), I18N.num(CATALOG.items.filter((i) => PG.isUnlocked(P, i)).length)) +
       '</section>' +
       '<div class="row pg-link"><button class="btn" data-nav="progress">' + icon('chart') + ' ' + t('learn.pg.title') + '</button></div>' +
       sec('medal', t('profile.achievements'), t('collection.count', { n: got, of: PG.ACHIEVEMENTS.length })) +
@@ -3480,7 +3571,7 @@
     };
     $('pf-store').onclick = () => go('store');
     if (window.ChacklateNet) ChacklateNet.renderAccount($('pf-account')); else $('pf-account').innerHTML = '<p class="muted">' + t('profile.noOnline') + '</p>';
-    if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: 'smooth' }), 120);
+    if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
     if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: 'smooth' }), 120);
     return {};
   };
@@ -3597,7 +3688,7 @@
       if (!alive || my !== seq) return;
       // Where the table comes from: the game server's live rankings, or sample rankings (AI players
       // and anyone in the live room, rated on this device) until the server opens.
-      $('cl-src').innerHTML = res.live ? icon('globe') + ' ' + t('club.src.live') + ' · ' + t('club.src.updated', { time: esc(new Date().toLocaleTimeString(I18N.lang, { hour: 'numeric', minute: '2-digit' })) }) : icon('sparkle') + ' ' + t('club.src.sample');
+      $('cl-src').innerHTML = res.live ? icon('globe') + ' ' + t('club.src.live') + ' · ' + t('club.src.updated', { time: esc(new Date().toLocaleTimeString(I18N.info.locale, { hour: 'numeric', minute: '2-digit' })) }) : icon('sparkle') + ' ' + t('club.src.sample');
       renderPeople(res.now);
       renderLeagues(res.me);
       $('cl-board').innerHTML = res.needs ? '' :
@@ -3913,7 +4004,11 @@
   // keeps going: only its panels are drawn again.
   function relocalise() {
     renderNav();
-    if (KIND[state.screen] === 'hud') { if (current && current.refresh) current.refresh(); if (state.game && state.screen === 'game') { renderTitle(); renderCards(); renderHud(); renderCoach(); } }
+    if (KIND[state.screen] === 'hud') {
+      if (current && current.refresh) current.refresh();
+      if (state.game && state.screen === 'game') { renderTitle(); renderCards(); renderHud(); renderCoach(); }
+      document.title = routeTitle(state.screen, state.screenArg);   // the tab's name in the new language too
+    }
     else go(state.screen, state.screenArg);
     if (guideSt.key) guideShow(guideSt.key);
   }
@@ -4300,7 +4395,7 @@
       wait = setTimeout(() => pick(randomHand()), 10000);
     } else if (watch) wait = setTimeout(finish, 14000);  // a friend who never picks does not hold the game up
     $('toss-skip').onclick = () => { AU.play('tap'); skip(); };
-    G.toss = { skip: () => skip(), reveal: pick };
+    G.toss = { skip: () => skip(), reveal: pick, then };
     if (watch && G.tossHand) pick(G.tossHand);
   }
   // The game Home's big card goes back to: one left on the table for Home (live), or the one
@@ -4341,6 +4436,7 @@
     // times inside it, and moves as text. Anything else starts from what can be trusted.
     const setup = Object.assign({}, state.setup, s.setup && typeof s.setup === 'object' ? s.setup : {});
     if (!LEVELS[setup.level]) setup.level = 1;
+    if (setup.mode !== 'local') setup.mode = 'ai';   // only these two are saved (an online game never is)
     if (setup.tc !== 'none' && !/^\d{1,2}\+\d{1,2}$/.test(String(setup.tc))) setup.tc = 'none';
     const tc = parseTc(setup.tc);
     let clock = null;
@@ -4360,7 +4456,7 @@
     const j = G.setup.journey, era = j && eraById(j.era);
     const dojo = G.setup.dojo && endgameById(G.setup.dojo);
     mount(
-      '<div class="hud-top"><button class="backbtn" id="g-home">' + icon('back') + '<span>' + esc(era ? eraName(era) : (dojo ? t('play.hud.endgames') : variantOfGame(G.g) ? variantOfGame(G.g).name + (G.setup.n960 >= 0 ? ' · ' + t('play.var.startNo', { n: G.setup.n960 }) : '') : t('common.nav.home'))) + '</span></button>' +
+      '<div class="hud-top"><button class="backbtn" id="g-home">' + icon('back') + '<span>' + esc(era ? eraName(era) : (dojo ? t('play.hud.endgames') : variantOfGame(G.g) ? varName(variantOfGame(G.g)) + (G.setup.n960 >= 0 ? ' · ' + t('play.var.startNo', { n: G.setup.n960 }) : '') : t('common.nav.home'))) + '</span></button>' +
       '<div class="title" id="g-mode"></div><div class="status-chip glass" id="g-chip" role="status"></div><span class="spacer"></span>' +
       '<button class="round rb" id="g-rules" aria-label="' + t('play.rules.title') + '" aria-expanded="false"><img src="' + ART.ruleBookUri() + '" alt=""></button>' +
       '<button class="round" id="g-music" aria-label="' + t('settings.music') + '" aria-pressed="' + !!state.settings.music + '" title="' + t('settings.music') + '">' + icon(state.settings.music ? 'music' : 'musicOff') + '</button>' +
@@ -4446,6 +4542,8 @@
     renderCards();
     refreshHighlights();
     renderHud();
+    // back on a table left while the paws were still closed (Back, then Forward): they come back
+    if (G.tossing && G.toss && !document.querySelector('.toss')) colourToss(G, G.toss.then);
     return {
       leave() { if (exploring) view.explore(false, true); view.setClock(null); document.body.classList.remove('tossing'); save(); },
       escape() { if (exploring) view.explore(false); else if (G.toss) G.toss.skip(); else if (G.rulebook) ruleBook(false); else if (G.selected >= 0) { G.selected = -1; refreshHighlights(); } },
@@ -4489,7 +4587,12 @@
     $('g-rules').setAttribute('aria-expanded', String(open));
     $('g-rules').classList.toggle('on', open);
     let el = $('rulebook');
-    if (!open) { if (el) el.remove(); return; }
+    if (!open) {
+      // focus inside the closing book goes back to the button that opened it
+      if (el) { const had = el.contains(document.activeElement); el.remove(); if (had) $('g-rules').focus({ preventScroll: true }); }
+      applyInsets();
+      return;
+    }
     if (!el) {
       el = document.createElement('aside');
       el.id = 'rulebook';
@@ -4498,6 +4601,7 @@
       $('side').after(el);
     }
     renderRuleBook();
+    applyInsets();   // Rooky steps above the rule book, not onto its close button
     const first = el.querySelector('.x'); if (first) first.focus({ preventScroll: true });
   }
   function renderRuleBook() {
@@ -4752,11 +4856,13 @@
     if (!G || G.kind === 'online' || G.g.outcome) return;
     const key = G.g.moves.length;
     if (G.evals[key]) return;
+    const here = G.g.uciMoves().join(' ');
     job('analysis', { type: 'analyse', fen: G.g.startFen, moves: G.g.uciMoves(), timeMs: 260 }, (r) => {
-      if (r.error || state.game !== G) return;
+      // the same move count is not the same position after a take-back and new moves
+      if (r.error || state.game !== G || G.g.uciMoves().join(' ') !== here) return;
       G.evals[key] = r;
       renderEval();
-    }, null, () => state.game !== G || G.g.moves.length !== key);
+    }, null, () => state.game !== G || G.g.uciMoves().join(' ') !== here);
   }
   function renderEval() {
     const G = state.game; if (!G) return;
@@ -4769,7 +4875,7 @@
     $('evalfill').style.height = Math.round(C.winProb(white) * 100) + '%';
     const sideWord = (w) => t(w ? 'play.color.white' : 'play.color.black');
     bar.dataset.tip = t('play.eval.title') + '|' + (e.mate ? t('play.eval.mate', { side: sideWord(e.mate * G.g.pos.side > 0), n: Math.abs(e.mate) })
-      : Math.abs(white) < 30 ? t('play.eval.even') : t('play.eval.ahead', { side: sideWord(white > 0), n: (Math.abs(white) / 100).toFixed(1) })) + ' ' + t('play.eval.more');
+      : Math.abs(white) < 30 ? t('play.eval.even') : t('play.eval.ahead', { side: sideWord(white > 0), n: I18N.num(Math.abs(white) / 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })) + ' ' + t('play.eval.more');
   }
   // ----- Rooky the coach and mentor (games against the computer; never online)
   // The Analyst runs in the analysis worker (mentor.js study, look, check); the Coach grades moves
@@ -4880,7 +4986,7 @@
     const spent = G.turnStart ? performance.now() - G.turnStart : 0;
     G.times[ply] = spent;
     const deep = cfg.depth >= 3;
-    const pre = G.looks[ply] ? { alts: G.looks[ply].alts, threat: G.looks[ply].threat && G.looks[ply].threat.serious ? G.looks[ply].threat.facts : null, assess: G.looks[ply].assess } : null;
+    const pre = G.looks[ply] ? { alts: G.looks[ply].alts, threat: G.looks[ply].threat || null, assess: G.looks[ply].assess } : null;
     job('analysis', { type: 'study', stale: () => state.game !== G, fen: G.g.startFen, moves: G.g.uciMoves().slice(0, ply + 1), opts: { timeMs: 200, alts: deep ? 3 : 2, plies: deep ? 4 : 0, pre } }, (r) => {
       if (r.error || !r.study || state.game !== G || G.g.moves.length < ply + 1) return;
       const st = r.study;
@@ -5101,16 +5207,20 @@
     if (id) { remember('noted', 'term:' + id, 60); if (!termsSeen().includes(id)) termsSeen().push(id); }
   }
 
+  // Against the computer there is something to take back once the player has moved: with Black,
+  // the computer's first move alone is not (taking it back only had the computer play again).
+  const undoable = (G) => G.kind !== 'ai' || G.g.moves.length >= (E.positionFrom(G.g.startFen, []).side === G.human ? 1 : 2);
   function undo() {
     const G = state.game, g = G.g;
     if (G.kind === 'online') { if (ChacklateNet.canUndo && ChacklateNet.canUndo()) ChacklateNet.send({ type: 'undo' }); return; }
-    if (!g.moves.length || g.ended || G.busy) return;
+    if (!g.moves.length || g.ended || G.busy || !undoable(G)) return;
     G.request++; G.thinking = false;
     if (G.kind === 'ai') { g.undo(); if (g.moves.length && g.pos.side !== G.human) g.undo(); } else g.undo();
     // the coach's looks and studies of the moves taken back belong to another game now
     const n = g.moves.length;
     for (const k of Object.keys(G.looks || {})) if (+k > n) delete G.looks[k];   // the look at ply n is the same position
     for (const k of Object.keys(G.studies || {})) if (+k >= n) delete G.studies[k];
+    for (const k of Object.keys(G.evals || {})) if (+k > n) delete G.evals[k];   // else the eval bar shows the old line's score ("can checkmate in 1")
     if (G.times) G.times.length = Math.min(G.times.length, n);
     G.hintData = null; G.hintKey = -1;
     G.selected = -1; G.hint = null; G.hintStep = 0; G.threat = null; G.coachMsg = null; G.coachArrow = null; G.coachArrows = []; G.coachMarks = []; G.resultShown = false; G.pendingMove = null;
@@ -5175,7 +5285,20 @@
     AU.play('open');
     pop.querySelectorAll('[data-cm]').forEach((b) => { b.onclick = () => { pop.remove(); AU.play('tap'); coachDo(b.dataset.cm, lastMine); }; });
     const first = pop.querySelector('[data-cm]:not([disabled])'); if (first) first.focus({ preventScroll: true });
-    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { pop.remove(); $('g-coach').focus(); } });
+    // Keys as in any menu: up and down walk the items, Escape or Tab closes it and goes back to the button.
+    pop.addEventListener('keydown', (e) => {
+      const btn = $('g-coach');
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+        pop.remove(); if (btn) btn.focus();   // Tab then moves on from the button
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+        const list = [...pop.querySelectorAll('[data-cm]:not([disabled])')];
+        if (!list.length) return;
+        const i = list.indexOf(document.activeElement), n = list.length;
+        const k = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+        list[k].focus(); e.preventDefault();
+      }
+    });
     setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!pop.contains(e.target) && e.target !== $('g-coach') && !$('g-coach').contains(e.target)) { pop.remove(); } if (!pop.isConnected) document.removeEventListener('pointerdown', off); }), 0);
   }
   function coachDo(id, lastMine) {
@@ -5427,9 +5550,23 @@
     const away = (e) => { if (!pop.contains(e.target) && e.target.closest('#g-emote') === null) { pop.remove(); document.removeEventListener('pointerdown', away, true); } };
     document.addEventListener('pointerdown', away, true);
     pop.onclick = (e) => { const b = e.target.closest('[data-emote]'); if (!b) return; pop.remove(); document.removeEventListener('pointerdown', away, true); AU.play('tap'); ChacklateNet.send({ type: 'emote', id: b.dataset.emote }); };
+    // Keyboard: focus goes into the list; arrows walk it, Escape or Tab closes it.
+    pop.setAttribute('aria-label', t('play.btn.react'));
+    const items = [...pop.querySelectorAll('[data-emote]')];
+    items[0].focus({ preventScroll: true });
+    pop.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+        pop.remove(); document.removeEventListener('pointerdown', away, true);
+        const btn = $('g-emote'); if (btn) btn.focus();
+      } else if (/^Arrow/.test(e.key)) {
+        const i = items.indexOf(document.activeElement), n = items.length;
+        items[(i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + n) % n].focus(); e.preventDefault();
+      }
+    });
   }
   function showEmote(id, mine) {
-    const G = state.game, em = EMOTES[id];
+    const G = state.game, em = Object.prototype.hasOwnProperty.call(EMOTES, id) ? EMOTES[id] : null;   // an id from the network names one of ours
     if (!G || !em || state.screen !== 'game') return;
     const side = mine ? G.human : -G.human;
     const card = document.querySelector('.player-card[data-side="' + side + '"]');
@@ -5481,6 +5618,7 @@
   // ----- the end of a game
   function endGame() {
     const G = state.game, g = G.g;
+    if (promoPick) promoPick.close();
     G.selected = -1; G.hint = null; G.thinking = false;
     refreshHighlights(); renderHud();
     // Online results come from the server (with the rating change); wait briefly for it.
@@ -5605,9 +5743,9 @@
     if (o.reason === 'checkmate') return winner ? t('play.why.checkmate', { name: sideName(G, winner), n }) : '';
     if (o.reason === 'resignation') return mine ? t('play.why.youResigned') : t('play.why.resigned', { name: loser });
     const vr = variantOfGame(g);
-    if (o.reason === 'bare-king' || o.reason === 'stalemate-win') return winner ? t('play.why.' + o.reason, { name: sideName(G, o.reason === 'bare-king' ? winner : -winner), variant: vr ? vr.name : '' }) : '';
+    if (o.reason === 'bare-king' || o.reason === 'stalemate-win') return winner ? t('play.why.' + o.reason, { name: sideName(G, o.reason === 'bare-king' ? winner : -winner), variant: vr ? varName(vr) : '' }) : '';
     if (o.reason === 'hill' || o.reason === 'three-check') return winner ? t('play.why.' + o.reason, { name: sideName(G, winner) }) : '';
-    if (o.reason === 'insufficient' && vr) return t('play.why.insufficientVariant');
+    if (o.reason === 'insufficient' && vr && !g.pos.count(WHITE) && !g.pos.count(BLACK)) return t('play.why.insufficientVariant');   // Chess960's K+N v K is not two bare kings
     if (o.reason === 'timeout') return mine ? t('play.why.yourClock') : t('play.why.clock', { name: loser });
     return I18N.has('play.why.' + o.reason) ? t('play.why.' + o.reason) : '';
   }
@@ -5655,6 +5793,8 @@
     else if (G.kind === 'online' && G.online && G.online.lostUntil) { text = t('play.chip.lost', { time: countdown(G.online.lostUntil) }); chip.classList.add('check'); }
     else if (G.kind === 'online' && G.online && G.online.opponentAway && G.online.awayUntil) text = t('play.chip.reconnectingIn', { time: countdown(G.online.awayUntil) });
     else if (G.kind === 'online' && g.pos.side !== G.human) text = t(G.online && G.online.opponentAway ? 'play.chip.reconnecting' : 'play.chip.theirMove');
+    // the computer's turn before it starts thinking (the opening tour, the colour toss, a lesson open)
+    else if (G.kind === 'ai' && g.pos.side !== G.human) text = t('play.chip.theirMove');
     else {
       text = G.kind === 'local' ? t(g.pos.side === WHITE ? 'play.chip.whiteToMove' : 'play.chip.blackToMove') : t('play.chip.yourMove');
       if (g.pos.inCheck()) { text = t('play.chip.check') + ' ' + text; chip.classList.add('check'); }
@@ -5663,7 +5803,7 @@
     // buttons
     const done = !!g.outcome;
     const set = (id, dis) => { const b = $(id); if (b) b.disabled = dis; };
-    set('g-undo', G.kind === 'online' ? !(window.ChacklateNet && ChacklateNet.canUndo && ChacklateNet.canUndo()) : !g.moves.length || done || G.busy || !!G.setup.dojo);
+    set('g-undo', G.kind === 'online' ? !(window.ChacklateNet && ChacklateNet.canUndo && ChacklateNet.canUndo()) : !g.moves.length || done || G.busy || !!G.setup.dojo || !undoable(G));
     set('g-hint', !humanTurn());
     if ($('g-hint')) $('g-hint').hidden = G.kind === 'ai' && !CFG().on;
     if ($('g-coach')) $('g-coach').hidden = !CFG().on;
@@ -5783,13 +5923,15 @@
     };
   }
 
+  let promoPick = null;   // the open piece picker: a game that ends meanwhile (a clock) takes it away
   function choosePromotion(side, cb) {
     const names = { 5: PIECE_NAME.q, 4: PIECE_NAME.r, 3: PIECE_NAME.b, 2: PIECE_NAME.n };
     const ink = side === WHITE ? ['#f6ead2', '#a68a62'] : ['#4a2c1d', '#140b07'];
     let picked = false;
     const m = modal('<div class="eyebrow">' + t('play.promo.eyebrow') + '</div><h2>' + t('play.promo.title') + '</h2><p class="sub">' + t('play.promo.sub') + '</p><div class="promo">' +
       [5, 4, 3, 2].map((k) => '<button data-k="' + k + '"><img src="' + medal('piece:' + TYPE[k], ink[0], ink[1]) + '" alt=""><span>' + names[k] + '</span></button>').join('') + '</div><div class="row"><button class="btn" data-close>' + t('common.cancel') + '</button></div>',
-    { onClose() { if (!picked) cb(0); } });
+    { onClose() { if (promoPick === m) promoPick = null; if (!picked) cb(0); } });
+    promoPick = m;
     m.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { picked = true; m.close(); AU.play('promote'); cb(+b.dataset.k); }; });
   }
 
@@ -6915,7 +7057,7 @@
     const S = { g: new E.Game(), i: 0, misses: 0, selected: -1, done: false, busy: false };
     view.setAttract(false);
     mount('<div class="hud-top"><button class="backbtn" id="dr-back">' + icon('back') + '<span>' + t('learn.labTitle') + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + esc(o.eco) + ' · ' + esc(o.name) + '</span></div><span class="spacer"></span>' +
+      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + esc(o.eco) + ' · ' + esc(I18N.text(o.name)) + '</span></div><span class="spacer"></span>' +
       fsBtn() + '<button class="round" id="dr-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
@@ -6966,7 +7108,7 @@
       if (E.uci(m) !== want) {
         S.misses++;
         AU.play('wrong');
-        fb('bad', t('learn.dr.inLine', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + o.notes[S.i] : ''));
+        fb('bad', t('learn.dr.inLine', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + I18N.text(o.notes[S.i]) : ''));
         view.setArrows([{ from: sqIndex(want.slice(0, 2)), to: sqIndex(want.slice(2, 4)), color: '#2fd8ff' }]);
         show(null);
         return true;
@@ -6975,7 +7117,7 @@
       const info = S.g.play(m);
       S.i++;
       AU.play(info.captured ? 'capture' : info.rook ? 'castle' : 'move');
-      if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + o.notes[S.i - 1]); else fb('ok', info.san + '. Good.');
+      if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + I18N.text(o.notes[S.i - 1])); else fb('ok', info.san + '. ' + t('learn.ls.wellPlayed'));
       quickMove(info, () => { show(info); advance(); });
       return true;
     }
@@ -6995,7 +7137,7 @@
       S.misses++;
       const want = o.moves[S.i];
       view.setArrows([{ from: sqIndex(want.slice(0, 2)), to: sqIndex(want.slice(2, 4)), color: '#2fd8ff' }]);
-      fb('hint', t('learn.dr.play', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + o.notes[S.i] : ''));
+      fb('hint', t('learn.dr.play', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + I18N.text(o.notes[S.i]) : ''));
       AU.play('coach');
     };
     $('dr-reset').onclick = () => { AU.play('tap'); go('drill', id); };
@@ -7016,7 +7158,7 @@
   // a check or a quiet move that takes the king's squares away.
   function puzzleCopy(pz, step, want, pos) {
     let gives = null;
-    if (want && pos) { const g = new E.Game(pos.fen()); const m = g.find(sqIndex(want.slice(0, 2)), sqIndex(want.slice(2, 4)), 0); if (m !== null) { g.play(m); gives = g.pos.inCheck(); } }
+    if (want && pos) { const g = new E.Game(pos.fen()); const m = g.pos.parseMove(want, g.legal); if (m !== null && m !== undefined) { g.play(m); gives = g.pos.inCheck(); } }
     return PG.puzzleCopy(pz, step, gives);
   }
   // A broken streak: the count cracks and falls, with how long it was and the best kept.
@@ -7105,6 +7247,7 @@
       const pz = pickNext();
       if (!pz) { $('pz-content').innerHTML = '<p class="say">' + t('learn.pz.noMore') + '</p>'; $('pz-next').hidden = true; return; }
       S.cur = pz; S.step = 0; S.off = false; S.failed = false; S.solved = false; S.selected = -1; S.hints = 0;
+      S.day = PG.today();   // a daily puzzle finished after midnight is yesterday's: it no longer counts as the daily
       S.busy = true;   // no moves until the opponent's set-up move has landed (S.pos is still the position before it)
       const pre = E.positionFrom(pz.fen, []);
       S.pos = pre;
@@ -7145,7 +7288,7 @@
       if (S.solved) return;
       S.solved = true;
       guideIdle(null);
-      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: arg.daily, hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
+      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
       save();
       if (!solved || S.failed) for (const t of S.cur.themes) noteMotif(t.startsWith('mateIn') ? 'mate' : t);
       ratingPill(res.ratingDelta);
@@ -7279,7 +7422,15 @@
     }
     $('pz-next').onclick = () => { AU.play('tap'); load(); };
     load();
-    return {};
+    // Leaving after a wrong move or a hint, before the puzzle is over, counts it as missed (as the
+    // rules say): otherwise the rating never moves, and the daily puzzle could simply be opened again.
+    return { leave() {
+      if (!S.cur || S.solved || !S.failed || S.unrated) return;
+      S.solved = true;
+      PG.puzzleFinished(P, S.cur, false, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed });
+      for (const th of S.cur.themes) noteMotif(th.startsWith('mateIn') ? 'mate' : th);
+      save();
+    } };
   };
 
   // ---------------------------------------------------------------- mini-games
@@ -7339,7 +7490,7 @@
   SCREENS.mini = function (arg) {
     const g = MINI.game(arg && arg.id);
     if (!g) { setTimeout(() => go('minis'), 0); return {}; }
-    const level = (arg && arg.level) || miniLevel(g);
+    const level = arg && g.levels.some((x) => x[0] === arg.level) ? arg.level : miniLevel(g);   // a level the game has
     view.setAttract(false);
     view.setArrows([]);
     mount('<div class="hud-top"><button class="backbtn" id="mn-back">' + icon('back') + '<span>' + t('minis.hub.title') + '</span></button>' +
@@ -7351,7 +7502,8 @@
       '<aside class="lesson glass mini-panel"><header><img src="' + miniArt(g) + '" alt=""><div><div class="eyebrow" id="mn-eyebrow"></div><h3 id="mn-title"></h3></div></header>' +
       '<div class="content"><div id="mn-body"></div><div class="mini-timer" id="mn-timer" hidden><i></i></div><div id="mn-fb"></div></div>' +
       '<footer><span id="mn-tools"></span><div class="grow"></div><button class="btn primary" id="mn-main" hidden></button></footer></aside>');
-    const S = { over: false, used: { hints: 0, undos: 0 }, timers: [] };
+    const S = { over: false, used: { hints: 0, undos: 0 }, timers: [], gen: 0 };
+    const live = (gen) => state.screen === 'mini' && current === ctl && S.gen === gen;
     const H = {
       eyebrow(tq) { $('mn-eyebrow').textContent = tq; },
       title(tq) { $('mn-title').textContent = tq; },
@@ -7365,13 +7517,15 @@
         list.forEach(([id, , , fn]) => { $('mn-t-' + id).onclick = () => { if (!S.over) { AU.play('tap'); fn(); } }; });
       },
       main(label, fn) { const b = $('mn-main'); b.hidden = !label; if (label) { b.textContent = label; b.onclick = () => { AU.play('tap'); fn(); }; } },
-      later(fn, ms) { const id = setTimeout(() => { if (state.screen === 'mini' && current === ctl) fn(); }, ms); S.timers.push(id); },
+      later(fn, ms) { const gen = S.gen, id = setTimeout(() => { if (live(gen)) fn(); }, ms); S.timers.push(id); },
+      // a piece sliding on the table; a round restarted or left meanwhile never hears back
+      move(info, done) { const gen = S.gen; quickMove(info, () => { if (live(gen)) done(); }); },
       side(side) { view.setView(side, state.settings.view === 'top' ? 'top' : 'player'); },
-      finish: (score, o) => miniDone(g, level, score, o || {}, S),
+      finish: (score, o) => miniDone(g, level, score, o || {}, S, live),
     };
     let game = null;
     const begin = () => {
-      S.timers.forEach(clearTimeout); S.timers = [];
+      S.timers.forEach(clearTimeout); S.timers = []; S.gen++;
       S.over = false; S.used = { hints: 0, undos: 0 };
       H.fb('', ''); H.timer(null); H.main(null); H.tools([]);
       view.setArrows([]); view.setHighlights({});
@@ -7403,7 +7557,7 @@
     return ctl;
   };
   // A finished round: record it, pay for it and show the result card.
-  function miniDone(g, level, score, o, S) {
+  function miniDone(g, level, score, o, S, live) {
     if (S.over) return;
     S.over = true;
     setHooks({});
@@ -7412,8 +7566,9 @@
     celebrate(res, true);
     const tq = PG.miniToday(state.progress, g.id), cap = MINI_PAY.cap, unit = esc(miniUnit());
     if (o.won !== false && score > 0) { AU.play('win'); view.celebrate('win', -1, null, -1); } else AU.play('draw');
+    const gen = S.gen;
     setTimeout(() => {
-      if (state.screen !== 'mini') return;
+      if (!live(gen)) return;   // left, or already playing the next round
       const stat = (k, v) => '<div class="mini-stat"><small>' + esc(k) + '</small><b>' + v + '</b></div>';
       const m = modal('<div class="result-hero"><img class="mini-medal" src="' + miniArt(g) + '" alt=""><span class="result-badge">' + esc(mg(g, 'title')) + '</span>' +
         '<h2 class="result-title">' + esc(o.title || (score ? t('minis.res.well') : t('minis.res.over'))) + '</h2>' + (o.line ? '<p class="sub">' + esc(o.line) + '</p>' : '') +
@@ -7456,7 +7611,7 @@
         else if (!moves().length) { H.fb('bad', t('minis.tour.stuck', { n: T.path.length })); H.finish(MINI.tourScore(T.path.length, size, S.used), { won: T.path.length > all / 2, title: t('minis.tour.squares', { n: T.path.length }), line: t('minis.tour.stuckLine') }); }
         else H.fb('', '');
       };
-      if (animate) { T.busy = true; quickMove({ from, to: sq, capturedSq: -1, mover: 2 }, after); } else after();
+      if (animate) { T.busy = true; H.move({ from, to: sq, capturedSq: -1, mover: 2 }, after); } else after();
       return true;
     }
     H.tools([['hint', 'hint', t('minis.hint'), () => { S.used.hints++; T.hint = MINI.tourHint(cur(), T.path, size); H.fb('hint', t('minis.tour.hint')); draw(); AU.play('coach'); }],
@@ -7535,6 +7690,9 @@
     function over() {
       const r = MINI.pawnResult(T.st);
       if (r === null) return false;
+      // A Breakthrough move that threw the win away and ended the game at once (Black took the
+      // last pawn, or nobody can move): the round waits on the board for the take-back.
+      if (r !== 1 && T.slipNow) { H.fb('hint', t('minis.pawns.slip')); AU.play('coach'); return true; }
       const score = Math.max(0, MINI.pawnScore(r, T.mine) - S.used.hints * 10);
       H.fb(r === 1 ? 'ok' : 'bad', t(r === 1 ? 'minis.pawns.made' : r === -1 ? 'minis.pawns.first' : 'minis.pawns.stuck'));
       H.finish(score, { won: r === 1, title: t(r === 1 ? 'minis.pawns.won' : r === 0 ? 'minis.pawns.draw' : 'minis.pawns.lost'), line: r === 1 ? t('minis.pawns.wonLine', { n: T.mine }) : t(lv === 'break' ? 'minis.pawns.tipBreak' : 'minis.pawns.tipWar') });
@@ -7544,15 +7702,16 @@
       const mover = T.st.side;
       const after = () => { T.st = MINI.pawnPlay(T.st, m); T.last = m; T.busy = false; draw(); AU.play(m.cap !== undefined ? 'capture' : 'move'); if (!over() && then) then(); };
       T.sel = -1;
-      if (animate) { T.busy = true; quickMove({ from: m.from, to: m.to, capturedSq: m.cap === undefined ? -1 : m.cap, mover }, after); } else after();
+      if (animate) { T.busy = true; H.move({ from: m.from, to: m.to, capturedSq: m.cap === undefined ? -1 : m.cap, mover }, after); } else after();
     }
     function mine(from, to, animate) {
       const m = MINI.pawnMoves(T.st).find((x) => x.from === from && x.to === to);
-      if (!m || T.busy || T.st.side !== 1) return false;
+      if (!m || T.busy || T.st.side !== 1 || MINI.pawnResult(T.st) !== null) return false;
       // the Breakthrough: did this move throw away a win that was there?
       const before = { st: T.st, mine: T.mine, last: T.last };
       const slipped = lv === 'break' && !T.slip && MINI.pawnWins(T.st) && MINI.pawnWins(MINI.pawnPlay(T.st, m)) === false;
       T.mine++; view.setArrows([]); H.fb('', '');
+      T.slipNow = slipped;
       if (slipped) { T.slip = before; tools(); }
       play(m, animate, () => {
         T.busy = true;
@@ -7566,13 +7725,13 @@
     }
     function takeBack() {
       if (T.busy || !T.slip) return;
-      Object.assign(T, T.slip, { slip: null, sel: -1 });
+      Object.assign(T, T.slip, { slip: null, slipNow: false, sel: -1 });
       S.used.undos++;
       view.setArrows([]); H.fb('', t('minis.pawns.again'));
       tools(); draw();
     }
     function tools() {
-      const list = [['hint', 'hint', t('minis.hint'), () => { if (T.busy || T.st.side !== 1) return; S.used.hints++; const b = MINI.pawnBest(T.st); view.setArrows([{ from: b.from, to: b.to, color: '#2fd8ff' }]); H.fb('hint', t('minis.pawns.hint', { from: MINI.name(b.from), to: MINI.name(b.to) })); AU.play('coach'); }]];
+      const list = [['hint', 'hint', t('minis.hint'), () => { if (T.busy || T.st.side !== 1 || MINI.pawnResult(T.st) !== null) return; S.used.hints++; const b = MINI.pawnBest(T.st); view.setArrows([{ from: b.from, to: b.to, color: '#2fd8ff' }]); H.fb('hint', t('minis.pawns.hint', { from: MINI.name(b.from), to: MINI.name(b.to) })); AU.play('coach'); }]];
       if (T.slip) list.push(['undo', 'undo', t('minis.pawns.takeBack'), takeBack]);
       H.tools(list);
     }
@@ -7580,13 +7739,13 @@
     draw();
     return {
       onSquare(sq) {
-        if (T.busy || T.st.side !== 1) return;
+        if (T.busy || T.st.side !== 1 || MINI.pawnResult(T.st) !== null) return;
         if (T.sel >= 0 && mine(T.sel, sq, true)) return;
         T.sel = T.st.w.includes(sq) ? sq : -1;
         if (T.sel >= 0) AU.play('select');
         draw();
       },
-      canDrag: (sq) => !T.busy && T.st.side === 1 && T.st.w.includes(sq),
+      canDrag: (sq) => !T.busy && T.st.side === 1 && MINI.pawnResult(T.st) === null && T.st.w.includes(sq),
       onDrop: (f, tq) => mine(f, tq, false),
     };
   };
@@ -7635,7 +7794,7 @@
           T.busy = true; H.later(() => { T.busy = false; nextBoard(); }, 1100);
         }
       };
-      if (animate) { T.busy = true; quickMove({ from, to, capturedSq: -1, mover: 5 }, after); } else after();
+      if (animate) { T.busy = true; H.move({ from, to, capturedSq: -1, mover: 5 }, after); } else after();
       return true;
     }
     H.tools([['hint', 'eye', t('minis.queen.show'), () => { T.peek = true; T.hinted = true; S.used.hints++; draw(); H.later(() => { T.peek = false; draw(); }, 2500); }]]);
@@ -7663,7 +7822,7 @@
     }
     function next() {
       T.k++;
-      if (T.k >= sizes.length) { H.finish(T.total, { title: t('minis.mem.done'), line: t('minis.mem.doneLine', { n: T.total, of: sizes.length }) }); return; }
+      if (T.k >= sizes.length) { H.finish(T.total, { title: T.total ? t('minis.mem.done') : '', line: t('minis.mem.doneLine', { n: T.total, of: sizes.length }) }); return; }
       T.want = MINI.memoryPosition(seed + T.k * 104729, sizes[T.k]); T.placed = new Map(); T.pick = 0;
       T.phase = 'look'; T.left = MINI.MEMORY_SECONDS;
       view.setBoard(T.want, null); view.setHighlights({});
@@ -7687,7 +7846,7 @@
         spots: T.want.filter((x) => !got.some((y) => y[0] === x[0] && y[1] === x[1])).map(([sq]) => ({ sq, color: '#2fd8ff', pulse: false })) });
       AU.play(c.perfect ? 'correct' : 'tap');
       H.body('<p class="say">' + (c.perfect ? t('minis.mem.perfect') : t('minis.mem.right', { n: c.right, of: T.want.length })) + '</p>');
-      H.fb(c.perfect ? 'ok' : 'hint', '+' + pts + ' points');
+      H.fb(c.perfect ? 'ok' : 'hint', t('minis.spot.points', { n: pts }));
       stats();
       H.main(T.k + 1 >= sizes.length ? t('common.finish') : t('minis.mem.next'), next);
     }
@@ -7727,7 +7886,7 @@
       const info = g.play(m);
       if (tq.outcome && tq.outcome.reason === 'checkmate') {
         T.mates++; AU.play('check');
-        quickMove(info, () => { view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: kingSquare(g.pos, g.pos.side) }); AU.play('correct'); H.fb('ok', t('minis.rush.mate')); stats(); H.later(next, 550); });
+        H.move(info, () => { view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: kingSquare(g.pos, g.pos.side) }); AU.play('correct'); H.fb('ok', t('minis.rush.mate')); stats(); H.later(next, 550); });
       } else {
         AU.play('wrong');
         view.setBoard(piecesOf(T.pos), null);
@@ -7804,7 +7963,7 @@
     },
     onlineEnd(result, reason, rating) {
       const G = state.game; if (!G || G.kind !== 'online') return;
-      if (rating) { G.online.rating = rating.after; G.online.ratingDelta = rating.after - rating.before; }
+      if (rating && Number.isFinite(+rating.after) && Number.isFinite(+rating.before)) { G.online.rating = Math.round(+rating.after); G.online.ratingDelta = Math.round(+rating.after - +rating.before); }   // numbers only: it is shown as HTML
       G.online.ended = true; clearTimeout(G.online.endWait);
       if (!G.g.outcome) G.g.finish(result, reason);
       endGame();

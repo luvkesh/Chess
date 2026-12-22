@@ -93,4 +93,26 @@ for (const [name, ms] of [['STRIKES', 3000], ['STORMS', 10000]]) {
   assert.deepStrictEqual(durs.map((m) => m[1]).sort(), FAMILIES.slice().sort(), name + ' has one effect per family');
   for (const m of durs) assert.strictEqual(+m[2], ms, name + ' ' + m[1] + ' lasts ' + m[2] + ' ms');
 }
+// Every family's strike, storm and touch on a piece ends on its own, and a tap (calm) clears a
+// storm within about half a second, puddles and cracks included (run headless on three.js).
+{
+  const g = global, keep = { window: g.window, document: g.document };
+  const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : /^create(Linear|Radial)Gradient$|^createPattern$/.test(k) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  g.window = g; g.document = { createElement: () => ({ getContext: () => ctx2d, style: {} }), createElementNS: () => ({ style: {}, getContext: () => ctx2d }) };
+  require('vm').runInThisContext(require('fs').readFileSync(require('path').join(__dirname, '../vendor/three.bundle.js'), 'utf8'));
+  let now = 1000;
+  const realNow = performance.now; performance.now = () => now;
+  const E = EL(THREE, { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), level: () => 2, rich: () => true, wake() {}, floorY: () => 0 });
+  const run = (max) => { let t = 0; for (; t < max; t += 33) { now += 33; if (!E.step(now, 0.033)) break; E.draw(600, 1); } return t; };
+  for (const fam of FAMILIES) {
+    E.clear(); E.strike(fam, 1, -2, { power: 1.5 });
+    assert(run(20000) <= EL.STRIKE_MS + 2500, fam + ' strike ends');
+    E.fate(fam, 'aura', 0, 0.5, 0, 0.1); E.fate(fam, 'hold', 0, 0.5, 0, 0.5, 0.1); E.fate(fam, 'end', 0, 0.5, 0, 1.6); E.fate(fam, 'tray', 0, 0.5, 0);
+    assert(run(20000) < 8000, fam + ' touch on a piece ends');
+    E.storm(fam, 0, 0, {}); run(2000);
+    assert(E.calm() && !E.storming(), fam + ' storm calms');
+    assert(run(20000) < 1200, fam + ' storm is gone soon after a tap');
+  }
+  performance.now = realNow; delete g.THREE; Object.assign(g, keep);
+}
 console.log('looks ok:', n, 'catalog looks,', SETS.size, 'sets,', BOARDS.size, 'boards,', ROOMS.size, 'rooms');

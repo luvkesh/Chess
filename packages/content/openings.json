@@ -6,7 +6,7 @@
    "name": "Italian Game",
    "side": "white",
    "access": "free",
-   "eco": "C50",
+   "eco": "C54",
    "summary": "Quick development, bishop aimed at f7, then a slow build-up with c3 and d3.",
    "moves": [
     "e2e4",
@@ -41,7 +41,7 @@
    "name": "Queen's Gambit Declined",
    "side": "white",
    "access": "free",
-   "eco": "D53",
+   "eco": "D55",
    "summary": "Offer the c-pawn to deflect Black from the centre; develop naturally and pressure d5.",
    "moves": [
     "d2d4",
@@ -107,7 +107,7 @@
    "name": "French Defence",
    "side": "black",
    "access": "free",
-   "eco": "C13",
+   "eco": "C14",
    "summary": "A solid pawn chain with e6 and d5; Black counter-attacks the centre with c5 and f6 later.",
    "moves": [
     "e2e4",
@@ -142,7 +142,7 @@
    "name": "Ruy Lopez",
    "side": "white",
    "access": "premium",
-   "eco": "C84",
+   "eco": "C90",
    "summary": "Pressure on the knight that defends e5; a rich, strategic game with long-term pressure.",
    "moves": [
     "e2e4",

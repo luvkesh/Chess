@@ -21,7 +21,7 @@ function readPatch(text, old) {
   try { m = JSON.parse(text); } catch (e) { return null; }
   if (!m || m.t !== 'presence' || !m.patch || typeof m.patch !== 'object' || Array.isArray(m.patch)) return null;
   const next = merge(old || {}, m.patch);
-  if (JSON.stringify(next).length > MAX_PRESENCE) return null;
+  if (new TextEncoder().encode(JSON.stringify(next)).length > MAX_PRESENCE) return null;   // bytes, not characters
   return next;
 }
 
@@ -47,4 +47,25 @@ function goodOrigin(origin) {
   } catch (e) { return false; }
 }
 
-module.exports = { merge, readPatch, allow, goodRoom, goodOrigin, MAX_PRESENCE, MAX_PEERS };
+// A page's peer id. Every page sees every other page's id, so an id a page could simply ask for
+// would let anyone in a room take over someone else's line (and their place in a game). A page
+// instead keeps a secret key that never leaves its line, and its id is derived from that key: the
+// same key always gets the same id back after a dropped line, and nobody else can make it.
+// `taken(id)` says whether a line with that id is open now.
+const goodKey = (k) => typeof k === 'string' && /^[a-z0-9]{16,64}$/.test(k);
+async function peerOf(key) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('chackmate-peer:' + key));
+  return 'p' + Array.from(new Uint8Array(d).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+const randomPeer = () => 'p' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+async function peerFor(params, taken) {
+  const key = params.get('key');
+  if (goodKey(key)) return { peer: await peerOf(key), replace: true };
+  // Pages built before keys asked for their id outright (8 characters): they still get it, but
+  // only while nobody holds it, so they cannot push another page off its line.
+  const asked = params.get('peer');
+  if (asked && /^p[a-z0-9]{8}$/.test(asked) && !taken(asked)) return { peer: asked, replace: false };
+  return { peer: randomPeer(), replace: false };
+}
+
+module.exports = { merge, readPatch, allow, goodRoom, goodOrigin, goodKey, peerOf, peerFor, MAX_PRESENCE, MAX_PEERS };

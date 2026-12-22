@@ -953,7 +953,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .cbtn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 0; background: transparent; color: var(--gold-2); cursor: pointer; padding: 0; }
 .cbtn:hover { background: rgba(232, 194, 122, 0.12); } .cbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .cbtn .ico { width: 17px; height: 17px; }
-.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; }
+.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; min-height: 24px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; }
 .coach .ctext[tabindex="-1"] { cursor: default; }
 .coach .ctext strong { font-weight: 600; color: #fff3dc; }
 .coach:not(.open) .ctext { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1142,6 +1142,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .actionbar .btn { border-radius: 999px; border-color: transparent; background: transparent; min-height: 44px; padding: 0 16px; font: 500 13.5px/1 var(--body); flex: none; }
 .actionbar .btn:hover:not(:disabled) { background: rgba(232, 194, 122, 0.1); }
 .actionbar .btn.primary, .actionbar .btn.gold { font-size: 11.5px; }
+.actionbar :is(.btn.primary, .btn.gold), .actionbar :is(.btn.primary, .btn.gold):hover:not(:disabled) { background: var(--gold-grad); border-color: var(--gold-rim); }
 .actionbar .btn.warn { border-color: rgba(255, 122, 110, 0.6); color: #ffd6d1; }
 .actionbar .sep { width: 1px; height: 24px; background: var(--line-2); margin: 0 4px; flex: none; }
 .evalbar { position: absolute; left: max(16px, var(--safe-l)); top: 50%; transform: translateY(-50%); width: 12px; height: min(46vh, 420px); border-radius: 999px; overflow: hidden; background: #2b2420; border: 1px solid var(--line-2); z-index: 6; }
@@ -1551,6 +1552,12 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .stats { grid-template-columns: repeat(2, 1fr); }
   .stat.big { grid-row: auto; grid-column: 1 / -1; flex-direction: row; text-align: left; }
 }
+/* iPads and small laptops: the item card is one column, so its picture moves to the top; it starts
+   below the close button and Rooky instead of hiding half of the close button */
+@media (min-width: 901px) and (max-width: 1100px) and (min-height: 501px) {
+  .modal .card.museum-card { padding-top: 78px; }
+  .museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-right: 0; }
+}
 @media (max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   :root { --nav-h: 62px; }
   .links, .mepill .who, .prem-btn span { display: none; }
@@ -1636,6 +1643,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .side.min .moves-wrap, .side.min .move-form, .side.min .rv-body { display: none; }
   .side.min > header { border-bottom-color: transparent; }
   .side.min #coach-slot:not(:empty) { border-top: 1px solid var(--line); }
+  .side.min #coach-slot { flex: 0 1 auto; min-height: 0; }   /* the folded sheet has no set height: the card scrolls inside it instead of losing its buttons past its edge */
   .lesson { bottom: calc(var(--safe-b) + 10px); height: 42vh; }
   .lesson header { padding: 10px 14px 9px; gap: 12px; } .lesson header img { width: 42px; height: 42px; } .lesson header h3 { font-size: 20px; margin-top: 4px; }
   .lesson .content { padding: 12px 14px; } .lesson .say { font-size: 17px; } .lesson .prompt { font-size: 19px; }
@@ -1652,7 +1660,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .evalbar { display: none; }
   .actionbar { left: 50%; bottom: calc(var(--safe-b) + 10px); max-width: calc(100% - 20px); gap: 0; }
   .actionbar .btn.coach-btn { min-height: 44px; }
-  .actionbar .btn span.lbl { display: none; }
+  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actionbar .btn { padding: 0 12px; } .actionbar .sep { margin: 0 2px; }
   .rule { grid-template-columns: 72px 1fr; gap: 10px; padding: 10px; } .rule .rb-pic { width: 72px; }
 }
@@ -1676,7 +1684,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   #coach-slot { max-height: min(80%, calc(100% - 66px)); }   /* the header stays above it, so its end can scroll into view */
   .evalbar { height: 40vh; }
   .actionbar { bottom: calc(var(--safe-b) + 8px); padding: 4px; } .actionbar .btn { min-height: 38px; padding: 0 11px; }
-  .actionbar .btn span.lbl { display: none; }
+  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* Phone menus: every card row becomes one column of wide cards, rows that held a label
    beside a control stack them, and nothing runs off the right edge. */
@@ -1800,6 +1808,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .tl-btn[aria-pressed="false"] { color: #a08060; }
 .tl-btn .ico { width: 17px; height: 17px; }
 @media (max-width: 1199px) { body:has(#modals .modal) .guide { display: none; } }
+/* at the table he stands in by the board, where a pop-up's buttons (Settings' Done) come: he steps out while one is open */
+body.ingame:has(#modals .modal) .guide { display: none; }
 @media (max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .guide { right: 10px; bottom: calc(76px + var(--safe-b)); }
   .guide .narrator { width: 50px; height: 50px; transition: transform .3s var(--ease), opacity .3s; }
@@ -1894,7 +1904,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .hud-top .pz-streak.hot .ico { color: #ff9a3c; filter: drop-shadow(0 0 6px rgba(255, 140, 50, 0.7)); }
 .hud-top .pz-streak .faint { color: var(--muted); font-size: 12px; }
 .hud-top .pz-streak .short { display: none; }
-@media (max-width: 420px) { .hud-top:has(.pz-streak) .title { display: none; } .hud-top .pz-streak .full { display: none; } .hud-top .pz-streak .short { display: inline; } .hud-top .pz-streak { gap: 5px; } }
+/* up to 480 px: at 421-470 px (430 px phones) the full "Streak" label pushed the settings button off the right edge */
+@media (max-width: 480px) { .hud-top:has(.pz-streak) .title { display: none; } .hud-top .pz-streak .full { display: none; } .hud-top .pz-streak .short { display: inline; } .hud-top .pz-streak { gap: 5px; } }
 /* 320-360 px phones: the rating pill keeps its star and number, so the full-screen and settings buttons fit */
 @media (max-width: 360px) { .hud-top #pz-rating { font-size: 0; } .hud-top #pz-rating b, .hud-top #pz-rating span { font-size: 13px; } }
 .hud-top .pz-streak.bump { animation: pzBump .6s var(--ease); }
@@ -1954,6 +1965,18 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 }
 .actionbar.tight .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out by screen readers */
 .actionbar.tight .btn { padding: 0 12px; }
+/* phones on their side (667 x 375): when the icons alone still run past the bar, they sit closer so Resign is not hidden past its end */
+@media (max-width: 900px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .actionbar.tight .btn { padding: 0 7px; } }
+@media (max-width: 600px) and (orientation: landscape) { .actionbar.tight .btn { padding: 0 3px; } }   /* 568 x 320 */
+/* Short landscape windows (a laptop at 200% zoom is 640 x 400): the icon-only bar still ran past its
+   edge and hid Draw and Resign; slimmer buttons fit all of them. The mini-games' score row needs the
+   room its Back label took, which ran Settings off the window. Lesson step dots fit the narrow panel. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .actionbar.tight { gap: 0; } .actionbar.tight .btn { padding: 0 7px; } .actionbar.tight .sep { margin: 0 2px; }
+  .hud-top:has(.mini-stats) .backbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hud-top:has(.mini-stats) .backbtn { padding: 0 12px; }
+  .lesson footer .dots { gap: 6px; } .lesson footer .dots i { width: 10px; height: 10px; }   /* the nine-step xiangqi lessons cut their first dot */
+}
 /* Landscape phones: an item's picture sits beside its words (stacked, the picture filled the whole window) */
 @media (max-height: 500px) and (orientation: landscape) {
   .museum { grid-template-columns: minmax(0, 0.85fr) 1fr; gap: 16px; }
@@ -1996,7 +2019,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .board2d { position: fixed; z-index: 1; display: none; }
 body.ingame .board2d { display: block; }
 .board2d.away { visibility: hidden; }
-.b2-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden;
+/* the squares keep a-to-h order in Arabic and Urdu too (a right-to-left grid mirrored the board and put arrows on the wrong squares) */
+.b2-board { direction: ltr; display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden;
   box-shadow: 0 0 0 3px #3a2416, 0 0 0 4px rgba(232, 194, 122, 0.55), 0 24px 60px rgba(0, 0, 0, 0.55); touch-action: none; user-select: none; }
 .b2-sq { position: relative; display: grid; place-items: center; border: 0; padding: 0; margin: 0; min-width: 0; aspect-ratio: 1; cursor: pointer; font: inherit; color: inherit; }
 .b2-sq.lt { background: #ecd9b8; } .b2-sq.dk { background: #a8744a; }

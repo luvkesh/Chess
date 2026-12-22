@@ -86,6 +86,24 @@ function ChacklateScene(canvas, options) {
   function releaseTextures(old, now) {
     old.forEach((t) => { if (!now.has(t)) t.dispose(); });
   }
+  // The same for the meshes' buffers. The pieces' geometries live in the set caches and were
+  // never let go, so each set shown on the table or drawn for a menu picture (the collection
+  // draws dozens) stayed in GPU memory for good. A geometry used again is simply uploaded again.
+  function geometriesOf(root, out = new Set()) {
+    root.traverse((m) => { if (m.geometry && m.geometry.isBufferGeometry) out.add(m.geometry); });
+    return out;
+  }
+  function releaseGeometries(old, now) {
+    old.forEach((g) => { if (!now.has(g)) g.dispose(); });
+  }
+  // what the pieces hold on the GPU, before they are rebuilt; release(...) lets go of what the
+  // table no longer draws
+  const heldBy = (root) => ({ tex: texturesOf(root), geo: geometriesOf(root) });
+  // (what the museum's live stage shows stays too: a dispose frees it in both renderers)
+  function releaseHeld(was) {
+    releaseTextures(was.tex, texturesOf(stageScene, texturesOf(scene)));
+    releaseGeometries(was.geo, geometriesOf(stageScene, geometriesOf(scene)));
+  }
 
   // ------------------------------------------------------------------ scene graph
   const scene = new THREE.Scene();
@@ -282,15 +300,15 @@ function ChacklateScene(canvas, options) {
     const turned = stance(setId) !== stance(id);
     setId = P.SETS[id] ? id : 'regency';
     if (turned) for (const s of sprites) if (!s.anim && !s.grave) s.yaw = baseYaw(s.piece, s.sq);
-    const before = texturesOf(pieceGroup);
+    const before = heldBy(pieceGroup);
     for (const s of sprites.concat(graveyard)) rebuildSprite(s);
-    // the old set's painted textures come off the GPU (they upload again if it comes back)
-    releaseTextures(before, texturesOf(scene));
+    // the old set's painted textures and meshes come off the GPU (they upload again if it comes back)
+    releaseHeld(before);
     warm();
     // a set modelled in Blender swaps its meshes in once its pack has arrived
     if (P.pending(setId)) {
       const want = setId;
-      P.ready(want).then((ok) => { if (ok && setId === want) { const was = texturesOf(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseTextures(was, texturesOf(scene)); warm(); requestRender(); } });
+      P.ready(want).then((ok) => { if (ok && setId === want) { const was = heldBy(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseHeld(was); warm(); requestRender(); } });
     }
   }
   // New materials have their shaders compiled before they are drawn. Drawing first would
@@ -797,7 +815,12 @@ function ChacklateScene(canvas, options) {
   }
   // a short jolt of the camera at a hit (on top of any element shake)
   let jolt = 0, joltAt = 0;
-  function bump(k) { if (!animations || window.__SHOT) return; jolt = Math.max(k, jolt * Math.exp(-(performance.now() - joltAt) / 170)); joltAt = performance.now(); }
+  // effects that wait a moment to start (a capture's burst, a win's confetti): forgotten when the
+  // board is replaced, a new game starts, the menus take the table or a tap ends the celebration
+  const fxTimers = new Set();
+  function later(fn, ms) { const id = setTimeout(() => { fxTimers.delete(id); fn(); }, ms); fxTimers.add(id); }
+  function dropLater() { for (const id of fxTimers) clearTimeout(id); fxTimers.clear(); }
+  function bump(k) { if (!animations || window.__SHOT || reducedMotion()) return; jolt = Math.max(k, jolt * Math.exp(-(performance.now() - joltAt) / 170)); joltAt = performance.now(); }
 
   // ------------------------------------------------------------------ capture scenes
   // A capture is one continuous sequence: the attacker sets off from its own square and the
@@ -1521,6 +1544,7 @@ function ChacklateScene(canvas, options) {
       mate = null;
     }
     clearTimeout(stormWait); stormWait = 0;
+    dropLater();
     if (EL) EL.calm();
     requestRender();
   }
@@ -1583,7 +1607,7 @@ function ChacklateScene(canvas, options) {
   function applyCamera() {
     if (fly.on) flyCamera(); else orbitCamera();
     if (fly.glide) blendGlide();
-    if (EL && !fly.on) { const k = EL.shake(); camera.position.x += k.x; camera.position.y += k.y; camera.position.z += k.z; }
+    if (EL && !fly.on && !reducedMotion()) { const k = EL.shake(); camera.position.x += k.x; camera.position.y += k.y; camera.position.z += k.z; }
     if (jolt && !fly.on) {
       const k = jolt * Math.exp(-(performance.now() - joltAt) / 170) * Math.cos((performance.now() - joltAt) / 22);
       if (Math.abs(k) < 0.001 && performance.now() - joltAt > 200) jolt = 0;
@@ -2055,7 +2079,9 @@ function ChacklateScene(canvas, options) {
     const hadBloom = bloomOn(), hadLvl = lvl();
     fullDetail = on;
     govN = 0;
+    const was = heldBy(pieceGroup);
     for (const sp of sprites.concat(graveyard)) if (sp.obj) rebuildSprite(sp);
+    releaseHeld(was);   // the other build of the pieces ('show' or 'play') comes off the GPU
     detailChanged(hadBloom, hadLvl);
   }
   function detailChanged(hadBloom, hadLvl) {
@@ -2799,7 +2825,10 @@ function ChacklateScene(canvas, options) {
     renderer.setRenderTarget(null);
     renderer.setClearColor('#120a07', 1);
     renderer.toneMapping = prevT;
+    // the pictured pieces' meshes and textures (another set's, often) leave the GPU unless the table uses them
+    const held = heldBy(s2);
     dispose();
+    releaseHeld(held);
     W.trimEnvironments(renderer, 2, [scene.environment]);
     // The pixels are read back without waiting on the GPU where WebGL 2 allows it: the plain
     // read stops the page until the picture is drawn, a long freeze on a slow phone.
@@ -2926,9 +2955,12 @@ function ChacklateScene(canvas, options) {
     // Whatever the old item's materials used and the new one doesn't comes off the GPU too.
     function drop(b) {
       const free = () => {
-        const old = texturesOf(b.scene);
+        const old = heldBy(b.scene);
         b.dispose();
-        releaseTextures(old, built && built !== b ? texturesOf(built.scene) : new Set());
+        // kept: what the next item and the table itself use (a dispose frees it in both renderers)
+        const keep = { tex: texturesOf(scene), geo: geometriesOf(scene) };
+        if (built && built !== b) { texturesOf(built.scene, keep.tex); geometriesOf(built.scene, keep.geo); }
+        releaseTextures(old.tex, keep.tex); releaseGeometries(old.geo, keep.geo);
         W.trimEnvironments(r, 1, built && built !== b ? [built.scene.environment] : []);
       };
       if (b.compiling) b.compiling.then(free); else free();
@@ -3025,6 +3057,7 @@ function ChacklateScene(canvas, options) {
     ready: () => new Promise((r) => { if (drawnOnce) r(); else { readyWaits.push(r); requestRender(); } }),
     setBoard(pieces, captured) {
       endCine(false, true);
+      dropLater();
       if (mate) { dropMate(); mate = null; if (stormWait === -1) stormWait = 0; }
       sprites.forEach(dropSprite);
       sprites = pieces.map(([sq, piece]) => makeSprite(piece, sq));
@@ -3095,7 +3128,7 @@ function ChacklateScene(canvas, options) {
     zoom: () => ({ now: cam.tZoom, min: ZOOM_MIN, max: ZOOM_MAX }),
     // Home-screen showcase: a low, slowly circling view across the board.
     setAttract(on, instant) {
-      stopFly(true); if (on) dropMate();
+      stopFly(true); if (on) { dropMate(); dropLater(); if (EL) EL.calm(); }
       if (cam.intro) endIntro(true);
       attract = on;
       if (on) { const a = attractPose(); cam.tPitch = a.pitch; cam.tLookY = a.lookY; cam.tZoom = 1; }
@@ -3145,6 +3178,7 @@ function ChacklateScene(canvas, options) {
     intro(done) {
       stopFly(true); dropMate(); mate = null;
       clearTimeout(stormWait); stormWait = 0;
+      dropLater();
       if (EL) EL.clear();
       if (introDone) { const cb = introDone; introDone = null; cb(); }
       if (!animations || reducedMotion() || !room) { cam.intro = null; cam.free = 0; if (done) done(); return 0; }
@@ -3222,9 +3256,9 @@ function ChacklateScene(canvas, options) {
         const vx = victim.x, vz = victim.z;
         const impact = now + dur * 0.8;
         if (!quick && captureFxOn && fx.capture && fx.capture.kind !== 'none') {
-          setTimeout(() => spawn(fx.capture.kind, vx, 0.4, vz, fx.capture.colors, fx.capture.kind === 'sparks' ? 46 : 30), Math.max(0, impact - performance.now()));
+          later(() => spawn(fx.capture.kind, vx, 0.4, vz, fx.capture.colors, fx.capture.kind === 'sparks' ? 46 : 30), Math.max(0, impact - performance.now()));
         }
-        if (!quick && !(o && o.elements === false)) setTimeout(() => strikeAt(vx, vz), Math.max(0, impact - performance.now()));
+        if (!quick && !(o && o.elements === false)) later(() => strikeAt(vx, vz), Math.max(0, impact - performance.now()));
         victim.anim = { type: 'grave', start: impact, dur: quick ? 220 : 560, fx: vx, fz: vz, tx: gx, tz: gz, fyaw: victim.yaw, done: () => toGrave(victim) };
       }
       if (castleRook) {
@@ -3271,7 +3305,7 @@ function ChacklateScene(canvas, options) {
         if (animations && fx.victory && fx.victory.kind !== 'none') {
           const v = fx.victory;
           const at = w ? [w.x, 1.4, w.z] : [0, 1.2, 0];
-          const burst = (dx, dz, delay) => setTimeout(() => spawn(v.kind === 'fireworks' ? 'firework' : v.kind === 'petals' ? 'petals' : v.kind === 'sparks' ? 'sparks' : 'confetti', at[0] + dx, at[1] + (v.kind === 'fireworks' ? 2 : 0), at[2] + dz, v.colors, v.kind === 'fireworks' ? 80 : 100), delay + hit);
+          const burst = (dx, dz, delay) => later(() => spawn(v.kind === 'fireworks' ? 'firework' : v.kind === 'petals' ? 'petals' : v.kind === 'sparks' ? 'sparks' : 'confetti', at[0] + dx, at[1] + (v.kind === 'fireworks' ? 2 : 0), at[2] + dz, v.colors, v.kind === 'fireworks' ? 80 : 100), delay + hit);
           burst(0, 0, 500);
           if (v.kind === 'fireworks') { burst(-2, -1, 900); burst(2, 1, 1300); }
           if (v.kind === 'confetti') burst(0, 0, 900);

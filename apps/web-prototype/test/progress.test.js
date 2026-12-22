@@ -11,6 +11,9 @@ const day = (d) => Date.parse('2026-10-' + String(d).padStart(2, '0') + 'T12:00:
 let prev = 0;
 for (let xp = 0; xp < 20000; xp += 137) { const l = PG.levelFor(xp); assert(l.level >= prev); assert(l.title); assert(l.into >= 0 && l.into < l.need); prev = l.level; }
 assert.strictEqual(PG.levelFor(0).level, 1);
+// The top level keeps its bar full instead of running past 100%; bad XP reads as none.
+{ const top = PG.levelFor(1e9); assert.strictEqual(top.level, 99); assert(top.max && top.into === top.need); }
+for (const x of [-5, NaN, undefined, 'x']) { const l = PG.levelFor(x); assert(l.level === 1 && l.into === 0, String(x)); }
 
 // A first win against Truffle grants achievements and XP; instant resignations do not farm XP.
 let s = PG.fresh();
@@ -213,6 +216,39 @@ assert(/Premium/.test(PJ.unlockText(catalog.items.find((i) => i.unlock.type === 
 for (const e of campaign.eras) for (let i = 0; i < e.stages.length; i++) PJ.journeyStage(s, e.id, i, day(8));
 assert(s.achievements['era-4'] && s.achievements['era-all']);
 assert(catalog.items.filter((i) => i.unlock.type === 'journey').every((i) => PJ.isUnlocked(s, i)));
+// the journey survives a save and reload, and a finished era pays nothing again
+{
+  const back = PJ.migrate(JSON.parse(JSON.stringify(s)));
+  assert(campaign.eras.every((e) => PJ.journeyInfo(back, e.id).done && PJ.journeyInfo(back, e.id).count === e.stages.length), 'journey restored');
+  back.missions = { date: PJ.today(new Date(day(9))), list: [{ id: 'win-1', n: 0, done: false }], bonus: false };
+  back.streak.last = PJ.today(new Date(day(9)));
+  const xp = back.xp;
+  for (const e of campaign.eras) for (let i = 0; i < e.stages.length; i++) { const o = PJ.journeyStage(back, e.id, i, day(9)); assert(!o.eraDone && !o.achievements.length && !o.unlocked.length); }
+  assert.strictEqual(back.xp, xp, 'replaying the journey grants no XP');
+  // a damaged era record cannot stop the Journey page drawing, or an era from being finished
+  const bad = PJ.migrate({ v: 1, journey: { egypt: { done: '2026-10-01' }, greece: { stages: 'x', done: false } } });
+  assert.strictEqual(PJ.journeyInfo(bad, egypt.id).done, true);
+  for (let i = 0; i < greece.stages.length; i++) PJ.journeyStage(bad, greece.id, i, day(9));
+  assert(PJ.journeyInfo(bad, greece.id).done, 'a damaged era can still be finished');
+}
+// an era's lesson counts toward the lesson missions
+{
+  const t = PJ.fresh(); const d = PJ.today(new Date(day(9)));
+  t.missions = { date: d, list: [{ id: 'lesson-1', n: 0, done: false }], bonus: false };
+  const li = egypt.stages.findIndex((x) => x.kind === 'lesson');
+  assert(PJ.journeyStage(t, egypt.id, li, day(9)).missions.some((m) => m.id === 'lesson-1'), 'era lesson completes a lesson mission');
+  t.missions = { date: d, list: [{ id: 'lesson-1', n: 0, done: false }], bonus: false };
+  assert(!PJ.journeyStage(t, egypt.id, 0, day(9)).missions.length, 'a tale is not a lesson');
+}
+// a damaged mission list (or one naming a mission no longer in the game) never breaks the day
+{
+  const d = PJ.today(new Date(day(9)));
+  const t = PJ.migrate({ v: 1, missions: { date: d, list: [null, 5, { id: 'win-1', n: 'x' }, { id: 'gone-mission', n: 0 }], bonus: false } });
+  assert.deepStrictEqual(t.missions.list.map((r) => r.id), ['win-1']);
+  assert.strictEqual(t.missions.list[0].n, 0);
+  const o = PJ.gameFinished(t, { mode: 'ai', level: 0, won: true, plies: 30, sans: [] }, day(9));
+  assert(o.missions.some((m) => m.id === 'win-1') && o.missionsAll, 'the day can still be completed');
+}
 
 // Choco Coins: earned by play in fixed amounts with daily limits, spent only on level looks in reach.
 s = PG.fresh();
@@ -311,6 +347,12 @@ assert(back.bought.includes(near.id) && back.coins === 10);
 const old = PG.fresh(); delete old.coins; delete old.earned; delete old.bought;
 const mig = PG.migrate(old);
 assert(mig.coins === 0 && Array.isArray(mig.bought) && mig.earned.by);
+// a look you do not own cannot be equipped, and one Premium gave goes back to the default when Premium ends
+{ const q = PG.fresh(), prem = catalog.items.find((i) => i.unlock.type === 'premium' && i.category === 'board');
+  assert(!PG.equip(q, prem) && q.equipped.board === catalog.defaults.board, 'cannot equip what you do not own');
+  q.premium = true; assert(PG.equip(q, prem) && PG.equipped(q, 'board').id === prem.id);
+  q.premium = false; assert.strictEqual(PG.equipped(q, 'board').id, catalog.defaults.board, 'a lapsed Premium board falls back');
+  const neg = PG.migrate(Object.assign(PG.fresh(), { coins: -500 })); assert.strictEqual(neg.coins, 0, 'a purse never loads negative'); }
 
 // Developer mode can grant any item on this device; grants survive a save and reload.
 {
@@ -466,6 +508,26 @@ console.log('progress ok');
   assert.deepStrictEqual(P2.migrate(old).perf.games, []);
   for (let i = 0; i < 450; i++) P2.gameFinished(st, g({ won: i % 2 === 0, lost: i % 2 === 1 }), day(4) + i);
   assert(P2.perfOf(st).games.length <= 400, 'at most 400 games kept');
+  // all time still counts every game, not only the 400 kept for the charts
+  const all = P2.perfView(st, 0, day(4) + 1000).wdl;
+  assert.deepStrictEqual(all, { w: 1 + 225, d: 1, l: 1 + 225 }, 'all-time record counts past the kept games');
+  // a save from before the all-time record starts it from the games it has
+  const noTot = JSON.parse(JSON.stringify(st)); delete noTot.perf.tot;
+  const nt = P2.perfView(P2.migrate(noTot), 0, day(4) + 1000).wdl;
+  assert.strictEqual(nt.w + nt.d + nt.l, 400);
+  // a damaged save never shows a rating below the floor, NaN points or a made-up result
+  const bad = P2.migrate({ v: 1, perf: { r: -500, n: 3, tot: { w: 'x' }, games: [{ t: day(1), res: 'w', r: -500 }, { t: 'x', res: 'w', r: 900 }, { t: day(1), res: 'zz', r: 900 }, { t: day(2), res: 'd', r: 820, s: { tactics: NaN, defence: 70 } }] } });
+  const bv = P2.perfView(bad, 0, day(3));
+  assert.strictEqual(bv.games.length, 1, 'damaged entries are dropped');
+  assert(bv.ratingNow >= 100, 'rating starts again from the friend\'s, never negative');
+  assert.deepStrictEqual(bv.wdl, { w: 0, d: 1, l: 0 });
+  assert.strictEqual(bv.skills.tactics.pts.length, 0, 'a NaN skill score is not drawn');
+  assert.strictEqual(bv.skills.defence.avg, 70);
+  // a placement level out of range still starts the rating at a friend's strength
+  const odd = P2.fresh(); odd.placement = { chapter: 1, level: 12 };
+  assert.strictEqual(P2.perfOf(odd).r, P2.FRIEND_RATING[7]);
+  odd.perf.r = 0; odd.placement.level = 2.5;
+  assert.strictEqual(P2.perfOf(odd).r, P2.FRIEND_RATING[2]);
   console.log('performance over time ok');
 }
 
