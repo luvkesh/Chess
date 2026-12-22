@@ -42,8 +42,11 @@ function ChacklateAudio() {
     musicWet.connect(verbSend);
     return ctx;
   }
+  // Nothing is made before the player's first tap or key: a context made earlier (a dialog's sound
+  // as the page opens) starts suspended and the browser warns about it in the console.
+  const gestured = () => !!ctx || typeof navigator === 'undefined' || !navigator.userActivation || navigator.userActivation.hasBeenActive;
   function ready() {
-    if (!init()) return false;
+    if (!gestured() || !init()) return false;
     // iOS may leave it 'suspended' or 'interrupted' (a call, the lock screen); a tap brings it back
     if (ctx.state !== 'running') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
     bank(pack); bank(under);   // decode the set's and the board's materials ahead of the first move
@@ -579,7 +582,7 @@ function ChacklateAudio() {
   // A whole pack (or part), fetched once.
   function whole(p) {
     if (!packs.has(p.url)) {
-      packs.set(p.url, fetch(p.url).then((r) => { if (!r.ok) throw new Error('missing'); return p.b64 ? r.text() : r.arrayBuffer(); })
+      packs.set(p.url, fetch(p.url).then((r) => { if (!found(r)) throw new Error('missing'); return p.b64 ? r.text() : r.arrayBuffer(); })
         .catch((e) => { packs.delete(p.url); throw e; }));
     }
     return packs.get(p.url);
@@ -595,7 +598,7 @@ function ChacklateAudio() {
     const req = fetch(p.url, { headers: { Range: 'bytes=' + a + '-' + (b - 1) } });
     if (p.ranges === undefined) p.probe = req;
     const r = await req.catch((e) => { p.probe = null; throw e; });
-    if (!r.ok) { p.probe = null; throw new Error('missing'); }
+    if (!found(r)) { p.probe = null; throw new Error('missing'); }
     if (r.status === 206) { p.ranges = true; return p.b64 ? unbase64(await r.text()) : r.arrayBuffer(); }
     p.ranges = false;
     if (!packs.has(p.url)) packs.set(p.url, p.b64 ? r.text() : r.arrayBuffer());
@@ -719,15 +722,20 @@ function ChacklateAudio() {
     const v = pickVoice(lang || 'en');
     const parts = phrases(text), my = queueId;
     if (music) duck(true);
+    let over = false;
+    const finish = () => { if (over) return; over = true; if (onEnd) onEnd(); };
     const next = (i) => {
-      if (my !== queueId) { if (onEnd) onEnd(); return; }   // cut short by something else: still finished
-      if (i >= parts.length) { duck(false); if (onEnd) onEnd(); return; }
+      if (over) return;
+      if (my !== queueId) { finish(); return; }   // cut short by something else: still finished
+      if (i >= parts.length) { duck(false); finish(); return; }
       const u = new SpeechSynthesisUtterance(parts[i]);
       if (v) u.voice = v;
       u.lang = v ? v.lang : speechTag(lang || 'en');
       u.rate = rate || 1; u.pitch = 1;
       u.onend = () => setTimeout(() => next(i + 1), /[,;:]$/.test(parts[i]) ? PAUSE.comma : PAUSE.stop);
-      u.onerror = () => { if (my !== queueId && onEnd) onEnd(); };
+      // cut short, or the device refused to speak (no voice, not allowed yet): the line is over, so
+      // the speaking ring, the ducked music and whoever waits on the line are not left hanging
+      u.onerror = () => { if (my === queueId) duck(false); finish(); };
       speechSynthesis.speak(u);
     };
     next(0);
@@ -746,6 +754,7 @@ function ChacklateAudio() {
   // are already in the player's language). In another language: the voice recorded in that
   // language for lessons, else the device's voice.
   async function say(text, rate) {
+    if (!canTalk()) return false;   // nothing speaks before the first tap
     stopSpeech();
     const L = here();
     if (L.id !== 'en') {
@@ -858,7 +867,7 @@ function ChacklateAudio() {
   }
   // A game call such as "check" or "mate.win", in the language of the chosen call voice.
   async function event(key) {
-    if (callVoice === 'off') return false;
+    if (callVoice === 'off' || !canTalk()) return false;
     let v = voiceInfo(callVoice);
     // A language with no recorded call voice says its calls with the device's voice.
     if (here().id !== 'en' && (!v || v.lang !== here().id) && V.events[here().id]) v = null;
@@ -888,7 +897,7 @@ function ChacklateAudio() {
     return words.concat(tail);
   }
   async function announce(san, old) {
-    if (!announceOn || callVoice === 'off') return false;
+    if (!announceOn || callVoice === 'off' || !canTalk()) return false;
     let v = voiceInfo(callVoice);
     if (here().id !== 'en' && (!v || v.lang !== here().id) && V.moves[here().id]) v = null;
     const lang = v ? v.lang : here().id;
@@ -910,19 +919,26 @@ function ChacklateAudio() {
   // bundle index every clip is fetched on its own.
   let bundles = null;
   const bundleParts = new Map();
+  // A host that answers a missing file with the page itself (status 200, text/html, many MB) is
+  // told apart by the type, and the page is not downloaded.
+  function found(r) {
+    if (r.ok && !/text\/html/i.test((r.headers && r.headers.get && r.headers.get('content-type')) || '')) return true;
+    try { if (r.body) r.body.cancel().catch(() => {}); } catch (e) { /* nothing to drop */ }
+    return false;
+  }
   function bundled(url) {
-    if (!bundles) bundles = fetch('bundle/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!bundles) bundles = fetch('bundle/index.json').then((r) => (found(r) ? r.json() : null)).catch(() => null);
     return bundles.then((b) => {
       const at = b && b.clips && b.clips[url];
       if (!at) return null;
       const p = b.parts[at[0]];
-      if (!bundleParts.has(p)) bundleParts.set(p, fetch(p).then((r) => { if (!r.ok) throw new Error('missing'); return r.text(); }).catch((e) => { bundleParts.delete(p); throw e; }));
+      if (!bundleParts.has(p)) bundleParts.set(p, fetch(p).then((r) => { if (!found(r)) throw new Error('missing'); return r.text(); }).catch((e) => { bundleParts.delete(p); throw e; }));
       return bundleParts.get(p).then((t) => unbase64(t.slice(at[1], at[2])));
     });
   }
   function lineClip(url) {
     if (!lineClips.has(url)) {
-      lineClips.set(url, bundled(url).then((own) => own || fetch(url).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }))
+      lineClips.set(url, bundled(url).then((own) => own || fetch(url).then((r) => { if (!found(r)) throw new Error('missing'); return r.arrayBuffer(); }))
         .then((b) => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej))).catch((e) => { lineClips.delete(url); throw e; }));
     }
     return lineClips.get(url);
@@ -939,7 +955,9 @@ function ChacklateAudio() {
       const viaDevice = () => loadIndex().then(() => { if (my !== queueId) return done(); if (!(mayUseDeviceIn(null, lang) && device(text, 0.95, lang || 'en', end))) end(); });
       // url may list several clips, best first (the chosen voice's, then Rooky's own)
       const urls = [].concat(url).filter(Boolean);
-      if (typeof fetch === 'undefined' || location.protocol === 'file:' || !urls.length) return viaDevice();
+      // a language nobody is recorded in yet (ar, bn, ru, ur) has no clips to look for
+      const inRecorded = !lang || lang === 'en' || V.voices.some((v) => v.lang === lang);
+      if (typeof fetch === 'undefined' || location.protocol === 'file:' || !urls.length || !inRecorded) return viaDevice();
       const clip = (i) => (i >= urls.length ? Promise.reject(new Error('missing')) : lineClip(urls[i]).catch(() => clip(i + 1)));
       clip(0).then((b) => {
         if (my !== queueId) return done();
@@ -1002,9 +1020,11 @@ function ChacklateAudio() {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     addEventListener('pagehide', leave);
-    // after a return (or an interruption) the first tap anywhere brings the sound and music back
+    // the first tap or key anywhere lets sound in (a touch's pointerdown does not count as one for
+    // the browser yet, so the game's own unlock there can come too early); after a return (or an
+    // interruption) the first tap brings the sound and music back
     const wake = () => {
-      if (!away && !(ctx && ctx.state !== 'running' && tapped)) return;
+      if (!away && tapped && !(ctx && ctx.state !== 'running')) return;
       away = false;
       if (ready()) { tapped = true; if (musicOn && !music) startMusic(); }
     };
