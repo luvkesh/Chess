@@ -7069,6 +7069,8 @@
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
       '<footer><button class="btn" id="dr-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button><button class="btn" id="dr-reset">' + icon('refresh') + ' ' + t('learn.dr.restart') + '</button><div class="grow"></div><button class="btn primary" id="dr-play" hidden>' + icon('play') + ' ' + t('learn.rv.fromHere') + '</button></footer></aside>');
+    // a move still on its way from a drill that was restarted or left must not land on the new one
+    const box = $('dr-moves'), live = () => state.screen === 'drill' && $('dr-moves') === box;
     $('dr-back').onclick = () => { AU.play('tap'); goBack(() => go('openings', o.side)); };
     $('dr-set').onclick = () => settingsModal();
     const fb = (kind, t) => { $('dr-fb').innerHTML = t ? newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>' : ''; gloss($('dr-fb').querySelector('.feedback')); };
@@ -7088,11 +7090,11 @@
       if (S.g.pos.side === me) return;
       S.busy = true;
       setTimeout(() => {
-        if (state.screen !== 'drill') return;
+        if (!live()) return;
         const info = S.g.playText(o.moves[S.i]);
         const note = o.notes[S.i];
         S.i++;
-        quickMove(info, () => { S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
+        quickMove(info, () => { if (!live()) return; S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
       }, 450);
     }
     function finish() {
@@ -7125,7 +7127,7 @@
       S.i++;
       AU.play(info.captured ? 'capture' : info.rook ? 'castle' : 'move');
       if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + I18N.text(o.notes[S.i - 1])); else fb('ok', info.san + '. ' + t('learn.ls.wellPlayed'));
-      quickMove(info, () => { show(info); advance(); });
+      quickMove(info, () => { if (!live()) return; show(info); advance(); });
       return true;
     }
     setHooks({
