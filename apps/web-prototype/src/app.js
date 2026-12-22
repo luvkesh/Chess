@@ -333,10 +333,12 @@
     if (readRev() > rev) adopt(true);
     try {
       const g = state.game && state.game.kind !== 'online' && !state.game.g.outcome ? state.game : null;
+      // a game not picked up again since the page loaded stays as it was saved (Home's Continue)
+      const kept = !state.game && saved.game && Array.isArray(saved.game.moves) && saved.game.moves.length ? saved.game : null;
       // a Xiangqi game in play is kept too; one not opened since the page loaded stays as it was saved
       const Q = state.xq, xq = Q ? (!Q.g.outcome && Q.g.moves.length ? { moves: Q.g.moves.map(X.uci), human: Q.human, kind: Q.kind, level: Q.level, setup: Q.setup } : null) : saved.xq || null;
       localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, setup: state.setup, progress: state.progress, account: state.account,
-        game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : null, xq }));
+        game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : kept, xq }));
       localStorage.setItem(REV_KEY, String(rev = Math.max(rev, readRev()) + 1));
       base = { coins: state.progress.coins, xp: state.progress.xp };
     } catch (e) {
