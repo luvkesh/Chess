@@ -20,6 +20,8 @@ Deployed 2026-12-11 to the owner's Cloudflare account as `chackmate-rt`: `wss://
 
 ## Test
 
-`node test/room.test.js` checks the room rules. For the whole game over a local copy: `npx wrangler@4 dev --port 8787`, then `RT=ws://127.0.0.1:8787 node apps/web-prototype/test/online.e2e.js` after building the game.
+`node test/room.test.js` checks the room rules. For the whole game over a local copy: `npx wrangler@4 dev --port 8787`, then `RT=ws://127.0.0.1:8787 node apps/web-prototype/test/online.e2e.js` after building the game. Without wrangler, `node test/local-relay.js 8787` runs the same room rules on this machine.
+
+Each page's peer id is derived from a secret key that only its own line carries (`peerFor` in `src/room-core.js`), so a page that sees another's id cannot dial in under it.
 
 Only pages from chacklate.com, its subdomains, *.pages.dev and localhost may connect. Room names, presence size (8 KB) and update rate (10 a second after a burst of 30) are limited in `src/room-core.js`.
