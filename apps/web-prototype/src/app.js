@@ -1331,6 +1331,10 @@
       if (go('lesson', a) === false) go(home, home === 'variant' ? a.variant : undefined);
       return;
     }
+    if (r.name === 'drill') {
+      if (go('drill', r.arg) === false) { const o = OPENINGS.find((x) => x.id === r.arg); go('openings', o ? o.side : 'white'); }
+      return;
+    }
     if (r.name === 'store' && r.arg === 'coins') { go('store', 'coins'); return; }
     go(r.name, r.arg);
   }
@@ -1426,6 +1430,8 @@
     }
     // Premium lessons and trainers stay shut whichever link leads there (puzzles, reviews, the rule book, Progress)
     if (name === 'lesson') { const lk = lockedLesson(arg); if (lk) { premiumModal(arg && arg.trainer ? t('learn.tr.usedWhy', { title: lk.title }) : t('learn.lockedLesson', { title: lk.title, n: lk.chapter }), COACH); return false; } }
+    // and so do Premium opening lines (the lab's list disables them; a link or Back reaches them too)
+    if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o && locked(o)) { premiumModal(t('collection.get.premium'), COACH); return false; } }
     if (arg === undefined && name === state.screen) {
       // A refresh of the screen on show (after a sync, say). Game screens keep their state.
       if (KIND[name] === 'hud') { renderNav(); return; }
@@ -3188,7 +3194,7 @@
     if (o) {
       const w = o.result === '1-0' ? WHITE : o.result === '0-1' ? BLACK : 0;
       ok = w === me || (!w && d.goal === 'draw');
-      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? t('learn.dj.mated') : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
+      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? (o.reason === 'checkmate' ? t('learn.dj.mated') : REASON_TEXT[o.reason] || t('learn.dj.notThisTime')) : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
     } else if (info && info.captured && Math.sign(info.captured) === me && Math.abs(info.captured) === E.P && d.goal === 'promote') { ok = false; why = t('learn.dj.pawnLost'); }
     else if (info && info.promo && Math.sign(info.mover) === me && d.goal === 'promote') {
       ok = !C.isHanging(g.pos, E.to88(info.to));
@@ -6898,6 +6904,7 @@
         const now = $('ls-fb');
         if (!now || now.dataset.wait !== tok) return;   // the player has moved on
         S.wait = false; delete now.dataset.wait;
+        if (S.answered) return;   // the clock ran out while the engine looked: "Time's up" stands
         const ck = r && r.check;
         if (!x.checked && ck && (ck.grade === 'excellent' || ck.grade === 'good')) { good(t('learn.tr.alsoGood')); return; }
         const w = ck ? M.warning(ck) : null;
