@@ -61,6 +61,7 @@ C.board('blitz', 'country').then((res) => {
   settings.club = { ratings: 'x', friends: [null, 7, { id: 'f1', ratings: 'r', name: 5 }], follow: {}, cid: 3 };
   const d = C.data();
   assert.deepStrictEqual([d.ratings.blitz.r, d.friends.length, d.friends[0].ratings.blitz, d.friends[0].name, Array.isArray(d.follow), typeof d.cid], [C.START, 1, C.START, 'Player', true, 'string']);
+  assert.ok(Number.isFinite(d.friends[0].since), 'a friend without a date gets one');
   settings.club = { ratings: { blitz: { r: 'high', g: null } } };
   assert.deepStrictEqual([C.data().ratings.blitz.r, C.data().ratings.blitz.g], [C.START, 0]);
   // What the game server sends is shown as HTML: ratings come out as numbers, leagues as known ones.

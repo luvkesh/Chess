@@ -202,7 +202,9 @@ function ChacklateCoach(E, strings) {
     if (!att.length) return false;
     const def = attackers(pos, sq, side);
     if (!def.length) return true;
-    return pts(pos)[att[0].kind] < pts(pos)[Math.abs(p)];
+    // the cheapest taker decides; a king never takes a defended piece (attackers are not listed by value)
+    const PT = pts(pos), cheapest = Math.min(...att.filter((a) => a.kind !== K).map((a) => PT[a.kind]));
+    return cheapest < PT[Math.abs(p)];
   }
   function hangingPieces(pos, side) {
     const out = [];

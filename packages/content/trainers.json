@@ -6,7 +6,7 @@
   {"id": "time", "name": "Time Management", "line": "Beat the clock with quick, sure moves.", "lesson": "lesson.c11.l02.time", "pool": "quick", "round": 6, "seconds": 20},
   {"id": "resourcefulness", "name": "Resourcefulness", "line": "Things look bad? Find the move that saves the game.", "lesson": "lesson.c11.l03.resourcefulness", "pool": "resource", "round": 6},
   {"id": "advantage", "name": "Advantage Capitalization", "line": "You are ahead. Find the move that keeps the win.", "lesson": "lesson.c11.l04.advantage", "pool": "advantage", "round": 6},
-  {"id": "endgame", "name": "End Game", "line": "Few pieces left: kings march and pawns promote.", "lesson": "lesson.c11.l05.endgame", "pool": "endgame", "round": 6},
+  {"id": "endgame", "name": "Endgame", "line": "Few pieces left: kings march and pawns promote.", "lesson": "lesson.c11.l05.endgame", "pool": "endgame", "round": 6},
   {"id": "tactics", "name": "Tactics", "line": "Forks, pins and tricks that win pieces.", "lesson": "lesson.c11.l06.tactics", "pool": "tactics", "round": 6},
   {"id": "blunders", "name": "Blunder Prevention", "line": "Spot the trap, then play a safe move.", "lesson": "lesson.c11.l07.blunders", "pool": "safe", "round": 6},
   {"id": "intuition", "name": "Intuition Trainer", "line": "Three moves, a few seconds. Trust your eye.", "lesson": "lesson.c11.l08.intuition", "pool": "intuition", "round": 6, "seconds": 12},

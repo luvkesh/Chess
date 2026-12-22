@@ -13,9 +13,12 @@ COPY packages/chess-core/src packages/chess-core/src
 COPY packages/content/*.json packages/content/
 COPY apps/website/index.html apps/website/privacy.html apps/website/terms.html apps/website/
 COPY apps/website/audio apps/website/audio
+COPY apps/website/fx apps/website/fx
 COPY apps/parent/index.html apps/parent/
 COPY apps/admin/index.html apps/admin/
 COPY apps/web-prototype/dist apps/web-prototype/dist
+# The 3D chess sets' packs: only the page is committed to dist/, so the server reads the sources.
+COPY apps/web-prototype/meshes apps/web-prototype/meshes
 COPY apps/web-prototype/public apps/web-prototype/public
 COPY services/game-server/package.json services/game-server/
 COPY services/game-server/src services/game-server/src

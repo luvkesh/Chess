@@ -1263,6 +1263,8 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
   .w-who .crest { width: 52px; height: 52px; }
   #worlds.seated .w-head, #worlds.seated .w-car, #worlds.seated #wdots { display: none; }   /* the board takes the screen while you play */
 }
+/* phones on their side keep the 16 px page edge (see .wrap above): the worlds strip's 24 px overhang made the page scroll sideways at 844 x 390 */
+@media (min-width: 761px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .w-car .mods-view { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }
 @media (prefers-reduced-motion: reduce) { .isle, .w-step { transition: none; } }
 /* ---------- v3: collect ---------- */
 .stage-tools { position: absolute; z-index: 3; top: 14px; inset-inline-end: 14px; display: flex; flex-direction: column; gap: 10px; }

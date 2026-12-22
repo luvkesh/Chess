@@ -10,8 +10,13 @@ html[data-script="hans"] body { line-height: 1.6; }
 html[dir="rtl"] .ico-dir { transform: scaleX(-1); }
 /* Rooky's face keeps to the screen corner in right-to-left languages (his bubble used to push him sideways onto the game buttons) */
 html[dir="rtl"] .guide { flex-direction: row-reverse; }
-/* Devanagari has no true italic: a slanted Latin face reads badly, so quotes stand upright. */
-html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) em, html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) i:not(:empty), html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) .quote, html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) .say { font-style: normal; }
+/* Devanagari, Bengali, Arabic and Chinese have no true italic: the browser slants the upright
+   face (Arabic and Urdu then lean against their own direction), so every italic line, quote,
+   tagline and sub-line stands upright in these scripts. */
+html[data-script]:not([data-script="latin"]):not([data-script="cyrl"]) *:not(.wordmark) { font-style: normal; }
 html[data-script="deva"] :is(h1, h2, h3), html[data-script="beng"] :is(h1, h2, h3), html[data-script="arab"] :is(h1, h2, h3), html[data-script="hans"] :is(h1, h2, h3) { line-height: 1.4; }
 /* Gold lettering paints only inside its box, so the tall vowel signs need room to show. */
 html[data-script]:not([data-script="latin"]) .result-title { line-height: 1.35 !important; padding-block: 0.12em; }
+/* The journey trail's place names cut off with an ellipsis, so their box clips: give the vowel
+   signs above and below the line room (Hindi थीब्स lost the top of its ी). */
+html[data-script="deva"] .jprog .trail span, html[data-script="beng"] .jprog .trail span, html[data-script="arab"] .jprog .trail span { line-height: 1.6; }

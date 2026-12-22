@@ -38,7 +38,8 @@ services:
       - data:/data
       - ./backups:/backups
     # Once a day; keeps the newest 14. Copy ./backups off the machine too (object storage, another host).
-    entrypoint: ["sh", "-c", "while true; do node src/cli.js backup /backups 14; sleep 86400; done"]
+    # Tries again in five minutes when the server has not made the database yet.
+    entrypoint: ["sh", "-c", "while true; do if node src/cli.js backup /backups 14; then sleep 86400; else sleep 300; fi; done"]
 
 volumes:
   data:

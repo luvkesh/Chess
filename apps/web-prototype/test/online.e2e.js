@@ -118,6 +118,16 @@ const fake = fs.readFileSync(path.join(__dirname, 'fake-room.js'), 'utf8');
   await e.evaluate(() => ChacklateNet.createFriend({ tc: '10+0', rule: 'standard', undo: 0 }));
   const code2 = await (await e.waitForSelector('.code2')).textContent();
   await f.evaluate((x) => ChacklateNet.joinFriend(x), code2);
+  // A third player with the same code finds the table full, and the seat stays with the friend.
+  await e.waitForSelector('.opp-line b');
+  const seated = await e.textContent('.opp-line b');
+  const third = await open();
+  await third.evaluate((x) => ChacklateNet.joinFriend(x), code2);
+  await third.waitForFunction(() => /already started/.test(document.getElementById('toasts').textContent), null, { timeout: 15000 });
+  assert.ok(!(await third.$('#tb-start')), 'no Start for a third player');
+  assert.strictEqual(await e.textContent('.opp-line b'), seated);
+  await third.close();
+  console.log('ok a full table turns a third player away');
   await startBoth(e, f);
   await inGame(e); await inGame(f);
   const ew = (await color(e)) === 'white';

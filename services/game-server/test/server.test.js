@@ -844,3 +844,124 @@ test('every game address gets the game, so links and refreshes open the right sc
     assert.ok(!forged.includes('x"><script>'), 'a forged Host is never written into the page');
   } finally { await app.close(); }
 });
+
+test('hostile requests: a bad request line, a POST cut off half way and odd list sizes never stop the server', async () => {
+  const net = require('node:net');
+  const { app, port } = await boot();
+  try {
+    const rawReq = (text, holdMs) => new Promise((resolve) => {
+      let out = '';
+      const s = net.connect(port, '127.0.0.1', () => { s.write(text); if (holdMs) setTimeout(() => { s.destroy(); resolve(out); }, holdMs); });
+      s.on('data', (d) => { out += d; }); s.on('end', () => resolve(out)); s.on('error', () => resolve(out));
+    });
+    assert.match(await rawReq('GET http://[::1 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n'), /^HTTP\/1\.1 400/);
+    assert.match(await rawReq('GET http://[::1 HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: abc\r\n\r\n'), /^HTTP\/1\.1 400/);
+    await rawReq('POST /api/login HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{"name":', 100);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.strictEqual((await call(port, 'GET', '/api/health')).status, 200, 'still up');
+    for (const q of ['-1', '0.5', 'abc', '1e9']) {
+      assert.strictEqual((await call(port, 'GET', '/api/leaderboard?limit=' + q)).status, 200, 'leaderboard limit ' + q);
+      assert.strictEqual((await call(port, 'GET', '/api/club?limit=' + q)).status, 200, 'club limit ' + q);
+    }
+    // A JSON body is read as bytes: a character split across two packets stays whole.
+    const body = Buffer.from(JSON.stringify({ name: 'é'.repeat(3), password: 'x' }));
+    const cut = body.indexOf(Buffer.from('é')) + 1;
+    const head = 'POST /api/login HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ' + body.length + '\r\n\r\n';
+    const reply = await new Promise((resolve) => {
+      let out = '';
+      const s = net.connect(port, '127.0.0.1', () => { s.write(Buffer.concat([Buffer.from(head), body.subarray(0, cut)])); setTimeout(() => s.write(body.subarray(cut)), 50); });
+      s.on('data', (d) => { out += d; }); s.on('end', () => resolve(out));
+    });
+    assert.match(reply, /401/, 'parsed as JSON, then refused as a wrong name');
+    // The admin API answers a malformed staff email with 400, not a server error.
+    const login = await call(port, 'POST', '/api/admin/login', { email: 'owner@example.com', password: 'correct horse battery' });
+    assert.strictEqual((await call(port, 'POST', '/api/admin/staff', { email: ['a@b.c'], role: 'support' }, login.body.token)).status, 400);
+    assert.strictEqual((await call(port, 'POST', '/api/admin/reports/9999', { status: 'dismissed' }, login.body.token)).status, 404);
+  } finally { await app.close(); }
+});
+
+test('rate limits key on the address our proxy saw, not on a client-made X-Forwarded-For', async () => {
+  const app = createServer({ log: () => {}, trustProxy: true });
+  const port = await app.listen(0, '127.0.0.1');
+  try {
+    let last;
+    for (let i = 0; i < 21; i++) {
+      const r = await fetch('http://127.0.0.1:' + port + '/api/login', { method: 'POST', body: JSON.stringify({ name: 'nobody', password: 'x' }),
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.' + i + ', 203.0.113.7' } });
+      last = r.status;
+    }
+    assert.strictEqual(last, 429);
+  } finally { await app.close(); }
+});
+
+test('live games: a friend code cannot pull a player into a second game; a rejected move adds no time', async () => {
+  const { app, port } = await boot();
+  try {
+    const a = await client(port), b = await client(port), x = await client(port);
+    await a.next('welcome'); await b.next('welcome'); await x.next('welcome');
+    a.send({ type: 'friend-create', tc: '5+0' });
+    const fc = await a.next('friend-code');
+    a.send({ type: 'seek', tc: '3+2' }); b.send({ type: 'seek', tc: '3+2' });
+    const sa = await a.next('start'); await b.next('start');
+    x.send({ type: 'friend-join', code: fc.code });
+    assert.match((await x.next('error')).message, /expired|does not exist/);
+    assert.strictEqual(app.lobby.games.size, 1);
+    // Closing the code's sheet cancels the code too.
+    x.send({ type: 'friend-create', tc: '5+0' });
+    const xc = await x.next('friend-code');
+    x.send({ type: 'cancel' }); await x.next('idle');
+    assert.ok(!app.lobby.codes.has(xc.code), 'a cancelled code is gone');
+    // Both sides move, so the clocks run; then black sends moves that are refused.
+    const white = sa.color === 'white' ? a : b, black = white === a ? b : a;
+    white.send({ type: 'move', uci: 'e2e4', ply: 0 }); await white.next('ack');
+    black.send({ type: 'move', uci: 'e7e5', ply: 1 }); await black.next('ack');
+    white.send({ type: 'move', uci: 'g1f3', ply: 2 }); await white.next('ack');
+    for (let i = 0; i < 5; i++) { black.send({ type: 'move', uci: 'e5e3', ply: 3 }); await black.next('sync'); }
+    const room = app.lobby.games.get(sa.id);
+    assert.ok(room.clock.b <= 180000 + 2000, 'black kept 3 minutes plus one increment at most, not ' + room.clock.b);
+    white.send({ type: 'resign' }); await white.next('end'); await black.next('end');
+    a.close(); b.close(); x.close();
+  } finally { await app.close(); }
+});
+
+test('the game\'s other recordings and its mesh packs are served beside the page, and nothing outside', async () => {
+  const { app, port } = await boot();
+  try {
+    const pub = path.join(__dirname, '../../../apps/web-prototype/public');
+    const first = (dir, re) => { try { return fs.readdirSync(path.join(pub, dir)).find((f) => re.test(f)); } catch (e) { return null; } };
+    const want = [];
+    for (const [dir, re] of [['guide/es', /\.mp3$/], ['guide/es', /^index\.json$/], ['tale/egypt', /\.mp3$/], ['words/es/rooky', /\.mp3$/], ['rooky', /^index\.json$/], ['pitch/hi', /\.mp3$/]]) {
+      const f = first(dir, re);
+      if (f) want.push('/' + dir + '/' + f);
+    }
+    // A pack is served from the build (dist/meshes/<pack>.wasm) or, without one, from meshes/<pack>.bin.
+    const pack = fs.readdirSync(path.join(__dirname, '../../../apps/web-prototype/meshes')).find((f) => /^[a-z0-9-]+\.bin$/.test(f));
+    want.push('/meshes/' + pack.replace(/\.bin$/, '.wasm'));
+    assert.ok(want.length >= 4, 'found recordings to ask for');
+    for (const p of want) {
+      const r = await fetch('http://127.0.0.1:' + port + p);
+      assert.strictEqual(r.status, 200, p);
+      assert.match(r.headers.get('content-type'), p.endsWith('.mp3') ? /audio\/mpeg/ : p.endsWith('.wasm') ? /application\/wasm/ : /json/, p);
+      await r.arrayBuffer();
+    }
+    for (const p of ['/meshes/../src/server.js', '/guide/../../package.json', '/rooky/%2e%2e/x.mp3', '/tale/egypt', '/meshes/x.wasm']) {
+      assert.strictEqual((await fetch('http://127.0.0.1:' + port + p)).status, 404, p);
+    }
+  } finally { await app.close(); }
+});
+
+test('a mail provider that is down does not break sign-up or reveal accounts', async () => {
+  const app = createServer({ log: () => {}, mailer: { send: async () => { throw new Error('provider down'); } } });
+  const port = await app.listen(0, '127.0.0.1');
+  try {
+    const year = new Date().getUTCFullYear();
+    const kid = await call(port, 'POST', '/api/register', { name: 'BraveOtter42', password: 'a long password', birthYear: year - 10, birthMonth: 1, parentEmail: 'parent@example.com' });
+    assert.strictEqual(kid.status, 200, JSON.stringify(kid.body));
+    assert.strictEqual(kid.body.safety.consent, false);
+    const adult = await call(port, 'POST', '/api/register', { name: 'Grownup', password: 'a long password', birthYear: year - 30, birthMonth: 1 });
+    app.db.run("UPDATE users SET email = 'g@example.com', email_key = 'g@example.com', email_verified = 1 WHERE id = ?", adult.body.user.id);
+    const forgot = await call(port, 'POST', '/api/account/forgot', { who: 'grownup' });
+    assert.strictEqual(forgot.status, 200);
+    assert.deepStrictEqual(forgot.body, (await call(port, 'POST', '/api/account/forgot', { who: 'nobody' })).body);
+  } finally { await app.close(); }
+});

@@ -96,26 +96,49 @@ const ChacklateI18n = (function () {
   // translate="no" is never touched.
   const ATTRS = ['aria-label', 'title', 'data-tip', 'placeholder'];
   let observer = null;
+  // While the language changes, the text still on show in the one before it (a lesson or a
+  // puzzle panel, drawn once when it opened) is taken back to its English and on to the new one.
+  let from = null;
+  const backs = {};
+  function back(id) {
+    if (backs[id]) return backs[id];
+    const m = new Map();
+    for (const area of Object.values(STRINGS)) for (const e of Object.values(area)) if (e && e.en && e[id] && !/\{\w+\}/.test(e.en) && !m.has(e[id])) m.set(e[id], e.en);
+    for (const [en, s] of Object.entries(TEXT[id] || {})) if (!m.has(s)) m.set(s, en);
+    return (backs[id] = m);
+  }
+  // s in the language now chosen: from English, or (during a change) from the language before.
+  function swap(s) {
+    if (!/\p{L}/u.test(s)) return null;   // numbers, board squares' marks
+    const k = s.replace(/\s+/g, ' ').trim();
+    if (from) {
+      const en = look(k, back(from));
+      if (en !== null) { const w = lang.id === 'en' ? en : look(en, table(lang.id)); return w !== null && w !== k ? w : null; }
+      if (lang.id === 'en') return null;
+    }
+    if (!/[A-Za-z]{2}/.test(s)) return null;
+    const w = look(k, table(lang.id));
+    return w !== null && w !== k ? w : null;
+  }
   function swapText(n) {
     const el = n.parentElement;
     if (!el || el.closest('script,style,[data-no-i18n],[translate="no"],input,textarea')) return;
     const s = n.data;
-    if (!/[A-Za-z]{2}/.test(s)) return;
-    const k = s.replace(/\s+/g, ' ').trim();
-    const w = look(k, table(lang.id));
-    if (w !== null && w !== k) n.data = s.replace(/\S[\s\S]*\S|\S/, w);
+    if (!s.trim()) return;
+    const w = swap(s);
+    if (w !== null) n.data = s.replace(/\S[\s\S]*\S|\S/, w);
   }
   function swapAttrs(el) {
     if (el.closest('[data-no-i18n],[translate="no"]')) return;
     for (const a of ATTRS) {
       const v = el.getAttribute(a);
-      if (!v || !/[A-Za-z]{2}/.test(v)) continue;
-      const w = look(v.replace(/\s+/g, ' ').trim(), table(lang.id));
-      if (w !== null && w !== v) el.setAttribute(a, w);
+      if (!v) continue;
+      const w = swap(v);
+      if (w !== null) el.setAttribute(a, w);
     }
   }
   function sweep(root) {
-    if (lang.id === 'en' || !root) return;
+    if ((lang.id === 'en' && !from) || !root) return;
     if (root.nodeType === 3) return swapText(root);
     if (root.nodeType !== 1) return;
     if (root.hasAttribute && ATTRS.some((a) => root.hasAttribute(a))) swapAttrs(root);
@@ -154,6 +177,7 @@ const ChacklateI18n = (function () {
     document.head.appendChild(st);
   }
   function set(id) {
+    const was = lang.id;
     lang = LANGS.find((l) => l.id === id) || LANGS[0];
     if (typeof document !== 'undefined') {
       const h = document.documentElement;
@@ -166,7 +190,10 @@ const ChacklateI18n = (function () {
       document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
     }
     listeners.forEach((f) => f(lang.id));
-    if (typeof document !== 'undefined' && observer) sweep(document.body);
+    if (typeof document !== 'undefined' && observer) {
+      from = was !== 'en' && was !== lang.id ? was : null;
+      try { sweep(document.body); } finally { from = null; }
+    }
     return lang.id;
   }
   // Numbers and dates in the language's own style, with the digits children see on the board.

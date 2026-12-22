@@ -29,6 +29,9 @@ for (const [area, entries] of Object.entries(strings)) {
     for (const l of LANGS) {
       if (typeof e[l] !== 'string' || !e[l].trim()) problems.push(key + ': no ' + l);
       else if (holes(e[l]) !== holes(e.en)) problems.push(key + ': ' + l + ' has {' + holes(e[l]) + '}, English has {' + holes(e.en) + '}');
+      // numbers are written in Latin digits in every language (src/i18n.js locales use -u-nu-latn), so a
+      // menu never shows ১ next to 2
+      else if (/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/.test(e[l])) problems.push(key + ': ' + l + ' writes a number in local digits');
     }
     for (const l of Object.keys(e)) if (l !== 'check' && !I18N.ALL.some((x) => x.id === l)) problems.push(key + ': unknown language ' + l);
     for (const l of e.check || []) {

@@ -24,14 +24,16 @@ function ChacklateBoard2D(host, options) {
   if (opts.caption) { const cap = wrap.querySelector('.b2-cap'); cap.textContent = opts.caption; if (opts.captionKey) cap.dataset.t = opts.captionKey; }
 
   let side = 'white', pieces = new Map(), hl = {}, arrows = [], insets = { top: 0, right: 0, bottom: 0, left: 0 }, alt = false, focusSq = 4;
+  // A grid's cells sit in rows (screen readers need them); the rows take no room of their own.
   const cells = [];
   for (let k = 0; k < 64; k++) {
+    if (!(k & 7)) { const row = document.createElement('div'); row.className = 'b2-row'; row.setAttribute('role', 'row'); boardEl.appendChild(row); }
     const c = document.createElement('button');
     c.type = 'button';
     c.className = 'b2-sq';
     c.setAttribute('role', 'gridcell');
     c.tabIndex = -1;
-    boardEl.appendChild(c);
+    boardEl.lastChild.appendChild(c);
     cells.push(c);
   }
   // The cell drawn at grid position k (top-left first) is square sqAt(k), from the bottom side's view.
@@ -145,7 +147,14 @@ function ChacklateBoard2D(host, options) {
   };
   boardEl.addEventListener('pointerup', (e) => endPress(e, false));
   boardEl.addEventListener('pointercancel', (e) => endPress(e, true));
-  // Keyboard: arrow keys walk the squares, Enter or Space taps the one in focus.
+  // Keyboard: arrow keys walk the squares, Enter or Space taps the one in focus. A square
+  // focused any other way (a screen reader's cursor, a click) is where the arrows go on from.
+  boardEl.addEventListener('focusin', (e) => {
+    const c = e.target.closest && e.target.closest('.b2-sq');
+    if (!c || +c.dataset.sq === focusSq) return;
+    focusSq = +c.dataset.sq;
+    for (const x of cells) x.tabIndex = x === c ? 0 : -1;
+  });
   boardEl.addEventListener('keydown', (e) => {
     const step = { ArrowUp: 8, ArrowDown: -8, ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (step !== undefined) {
@@ -168,7 +177,13 @@ function ChacklateBoard2D(host, options) {
     setBoard(list) { pieces = new Map((list || []).map(([sq, p]) => [sq, p])); draw(); },
     setHighlights(h) { hl = h || {}; draw(); },
     setArrows(list) { arrows = list || []; drawArrows(); },
-    setView(s) { if (s === 'white' || s === 'black') { side = s; draw(); } },
+    // A turned board draws other squares in the same cells: the keyboard focus stays on its square.
+    setView(s) {
+      if (s !== 'white' && s !== 'black') return;
+      const held = boardEl.contains(document.activeElement);
+      side = s; draw();
+      if (held) { const c = cellOf(focusSq); if (c) c.focus(); }
+    },
     setInsets(ins) { insets = Object.assign({ top: 0, right: 0, bottom: 0, left: 0 }, ins || {}); place(); },
     // The move lands at once (the 3D table animates it); the caller sets the new position after.
     animateMove(info, done) {

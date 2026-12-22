@@ -3308,7 +3308,12 @@
             "d5d6",
             "d5d8",
             "d5e6",
-            "d5e5"
+            "d5e5",
+            "d5f5",
+            "d5g5",
+            "d5c5",
+            "d5d7",
+            "d5d4"
           ],
           "hints": [
             "The knight on c3 attacks d5.",
@@ -6449,7 +6454,7 @@
           }
         ]
       },
-      "title": "End Game",
+      "title": "Endgame",
       "minutes": 8,
       "objectives": [
         "Bring the king into the fight",

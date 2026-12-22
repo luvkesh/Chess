@@ -164,6 +164,8 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes slide { from { transform: translateY(14px); } to { transform: none; } }
 .page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: calc(var(--nav-h) + var(--safe-t) + 38px) max(28px, var(--safe-r)) 70px max(28px, var(--safe-l)); scrollbar-width: thin; scrollbar-color: rgba(232, 194, 122, 0.25) transparent; }
+/* a section scrolled to (the store's Premium plans or coin shop) stops below the top bar, not under it */
+.page .sec, .page .panel { scroll-margin-top: calc(var(--nav-h) + var(--safe-t) + 14px); }
 .page-in { max-width: 1140px; margin: 0 auto; }
 .ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 26px; margin-bottom: 8px; position: relative; }
 .ph::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--line-2), rgba(232, 194, 122, 0.08) 70%, transparent); }
@@ -511,7 +513,7 @@ body:has(.museum-card) .guide, body.peeking .guide { display: none; }
 .museum .stagebox { border-radius: 20px; overflow: hidden; background: radial-gradient(100% 90% at 50% 30%, var(--tint, rgba(80, 52, 36, 0.55)), rgba(10, 6, 4, 0.95)); border: 1px solid var(--line); display: grid; place-items: center; min-height: 300px; position: relative; }
 .museum .stagecol { position: relative; display: grid; }
 .museum .mu-nav { position: absolute; top: 50%; z-index: 2; width: 46px; height: 46px; transform: translateY(-50%); background: rgba(10, 6, 4, 0.62); border-color: var(--line-2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.museum .mu-nav.prev { left: 10px; } .museum .mu-nav.next { right: 10px; }
+.museum .mu-nav.prev { inset-inline-start: 10px; } .museum .mu-nav.next { inset-inline-end: 10px; }
 .museum .mu-nav:hover { border-color: var(--gold); box-shadow: var(--glow); }
 .museum .mu-nav .ico { width: 22px; height: 22px; }
 .museum .mu-count { position: absolute; right: 14px; bottom: 14px; /* a corner, clear of the round frame */ z-index: 2; padding: 4px 11px; border-radius: 999px; background: rgba(10, 6, 4, 0.55); color: var(--muted, #cdb9a3); font: 500 12px/1.2 var(--body); pointer-events: none; }
@@ -668,6 +670,11 @@ body.peeking .shade, body.peeking .grain { display: none; }
   .peekcard .clock { font-size: 20px; min-width: 3.6em; }
 }
 .peekbar:has(.pk-nav) { padding-left: 10px; gap: 10px; }
+/* right to left, the bar's order turns round: Previous on the right points right, Back goes top right */
+html[dir="rtl"] .peekbar { padding: 10px 22px 10px 10px; } html[dir="rtl"] .peekbar:has(.pk-nav) { padding-right: 10px; }
+html[dir="rtl"] .peekbar .pk-nav .ico { transform: scaleX(-1); }
+html[dir="rtl"] .pk-back { left: auto; right: max(16px, var(--safe-r)); }
+html[dir="rtl"] .peekcard { padding: 10px 10px 10px 18px; border-radius: 26px 999px 999px 26px; }
 .peekbar small { display: block; font: 600 10px/1.2 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
 .peekbar b { font: 500 21px/1.15 var(--serif); }
 .peekbar .pk-nav { width: 40px; height: 40px; touch-action: none; }
@@ -1145,6 +1152,9 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .actionbar :is(.btn.primary, .btn.gold), .actionbar :is(.btn.primary, .btn.gold):hover:not(:disabled) { background: var(--gold-grad); border-color: var(--gold-rim); }
 .actionbar .btn.warn { border-color: rgba(255, 122, 110, 0.6); color: #ffd6d1; }
 .actionbar .sep { width: 1px; height: 24px; background: var(--line-2); margin: 0 4px; flex: none; }
+/* no transition (the reduced-motion rule gives every element a 0.01 ms one): applyInsets measures the bar right
+   after taking .tight off, and a gap or margin still easing from its tight value hid Resign past the bar's end */
+.actionbar, .actionbar .sep { transition: none; }
 .evalbar { position: absolute; left: max(16px, var(--safe-l)); top: 50%; transform: translateY(-50%); width: 12px; height: min(46vh, 420px); border-radius: 999px; overflow: hidden; background: #2b2420; border: 1px solid var(--line-2); z-index: 6; }
 .evalbar i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #fffaf0, #e8dccb); transition: height .6s var(--ease); }
 .graph { width: 100%; height: 110px; display: block; cursor: pointer; flex: none; }
@@ -1199,6 +1209,8 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .placed-friend small { display: block; font-size: 12px; color: var(--muted); }
 .placed-friend b { display: block; font: 600 18px/1.2 var(--serif); }
 .placed-go { justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* a long first lesson's name wraps inside the panel (buttons keep to one line elsewhere) */
+.placed-go .btn { white-space: normal; max-width: 100%; line-height: 1.25; text-align: center; }
 .big-stars { margin: 4px 0 10px; }
 .big-stars .stars { font-size: 40px; letter-spacing: 6px; text-shadow: 0 0 22px rgba(232, 194, 122, 0.45); }
 .themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -1382,6 +1394,9 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
 @media (max-width: 420px) {
   .cl-row { grid-template-columns: 26px minmax(0, 1fr) 30px 46px; }
   .cl-row .cl-lg span, .cl-row.head .cl-lg { visibility: hidden; }
+  /* the AI / you / friend tag goes under a name that would be cut to a few letters beside it */
+  .cl-row .cl-nm { flex-wrap: wrap; row-gap: 2px; }
+  .cl-row .cl-nm .cl-n { flex: 1 1 auto; min-width: 4em; }
 }
 
 /* ------------------------------------------------------------ missions, season, store */
@@ -1807,6 +1822,11 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .tl-btn:hover { border-color: #8a5a1e; }
 .tl-btn[aria-pressed="false"] { color: #a08060; }
 .tl-btn .ico { width: 17px; height: 17px; }
+/* a button under his spot (a card's Lesson button or arrow on a laptop): he steps to the edge, leaving a sliver to tap */
+.guide .narrator { transition: transform .3s var(--ease), opacity .3s; }
+.guide.edge .narrator { transform: translateX(44px); opacity: 0.8; }
+.guide.edge .gd-bubble { visibility: hidden; }
+body.ingame .guide.edge .narrator { transform: none; opacity: 1; }
 @media (max-width: 1199px) { body:has(#modals .modal) .guide { display: none; } }
 /* at the table he stands in by the board, where a pop-up's buttons (Settings' Done) come: he steps out while one is open */
 body.ingame:has(#modals .modal) .guide { display: none; }
@@ -1967,7 +1987,6 @@ body.ingame:has(#modals .modal) .guide { display: none; }
 .actionbar.tight .btn { padding: 0 12px; }
 /* phones on their side (667 x 375): when the icons alone still run past the bar, they sit closer so Resign is not hidden past its end */
 @media (max-width: 900px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .actionbar.tight .btn { padding: 0 7px; } }
-@media (max-width: 600px) and (orientation: landscape) { .actionbar.tight .btn { padding: 0 3px; } }   /* 568 x 320 */
 /* Short landscape windows (a laptop at 200% zoom is 640 x 400): the icon-only bar still ran past its
    edge and hid Draw and Resign; slimmer buttons fit all of them. The mini-games' score row needs the
    room its Back label took, which ran Settings off the window. Lesson step dots fit the narrow panel. */
@@ -1977,6 +1996,8 @@ body.ingame:has(#modals .modal) .guide { display: none; }
   .hud-top:has(.mini-stats) .backbtn { padding: 0 12px; }
   .lesson footer .dots { gap: 6px; } .lesson footer .dots i { width: 10px; height: 10px; }   /* the nine-step xiangqi lessons cut their first dot */
 }
+/* 568 x 320: closer still (after the block above, whose 7 px would win otherwise and hide Resign) */
+@media (max-width: 600px) and (orientation: landscape) { .actionbar.tight .btn { padding: 0 3px; } }
 /* Landscape phones: an item's picture sits beside its words (stacked, the picture filled the whole window) */
 @media (max-height: 500px) and (orientation: landscape) {
   .museum { grid-template-columns: minmax(0, 0.85fr) 1fr; gap: 16px; }
@@ -2022,6 +2043,7 @@ body.ingame .board2d { display: block; }
 /* the squares keep a-to-h order in Arabic and Urdu too (a right-to-left grid mirrored the board and put arrows on the wrong squares) */
 .b2-board { direction: ltr; display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden;
   box-shadow: 0 0 0 3px #3a2416, 0 0 0 4px rgba(232, 194, 122, 0.55), 0 24px 60px rgba(0, 0, 0, 0.55); touch-action: none; user-select: none; }
+.b2-row { display: contents; }
 .b2-sq { position: relative; display: grid; place-items: center; border: 0; padding: 0; margin: 0; min-width: 0; aspect-ratio: 1; cursor: pointer; font: inherit; color: inherit; }
 .b2-sq.lt { background: #ecd9b8; } .b2-sq.dk { background: #a8744a; }
 .b2-sq:focus-visible { outline: 3px solid #2fd8ff; outline-offset: -3px; z-index: 2; }

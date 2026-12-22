@@ -626,6 +626,7 @@ function ChacklateAudio() {
   }
   function stopSpeech() {
     queueId++;
+    if (whoTalks) talking(false, whoTalks);
     if (current) { try { current.stop(); } catch (e) { /* already ended */ } current = null; }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
@@ -913,7 +914,10 @@ function ChacklateAudio() {
   const PAUSE = { comma: 260, stop: 480 };
   const lineClips = new Map();
   const talkers = [];
-  function talking(on, what) { for (const fn of talkers) fn(on, what); }
+  // who is talking now: a line cut short by another sound (a game call, a lesson word, the coach)
+  // is heard to stop, so Rooky's ring and bubble don't stay up after his words were cut
+  let whoTalks = null;
+  function talking(on, what) { whoTalks = on ? what : null; for (const fn of talkers) fn(on, what); }
   // A host that caps how many files a page may serve gets a folder's clips bundled: bundle/index.json
   // maps each clip's path to [part, start, end] in base64 text parts (tools/voice/bundle.js). Without a
   // bundle index every clip is fetched on its own.

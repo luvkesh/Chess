@@ -188,18 +188,19 @@ function ChacklateXiangqiTable(THREE) {
     requestRender();
   }
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  // 2: a piece moved (the table's shadows follow it), 1: only a mark pulses, 0: all still
   function step(now) {
-    let busy = false;
+    let busy = false, moved = false;
     for (const a of anims) {
       const t = a.dur ? Math.min(1, Math.max(0, (now - a.start) / a.dur)) : 1;
       if (now < a.start) { busy = true; continue; }
       const e = ease(t);
       a.s.x = a.fx + (a.tx - a.fx) * e; a.s.z = a.fz + (a.tz - a.fz) * e; a.s.y = Math.sin(Math.PI * t) * a.arc;
-      place(a.s);
+      place(a.s); moved = true;
       if (t >= 1) { anims.delete(a); if (a.done) a.done(); } else busy = true;
     }
     for (const m of markGroup.children) if (m.userData.pulse && m.visible) { m.material.opacity = 0.55 + 0.3 * Math.sin(now / 170); busy = busy || animOn; }
-    return busy;
+    return moved ? 2 : busy ? 1 : 0;
   }
 
   // ---------------------------------------------------------------- marks

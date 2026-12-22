@@ -438,11 +438,13 @@ function ChacklateScene(canvas, options) {
   // Two faces that never look alike: White's is ivory with dark figures, Black's is ebony with
   // gold ones. The face whose time is running lights up with a gold ring and a glowing dot; the
   // one waiting dims. Each player's face is at their own end of the clock.
+  const clockFmt = (ms) => { const s = Math.max(0, ms) / 1000; if (s < 10) return s.toFixed(1); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  // what the faces show: the clock is painted (and the table drawn) only when this changes
+  const clockShows = () => (clockState ? clockFmt(clockState.blackMs) + '|' + clockFmt(clockState.whiteMs) + '|' + clockState.active + '|' + (clockSkin && clockSkin.id) + '|' + (labelSide === 'black') : '');
   function drawClock() {
     if (!clockState) return;
-    const fmt = (ms) => { const s = Math.max(0, ms) / 1000; if (s < 10) return s.toFixed(1); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
-    const flip = labelSide === 'black';
-    const k = fmt(clockState.blackMs) + '|' + fmt(clockState.whiteMs) + '|' + clockState.active + '|' + (clockSkin && clockSkin.id) + '|' + flip;
+    const fmt = clockFmt, flip = labelSide === 'black';
+    const k = clockShows();
     if (k === clockKey) return;
     clockKey = k;
     const g = clockCanvas.getContext('2d');
@@ -1878,11 +1880,12 @@ function ChacklateScene(canvas, options) {
   window.addEventListener('blur', () => fly.keys.clear());
 
   // ------------------------------------------------------------------ animation loop
-  let raf = 0, lastFrame = 0, calmDue = 0, renderWanted = false, paused = false, glLost = false, shadowAt = 0;
+  let orbitSmooth = false, raf = 0, lastFrame = 0, calmDue = 0, renderWanted = false, paused = false, glLost = false, shadowAt = 0;
   function step(now) {
     const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
     lastFrame = now;
     let busy = false;
+    orbitSmooth = false;
     if (fly.on || fly.glide) busy = stepFly(dt);
     if (cam.intro) {
       stepIntro(now);
@@ -1891,10 +1894,11 @@ function ChacklateScene(canvas, options) {
       // the idle orbit turns the camera directly, so it runs on the calm ambient timer
       if (attract && !window.__SHOT && !paused) {
         cam.tYaw += dt * 0.06; cam.yaw += dt * 0.06;
-        // A turning camera moves every pixel, so on full detail it turns on every display
-        // frame: at the calm 30 fps the whole room visibly stepped round on a fast screen. A page
-        // that shows the room off (the website) asks for that one level further down too.
-        if (lvl() === 0 || (opts.smoothOrbit && lvl() <= 1)) busy = true;
+        // A turning camera moves every pixel, so on full detail it turns at about 60 fps: at the
+        // calm 30 fps the whole room visibly stepped round on a fast screen, and on every display
+        // frame a 120-144 Hz screen drew the whole room with bloom that often, which lagged fast
+        // machines. A page that shows the room off (the website) asks for that one level further down too.
+        if (lvl() === 0 || (opts.smoothOrbit && lvl() <= 1)) orbitSmooth = true;
       }
       for (const k of ['yaw', 'pitch', 'zoom', 'lookY', 'lookZ', 'panX', 'panZ']) {
         const t = 't' + k[0].toUpperCase() + k.slice(1);
@@ -1955,8 +1959,9 @@ function ChacklateScene(canvas, options) {
       if (stormHint && !celebrating()) { stormHint = false; if (!cine) showSkip(false); }
     }
     if (particles.length || motesOn()) { stepParticles(now, dt); busy = busy || particles.some((p) => p.kind !== 'mote'); }
-    if (clockState && clockState.running) busy = true;
-    if (alt && alt.step && alt.step(now)) { busy = true; dirtyShadows(); }
+    // another game's table: a moving piece moves its shadow; a pulsing mark casts none
+    const altStep = alt && alt.step ? alt.step(now) : 0;
+    if (altStep) { busy = true; if (altStep !== 1) dirtyShadows(); }
     return busy;
   }
   const pulsing = () => (highlights.spots && highlights.spots.some((s) => s.pulse !== false)) || highlights.hintFrom >= 0 || highlights.hintTo >= 0;
@@ -2033,7 +2038,8 @@ function ChacklateScene(canvas, options) {
     if (busy) requestRender();
     else if (ambient() && !document.hidden && !raf) {
       // Candle flicker, dust in the light and the idle orbit run at a calm rate.
-      calmDue = now + ambientMs();
+      // (the smooth orbit at about 60 fps: the first display frame 16 ms or more after this one)
+      calmDue = now + (orbitSmooth ? 20 : ambientMs());
       raf = requestAnimationFrame(frame);
     }
   }
@@ -2146,6 +2152,7 @@ function ChacklateScene(canvas, options) {
     if (cam.intro && cam.intro.keys) { endIntro(true); return; }
     if (cine) { skipCine(); return; }
     if (celebrating()) { calmAll(); return; }
+    if (e.button > 0) return;   // a right or middle click picks up nothing (the flat board does the same)
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pointers.size === 1) {
@@ -3318,11 +3325,13 @@ function ChacklateScene(canvas, options) {
       }
       requestRender();
     },
+    // The game sets the clock ten times a second; the table is drawn again only when what the
+    // faces show changes (a second ticks, the turn passes), not on every display frame.
     setClock(state, skin) {
+      const was = clockState, wasSkin = clockSkin;
       clockState = state; if (skin) clockSkin = skin;
-      dressClock(); placeClock();
-      clockKey = '';
-      requestRender();
+      if (!was !== !state || clockSkin !== wasSkin) { dressClock(); placeClock(); clockKey = ''; requestRender(); }
+      else if (clock.visible && clockShows() !== clockKey) requestRender();
     },
     showcase(on) { attract = !!on; if (on && EL) EL.clear(); requestRender(); },
     // Menu pages blur the room behind them; nothing there needs to move, so the idle frames stop.

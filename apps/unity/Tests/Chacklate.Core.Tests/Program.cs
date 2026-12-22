@@ -72,6 +72,10 @@ static class Program
         Check(g.Play("b8Q") == "b8=Q+", "promotion with check from lenient input");
         g = new Game("4k3/8/8/8/8/8/8/R4RK1 w - - 0 1");
         Check(g.Pos.San(g.Pos.ParseMove("a1d1").Value) == "Rad1", "file disambiguation");
+        // SAN "B1b2" is the c1 bishop, not the UCI move b1b2 of the rook on b1 (as in engine.test.js).
+        var bp = Position.FromFen("8/5k2/p7/1n6/8/2b3B1/5K2/1rb5 b - - 15 93");
+        Check(bp.ParseMove("B1b2")?.Uci == "c1b2", "B1b2 is the c1 bishop");
+        Check(bp.ParseMove("b1b2")?.Uci == "b1b2", "lower-case UCI still works");
         g = new Game("4k3/8/8/8/8/8/8/K6N w - - 0 1");
         Check(g.Outcome != null && g.Outcome.Reason == "insufficient", "K+N v K is a dead position");
         bool threw = false; try { Position.FromFen("8/8/8/8/8/8/8/8 w - - 0 1"); } catch (FormatException) { threw = true; }

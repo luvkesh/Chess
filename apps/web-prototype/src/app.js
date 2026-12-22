@@ -114,7 +114,7 @@
   // The options of a question in a fresh order each time, so the right answer is never always in the same place.
   const shuffled = (a) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   // arrow and back point the way the page reads, so they turn round in right-to-left languages.
-  const icon = (k, cls) => '<svg class="ico ' + (k === 'arrow' || k === 'back' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
+  const icon = (k, cls) => '<svg class="ico ' + (k === 'arrow' || k === 'back' || k === 'prev' || k === 'next' || k === 'first' || k === 'last' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
   // Full screen: one round button beside Settings on the menu bar and on every game and lesson
   // screen, always there. Where the browser can do it for the page (desktop, Android, iPad) it
   // toggles full screen; Esc, or the browser's own control, leaves it too, and every button
@@ -165,7 +165,7 @@
   const persona = (lv) => OPP[lv] || OPP[0];
   const species = (p) => (p.species || (p.full || '').replace(p.name, '')).trim().replace(/^the /, '');
   const face = (who, o) => ART.portraitUri(who.animal, Object.assign({ from: who.colors[0], to: who.colors[1] }, o || {}));
-  const faceImg = (who, cls) => '<img class="portrait ' + (cls || '') + '" src="' + face(who) + '" alt="' + esc(who.full || who.name) + '">';
+  const faceImg = (who, cls) => '<img class="portrait ' + (cls || '') + '" src="' + face(who) + '" alt="' + esc(fullName(who)) + '">';   // in the player's language, as the name beside it
   const eraById = (id) => CAMPAIGN.eras.find((e) => e.id === id) || null;
   // the friends' portraits breathe, sway and blink; Rooky nods and talks when his voice plays (live.js)
   if (typeof ChacklateLive !== 'undefined' && typeof document !== 'undefined') { ChacklateLive.start(ART.liveOf); AU.onTalk((on) => ChacklateLive.talk(on)); }
@@ -286,22 +286,11 @@
   const REV_KEY = 'chacklate-chess:rev';
   const readRev = () => { try { return +localStorage.getItem(REV_KEY) || 0; } catch (e) { return 0; } };
   let rev = readRev(), saveWarned = false;
-  // Coins and XP as last saved or taken from the other tab: what this tab added since is its delta.
-  let base = { coins: state.progress.coins, xp: state.progress.xp };
-  // Progress from the other tab, folded into this tab's: unions for what was bought, passed and
-  // unlocked, and coins and XP as the stored values plus what this tab added since it last synced.
-  function mergeProgress(mine, theirs) {
-    const out = theirs;
-    out.coins = Math.max(0, theirs.coins + (mine.coins - base.coins));
-    out.xp = Math.max(theirs.xp, theirs.xp + (mine.xp - base.xp));
-    out.bought = [...new Set([...theirs.bought, ...mine.bought])];
-    for (const k of ['lessons', 'achievements', 'granted', 'journey', 'openings', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
-    const pz = out.stats.puzzles, mz = mine.stats.puzzles;
-    pz.seen = [...new Set([...(pz.seen || []), ...(mz.seen || [])])];
-    pz.done = [...new Set([...(pz.done || []), ...(mz.done || [])])];
-    out.equipped = Object.assign({}, mine.equipped);
-    return out;
-  }
+  // Coins, XP and the day's ledger as last saved or taken from the other tab: what this tab added
+  // since is its delta (PG.mergeTabs folds the other tab's save in with it).
+  const tabBase = () => ({ coins: state.progress.coins, xp: state.progress.xp, earned: JSON.parse(JSON.stringify(state.progress.earned || {})), seasons: Object.assign({}, state.progress.seasons) });
+  let base = tabBase();
+  const mergeProgress = (mine, theirs) => PG.mergeTabs(mine, theirs, base);
   // Takes the stored copy (from the other tab) into this tab. The progress object is refilled in
   // place, so a screen holding it (a puzzle, a "Buy?" box) keeps writing into the live one.
   function adopt(merge) {
@@ -317,7 +306,7 @@
       // That tab's language brought its game-calls voice: this tab's language picks its own.
       if (cur.settings.lang !== lang) { st.voiceCalls = callsFor(lang, cur.settings.voiceCalls); oneVoice(st); }
       // Started again in the other tab: the game left here goes too.
-      if (st.resetAt && st.resetAt !== wasReset) { state.game = null; saved.game = null; if (!document.querySelector('.modal')) go('home'); }
+      if (st.resetAt && st.resetAt !== wasReset) { state.game = null; saved.game = null; state.xq = null; saved.xq = null; if (!document.querySelector('.modal')) go('home'); }
     }
     let p = PG.migrate(cur.progress);
     if (merge) p = mergeProgress(state.progress, p);
@@ -325,7 +314,7 @@
     Object.assign(state.progress, p);
     PG.mergeLessons(state.progress, LESSONS.lessons);
     PG.setSeason(state.progress);
-    base = { coins: state.progress.coins, xp: state.progress.xp };
+    base = tabBase();
     state.account = plain(cur.account);
     if (!state.game) saved.game = plain(cur.game);
     if (!state.xq) saved.xq = plain(cur.xq);
@@ -349,7 +338,7 @@
       localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, setup: state.setup, progress: state.progress, account: state.account,
         game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : kept, xq }));
       localStorage.setItem(REV_KEY, String(rev = Math.max(rev, readRev()) + 1));
-      base = { coins: state.progress.coins, xp: state.progress.xp };
+      base = tabBase();
     } catch (e) {
       // Storage full or blocked: everything still works for this visit; say so once.
       if (!saveWarned) { saveWarned = true; setTimeout(() => { try { toast(t('common.saveFail'), 'bad'); } catch (e2) { /* not drawn yet */ } }, 0); }
@@ -626,7 +615,7 @@
   }
   else if (view.perf) document.body.classList.toggle('lite', view.perf() >= 2);
   if (window.__SHOT) window.__view = view;   // screenshot tooling drives the table directly
-  if (state.settings.devFps) setTimeout(() => fpsMeter(true), 0);
+  if (state.settings.devFps && labsOn()) setTimeout(() => fpsMeter(true), 0);
   function nullView() {
     const noop = () => {};
     let sets = null;
@@ -678,6 +667,7 @@
     view.setQuality(s.quality);
     view.setAnimations(s.animations && (!window.__SHOT || !!window.__ANIM));   // tooling can ask for motion (the opening shot)
     view.setElements(s.elements !== false);
+    if (XQ) XQ.setAnimations(s.animations && !REDUCED());   // the Xiangqi table too, in a game on show
     document.body.classList.toggle('lowfx', s.quality === 'low');
     AU.setSfx(s.sfx, s.sfxVol);
     AU.setMusic(s.music, s.musicVol);
@@ -776,8 +766,8 @@
   const clockChips = (name, list, pick) => '<div class="seg">' + list.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + v + '"' + (pick === v ? ' checked' : '') + '><span>' + icon(CLOCK_ICON(v)) + clockName(l) + '</span></label>').join('') + '</div>';
   const clockBox = (v, popular) => { const [h, p] = clockInfo(v); return '<div class="infobox">' + uiPic('watch') + '<span class="bar-v"></span><div><b>' + esc(v === 'none' ? h : v.replace('+', ' + ').replace(' + 0', ' ' + t('menu.min'))) + (popular ? '<span class="tag">' + t('menu.popular') + '</span>' : '') + '</b><p>' + esc(p || '') + '</p></div></div>'; };
   function wireClockBox(root, name, popular) {
-    const box = root.querySelector('.infobox');
-    const sync = () => { const v = root.querySelector('input[name=' + name + ']:checked'); if (v && box) box.outerHTML = clockBox(v.value, popular && popular === v.value); };
+    // the box is found afresh each time: outerHTML puts a new one in place of the old
+    const sync = () => { const v = root.querySelector('input[name=' + name + ']:checked'), box = root.querySelector('.infobox'); if (v && box) box.outerHTML = clockBox(v.value, popular && popular === v.value); };
     root.querySelectorAll('input[name=' + name + ']').forEach((i) => i.addEventListener('change', () => { sync(); }));
   }
   // Academy: lessons, puzzles, skill trainers and practice live side by side under one name.
@@ -791,7 +781,13 @@
     el.className = 'toast glass' + (kind ? ' ' + kind : '');
     el.innerHTML = msg;
     $('toasts').appendChild(el);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, kind === 'ach' ? 3600 : 2400);
+    const out = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 400); };
+    el.out = out;
+    setTimeout(out, kind === 'ach' ? 3600 : 2400);
+    // a burst (a won game's coins, achievements and missions) shows three at a time, not a pile
+    // over the result card: the oldest makes room
+    const live = [...$('toasts').children].filter((n) => !n.classList.contains('out'));
+    if (live.length > 3 && live[0].out) live[0].out();
   }
   // Show XP, level-ups, achievements and unlocks from a progress result.
   function celebrate(res, quiet) {
@@ -808,7 +804,8 @@
     }, lag + i * 900));
     if (res.missionsAll) setTimeout(() => toast(t('home.toast.allMissions', { n: CHACKLATE_MISSIONS.allDoneXp })), lag + (res.missions || []).length * 900);
     if (res.seasonTier && !res.levelUp) setTimeout(() => toast(t('home.toast.tier', { n: res.seasonTier })), lag + 300);
-    if (res.levelUp) setTimeout(() => levelUpModal(res.levelUp, res.unlocked), lag + (res.missions || []).length * 900);
+    const fromLevel = PG.levelFor(state.progress.xp - (res.xp || 0)).level;
+    if (res.levelUp) setTimeout(() => levelUpModal(res.levelUp, res.unlocked, fromLevel), lag + (res.missions || []).length * 900);
     else if (res.unlocked.length && !quiet) toast(t('home.toast.unlocked', { list: res.unlocked.map((u) => esc(u.name)).join(', ') }));
     save();
     renderNav();
@@ -816,8 +813,14 @@
 
   // ------------------------------------------------------------------ modals
   let modalIds = 0;
+  // A tap on a phone sends its click after the finger lifts: when that lift opened a pop-up (a
+  // pawn tapped onto the last rank), the click landed on the new pop-up and shut it at once, or
+  // picked whatever piece was under the finger. A click whose press began before the pop-up opened is not for it.
+  let lastPress = 0;
+  document.addEventListener('pointerdown', () => { lastPress = performance.now(); }, true);
   function modal(html, opts) {
     opts = opts || {};
+    const born = performance.now();
     const wrap = document.createElement('div');
     wrap.className = 'modal';
     wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
@@ -832,6 +835,7 @@
       wrap.dispatchEvent(new Event('closed'));
       if (had && opener && opener.isConnected && !document.querySelector('.modal')) opener.focus({ preventScroll: true });
     };
+    wrap.addEventListener('click', (e) => { if (e.detail && lastPress < born) { e.stopPropagation(); e.preventDefault(); } }, true);
     wrap.addEventListener('click', (e) => {
       if ((e.target === wrap && !opts.sticky) || e.target.closest('[data-close]')) close();
     });
@@ -868,7 +872,8 @@
       else if (peeking) endPeek();
       else if (current && current.escape) current.escape();
     } else if (peeking && !document.querySelector('.modal') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/input|textarea|select/i.test((e.target.tagName || ''))) {
-      e.preventDefault(); peekStep(e.key === 'ArrowLeft' ? -1 : 1);
+      // in Arabic and Urdu the bar runs right to left: Previous sits on the right
+      e.preventDefault(); peekStep((e.key === 'ArrowLeft' ? -1 : 1) * (document.documentElement.dir === 'rtl' ? -1 : 1));
     } else if (document.body.classList.contains('ingame') && !document.querySelector('.modal') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[-+=_]$/.test(e.key) && !/input|textarea|select/i.test((e.target.tagName || ''))) {
       e.preventDefault(); zoomStep(e.key === '-' || e.key === '_' ? 1 : -1);   // + and - zoom the table, as the buttons do
     } else if (!document.querySelector('.modal') && current && current.key && !/input|textarea|select/i.test((e.target.tagName || ''))) current.key(e);
@@ -942,7 +947,10 @@
     el.addEventListener('focusin', () => guidePeek(0)); el.addEventListener('focusout', () => guidePeek(1200));
     AU.onTalk((on, what) => {
       if (what === 'coach') return;   // the coach card shows its own words while Rooky talks
-      const mine = on && what !== 'pitch' && what !== 'tale';
+      // only his own line: a lesson's words, a variation's step, a story or an item's word are shown
+      // in their own panel, and his bubble would show this screen's line under them as subtitles
+      const mine = on && what === 'guide' && !!guideSt.own && guideSt.own === guideSt.key;
+      if (on) guideSt.own = null;
       el.classList.toggle('speaking', mine);
       if (mine) el.classList.remove('edge');
       if (!on) guidePeek(captionsOn() ? 2500 : 600);
@@ -952,9 +960,11 @@
     guideEdge(el);
     return el;
   }
-  // On phones Rooky's face floats over the page, so it would sit on top of the arrow buttons at the
-  // right of the cards as they scroll past. While the page scrolls he slides to the edge, leaving a
-  // sliver to tap; when it stops he comes back only if nothing tappable is under his spot.
+  // Rooky's face floats over the page, so it would sit on top of the arrow buttons at the right of
+  // the cards as they scroll past (on phones, and on laptops too: a trainer's Lesson button, an era
+  // stage's arrow). While the page scrolls he slides to the edge, leaving a sliver to tap; when it
+  // stops he comes back only if nothing tappable is under his spot. With a mouse he stays put while
+  // the page scrolls, and steps aside only once it stops with a button under him.
   function guideEdge(el) {
     const phone = matchMedia('(max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
     let tm = 0;
@@ -975,10 +985,12 @@
       return hit || bHit;
     };
     const settle = () => { if (el.classList.contains('edge') && !blocked()) el.classList.remove('edge'); };
-    const dodge = () => {
-      if (!phone.matches || document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
+    const dodge = (now) => {
+      if (document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
+      clearTimeout(tm);
+      if (!phone.matches) { if (now === true) el.classList.add('edge'); else tm = setTimeout(() => el.classList.toggle('edge', blocked()), 250); return; }
       el.classList.add('edge');
-      clearTimeout(tm); tm = setTimeout(settle, 650);
+      tm = setTimeout(settle, 650);
     };
     document.addEventListener('scroll', dodge, { capture: true, passive: true });
     // a new screen can put a button right under his spot before anything scrolls: look once he is
@@ -988,8 +1000,8 @@
       const check = () => {
         const n = $('gd-show'), away = !n || !n.getBoundingClientRect().width || el.matches(':not(.nocap):is(.open, .speaking)');
         if (away) { if (++tries < 40) tm = setTimeout(check, 1000); return; }
-        if (el.classList.contains('edge')) return;
-        if (blocked()) dodge();
+        if (el.classList.contains('edge')) { settle(); return; }   // aside from the last screen: back if this one is clear
+        if (blocked()) dodge(true);
         else if (++looks < 3) tm = setTimeout(check, 1200);
       };
       clearTimeout(tm); tm = setTimeout(check, 700);
@@ -1064,7 +1076,8 @@
       if (!state.settings.narration || !fresh || !AU.canTalk()) { if (opts.then) opts.then(); return; }
       guideSt.pending = null;
       guideSt.said[key] = Date.now();
-      AU.guide(key, GUIDE.lines[key].text).then(() => { if (run === guideSt.run && opts.then) opts.then(); });
+      guideSt.own = key;
+      AU.guide(key, GUIDE.lines[key].text).then(() => { if (guideSt.own === key) guideSt.own = null; if (run === guideSt.run && opts.then) opts.then(); });
     };
     if (opts.delay) setTimeout(go, opts.delay); else go();
   }
@@ -1087,7 +1100,16 @@
   // The line for a menu screen. Era, lesson, puzzle and game screens choose their own as things change.
   function guideScreen(name) {
     // a game on the table: its own line, not the last screen's (resumed games, dojo games, back from review)
-    if (name === 'game') { const G = state.game; if (G && (G.g.moves.length || G.setup.dojo)) { const k = G.g.outcome ? 'game.over' : 'game.idle'; if (GUIDE.lines[k]) guideShow(k); } return; }
+    // ("tap Hint" only where there is a Hint button: not online, nor with the coach switched off; there
+    // he keeps quiet rather than show the last screen's words)
+    if (name === 'game') {
+      const G = state.game;
+      if (G && (G.g.moves.length || G.setup.dojo)) {
+        const hintable = G.kind !== 'online' && !(G.kind === 'ai' && !(state.settings.coachCfg || {}).on);
+        if (G.g.outcome) guideShow('game.over'); else if (hintable) guideShow('game.idle'); else guideCard().hidden = true;
+      }
+      return;
+    }
     if (['era', 'lesson', 'puzzle', 'drill'].includes(name)) return;
     let key = name;
     if (name === 'home') {
@@ -1200,7 +1222,7 @@
       else if (name === 'mini') { const g = MINI.game(arg && arg.id); if (g) own = mg(g, 'title'); }
       else if (name === 'lesson' && typeof arg === 'string') { const l = LESSONS.lessons.find((x) => x.id === arg); if (l) own = I18N.text(l.title); }
       else if (name === 'puzzle' && arg && arg.title) own = arg.title;
-      else if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o) own = o.name; }
+      else if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o) own = I18N.text(o.name); }
       else if (name === 'store') own = t('common.premium');
       else if (name === 'season') own = t('season.title');
     } catch (e) { own = ''; }
@@ -1331,6 +1353,10 @@
       if (go('lesson', a) === false) go(home, home === 'variant' ? a.variant : undefined);
       return;
     }
+    if (r.name === 'drill') {
+      if (go('drill', r.arg) === false) { const o = OPENINGS.find((x) => x.id === r.arg); go('openings', o ? o.side : 'white'); }
+      return;
+    }
     if (r.name === 'store' && r.arg === 'coins') { go('store', 'coins'); return; }
     go(r.name, r.arg);
   }
@@ -1426,6 +1452,8 @@
     }
     // Premium lessons and trainers stay shut whichever link leads there (puzzles, reviews, the rule book, Progress)
     if (name === 'lesson') { const lk = lockedLesson(arg); if (lk) { premiumModal(arg && arg.trainer ? t('learn.tr.usedWhy', { title: lk.title }) : t('learn.lockedLesson', { title: lk.title, n: lk.chapter }), COACH); return false; } }
+    // and so do Premium opening lines (the lab's list disables them; a link or Back reaches them too)
+    if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o && locked(o)) { premiumModal(t('collection.get.premium'), COACH); return false; } }
     if (arg === undefined && name === state.screen) {
       // A refresh of the screen on show (after a sync, say). Game screens keep their state.
       if (KIND[name] === 'hud') { renderNav(); return; }
@@ -1655,13 +1683,14 @@
       bar.addEventListener('pointerup', (e) => {
         if (!sw) return;
         const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) peekStep(dx < 0 ? 1 : -1);
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) peekStep((dx < 0 ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1));
         sw = null;
       });
       bar.addEventListener('pointercancel', () => { sw = null; });
     }
     const eq = bar.querySelector('#pk-eq');
-    if (eq) eq.onclick = () => { endPeek(); equipItem(it); };
+    // endPeek redraws the screen before the item is equipped, so redraw it again once it is
+    if (eq) eq.onclick = () => { endPeek(); const redraw = current && current.refresh; equipItem(it, redraw); if (redraw) redraw(); };
   }
   function peekCard(it) {
     const P = state.progress, card = document.createElement('div');
@@ -1787,7 +1816,7 @@
     $('h-rank').onclick = () => { AU.play('tap'); go('profile'); };
     $('h-quick').onclick = () => { AU.unlock(); AU.play('tap'); quickPlay(); };
     $('h-journey').onclick = () => { AU.unlock(); AU.play('tap'); if (ne && PG.eraOpen(P, ne.id)) go('era', ne.id); else go('journey'); };
-    $('h-daily').onclick = () => { AU.unlock(); AU.play('tap'); if (daily) go('puzzle', { list: [daily], daily: true, title: t('learn.dailyPuzzle') }); else go('puzzles'); };
+    $('h-daily').onclick = () => { AU.unlock(); AU.play('tap'); const d = dailyPuzzle(); if (d) go('puzzle', { list: [d], daily: true, title: t('learn.dailyPuzzle') }); else go('puzzles'); };
     $('h-friend').onclick = () => { AU.unlock(); AU.play('tap'); openFriend(); };
     $('h-minis').onclick = () => { AU.unlock(); AU.play('tap'); go('minis'); };
     if (!P.placement && !P.xp && !P.seen.placementOffer) setTimeout(() => { if (state.screen === 'home' && !document.querySelector('.modal')) placementOffer('home'); }, window.__SHOT ? 0 : 1600);
@@ -1804,12 +1833,18 @@
       '<h2 class="result-title">' + t(retake ? 'learn.place.retake' : 'learn.place.before') + '</h2>' +
       '<p class="sub">' + esc(t('guide.placement.offer')) + '</p>' +
       '<div class="offer-tools"><button class="round sm" id="po-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round sm" id="po-voice" data-voice="' + esc(COACH.name) + '"></button></div></div>' +
-      '<div class="row"><button class="btn" data-close>' + t(retake ? 'common.notNow' : 'learn.place.skip') + '</button><button class="btn primary" id="po-go" autofocus>' + t('learn.place.go') + '</button></div>', { onClose() { AU.hush(); } });
+      '<div class="row"><button class="btn" data-close>' + t(retake ? 'common.notNow' : 'learn.place.skip') + '</button><button class="btn primary" id="po-go" autofocus>' + t('learn.place.go') + '</button></div>', { onClose() {
+        // Skip (or a tap beside the card) must not have the question said again by the first-tap
+        // catch-up, and Rooky's card goes back to the screen's own line
+        AU.hush(); guideSt.pending = null;
+        if (!going && state.screen === from && (from === 'home' || from === 'learn')) guideScreen(from);
+      } });
+    let going = false;
     const voice = m.querySelector('#po-voice');
     voiceIcon(voice, COACH.name);
     voice.onclick = () => { AU.unlock(); setVoice(!state.settings.narration, true); if (state.settings.narration) guideSay('placement.offer', { force: true }); };
     m.querySelector('#po-again').onclick = () => { AU.unlock(); if (!state.settings.narration) setVoice(true, true); guideSay('placement.offer', { force: true }); };
-    m.querySelector('#po-go').onclick = () => { AU.unlock(); AU.play('tap'); guideSt.pending = null; m.close(); go('lesson', { placement: true, from }); };
+    m.querySelector('#po-go').onclick = () => { AU.unlock(); AU.play('tap'); guideSt.pending = null; going = true; m.close(); go('lesson', { placement: true, from }); };
     guideSay('placement.offer', { force: true });
   }
 
@@ -1917,7 +1952,8 @@
     const goalBar = goal ? '<div class="goalbar">' + uiPic('goal') + '<b>' + t('menu.dailyGoal') + '<small>' + esc(missionText(goal)) + '</small></b><span class="mbar"><i style="width:' + Math.round(Math.min(goal.n, goal.goal) / goal.goal * 100) + '%"></i></span><span class="n">' + t('menu.nOf', { n: Math.min(goal.n, goal.goal), of: goal.goal }) + '</span></div>' : '';
     const vReady = VARIANTS.filter((v) => v.status === 'ready');
     const gs = live ? state.game.setup : resume && saved.game && saved.game.setup;
-    const resumeWho = gs && gs.mode === 'ai' && LEVELS[gs.level] ? persona(gs.level) : null;
+    // the opponent really at the table: an era's champion in a Journey game, else the animal friend
+    const resumeWho = gs && gs.mode === 'ai' && LEVELS[gs.level] ? (gs.rival && gs.rival.animal && Array.isArray(gs.rival.colors) ? gs.rival : persona(gs.level)) : null;
     mount('<div class="page"><div class="page-in">' +
       mhead({ medal: ART.uiUri('playmedal'), title: t('common.nav.play'), line: t('menu.playLine'), aside: goalBar }) +
       lbl(resume ? t('menu.pickUp') : t('menu.jumpIn')) +
@@ -1970,7 +2006,7 @@
       '<div class="blk">' + lbl(t('menu.rival'), v ? t((E.VARIANTS[v.id] || {}).old ? 'play.var.oldRules' : 'play.var.knowRules') : '') +
       '<div class="rivals"><button type="button" class="nav prev" aria-label="' + t('menu.prev') + '">' + icon('arrow') + '</button><div class="track">' + OPP.map((x) => rivalCard(x, pick)).join('') + '</div><button type="button" class="nav next" aria-label="' + t('menu.next') + '">' + icon('arrow') + '</button></div><div class="dots"></div></div>' +
       (xq ? '' : '<div class="blk">' + lbl(t('play.clock'), t('menu.clockLine')) + clockChips('tc', CLOCKS, tc) + '</div>' + clockBox(tc, tc === '10+5')) +
-      (v ? '' : '<details class="more"' + (o.custom || s.fen ? ' open' : '') + '><summary>' + t('menu.moreOptions') + '</summary><div class="field"><label for="ng-fen">' + t('play.ng.fen') + '</label><input class="text-in" id="ng-fen" placeholder="' + t('play.ng.fenHint') + '" spellcheck="false" value="' + esc(s.fen || '') + '"><p class="err" id="ng-err"></p></div></details>') +
+      (v ? '' : '<details class="more"' + (o.custom || s.fen ? ' open' : '') + '><summary>' + t('menu.moreOptions') + '</summary><div class="field"><label for="ng-fen">' + t('play.ng.fen') + '</label><input class="text-in" id="ng-fen" placeholder="' + t('play.ng.fenHint') + '" spellcheck="false" value="' + esc(s.fen || '') + '"><p class="err" id="ng-err" role="alert"></p></div></details>') +
       '<div class="sh-foot">' + (o.inline ? '' : '<button type="button" class="cta2" data-close>' + t('common.cancel') + '</button>') + '<button class="cta">' + crownIco() + ' ' + t('menu.letsPlay') + '</button></div></form>';
     // On a variation's own page the same form sits in the Play tab, with no pop-up around it.
     const m = o.inline ? Object.assign(o.inline, { close() {} }) : modal(shHead({ medals: ART.uiUri('playmedal'), title: v ? varName(v) + ' · ' + t('menu.vsAi') : t('menu.vsAi'), sub: t('menu.vsAiSub') }) + body, { cls: 'sheet wide', x: true });
@@ -1990,6 +2026,7 @@
         const lv = +b.dataset.rival;
         if (LEVELS[lv].premium && !P.premium) { premiumModal(t('play.premiumOpp', { name: oppFull(persona(lv)) }), persona(lv)); return; }
         AU.play('select'); pick = lv;
+        if (!v && !o.custom) routedModalArg(m, lv);   // the address names the rival picked now
         track.querySelectorAll('[data-rival]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.rival === lv)));
       };
     });
@@ -1998,7 +2035,13 @@
     form.onsubmit = (e) => {
       e.preventDefault();
       const fenIn = m.querySelector('#ng-fen'), fen = fenIn ? fenIn.value.trim() : '';
-      if (fen) { const err = new E.Pos().load(fen); if (err) { m.querySelector('#ng-err').textContent = err; m.querySelector('details.more').open = true; return; } }
+      // a position that does not load, or where the game is already over (mate or stalemate), is
+      // not started: the engine's reason is in English, so other languages get the general line
+      if (fen) {
+        let err = new E.Pos().load(fen);
+        if (!err) { try { if (new E.Game(fen).outcome) err = ' '; } catch (x) { err = String(x.message || x); } }
+        if (err) { m.querySelector('#ng-err').textContent = t('play.ng.fenBad') + (I18N.lang === 'en' && err.trim() ? ' ' + err : ''); m.querySelector('details.more').open = true; return; }
+      }
       m.close(); AU.unlock();
       if (xq) { startXq({ mode: 'ai', color: form.color.value, level: pick }); return; }
       startGame(Object.assign({ mode: 'ai', color: form.color.value, level: pick, tc: form.tc.value, fen, look: v ? variantLook(v) : undefined }, v ? variantStart(v) : {}));
@@ -2009,7 +2052,7 @@
     const m = modal('<div class="result-hero">' + (who ? faceImg(who) : '<img class="portrait" src="' + medal('emblem:crown', '#ffd27a', '#b8862b') + '" alt="">') +
       '<span class="result-badge">' + t('common.premium') + '</span><h2 class="result-title">' + t('store.more.title') + '</h2><p class="sub">' + esc(why) + ' ' + t('store.more.sub') + '</p>' +
       '<div class="row mid"><button class="btn" data-close>' + t('common.ok') + '</button><button class="btn primary" id="pm-store">' + icon('crown') + ' ' + t('store.more.see') + '</button></div></div>');
-    m.querySelector('#pm-store').onclick = () => { m.close(); go('store'); };
+    m.querySelector('#pm-store').onclick = () => { m.close(); go('store', 'premium'); };
   }
   function quickPlay() {
     if (netOn()) { ChacklateNet.quickMatch('5+3'); return; }
@@ -2017,7 +2060,8 @@
   }
   function quickPlayOffline() {
     const lv = PG.personalLevel(state.progress, state.progress.premium ? 7 : 3);
-    toast(t('play.quickToast', { name: esc(oppFull(persona(lv))) }));
+    // "picked from your recent games" only once there are some (a new player's first game has none)
+    toast(t(Object.keys(state.progress.stats.byLevel).length ? 'play.quickToast' : 'play.playName', { name: esc(oppFull(persona(lv))) }));
     startGame({ mode: 'ai', color: 'random', level: lv, tc: 'none', fen: '', personal: true });
   }
 
@@ -2596,7 +2640,7 @@
       '<div class="jtop">' + mhead({ medal: ART.uiUri('laurel'), title: t('common.nav.journey'), line: t('home.tagline') }) + '<p class="intro">' + t('menu.journeyIntro', { n: CAMPAIGN.eras.length }) + '</p></div>' +
       '<section class="jprog" aria-label="' + esc(t('journey.passport')) + '">' + uiPic('passport', 'pp') +
       '<div class="yp"><b>' + t('menu.yourProgress') + '</b><span>' + t('menu.erasDone', { n: done, of: CAMPAIGN.eras.length }) + '</span><span class="mbar"><i style="width:' + Math.round(done / CAMPAIGN.eras.length * 100) + '%"></i></span></div>' +
-      '<div class="trail">' + CAMPAIGN.eras.map((e) => { const inf = PG.journeyInfo(P, e.id); return '<button class="' + (inf.done ? 'done' : e === ne && inf.open ? 'on' : '') + '" data-era="' + e.id + '" title="' + esc(eraName(e)) + '"><img src="' + stampSrc(e) + '" alt=""><span>' + esc(eraText(e, 'place').split(/[,،，]/)[0]) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="trail">' + CAMPAIGN.eras.map((e) => { const inf = PG.journeyInfo(P, e.id); return '<button class="' + (inf.done ? 'done' : e === ne && inf.open ? 'on' : '') + '" data-era="' + e.id + '" title="' + esc(eraName(e)) + '" aria-label="' + esc(eraText(e, 'place') + ' · ' + (inf.done ? t('journey.stampOn') : t('journey.stampOff', { name: eraCoach(e).name }))) + '"><img src="' + stampSrc(e) + '" alt=""><span>' + esc(eraText(e, 'place').split(/[,،，]/)[0]) + '</span></button>'; }).join('') + '</div>' +
       '<div class="rw"><b>' + t('menu.rewards') + '</b><span>' + icon('pawn') + t('menu.rw.sets') + '</span><span>' + icon('medal') + t('menu.rw.stamps') + '</span><span>' + icon('crown') + t('menu.rw.final') + '</span></div></section>' +
       // The route climbs in difficulty (each champion is stronger), so the dates do not always run in order.
       '<p class="order-note">' + icon('compass') + '<span>' + t('journey.order') + '</span></p>' +
@@ -2726,7 +2770,12 @@
     const m = modal('<div class="parch"><div class="head"><img src="' + face(co) + '" alt=""><div><div class="k">' + esc(eraName(e)) + ' · ' + esc(eraWhen(e)) + '</div><h2>' + esc(stageTitle(e, k)) + '</h2></div>' +
       '<div class="tl-tools"><button class="tl-btn" id="tl-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="tl-btn" id="tl-voice" data-voice="' + esc(co.name) + '"></button></div></div>' +
       '<div id="tl-body"></div><div class="nav"><span class="pdots" id="tl-dots"></span><span class="grow"></span><button class="btn" id="tl-prev">' + icon('prev') + ' ' + t('common.back') + '</button><button class="btn primary" id="tl-next">' + t('common.next') + '</button></div></div>',
-    { cls: 'tale', onClose() { AU.hush(); } });
+    { cls: 'tale', onClose() {
+      AU.hush();
+      // the era page shows the stage done once the story's Back step is gone, however the story was
+      // closed (Finish, Escape, a tap outside or the browser's Back)
+      if (m.dataset.won && state.screen === 'era') setTimeout(() => { if (state.screen === 'era' && state.screenArg === e.id) go('era', e.id); }, 80);
+    } });
     routedModal('tale', { era: e.id, stage: k }, m);
     const body = m.querySelector('#tl-body'), next = m.querySelector('#tl-next'), prev = m.querySelector('#tl-prev');
     const line = () => (page < s.pages.length ? s.pages[page] : s.quiz.q);
@@ -2766,8 +2815,6 @@
       AU.play('tap');
       if (page < s.pages.length) { page++; render(); return; }
       m.close();
-      // the era page shows the stage done once the story's Back step is gone
-      if (m.dataset.won && state.screen === 'era') setTimeout(() => { if (state.screen === 'era') go('era', e.id); }, 80);
     };
     render();
   }
@@ -2843,7 +2890,7 @@
     const daily = dailyPuzzle();
     const plan = trainingPlan();
     mount('<div class="page"><div class="page-in">' + subnav('puzzles') +
-      pageHead(t('learn.sub.puzzles'), t('learn.sub.puzzles'), t('learn.puzzlesSub'), '<div class="meter">' + icon('star') + '<b>' + t('learn.rating', { n: '<em>' + P.stats.puzzles.rating + '</em>' }) + '</b><span class="faint">' + t('learn.solved', { n: P.stats.puzzles.solved }) + '</span><span class="faint">' + t('learn.streakMeter', { n: P.stats.puzzles.streak || 0, best: P.stats.puzzles.bestStreak || 0 }) + '</span></div>') +
+      pageHead(t('learn.sub.puzzles'), t('learn.sub.puzzles'), t('learn.puzzlesSub'), '<div class="meter">' + icon('star') + '<b>' + t('learn.rating', { n: '<em>' + I18N.num(P.stats.puzzles.rating) + '</em>' }) + '</b><span class="faint">' + t('learn.solved', { n: I18N.num(P.stats.puzzles.solved) }) + '</span><span class="faint">' + t('learn.streakMeter', { n: I18N.num(P.stats.puzzles.streak || 0), best: I18N.num(P.stats.puzzles.bestStreak || 0) }) + '</span></div>') +
       sec('play', t('learn.startSolving')) +
       '<div class="lux-row three">' +
       lux({ id: 'z-daily', feature: !dailyDone(), art: snap(VIGN.fork(set), 240, 150, medal('piece:n', '#1f5a3e', '#0b2418')), title: t('home.daily'), text: !daily ? t('home.dailyNone') : dailyDone() ? t('home.dailyDone') : t('learn.dailyText', { n: daily.rating }) }) +
@@ -2858,11 +2905,11 @@
           '<span class="bar"><i style="width:' + Math.round(done / Math.max(1, all.length) * 100) + '%"></i></span></button>';
       }).join('') + '</div>' +
       sec('puzzle', t('learn.themes')) +
-      '<div class="cards">' + THEMES.map(([th, art]) => { const c = themePuzzles(th).length; return '<button class="tile" data-theme="' + th + '"' + (c ? '' : ' disabled') + '><span class="ic"><img src="' + medal(art, '#a3294f', '#4a0c1e', { ring: false }) + '" alt=""></span><b>' + themeName(th) + '</b><small>' + esc(t('learn.themeText.' + th)) + ' ' + t('learn.nPuzzles', { n: c }) + ' · ' + t('learn.mateDone', { n: themePuzzles(th).filter((p) => (P.stats.puzzles.done || []).includes(p.id)).length, of: c }) + '</small><span class="go">' + icon('arrow') + '</span></button>'; }).join('') + '</div>' +
+      '<div class="cards">' + THEMES.map(([th, art]) => { const c = themePuzzles(th).length; return '<button class="tile" data-theme="' + th + '"' + (c ? '' : ' disabled') + '><span class="ic"><img src="' + medal(art, '#a3294f', '#4a0c1e', { ring: false }) + '" alt=""></span><b>' + themeName(th) + '</b><small>' + esc(t('learn.themeText.' + th)) + ' ' + (c === 1 ? '' : t('learn.nPuzzles', { n: c }) + ' · ') + t('learn.mateDone', { n: themePuzzles(th).filter((p) => (P.stats.puzzles.done || []).includes(p.id)).length, of: c }) + '</small><span class="go">' + icon('arrow') + '</span></button>'; }).join('') + '</div>' +
       '</div></div>');
     hydrate();
     wireLinks();
-    $('z-daily').onclick = () => { AU.unlock(); if (daily) go('puzzle', { list: [daily], daily: true, title: t('learn.dailyPuzzle') }); };
+    $('z-daily').onclick = () => { AU.unlock(); const d = dailyPuzzle(); if (d) go('puzzle', { list: [d], daily: true, title: t('learn.dailyPuzzle') }); };
     $('z-rated').onclick = () => { AU.unlock(); go('puzzle', { rated: true, title: t('learn.trainerTitle') }); };
     $('z-plan').onclick = () => { AU.unlock(); go('puzzle', { theme: plan.theme, rated: true, title: t('learn.planTitle', { name: plan.name }) }); };
     document.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => { AU.unlock(); go('puzzle', { theme: b.dataset.theme, rated: true, title: b.querySelector('b').textContent }); }; });
@@ -3188,12 +3235,14 @@
     if (o) {
       const w = o.result === '1-0' ? WHITE : o.result === '0-1' ? BLACK : 0;
       ok = w === me || (!w && d.goal === 'draw');
-      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? t('learn.dj.mated') : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
+      // lost by resigning (or another way than mate): say that, not "checkmated"
+      const lost = o.reason === 'resignation' ? t('play.why.youResigned') : o.reason !== 'checkmate' && REASON_TEXT[o.reason] ? REASON_TEXT[o.reason] + I18N.stop : t('learn.dj.mated');
+      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? lost : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
     } else if (info && info.captured && Math.sign(info.captured) === me && Math.abs(info.captured) === E.P && d.goal === 'promote') { ok = false; why = t('learn.dj.pawnLost'); }
     else if (info && info.promo && Math.sign(info.mover) === me && d.goal === 'promote') {
       ok = !C.isHanging(g.pos, E.to88(info.to));
       why = t(ok ? 'learn.dj.promoted' : 'learn.dj.queenHangs');
-    } else if (info && info.promo && Math.sign(info.mover) === -me) { ok = false; why = t('learn.dj.theyPromoted'); }
+    } else if (info && info.promo && Math.sign(info.mover) === -me && !C.isHanging(g.pos, E.to88(info.to))) { ok = false; why = t('learn.dj.theyPromoted'); }   // a new queen the player takes at once is no loss
     else if (d.goal === 'draw' && mine >= d.par && g.pos.side === me) { ok = true; why = t('learn.dj.held', { n: d.par }); }
     if (ok === null) return false;
     G.dojoDone = true;
@@ -3254,7 +3303,7 @@
   const canAcquire = (it) => it.unlock.type === 'premium' || (it.unlock.type === 'season' && it.unlock.track === 'pass');
   const coinsNow = (it) => PG.coinOffer(state.progress, it).ok;   // a level reward in reach of the player's Choco Coins
   function acquire(it, after) {
-    if (coinsNow(it)) buyWithCoins(it, after); else if (it.unlock.type === 'season') go('season'); else go('store');
+    if (coinsNow(it)) buyWithCoins(it, after); else if (it.unlock.type === 'season') go('season'); else go('store', 'premium');
   }
   // How to get an earned item, in a child's words, and where to go to do it.
   function howToGet(it) {
@@ -3269,7 +3318,7 @@
       return { text: e ? t('collection.get.journey', { coach: eraCoach(e).name, era: eraName(e) }) : unlockText(it) + '.', go: e ? ['era', e.id] : ['journey'], label: t('collection.get.goThere') };
     }
     if (u.type === 'season') return { text: t(u.track === 'pass' ? 'collection.get.seasonPass' : 'collection.get.season', { n: u.tier }), go: ['season'], label: t('collection.get.seeSeason') };
-    if (u.type === 'premium') return { text: t('collection.get.premium'), go: ['store'], label: t('collection.get.seePremium') };
+    if (u.type === 'premium') return { text: t('collection.get.premium'), go: ['store', 'premium'], label: t('collection.get.seePremium') };
     return { text: t('collection.get.yours'), go: null };
   }
   function equipItem(it, after) {
@@ -3346,7 +3395,8 @@
     if (it.category === 'board') return snap(spec, W, H, medal('emblem:crown', '#5c3a1e', '#1e120a'), 'cover', shown);
     if (it.category === 'room') {
       const e = eraOfRoom(d.room);
-      const fallback = e ? ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] }) : BLANK;
+      // a room from no era has no drawn view: a gold rook medal stands in, never an empty card
+      const fallback = e ? ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] }) : medal('piece:r', '#5c3a1e', '#1e120a');
       return spec ? snap(spec, W, H, fallback, 'cover', shown) : '<img class="cover" src="' + fallback + '" alt="">';
     }
     if (it.category === 'avatar') return '<img class="port" src="' + medal(d.art, d.from, d.to) + '" alt="">';
@@ -3372,7 +3422,7 @@
       document.querySelectorAll('[data-cat]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === active)));
       const words = q.toLowerCase().split(/\s+/).filter(Boolean);
       const items = CATALOG.items.filter((i) => (words.length ? true : i.category === active) &&
-        words.every((w) => (i.name + ' ' + i.desc + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
+        words.every((w) => (i.name + ' ' + i.desc + ' ' + I18N.text(i.desc) + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
         (filter === 'all' || (filter === 'owned') === PG.isUnlocked(P, i)));
       $('items').innerHTML = items.length ? items.map((it) => {
         const un = PG.isUnlocked(P, it), on = PG.equipped(P, it.category).id === it.id;   // what is really in use (a lapsed Premium look falls back)
@@ -3422,7 +3472,8 @@
       sayBtn.setAttribute('aria-label', t(on ? 'collection.rooky.stopLabel' : 'collection.rooky.again', { coach: COACH.name }));
       sayBtn.title = tip(on ? 'collection.rooky.stop' : 'collection.rooky', { coach: COACH.name });
     }
-    pitchTalk = (on, what) => { if ((!on || what !== 'pitch') && talkingNow) talkState(false); };
+    // (a new item's word cuts the last one short: its stop comes first, then the new start)
+    pitchTalk = (on, what) => { if (on && what === 'pitch') { if (!talkingNow) talkState(true); } else if (talkingNow) talkState(false); };
     function pitch(it) {
       const p = PITCH[it.id];
       const my = ++talk;
@@ -3495,7 +3546,7 @@
           box.innerHTML = '<p>' + esc(h.text) + '</p>' + (h.go ? '<button class="btn small" id="mu-go">' + esc(h.label) + ' ' + icon('arrow') + '</button>' : '');
           box.hidden = false; how.setAttribute('aria-expanded', 'true');
           const g = box.querySelector('#mu-go');
-          if (g) g.onclick = () => { m.close(); go(...h.go); };
+          if (g) g.onclick = () => { m.close(); if (h.go[0] === 'era') openEra(h.go[1]); else go(...h.go); };   // an era not open yet says why (Premium, or the era before it)
         };
       }
       info.querySelector('#mu-try').onclick = () => { m.close(); peek(it, list); };
@@ -3567,12 +3618,17 @@
     $('pf-name').onclick = () => {
       const m = modal('<div class="eyebrow">' + t('common.nav.profile') + '</div><h2>' + t('profile.nameTitle') + '</h2><form id="nm"><div class="field"><label for="nm-v">' + t('profile.nameLabel') + '</label><input class="text-in" id="nm-v" maxlength="20" value="' + esc(myName()) + '" autofocus></div>' +
         '<p class="fine">' + t('profile.nameFine') + '</p><div class="row"><button type="button" class="btn" data-close>' + t('common.cancel') + '</button><button class="btn primary">' + t('common.save') + '</button></div></form>');
-      m.querySelector('#nm').onsubmit = (e) => { e.preventDefault(); const v = m.querySelector('#nm-v').value.trim().slice(0, 20); if (v) { state.settings.name = v; save(); m.close(); toast(t('profile.nameSaved')); go('profile'); } };
+      // The box holds 20 UTF-16 units, so a long emoji can be cut in its middle: drop the broken tail.
+      // Saving the shown default ("You" in the player's language) keeps the default, so it follows the language.
+      const clean = (s) => s.trim().slice(0, 20).replace(/[\ud800-\udbff]$/, '').replace(/\u200d+$/, '').trim();
+      const inp = m.querySelector('#nm-v'), ok = m.querySelector('#nm button.primary');
+      inp.oninput = () => { ok.disabled = !clean(inp.value); };
+      m.querySelector('#nm').onsubmit = (e) => { e.preventDefault(); let v = clean(inp.value); if (!v) return; if (state.settings.name === 'You' && v === myName()) v = 'You'; state.settings.name = v; save(); m.close(); toast(t('profile.nameSaved')); go('profile'); };
     };
     $('pf-store').onclick = () => go('store');
     if (window.ChacklateNet) ChacklateNet.renderAccount($('pf-account')); else $('pf-account').innerHTML = '<p class="muted">' + t('profile.noOnline') + '</p>';
     if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
-    if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: 'smooth' }), 120);
+    if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
     return {};
   };
   function premiumLine() {
@@ -3744,7 +3800,7 @@
       };
     }
     function renderAll() { renderWhere(); renderFilters(); renderLoc(); loadBoard(); }
-    $('cl-where').onclick = () => { $('cl-loc-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    $('cl-where').onclick = () => { $('cl-loc-panel').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' }); };
     document.querySelectorAll('input[name=clp]').forEach((r) => { r.onchange = () => { AU.play('tap'); clubView.pool = r.value; loadBoard(); }; });
     renderAll();
     loadFriends();
@@ -3880,6 +3936,8 @@
     renderCoins();
     render();
     if (focus === 'coins') $('st-coins').scrollIntoView({ block: 'start' });
+    // a Premium item or a Premium question opens on the plans, past the coin shop
+    else if (focus === 'premium' || (focus && focus.startsWith('pass.'))) $('st-body').previousElementSibling.scrollIntoView({ block: 'start' });
     if (netOn()) ChacklateNet.api('/api/store').then((r) => { remote = r; if (state.screen === 'store') render(); }).catch(() => {});
     return {};
   };
@@ -3989,7 +4047,12 @@
     { const box = m.querySelector('#s-coachcfg'); const redraw = () => { box.innerHTML = coachSettingsHtml(); wireCoachSettings(box, redraw); }; wireCoachSettings(box, redraw); }
     on('#s-eval', 'change', (e) => { s.evalBar = e.target.checked; save(); renderEval(); applyInsets(); });
     on('#s-legal', 'change', (e) => { s.legal = e.target.checked; save(); refreshHighlights(); });
-    on('#s-turn', 'change', (e) => { s.turnBoard = e.target.checked; save(); });
+    on('#s-turn', 'change', (e) => {
+      s.turnBoard = e.target.checked; save();
+      // switched on in a pass-and-play game: the board turns to the side to move now, not after the next move
+      const G = state.game;
+      if (s.turnBoard && G && state.screen === 'game' && G.kind === 'local' && !G.g.outcome && !G.busy) { G.viewSide = G.g.pos.side === WHITE ? 'white' : 'black'; view.setView(G.viewSide, s.view); renderCards(); renderHud(); }
+    });
     on('#s-server', 'change', (e) => { s.server = e.target.value.trim(); save(); if (window.ChacklateNet) ChacklateNet.connect(); });
     wireAppSection(m);
     on('#s-ver', 'click', () => versionTap(m));
@@ -4124,7 +4187,7 @@
       m.close();
       parentGate('Labs', { always: true }).then((ok) => { if (!ok || !labsOn()) return; resetDevice(); applyLook(); go('home'); toast('Profile reset to a new player.'); });
     };
-    q('#lb-hide').onclick = () => { s.labs = false; save(); m.close(); renderNav(); refreshScreenTools(); toast('Labs is hidden. Tap the version line in Settings seven times to bring it back.'); };
+    q('#lb-hide').onclick = () => { s.labs = false; setEntitlements(state.account && state.account.ent); save(); m.close(); fpsMeter(false); renderNav(); refreshScreenTools(); if (['store', 'home'].includes(state.screen)) go(state.screen); toast('Labs is hidden. Tap the version line in Settings seven times to bring it back.'); };
     q('#lb-set').onclick = () => { m.close(); settingsModal(); };
   }
   // The frame-rate readout: frames the table drew in the last second (it draws only when
@@ -4193,14 +4256,17 @@
   }
 
   let luOpen = null;
-  function levelUpModal(level, unlocked) {
-    if (luOpen && luOpen.isConnected) { if (luOpen.level >= level) return; unlocked = luOpen.unlocked.concat(unlocked); luOpen.close(); }
+  // from: the level before (when known). "You are now ..." is said only when the rank's title is new,
+  // so levels 2 to 4 do not announce the Cocoa Bean the player already was.
+  function levelUpModal(level, unlocked, from) {
+    if (luOpen && luOpen.isConnected) { if (luOpen.level >= level) return; unlocked = luOpen.unlocked.concat(unlocked); from = Math.min(from || 0, luOpen.from || 0) || undefined; luOpen.close(); }
     AU.play('levelUp');
     const lv = PG.levelFor(PG.xpFor(level));
-    const m = modal('<div class="result-hero">' + avatarHtml('xl') + '<span class="result-badge win">' + t('home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2><p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' +
+    const newTitle = !from || PG.levelFor(PG.xpFor(from)).title !== lv.title;
+    const m = modal('<div class="result-hero">' + avatarHtml('xl') + '<span class="result-badge win">' + t('home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
       (unlocked.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="unlocks">' + unlocked.map((u) => '<span class="pill gold">' + esc(u.name) + '</span>').join('') + '</div>' : '') +
       '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
-    m.level = level; m.unlocked = unlocked; luOpen = m;
+    m.level = level; m.unlocked = unlocked; m.from = from; luOpen = m;
     if (KIND[state.screen] === 'hud') view.celebrate('win', -1, null, -1);
     const b = m.querySelector('#lu-col'); if (b) b.onclick = () => { m.close(); go('collection', unlocked[0].category); };
   }
@@ -4233,8 +4299,12 @@
       return;
     }
     // Only ordinary games become the defaults for the next one; dojo, journey and online
-    // games keep their own setup.
-    if (!setup.dojo && !setup.journey && !setup.dev && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') state.setup = Object.assign({}, setup);
+    // games keep their own setup, and so does a game played on from a drill (its position is no default).
+    // Quick match (personal) is one tap that picks for the player: it leaves their choices alone.
+    if (!setup.dojo && !setup.journey && !setup.dev && !setup.personal && !setup.study && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') {
+      // a game at one table keeps the rival and colour last picked against the computer
+      state.setup = Object.assign({}, setup, setup.mode === 'local' ? { level: state.setup.level, color: state.setup.color } : {});
+    }
     const kind = setup.mode;
     let g;
     try { g = new E.Game(setup.fen || E.START_FEN); } catch (e) { g = new E.Game(); }
@@ -4270,7 +4340,8 @@
     if (kind === 'ai' && !setup.dojo && !g.moves.length) { const who = rival(game); coachSay(sayLine(who, 'hello'), [[t('play.say.hello'), 'dismiss']], null, who); }
     const begin = () => {
       if (state.game !== game) return;
-      if (!setup.dojo && !g.moves.length) guideSay(kind === 'local' || human === WHITE ? 'game.white' : 'game.black', { delay: toss ? 600 : 600 });
+      // "You go first" or "Your friend moves first": from a set-up position Black may be to move
+      if (!setup.dojo && !g.moves.length) guideSay(kind === 'local' || g.pos.side === human ? 'game.white' : 'game.black', { delay: 600 });
       gameNudge(game);
       if (!g.outcome) { maybeComputer(); coachTurn(game); }
     };
@@ -4341,9 +4412,12 @@
       '<button class="btn small" id="toss-skip">' + t('play.toss.skip') + '</button></div>';
     host.appendChild(el);
     document.body.classList.add('tossing');
-    let done = false, picked = false, wait = 0;
+    let done = false, picked = false, wait = 0, rec = null;
+    // a toss drawn again over this one (the table left and come back to before a paw opened) takes
+    // over: this one's timers then do nothing, or the game would start (and the pick be sent) twice
+    const stale = () => { if (!rec || G.toss === rec) return false; done = true; clearTimeout(wait); return true; };
     const finish = () => {
-      if (done) return;
+      if (done || stale()) return;
       done = true;
       clearTimeout(wait);
       G.toss = null;
@@ -4362,7 +4436,7 @@
     // hand: the paw that was tapped (here, or by the friend when watching). The tapped paw holds
     // the picker's colour, so a watcher finds their own pawn in the other one.
     const pick = (hand) => {
-      if (picked || done) return;
+      if (picked || done || stale()) return;
       picked = true;
       clearTimeout(wait);
       if (!watch) { AU.unlock(); AU.play('tap'); }
@@ -4395,7 +4469,7 @@
       wait = setTimeout(() => pick(randomHand()), 10000);
     } else if (watch) wait = setTimeout(finish, 14000);  // a friend who never picks does not hold the game up
     $('toss-skip').onclick = () => { AU.play('tap'); skip(); };
-    G.toss = { skip: () => skip(), reveal: pick, then };
+    rec = G.toss = { skip: () => skip(), reveal: pick, then };
     if (watch && G.tossHand) pick(G.tossHand);
   }
   // The game Home's big card goes back to: one left on the table for Home (live), or the one
@@ -4410,6 +4484,7 @@
     PG.mergeLessons(state.progress, LESSONS.lessons);
     PG.setSeason(state.progress);
     state.game = null; saved.game = null;
+    state.xq = null; saved.xq = null;   // a Xiangqi game left on the table goes too
     state.settings.name = 'You';
     state.settings.resetAt = Date.now();   // tells another open tab to drop its game too
     delete state.settings.club; delete state.settings.netName; delete state.settings.ageKid;
@@ -4436,6 +4511,7 @@
     // times inside it, and moves as text. Anything else starts from what can be trusted.
     const setup = Object.assign({}, state.setup, s.setup && typeof s.setup === 'object' ? s.setup : {});
     if (!LEVELS[setup.level]) setup.level = 1;
+    if (setup.rival && !(setup.rival.animal && Array.isArray(setup.rival.colors))) delete setup.rival;   // a damaged champion plays as the animal friend
     if (setup.mode !== 'local') setup.mode = 'ai';   // only these two are saved (an online game never is)
     if (setup.tc !== 'none' && !/^\d{1,2}\+\d{1,2}$/.test(String(setup.tc))) setup.tc = 'none';
     const tc = parseTc(setup.tc);
@@ -4466,7 +4542,7 @@
       '<aside class="side glass' + (state.settings.sheetOpen ? '' : ' min') + '" id="side"><header><b id="side-title">' + esc(dojo ? dojo.name : t('play.hud.moves')) + '</b><button class="btn small ghost" id="g-copy" title="' + t('play.hud.copyPgn') + '">PGN</button>' +
       '<button class="sheet-tog" id="g-sheet" aria-controls="moves-wrap" aria-expanded="' + !!state.settings.sheetOpen + '" aria-label="' + t(state.settings.sheetOpen ? 'play.hud.hideMoves' : 'play.hud.showMoves') + '">' + icon('down') + '</button></header>' +
       '<div id="coach-slot"></div><div class="moves-wrap" id="moves-wrap"><ol class="moves" id="moves" aria-label="' + t('play.hud.played') + '"></ol></div>' +
-      '<form id="move-form" class="move-form" autocomplete="off"><label class="sr" for="move-input">' + t('play.hud.type') + '</label><input id="move-input" class="text-in" placeholder="' + esc(moveHint(G.g.pos)) + '" spellcheck="false" autocapitalize="off"><button class="btn small">' + t('common.nav.play') + '</button></form></aside>' +
+      '<form id="move-form" class="move-form" autocomplete="off"><label class="sr" for="move-input">' + t('play.hud.type') + '</label><input id="move-input" class="text-in" placeholder="' + esc(moveHint(G.g.pos)) + '" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go"><button class="btn small">' + t('common.nav.play') + '</button></form></aside>' +
       '<div class="actionbar glass" id="actionbar">' +
       (online && !G.setup.undoOnce ? '' : '<button class="btn" id="g-undo">' + icon('undo') + '<span class="lbl">' + t(online ? 'online.takeBack' : 'play.btn.undo') + '</span></button>') +
       (online ? '' : '<button class="btn" id="g-hint">' + icon('hint') + '<span class="lbl">' + t('play.btn.hint') + '</span></button>') +
@@ -4479,8 +4555,8 @@
       (local || dojo ? '' : '<button class="btn" id="g-draw">' + icon('draw') + '<span class="lbl">' + t('play.btn.draw') + '</span></button>') +
       '<button class="btn" id="g-resign">' + icon('flag') + '<span class="lbl">' + t('play.btn.resign') + '</span></button>' +
       '<button class="btn primary" id="g-claim" hidden>' + t('play.btn.claim') + '</button>' +
-      '<button class="btn primary" id="g-review" hidden>' + icon('star') + '<span>' + t('play.btn.review') + '</span></button>' +
-      '<button class="btn" id="g-new" hidden>' + icon('play') + '<span>' + t('play.btn.new') + '</span></button>' +
+      '<button class="btn primary" id="g-review" hidden>' + icon('star') + '<span class="lbl">' + t('play.btn.review') + '</span></button>' +
+      '<button class="btn" id="g-new" hidden>' + icon('play') + '<span class="lbl">' + t('play.btn.new') + '</span></button>' +
       '<button class="btn" id="g-explore" hidden>' + icon('compass') + '<span class="lbl">' + t('play.btn.explore') + '</span></button>' +
       '</div>');
     const gv = variantOfGame(G.g);
@@ -4556,7 +4632,7 @@
   function titleFor(G) {
     const v = variantOfGame(G.g);
     if (v) return varName(v) + ' · ' + (G.kind === 'ai' ? t('learn.vs', { name: rival(G).name }) : t('learn.local'));
-    if (G.setup.dojo) { const d = endgameById(G.setup.dojo); return t(G.setup.journey ? 'common.nav.journey' : 'learn.dojoTitle') + (d ? ' · ' + d.name : ''); }
+    if (G.setup.dojo) { const d = endgameById(G.setup.dojo); return t(G.setup.journey ? 'common.nav.journey' : 'learn.dojoTitle') + (d ? ' · ' + I18N.text(d.name) : ''); }
     if (G.kind === 'ai') return t('learn.vs', { name: rival(G).name });
     if (G.kind === 'online') return t('play.onlineTitle', { tc: G.online && G.online.tc || G.setup.tc || '' });
     return t('learn.local');
@@ -4821,7 +4897,7 @@
   function gameNudge(G) {
     if (state.game !== G || G.g.outcome || G.kind === 'online' || G.setup.dojo || G.g.pos.side !== G.human && G.kind !== 'local') return;
     if (G.g.pos.inCheck() && (G.checkTips = (G.checkTips || 0) + 1) <= 2) guideSay('game.check', { force: true, delay: 1100 });
-    if (G.kind === 'ai') guideIdle('game.idle', 40000);
+    if (G.kind === 'ai' && CFG().on) guideIdle('game.idle', 40000);   // "tap Hint": only with a Hint button
   }
   function maybeComputer() {
     const G = state.game, g = G.g;
@@ -5079,7 +5155,8 @@
       (m.kind === 'hint' && G.hintStep < 3 && !G.g.outcome ? btn('hint-more', t('play.coach.anotherHint')) : '') +
       (m.kind === 'chance' && m.show ? btn('hint', t('play.coach.showMe')) : '') +
       (m.steps ? btn('think-show', t('play.coach.showLine')) : '') +
-      (m.kind === 'mentor' || m.steps || m.kind === 'chance' ? btn('practice', t('play.coach.practice')) : '') +
+      // "Try it" only where there is something to try ("No big chance right now" has nothing)
+      (m.kind === 'mentor' || m.steps || (m.kind === 'chance' && (m.show || (m.arrows || []).length)) ? btn('practice', t('play.coach.practice')) : '') +
       '</div></div></div>';
     slot.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = () => coachAction(b.dataset.coach); });
     slot.querySelectorAll('[data-term]').forEach((b) => { b.onclick = () => termPop(b.dataset.term, b); });
@@ -5234,7 +5311,8 @@
   function hint() {
     const G = state.game;
     if (!humanTurn()) return;
-    if (G.hintData && G.hintKey === G.g.moves.length && G.hintStep < 3) { G.hintStep++; showHintStep(); return; }
+    // the next level, or the last one again once all three are out (not back to the first)
+    if (G.hintData && G.hintKey === G.g.moves.length) { if (G.hintStep < 3) G.hintStep++; showHintStep(); return; }
     if ($('g-hint')) $('g-hint').disabled = true;
     const key = G.g.moves.length;
     lookAt(G, (lk) => {
@@ -5587,7 +5665,8 @@
     // Without the analysis for this move yet, a quick static count stands in (it used to read as level, so a lost bot took any draw).
     const e = G.evals[G.g.moves.length], cp = e ? e.cp : E.evaluate(G.g.pos) * G.g.pos.side;
     const aiView = cp * (G.g.pos.side === G.human ? -1 : 1);
-    if (G.g.moves.length >= 20 && aiView <= 30) { G.g.agreeDraw(); G.request++; endGame(); }
+    // In the endgame dojo the position is the test: a draw agreed is no defence held and no mate found.
+    if (G.g.moves.length >= 20 && aiView <= 30 && !G.setup.dojo) { G.g.agreeDraw(); G.request++; endGame(); }
     else { const who = rival(G); coachSay(t(G.g.moves.length < 20 ? 'play.drawEarly' : 'play.drawNo'), [[t('common.ok'), 'dismiss']], null, who); AU.play('illegal'); }
   }
   let resignArmed = 0;
@@ -5799,7 +5878,8 @@
       text = G.kind === 'local' ? t(g.pos.side === WHITE ? 'play.chip.whiteToMove' : 'play.chip.blackToMove') : t('play.chip.yourMove');
       if (g.pos.inCheck()) { text = t('play.chip.check') + ' ' + text; chip.classList.add('check'); }
     }
-    chip.textContent = text;
+    // in a span, so a chip too long for a phone ends in an ellipsis (game.css) rather than a cut word
+    if (chip.textContent !== text) { chip.innerHTML = ''; const sp = document.createElement('span'); sp.textContent = text; chip.appendChild(sp); }
     // buttons
     const done = !!g.outcome;
     const set = (id, dis) => { const b = $(id); if (b) b.disabled = dis; };
@@ -5832,7 +5912,8 @@
       if (!c) return;
       const side = +el.dataset.side;
       const ms = c[side === WHITE ? 'w' : 'b'];
-      el.textContent = fmt(ms);
+      // ten times a second: touch the page only when the figures change
+      const shown = fmt(ms); if (el.textContent !== shown) el.textContent = shown;
       const running = !G.g.outcome && G.g.moves.length > 0 && G.g.pos.side === side;
       el.classList.toggle('running', running && ms >= 20000);
       el.classList.toggle('low', running && ms < 20000);
@@ -5907,8 +5988,9 @@
       const text = input.value.trim(), pos = o.pos();
       if (!text || !pos || !o.ready()) return;
       if (o.squares && o.squares()) {
-        if (!/^[a-h][1-8]$/i.test(text)) { tell(t('play.kb.badSquare', { sq: text })); AU.play('illegal'); return; }
-        input.value = ''; o.square(sqIndex(text.toLowerCase())); return;
+        const sq = asciiDigits(text.normalize('NFKC')).toLowerCase();   // full-width letters, the player's own digits
+        if (!/^[a-h][1-8]$/.test(sq)) { tell(t('play.kb.badSquare', { sq: text })); AU.play('illegal'); return; }
+        input.value = ''; o.square(sqIndex(sq)); return;
       }
       const g = new E.Game(pos.fen()), m = pos.parseMove(text, g.legal);
       if (m === null || m === undefined) { tell(t('play.notLegal', { move: text })); toast(t('play.notLegal', { move: esc(text) })); AU.play('illegal'); return; }
@@ -6046,20 +6128,27 @@
       wireDdown(m, 'lb-rule', { items: rItems, multi: true }, (v) => { F.rule = v; draw(); });
       wireDdown(m, 'lb-tc', { items: tItems, multi: true }, (v) => { F.tc = v; draw(); });
     };
+    const shown = { count: '', html: '' };
     const draw = () => {
       if (!m.isConnected) return;
       const all = ChacklateNet.tables ? ChacklateNet.tables() : [];
       filters(all);
       const list = all.filter((x) => (!F.cc.length || F.cc.includes(x.cc)) && (!F.rule.length || F.rule.includes(x.rule)) && (!F.tc.length || F.tc.includes(x.tc)))
         .sort((a, b) => (F.sort === 'new' ? b.at - a.at : F.sort === 'low' ? a.rating - b.rating : b.rating - a.rating) || a.code.localeCompare(b.code));
-      m.querySelector('#lb-count').innerHTML = icon('users') + ' ' + t(all.length === 1 ? 'online.tablesOne' : 'online.tablesN', { n: I18N.num(all.length) });
-      m.querySelector('#lb-list').innerHTML = list.length ? list.map((x, i) =>
+      const count = icon('users') + ' ' + t(all.length === 1 ? 'online.tablesOne' : 'online.tablesN', { n: I18N.num(all.length) });
+      const html = list.length ? list.map((x, i) =>
         '<div class="lb-row" role="listitem"><span class="lb-av"><img src="' + medal('piece:' + RATING_PIECE(x.rating), i % 2 ? '#2f6f6a' : '#a3294f', i % 2 ? '#173b39' : '#5c1328') + '" alt=""><i class="on" title="' + esc(t('online.here')) + '"></i></span>' +
         '<span class="lb-who"><b>' + esc(x.name) + '</b><small>' + (x.cc ? ChacklateClub.flag(x.cc) + ' ' + esc(ChacklateClub.countryName(x.cc)) : t('online.anywhere')) + '</small></span>' +
         '<span class="lb-meta"><span class="lb-r">' + icon('trophy') + I18N.num(x.rating, { useGrouping: false }) + '</span><span class="lb-rule">' + icon(RULE_ICON[x.rule] || 'pawn') + esc(ruleName(x.rule)) + '</span>' +
         '<span class="lb-tc">' + icon(CLOCK_ICON(x.tc)) + esc(tcLabel(x.tc)) + (x.undo ? '<small>' + t('online.undoOnceShort') + '</small>' : '') + '</span></span>' +
         '<button class="cta small" data-join="' + esc(x.code) + '" data-peer="' + esc(x.peer) + '" aria-label="' + esc(t('online.joinName', { name: x.name })) + '">' + t('online.join') + '</button></div>').join('')
         : '<div class="lb-empty">' + uiPic('online') + '<p>' + t(all.length ? 'online.noMatch' : 'online.noTables') + '</p></div>';
+      // The lobby changes many times a second (every player's card): the list is redrawn only when
+      // what it shows changed, so a Join button is not swapped out under a click or keyboard focus.
+      if (count === shown.count && html === shown.html) return;
+      shown.count = count; shown.html = html;
+      m.querySelector('#lb-count').innerHTML = count;
+      m.querySelector('#lb-list').innerHTML = html;
       m.querySelectorAll('[data-join]').forEach((b) => { b.onclick = () => { tapOn(); m.close(); ChacklateNet.joinTable(b.dataset.join, b.dataset.peer); }; });
     };
     const off = ChacklateNet.onLobby ? ChacklateNet.onLobby(draw) : () => {};
@@ -6158,8 +6247,9 @@
       return null;
     })();
     const backLabel = arg.live ? t('learn.rv.backGame') : fromGame ? t('learn.rv.backGame') : t('common.back');
+    const rvTitle = () => (arg.practice ? t('learn.rv.practiceTitle') : t('learn.rv.title', { name: esc(arg.title || '') }));
     mount('<div class="hud-top"><button class="backbtn" id="rv-back">' + icon('back') + '<span>' + backLabel + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + (arg.practice ? t('learn.rv.practiceTitle') : t('learn.rv.title', { name: esc(arg.title || '') })) + '</span></div><span class="spacer"></span>' +
+      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span id="rv-title">' + rvTitle() + '</span></div><span class="spacer"></span>' +
       fsBtn() + '<button class="round" id="rv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="side glass wide" id="side"><header><div class="rv-tabs" role="tablist">' +
       '<button role="tab" id="rv-tab-moves" aria-selected="true">' + t('learn.rv.tabMoves') + '</button><button role="tab" id="rv-tab-sum" aria-selected="false" hidden>' + t('learn.rv.tabSummary') + '</button></div><span class="pill" id="rv-depth"></span></header>' +
@@ -6463,6 +6553,13 @@
       }, (p) => { const el = $('rv-prog'); if (el) el.style.width = Math.round(p * 100) + '%'; });
     } else if (arg.summary && standardGame && outcome) { R.tab = 'summary'; show(); }
     return {
+      // a new language (Settings): the title, the bar and the panel, with the report written again in it
+      refresh() {
+        $('rv-title').innerHTML = rvTitle();
+        $('rv-depth').textContent = t(deep ? 'learn.rv.deep' : 'learn.rv.standard');
+        if (R.report) { R.report = null; R.reportEn = null; }
+        renderBar(); renderSide();
+      },
       key(e) { if (R.ex) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); },
       leave() { setHooks({}); AU.hush(); },
       escape() { if (R.ex && !(arg.practice && arg.live)) { R.ex = null; setHooks({}); show(); } else leave(); },
@@ -6511,7 +6608,10 @@
         pool.forEach((p) => ex.push({ type: 'puzzle', prompt: x.prompt, puzzle: p }));
       } else ex.push(x);
     }
-    const S = { phase: quiz ? 'ex' : 'steps', i: 0, results: [], tries: 0, found: [], hintN: 0, pos: null, done: false, talk: 0, t0: Date.now() };
+    const S = { phase: quiz ? 'ex' : 'steps', i: 0, results: [], tries: 0, found: [], hintN: 0, pos: null, done: false, talk: 0, gen: 0, t0: Date.now() };
+    // Moves still playing out (a step's moves, an answer, a puzzle's reply) belong to the step or
+    // exercise they started in: once the player has moved on, they must not touch the new board.
+    const mine = (fn) => { const gen = S.gen; return (...a) => { if (S.gen === gen && state.screen === 'lesson') fn(...a); }; };
     // Back and Forward (and a refresh) come back to the step the player was on, with the answers
     // they had given: the lesson is kept by its link for this visit. A lesson opened from a list
     // or a button starts at the beginning. Trainer rounds and the placement test are drawn fresh.
@@ -6528,8 +6628,9 @@
     // a lesson opened from the rule book goes back to the game it came from
     const toGame = arg && arg.back === 'game' && state.game ? state.game : null;
     const fromTr = !!(arg && arg.back === 'trainers');   // opened from a trainer card's Lesson button
-    mount('<div class="hud-top"><button class="backbtn" id="ls-back">' + icon('back') + '<span>' + esc(toGame ? t('learn.rv.backGame') : era ? eraName(era) : vr ? I18N.text(vr.name) : trn || fromTr ? t('learn.sub.trainers') : t('common.nav.learn')) + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span>' + (test ? t('common.nav.learn') : trn ? t('learn.sub.trainers') : own ? esc(eraName(era)) : vr ? esc(I18N.text(vr.name)) : t('learn.ls.chapter', { n: L.chapter })) + ' · ' + esc(I18N.text(L.title)) + '</span></div><span class="spacer"></span>' +
+    const headLine = () => (test ? t('common.nav.learn') : trn ? t('learn.sub.trainers') : own ? eraName(era) : vr ? I18N.text(vr.name) : t('learn.ls.chapter', { n: L.chapter })) + ' · ' + I18N.text(L.title);
+    mount('<div class="hud-top"><button class="backbtn" id="ls-back">' + icon('back') + '<span>' + esc(toGame ? t('learn.rv.backGame') : era ? eraName(era) : test && arg.from === 'home' ? t('common.nav.home') : vr ? I18N.text(vr.name) : trn || fromTr ? t('learn.sub.trainers') : t('common.nav.learn')) + '</span></button>' +
+      '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span id="ls-title">' + esc(headLine()) + '</span></div><span class="spacer"></span>' +
       '<button class="round" id="ls-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round" id="ls-voice" data-voice="' + esc(guide.name) + '"></button>' +
       labsBtn('ls-labs') + fsBtn() + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
@@ -6571,21 +6672,21 @@
       view.setView(p.side === BLACK && S.phase === 'ex' ? 'black' : 'white', state.settings.view === 'top' ? 'top' : 'player');
       if (playMoves && playMoves.length) {
         let k = 0;
-        const stepPlay = () => {
-          if (state.screen !== 'lesson' || k >= playMoves.length) { if (cb) cb(); return; }
+        const stepPlay = mine(() => {
+          if (k >= playMoves.length) { if (cb) cb(); return; }
           const g = new E.Game(S.pos.fen());
           const info = g.playText(playMoves[k++]);
           if (!info) return;
-          quickMove(info, () => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to }); AU.play(info.captured ? 'capture' : 'move', info); setTimeout(stepPlay, 650); });
-        };
+          quickMove(info, mine(() => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to }); AU.play(info.captured ? 'capture' : 'move', info); setTimeout(stepPlay, 650); }));
+        });
         setTimeout(stepPlay, 700);
       } else if (cb) cb();
     }
     // A word at the table: the English that Rooky says beside the Hindi that Priya says. Tap either to hear it.
     function tableWord(w) {
       return '<div class="tw">' +
-        '<button class="tw-en" data-word="' + esc(L.voice) + '" data-text="' + esc(w.en) + '" aria-label="' + esc(t('learn.ls.hear', { word: w.en })) + '">' + icon('speaker') + '<b>' + esc(w.en) + '</b>' + (w.note ? '<small>' + esc(w.note) + '</small>' : '') + '</button>' +
-        '<button class="tw-hi" data-word="priya" data-text="' + esc(w.hi) + '" aria-label="' + esc(t('learn.ls.hearHindi', { word: w.latin })) + '">' + icon('speaker') + '<b lang="hi">' + esc(w.hi) + '</b><small>' + esc(w.latin) + '</small></button></div>';
+        '<button class="tw-en" data-word="' + esc(L.voice) + '" data-text="' + esc(w.en) + '" aria-label="' + esc(t('learn.ls.hear', { word: w.en })) + '">' + icon('speaker') + '<b lang="en" translate="no">' + esc(w.en) + '</b>' + (w.note ? '<small>' + esc(w.note) + '</small>' : '') + '</button>' +
+        '<button class="tw-hi" data-word="priya" data-text="' + esc(w.hi) + '" aria-label="' + esc(t('learn.ls.hearHindi', { word: w.latin })) + '">' + icon('speaker') + '<b lang="hi">' + esc(w.hi) + '</b><small translate="no">' + esc(w.latin) + '</small></button></div>';
     }
     function dots() {
       remember();
@@ -6601,6 +6702,7 @@
     }
     function renderStep() {
       const st = L.steps[S.i];
+      S.gen++;
       $('ls-phase').textContent = t('learn.ls.step', { n: S.i + 1, of: L.steps.length });
       $('ls-content').innerHTML = (st.differs ? differs() : '') + '<p class="say">' + esc(I18N.text(st.say)) + '</p>' + (st.word ? tableWord(st.word) : '') +
         (st.glossary ? '<div class="tw-list">' + L.steps.filter((x) => x.word).map((x) => tableWord(x.word)).join('') + '</div>' : '') +
@@ -6619,6 +6721,7 @@
     }
     function renderEx() {
       const x = ex[S.i];
+      S.gen++;
       S.tries = 0; S.found = []; S.hintN = 0; S.selected = -1; S.answered = false; S.wait = false;
       if (window.__SHOT) window.__ex = x;   // test tooling reads the position on the board
       $('ls-phase').textContent = trn ? t('learn.tr.position', { n: S.i + 1, of: ex.length }) : t(test ? 'learn.ls.question' : 'learn.ls.exercise', { n: S.i + 1, of: ex.length });
@@ -6721,7 +6824,7 @@
       };
       if (x.type === 'puzzle') {
         S.pz = 0; S.wait = true;
-        setPos(fen, [x.puzzle.moves[0]], () => { S.wait = false; view.setView(S.pos.side === WHITE ? 'white' : 'black', 'player'); if (S.key) S.key.turn(S.pos); });
+        setPos(fen, [x.puzzle.moves[0]], () => { S.wait = false; view.setView(S.pos.side === WHITE ? 'white' : 'black', state.settings.view === 'top' ? 'top' : 'player'); if (S.key) S.key.turn(S.pos); });
       } else { setPos(fen); if (S.key) S.key.turn(S.pos, sqEx); }
       if (x.last) view.setHighlights({ lastFrom: sqIndex(x.last.slice(0, 2)), lastTo: sqIndex(x.last.slice(2, 4)), marks: hillMarks(fen) });
       if (x.played) view.setArrows([{ from: sqIndex(x.played.slice(0, 2)), to: sqIndex(x.played.slice(2, 4)), color: '#ff4a40' }]);
@@ -6740,9 +6843,9 @@
       }
       if (x.blind) {
         $('ls-content').insertAdjacentHTML('beforeend', '<div class="tr-blind" id="ls-blind"><span class="pill" id="ls-peekc">' + icon('eye') + ' ' + esc(t('learn.tr.remember', { n: x.blind })) + '</span><button class="btn small" id="ls-peek" hidden>' + icon('eye') + ' ' + t('learn.tr.peek') + '</button></div>');
-        const hide = () => { if (state.screen !== 'lesson' || ex[S.i] !== x || S.answered) return; S.hidden = true; view.setBoard([], null); $('ls-peekc').textContent = t('learn.tr.hidden'); $('ls-peek').hidden = false; };
+        const hide = () => { if (state.screen !== 'lesson' || ex[S.i] !== x || S.answered) return; S.hidden = true; view.setBoard([], null); $('ls-peekc').hidden = false; $('ls-peekc').textContent = t('learn.tr.hidden'); $('ls-peek').hidden = false; };
         S.peekT = setTimeout(hide, x.blind * 1000 + 700);
-        $('ls-peek').onclick = () => { if (S.answered || !S.hidden) return; S.tries++; S.hidden = false; view.setBoard(piecesOf(S.pos), null); clearTimeout(S.peekT); S.peekT = setTimeout(hide, 1500); AU.play('coach'); };
+        $('ls-peek').onclick = () => { if (S.answered || !S.hidden) return; S.tries++; S.hidden = false; $('ls-peekc').hidden = true; view.setBoard(piecesOf(S.pos), null); clearTimeout(S.peekT); S.peekT = setTimeout(hide, 1500); AU.play('coach'); };
       }
       if (x.seconds) {
         let left = x.seconds;
@@ -6788,7 +6891,7 @@
     }
     // a trainer item answered by its buttons or its clock: the main button moves on
     function finishedEx() { $('ls-next').textContent = S.i === ex.length - 1 ? t('learn.ls.finish') : t('common.next'); dots(); }
-    function fb(kind, text) { const el = $('ls-fb'); if (el) { el.innerHTML = newWords(null, text, wordsLesson || test || kind === 'hint') + '<div class="feedback ' + kind + '">' + esc(text) + '</div>'; gloss(el.querySelector('.feedback')); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } const pk = S.answered && $('ls-peek'); if (pk) pk.hidden = true; }
+    function fb(kind, text) { const el = $('ls-fb'); if (el) { el.innerHTML = newWords(null, text, wordsLesson || test || kind === 'hint') + '<div class="feedback ' + kind + '">' + esc(text) + '</div>'; gloss(el.querySelector('.feedback')); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } if (S.answered) for (const id of ['ls-peek', 'ls-peekc']) { const el = $(id); if (el) el.hidden = true; } }
     function exSquare(sq) {
       const x = ex[S.i];
       if (S.answered || S.wait) return;
@@ -6844,20 +6947,20 @@
             const info = g.play(m);
             AU.play(info.captured ? 'capture' : 'move', info);
             S.wait = true;
-            quickMove(info, () => {
+            quickMove(info, mine(() => {
               S.pos = g.pos; view.setBoard(piecesOf(g.pos), null);
               const reply = g.playText(x.puzzle.moves[S.pz * 2 + 2]);
               S.pz++;
               fb('ok', t('learn.ls.keepGoing'));
-              setTimeout(() => quickMove(reply, () => { S.wait = false; S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move', reply); }), 350);
-            });
+              setTimeout(mine(() => quickMove(reply, mine(() => { S.wait = false; S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move', reply); }))), 350);
+            }));
             return;
           }
         }
         if (ok) {
           const info = g.play(m);
           AU.play(info.captured ? 'capture' : info.check ? 'check' : 'move', info);
-          quickMove(info, () => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); });
+          quickMove(info, mine(() => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); }));
           answer(S.tries === 0, msg);
         } else if (test) {
           view.setBoard(piecesOf(S.pos), null); view.setHighlights({});
@@ -6879,7 +6982,7 @@
       const good = (msg) => {
         const info = g.play(m);
         AU.play(info.captured ? 'capture' : info.check ? 'check' : 'move', info);
-        quickMove(info, () => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); });
+        quickMove(info, mine(() => { S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); }));
         answer(S.tries === 0, msg);
       };
       const bad = (msg) => { S.tries++; AU.play('wrong'); fb('bad', msg + ' ' + t('learn.ls.tryAgain')); view.setBoard(S.hidden ? [] : piecesOf(S.pos), null); view.setHighlights({ marks: hillMarks(x.fen) }); };
@@ -6898,6 +7001,7 @@
         const now = $('ls-fb');
         if (!now || now.dataset.wait !== tok) return;   // the player has moved on
         S.wait = false; delete now.dataset.wait;
+        if (S.answered) return;   // the clock ran out while the engine looked: "Time's up" stands
         const ck = r && r.check;
         if (!x.checked && ck && (ck.grade === 'excellent' || ck.grade === 'good')) { good(t('learn.tr.alsoGood')); return; }
         const w = ck ? M.warning(ck) : null;
@@ -6938,6 +7042,7 @@
     }
     function finish() {
       S.phase = 'done';
+      S.gen++;
       remember();
       setHooks({});
       if (test) return placed();
@@ -7012,7 +7117,9 @@
       $('ls-prev').innerHTML = icon('back') + '<span>' + t(used ? 'learn.tr.backTrainers' : 'learn.sub.trainers') + '</span>';
       $('ls-prev').onclick = () => { AU.play('tap'); go('trainers'); };
       AU.play(score >= 50 ? 'win' : 'correct');
-      guideSay(score >= 80 ? 'lesson.done' : 'puzzle.solved', { delay: 1600 });
+      // "Tap the gold button" only when it plays again ("Tap Next puzzle" pointed at a button this card
+      // does not have, and with the free round used the gold button is See Premium)
+      if (score >= 80 && !used) guideSay('lesson.done', { delay: 1600 });
       if (score >= 80) view.celebrate('win', -1, null, -1);
       dots();
       celebrate(res);
@@ -7045,7 +7152,13 @@
       celebrate(res);
     }
     if (quiz) { if (ex.length) renderEx(); else finish(); } else if (S.phase === 'ex') renderEx(); else renderStep();
-    return { leave() { AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
+    // A new language (Settings): the lines drawn with a number in them are drawn again.
+    const relabel = () => {
+      if ($('ls-title')) $('ls-title').textContent = headLine();
+      if (S.phase === 'steps' && L.steps[S.i]) $('ls-phase').textContent = t('learn.ls.step', { n: S.i + 1, of: L.steps.length });
+      else if (S.phase === 'ex' && ex[S.i]) $('ls-phase').textContent = trn ? t('learn.tr.position', { n: S.i + 1, of: ex.length }) : t(test ? 'learn.ls.question' : 'learn.ls.exercise', { n: S.i + 1, of: ex.length });
+    };
+    return { refresh: relabel, leave() { S.gen++; AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
   };
 
   // ---------------------------------------------------------------- drills
@@ -7062,6 +7175,8 @@
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
       '<footer><button class="btn" id="dr-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button><button class="btn" id="dr-reset">' + icon('refresh') + ' ' + t('learn.dr.restart') + '</button><div class="grow"></div><button class="btn primary" id="dr-play" hidden>' + icon('play') + ' ' + t('learn.rv.fromHere') + '</button></footer></aside>');
+    // a move still on its way from a drill that was restarted or left must not land on the new one
+    const box = $('dr-moves'), live = () => state.screen === 'drill' && $('dr-moves') === box;
     $('dr-back').onclick = () => { AU.play('tap'); goBack(() => go('openings', o.side)); };
     $('dr-set').onclick = () => settingsModal();
     const fb = (kind, t) => { $('dr-fb').innerHTML = t ? newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>' : ''; gloss($('dr-fb').querySelector('.feedback')); };
@@ -7081,11 +7196,11 @@
       if (S.g.pos.side === me) return;
       S.busy = true;
       setTimeout(() => {
-        if (state.screen !== 'drill') return;
+        if (!live()) return;
         const info = S.g.playText(o.moves[S.i]);
         const note = o.notes[S.i];
         S.i++;
-        quickMove(info, () => { S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
+        quickMove(info, () => { if (!live()) return; S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
       }, 450);
     }
     function finish() {
@@ -7118,7 +7233,7 @@
       S.i++;
       AU.play(info.captured ? 'capture' : info.rook ? 'castle' : 'move');
       if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + I18N.text(o.notes[S.i - 1])); else fb('ok', info.san + '. ' + t('learn.ls.wellPlayed'));
-      quickMove(info, () => { show(info); advance(); });
+      quickMove(info, () => { if (!live()) return; show(info); advance(); });
       return true;
     }
     setHooks({
@@ -7143,13 +7258,13 @@
     $('dr-reset').onclick = () => { AU.play('tap'); go('drill', id); };
     $('dr-play').onclick = () => {
       const lv = PG.personalLevel(state.progress, state.progress.premium ? 7 : 3);
-      startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen() });
+      startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen(), study: true });
     };
-    view.setView(o.side, 'player');
+    view.setView(o.side, state.settings.view === 'top' ? 'top' : 'player');
     show(null);
     fb('', '');
     advance();
-    return { leave() { view.setArrows([]); } };
+    return { leave() { S.gone = true; clearTimeout(S.timer); view.setArrows([]); } };
   };
 
   // ---------------------------------------------------------------- puzzles
@@ -7224,7 +7339,7 @@
       '<div class="grow"></div><button class="btn primary" id="pz-next" hidden>' + t('learn.pz.next') + '</button></footer></aside>');
     $('pz-back').onclick = () => { AU.play('tap'); goBack(() => { if (era) go('era', era.id); else go('puzzles'); }); };
     $('pz-set').onclick = () => settingsModal();
-    const ratingPill = (delta) => { $('pz-rating').innerHTML = icon('star') + ' ' + t('play.rating', { n: '<b>' + P.stats.puzzles.rating + '</b>' }) + (delta ? ' <span class="' + (delta > 0 ? 'up' : 'down') + '">' + (delta > 0 ? '+' : '') + delta + '</span>' : ''); };
+    const ratingPill = (delta) => { $('pz-rating').innerHTML = icon('star') + ' ' + t('play.rating', { n: '<b>' + I18N.num(P.stats.puzzles.rating) + '</b>' }) + (delta ? ' <span class="' + (delta > 0 ? 'up' : 'down') + '">' + (delta > 0 ? '+' : '') + delta + '</span>' : ''); };
     ratingPill();
     // The solve streak: now and best, beside the rating.
     const streakPill = (bump) => {
@@ -7242,7 +7357,19 @@
       $('pz-prog').querySelector('i').style.width = Math.round(n / Math.max(1, all.length) * 100) + '%';
       $('pz-prog').querySelector('small').textContent = t('learn.mateDone', { n, of: all.length });
     };
+    // Still today's daily puzzle: opened today, and the one today picks (a Daily card left open
+    // over midnight still holds yesterday's, which must not count as today's).
+    const isDaily = () => !!arg.daily && S.day === PG.today() && !!S.cur && (dailyPuzzle() || {}).id === S.cur.id;
     const dots = () => { if (list && list.length > 1) $('pz-dots').innerHTML = list.map((_, k) => '<i class="' + (k < S.idx || (k === S.idx && S.solved) ? 'ok' : k === S.idx ? 'on' : '') + '"></i>').join(''); };
+    // The eyebrow ("Puzzle 24 of 100 · Rated 1200") and the task, written again when the language changes.
+    function heads() {
+      const pz = S.cur; if (!pz) return;
+      const num = list && list.length > 1 ? t('learn.pz.nOf', { n: S.idx + 1, of: list.length }) : SET ? t('learn.pz.nOf', { n: SET.order.indexOf(pz) + 1, of: SET.order.length }) : '';
+      $('pz-eyebrow').textContent = S.unrated ? t('learn.dailyPuzzle') + ' · ' + t('learn.pz.unrated') : (num ? num + ' · ' : arg.daily ? t('learn.dailyPuzzle') + ' · ' : '') + t('learn.pz.rated', { n: pz.rating });
+      // Every text follows what the puzzle asks: a checkmate puzzle says so wherever it is opened.
+      const copy = puzzleCopy(pz, 0);
+      $('pz-title').textContent = t(-E.positionFrom(pz.fen, []).side === WHITE ? copy.white : copy.black, copy.vars);
+    }
     function load() {
       const pz = pickNext();
       if (!pz) { $('pz-content').innerHTML = '<p class="say">' + t('learn.pz.noMore') + '</p>'; $('pz-next').hidden = true; return; }
@@ -7254,18 +7381,14 @@
       const solverSide = -pre.side;
       view.setBoard(piecesOf(pre), null);
       view.setHighlights({}); view.setArrows([]);
-      view.setView(solverSide === WHITE ? 'white' : 'black', 'player');
-      const num = list && list.length > 1 ? t('learn.pz.nOf', { n: S.idx + 1, of: list.length }) : SET ? t('learn.pz.nOf', { n: SET.order.indexOf(pz) + 1, of: SET.order.length }) : '';
-      $('pz-eyebrow').textContent = (num ? num + ' · ' : arg.daily ? t('learn.dailyPuzzle') + ' · ' : '') + t('learn.pz.rated', { n: pz.rating });
-      // Every text follows what the puzzle asks: a checkmate puzzle says so wherever it is opened.
+      view.setView(solverSide === WHITE ? 'white' : 'black', state.settings.view === 'top' ? 'top' : 'player');
       const copy = puzzleCopy(pz, 0);
-      $('pz-title').textContent = t(solverSide === WHITE ? copy.white : copy.black, copy.vars);
       // Today's daily puzzle, opened again: its result stands and this is a replay that counts for nothing.
       const dd = P.daily;
       S.unrated = !!(arg.daily && dd.date === PG.today() && dd.id === pz.id && dd.result);
       const replay = S.unrated ? '<div class="feedback hint pz-replay"><b>' + t('learn.pz.unrated') + '</b> ' +
         esc(t(dd.result === 'solved' ? 'learn.pz.dailySolved' : 'learn.pz.dailyMissed', { delta: (dd.delta > 0 ? '+' : '') + (dd.delta || 0) })) + '</div>' : '';
-      if (S.unrated) $('pz-eyebrow').textContent = t('learn.dailyPuzzle') + ' · ' + t('learn.pz.unrated');
+      heads();
       $('pz-content').innerHTML = replay + '<p class="say">' + esc(arg.intro && S.idx <= 0 ? arg.intro : t(copy.intro, copy.vars)) + '</p><div id="pz-fb" role="status" aria-live="polite"></div>' +
         keyBox('pz-key', moveHint(pre)) +
         (S.unrated || j ? '' : '<details class="pz-rules"><summary>' + icon('hint') + ' ' + t('learn.pz.rulesQ') + '</summary><p>' + esc(t('learn.pz.rulesClean')) + '</p><p>' + esc(t('learn.pz.rulesHint')) + '</p><p>' + esc(t('learn.pz.rulesMiss')) + '</p></details>');
@@ -7277,10 +7400,10 @@
       dots(); setProgress();
       // Animate the opponent's move that sets up the puzzle.
       setTimeout(() => {
-        if (state.screen !== 'puzzle' || S.cur !== pz) return;
+        if (S.gone || state.screen !== 'puzzle' || S.cur !== pz) return;
         const g = new E.Game(pz.fen);
         const info = g.playText(pz.moves[0]);
-        quickMove(info, () => { S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); AU.play(info.captured ? 'capture' : 'move', info); if (S.idx <= 0) guideSay(mateOf(pz) === 1 ? 'puzzle.mate' : mateOf(pz) ? 'puzzle.mateN' : 'puzzle.start', { delay: 400 }); guideIdle('puzzle.idle', 35000); });
+        quickMove(info, () => { if (S.gone || S.cur !== pz) return; S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); AU.play(info.captured ? 'capture' : 'move', info); if (S.idx <= 0) guideSay(mateOf(pz) === 1 ? 'puzzle.mate' : mateOf(pz) ? 'puzzle.mateN' : 'puzzle.start', { delay: 400 }); guideIdle('puzzle.idle', 35000); });
       }, 600);
     }
     function fb(kind, t) { const el = $('pz-fb'); if (el) { el.innerHTML = newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>'; gloss(el.querySelector('.feedback')); } }
@@ -7288,7 +7411,7 @@
       if (S.solved) return;
       S.solved = true;
       guideIdle(null);
-      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
+      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: isDaily(), hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
       save();
       if (!solved || S.failed) for (const t of S.cur.themes) noteMotif(t.startsWith('mateIn') ? 'mate' : t);
       ratingPill(res.ratingDelta);
@@ -7343,13 +7466,15 @@
         if (!S.missed && !S.unrated) { S.missed = true; const br = PG.puzzleMiss(P); save(); if (br.lost) streakBroken(br.lost, br.best); }
         const cur = S.cur;
         view.setBoard(piecesOf(tg.pos), null); view.setHighlights({ spots: [{ sq: to, color: '#ff4a40', pulse: false }] });
-        setTimeout(() => { if (state.screen !== 'puzzle' || S.cur !== cur) return; S.busy = false; view.setBoard(piecesOf(S.pos), null); view.setHighlights({}); }, 900);
+        setTimeout(() => { if (S.gone || state.screen !== 'puzzle' || S.cur !== cur) return; S.busy = false; view.setBoard(piecesOf(S.pos), null); view.setHighlights({}); }, 900);
         return true;
       }
       const info = g.play(m);
       AU.play(info.captured ? 'capture' : info.check ? 'check' : 'move', info);
       S.busy = true;   // until the reply has landed
+      const cur = S.cur;
       quickMove(info, () => {
+        if (S.gone || S.cur !== cur) return;   // left (or another puzzle screen opened) while the move landed
         S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to });
         // A mate puzzle is solved only on the board's checkmate: if its stored line runs out first,
         // the prover keeps defending (S.off) instead of calling it solved with no mate.
@@ -7359,9 +7484,9 @@
         else if (lineDone || (tg.outcome && tg.outcome.reason === 'checkmate')) { const cp = puzzleCopy(S.cur, S.step); fb('ok', t(S.failed ? cp.solvedMiss : cp.solved)); AU.event(S.failed ? 'puzzle.solved' : 'puzzle.great'); finish(true); return; }
         const reply = g.playText(S.off ? (MS.longestDefence(g.pos, left - 1, 4e5) || {}).move : S.cur.moves[S.step * 2 + 2]);
         if (!reply) { finish(true); return; }
-        S.step++;
+        S.step++; $('pz-hint').disabled = false;   // a new move to find: its hint is new too
         { const cp = puzzleCopy(S.cur, S.step); fb('ok', t(cp.keep, cp.vars)); }
-        setTimeout(() => quickMove(reply, () => { S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move'); }), 380);
+        setTimeout(() => { if (!S.gone && S.cur === cur) quickMove(reply, () => { if (S.gone || S.cur !== cur) return; S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move'); }); }, 380);
       });
       return true;
     }
@@ -7394,7 +7519,7 @@
       guideIdle(null);
       const u = wantMove();
       if (S.hints === 1) fb('hint', t(puzzleCopy(S.cur, S.step, u, S.pos).hint));
-      else if (S.hints === 2 || !j) { view.setHighlights({ selected: sqIndex(u.slice(0, 2)) }); fb('hint', t('learn.pzh.piece', { sq: u.slice(0, 2) })); }
+      else if (S.hints === 2 || !j) { view.setHighlights({ selected: sqIndex(u.slice(0, 2)) }); fb('hint', t('learn.pzh.piece', { sq: u.slice(0, 2) })); if (!j) $('pz-hint').disabled = true; }   // the last hint here: Solution shows the rest
       else { view.setArrows([{ from: sqIndex(u.slice(0, 2)), to: sqIndex(u.slice(2, 4)), color: '#2fd8ff' }]); fb('hint', t('learn.pzh.arrow')); }
       AU.play('coach');
     };
@@ -7402,11 +7527,12 @@
     // daily puzzle. When any of that is at stake, the player is told exactly what first and asked.
     if ($('pz-sol')) $('pz-sol').onclick = () => {
       if (!S.cur || S.solved || S.busy) return;
-      const st = P.stats.puzzles, to = PG.puzzleRating(P, S.cur, false), down = st.rating - to;
-      const streak = st.streak || 0;
-      if (!down && !streak && !arg.daily) { showSolution(); return; }
+      // An unrated replay puts nothing at stake; a streak a wrong move already ended has nothing left to lose.
+      const st = P.stats.puzzles, to = PG.puzzleRating(P, S.cur, false), down = S.unrated ? 0 : st.rating - to;
+      const streak = S.unrated || S.missed ? 0 : st.streak || 0, daily = !S.unrated && isDaily();
+      if (!down && !streak && !daily) { showSolution(); return; }
       const m = modal('<h2>' + esc(t('learn.pz.solAsk')) + '</h2><p class="sub">' +
-        [down ? t('learn.pz.solCost', { n: down, from: st.rating, to }) : '', streak ? t('learn.pz.solStreak', { n: streak }) : '', arg.daily ? t('learn.pz.solDaily') : ''].filter(Boolean).map(esc).join(' ') +
+        [down ? t('learn.pz.solCost', { n: down, from: st.rating, to }) : '', streak ? t('learn.pz.solStreak', { n: streak }) : '', daily ? t('learn.pz.solDaily') : ''].filter(Boolean).map(esc).join(' ') +
         '</p><div class="row"><button class="btn" data-sol-show>' + icon('eye') + ' ' + esc(t('learn.pz.showIt')) + '</button><button class="btn primary" data-close autofocus>' + esc(t('learn.pz.keepTrying')) + '</button></div>', { cls: 'narrow' });
       m.querySelector('[data-sol-show]').onclick = () => { m.close(); showSolution(); };
     };
@@ -7424,10 +7550,11 @@
     load();
     // Leaving after a wrong move or a hint, before the puzzle is over, counts it as missed (as the
     // rules say): otherwise the rating never moves, and the daily puzzle could simply be opened again.
-    return { leave() {
+    return { refresh() { heads(); streakPill(); ratingPill(); setProgress(); if (S.key && S.pos && !S.busy && !S.solved) S.key.turn(S.pos); }, leave() {
+      S.gone = true;   // this screen's timers and landing moves stop here
       if (!S.cur || S.solved || !S.failed || S.unrated) return;
       S.solved = true;
-      PG.puzzleFinished(P, S.cur, false, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed });
+      PG.puzzleFinished(P, S.cur, false, { daily: isDaily(), hinted: S.hints > 0 && !S.missed });
       for (const th of S.cur.themes) noteMotif(th.startsWith('mateIn') ? 'mate' : th);
       save();
     } };
