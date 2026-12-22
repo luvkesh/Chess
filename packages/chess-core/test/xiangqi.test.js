@@ -84,4 +84,33 @@ assert.strictEqual(X.validate(X.START_FEN), null);
 for (const bad of ['xiangqi:4k4/9/9/9/9/9/9/9/9/K8 w - - 0 1', 'xiangqi:3k5/9/9/9/9/9/9/2B6/9/4K4 w - - 0 1',
   'xiangqi:3k5/9/9/9/9/9/9/9/3A5/4K4 w - - 0 1', 'xiangqi:3k5/9/9/9/9/1P7/9/9/9/4K4 w - - 0 1',
   'xiangqi:4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1', 'xiangqi:3k5/9/9/9/9/9/9/9/9/3KK4 w - - 0 1']) assert(X.validate(bad), bad);
+// Fuzz invariants (deep fuzz of 22 Dec 2026, kept small): in random games the incremental key equals a
+// fresh one, make/unmake restores the position, the legal moves are exactly the pseudo-legal moves that
+// leave the own general safe from every enemy move and from the facing general, and undo walks back home.
+{
+  let fs = 2026; const frnd = () => (fs = (fs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const exposed = (p, side) => {
+    const ks = p.kingSq(side), ok = p.kingSq(-side), save = p.side; p.side = -side;
+    const hit = p.gen(false).some((m) => X.mTo(m) === ks); p.side = save;
+    if (hit) return true;
+    if (X.fileOf(ok) !== X.fileOf(ks)) return false;
+    for (let r = Math.min(X.rankOf(ks), X.rankOf(ok)) + 1; r < Math.max(X.rankOf(ks), X.rankOf(ok)); r++) if (p.b[X.sq(X.fileOf(ks), r)]) return false;
+    return true;
+  };
+  for (let gi = 0; gi < 6; gi++) {
+    const g = new X.Game(), p = g.pos;
+    while (!g.outcome && g.moves.length < 120) {
+      const fen = p.fen(), key = p.key;
+      p.rekey(); assert.strictEqual(p.key, key, 'incremental key ' + fen);
+      const ref = p.gen(false).filter((m) => { p.make(m); const bad = exposed(p, -p.side); p.unmake(); return !bad; });
+      assert.deepStrictEqual([...g.legal].sort(), ref.sort(), 'legal moves ' + fen);
+      assert.strictEqual(p.fen(), fen); assert.strictEqual(p.key, key);
+      const r = g.playText(X.uci(g.legal[Math.floor(frnd() * g.legal.length)]));
+      assert(r && r.check === exposed(p, p.side), 'check flag ' + fen);
+    }
+    assert.strictEqual(X.positionFrom(g.startFen, g.moves.map(X.uci)).fen(), p.fen(), 'history plays back');
+    while (g.moves.length) g.undo();
+    assert.strictEqual(p.fen(), g.startFen, 'undo all');
+  }
+}
 console.log('xiangqi tests passed');
