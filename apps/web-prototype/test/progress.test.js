@@ -213,6 +213,39 @@ assert(/Premium/.test(PJ.unlockText(catalog.items.find((i) => i.unlock.type === 
 for (const e of campaign.eras) for (let i = 0; i < e.stages.length; i++) PJ.journeyStage(s, e.id, i, day(8));
 assert(s.achievements['era-4'] && s.achievements['era-all']);
 assert(catalog.items.filter((i) => i.unlock.type === 'journey').every((i) => PJ.isUnlocked(s, i)));
+// the journey survives a save and reload, and a finished era pays nothing again
+{
+  const back = PJ.migrate(JSON.parse(JSON.stringify(s)));
+  assert(campaign.eras.every((e) => PJ.journeyInfo(back, e.id).done && PJ.journeyInfo(back, e.id).count === e.stages.length), 'journey restored');
+  back.missions = { date: PJ.today(new Date(day(9))), list: [{ id: 'win-1', n: 0, done: false }], bonus: false };
+  back.streak.last = PJ.today(new Date(day(9)));
+  const xp = back.xp;
+  for (const e of campaign.eras) for (let i = 0; i < e.stages.length; i++) { const o = PJ.journeyStage(back, e.id, i, day(9)); assert(!o.eraDone && !o.achievements.length && !o.unlocked.length); }
+  assert.strictEqual(back.xp, xp, 'replaying the journey grants no XP');
+  // a damaged era record cannot stop the Journey page drawing, or an era from being finished
+  const bad = PJ.migrate({ v: 1, journey: { egypt: { done: '2026-10-01' }, greece: { stages: 'x', done: false } } });
+  assert.strictEqual(PJ.journeyInfo(bad, egypt.id).done, true);
+  for (let i = 0; i < greece.stages.length; i++) PJ.journeyStage(bad, greece.id, i, day(9));
+  assert(PJ.journeyInfo(bad, greece.id).done, 'a damaged era can still be finished');
+}
+// an era's lesson counts toward the lesson missions
+{
+  const t = PJ.fresh(); const d = PJ.today(new Date(day(9)));
+  t.missions = { date: d, list: [{ id: 'lesson-1', n: 0, done: false }], bonus: false };
+  const li = egypt.stages.findIndex((x) => x.kind === 'lesson');
+  assert(PJ.journeyStage(t, egypt.id, li, day(9)).missions.some((m) => m.id === 'lesson-1'), 'era lesson completes a lesson mission');
+  t.missions = { date: d, list: [{ id: 'lesson-1', n: 0, done: false }], bonus: false };
+  assert(!PJ.journeyStage(t, egypt.id, 0, day(9)).missions.length, 'a tale is not a lesson');
+}
+// a damaged mission list (or one naming a mission no longer in the game) never breaks the day
+{
+  const d = PJ.today(new Date(day(9)));
+  const t = PJ.migrate({ v: 1, missions: { date: d, list: [null, 5, { id: 'win-1', n: 'x' }, { id: 'gone-mission', n: 0 }], bonus: false } });
+  assert.deepStrictEqual(t.missions.list.map((r) => r.id), ['win-1']);
+  assert.strictEqual(t.missions.list[0].n, 0);
+  const o = PJ.gameFinished(t, { mode: 'ai', level: 0, won: true, plies: 30, sans: [] }, day(9));
+  assert(o.missions.some((m) => m.id === 'win-1') && o.missionsAll, 'the day can still be completed');
+}
 
 // Choco Coins: earned by play in fixed amounts with daily limits, spent only on level looks in reach.
 s = PG.fresh();

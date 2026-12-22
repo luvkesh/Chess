@@ -139,8 +139,11 @@ function ChacklateProgress(catalog, extras) {
     // Gold Dust once; anyone who picks None after that keeps it.
     if (!s.trailOn && out.equipped.trail === 'trail.none.v1') out.equipped.trail = catalog.defaults.trail;
     out.trailOn = 1;
-    out.missions = o(s.missions, d.missions); out.missions.list = arr(out.missions.list);
+    out.missions = o(s.missions, d.missions);
+    // a damaged entry, or a mission no longer in the content, would block the day's list and its bonus
+    out.missions.list = objs(out.missions.list).filter((r) => !MISSIONS.missions.length || missionDef(r.id)).map((r) => Object.assign({}, r, { n: Math.floor(num(r.n, 0, 0)), done: !!r.done }));
     out.journey = recs(s.journey);
+    for (const r of Object.values(out.journey)) r.stages = arr(r.stages);
     out.history = objs(s.history);
     out.lessons = recs(s.lessons);
     for (const r of Object.values(out.lessons)) if (!Array.isArray(r.reviews)) r.reviews = [];
@@ -792,6 +795,8 @@ function ChacklateProgress(catalog, extras) {
     if (!state.journey) state.journey = {};
     const r = state.journey[id] || (state.journey[id] = { stages: [], done: false });
     if (!r.stages[index]) { r.stages[index] = PG_today(now); grant(state, STAGE_XP[e.stages[index].kind] || 20, out); }
+    // an era's lesson is a lesson: it counts toward the lesson missions, like one in Learn
+    if (e.stages[index].kind === 'lesson') track(state, 'lesson', 1, now, out);
     if (!r.done && e.stages.every((_, i) => r.stages[i])) {
       r.done = PG_today(now);
       out.eraDone = e;
