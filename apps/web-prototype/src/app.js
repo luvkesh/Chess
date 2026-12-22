@@ -4251,8 +4251,8 @@
       return;
     }
     // Only ordinary games become the defaults for the next one; dojo, journey and online
-    // games keep their own setup.
-    if (!setup.dojo && !setup.journey && !setup.dev && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') state.setup = Object.assign({}, setup);
+    // games keep their own setup, and so does a game played on from a drill (its position is no default).
+    if (!setup.dojo && !setup.journey && !setup.dev && !setup.study && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') state.setup = Object.assign({}, setup);
     const kind = setup.mode;
     let g;
     try { g = new E.Game(setup.fen || E.START_FEN); } catch (e) { g = new E.Game(); }
@@ -7163,7 +7163,7 @@
     $('dr-reset').onclick = () => { AU.play('tap'); go('drill', id); };
     $('dr-play').onclick = () => {
       const lv = PG.personalLevel(state.progress, state.progress.premium ? 7 : 3);
-      startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen() });
+      startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen(), study: true });
     };
     view.setView(o.side, 'player');
     show(null);
