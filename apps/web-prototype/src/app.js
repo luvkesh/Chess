@@ -2051,10 +2051,13 @@
     new FontFace('XQ Han', 'url(' + CHACKLATE_XQ_FONT + ')', { weight: '900' }).load().then((f) => document.fonts.add(f), () => {});
   }
   function xqTable(on) {
-    if (!on) { view.setAlt(null); return null; }
+    const flat = document.body.classList.contains('flat');
+    if (!on) { view.setAlt(null); if (flat) $('nogl').hidden = true; return null; }
     xqFont();
     if (!XQ && typeof ChacklateXiangqiTable !== 'undefined' && view.three) { XQ = ChacklateXiangqiTable(THREE); XQ.bindRender(view.requestRender); }
-    if (!XQ) return null;
+    // The flat board is a chessboard: rather than chess pieces under a Xiangqi game, it steps
+    // away and the notice says 3D graphics could not start here.
+    if (!XQ) { if (flat) { view.setAlt(true); $('nogl').hidden = false; } return null; }
     XQ.setAnimations(state.settings.animations && !REDUCED());
     view.setAlt(XQ);
     if (window.__SHOT) window.__xq = XQ;
@@ -7339,7 +7342,7 @@
   SCREENS.mini = function (arg) {
     const g = MINI.game(arg && arg.id);
     if (!g) { setTimeout(() => go('minis'), 0); return {}; }
-    const level = (arg && arg.level) || miniLevel(g);
+    const level = arg && g.levels.some((x) => x[0] === arg.level) ? arg.level : miniLevel(g);   // a level the game has
     view.setAttract(false);
     view.setArrows([]);
     mount('<div class="hud-top"><button class="backbtn" id="mn-back">' + icon('back') + '<span>' + t('minis.hub.title') + '</span></button>' +
