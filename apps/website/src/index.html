@@ -986,7 +986,7 @@
       board.show(game, side, last);
       marks();
       board.locked = false; board.paint(); keys();
-      nextBtn.classList.remove('pulse');
+      nextBtn.classList.remove('pulse'); progLink.hidden = true;
       var open = ['Your move. I am watching!'];
       if (ex.note) open = [ex.note];
       if (modId() === 'review') open = [{ raw: review() }];
