@@ -1263,7 +1263,7 @@
  "a month": "par mois",
  "Accordion": "Accordéon",
  "See Premium in the game": "Voir Premium dans le jeu",
- "See Lifetime in the game": "Voir Lifetime dans le jeu",
+ "See Lifetime in the game": "Voir l'offre À vie dans le jeu",
  "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "Ce sont les prix prévus pour le lancement. Les achats ouvriront au lancement : rien ne peut encore être acheté ni débité.",
  "Welcome to Chackmate.": "Bienvenue sur Chackmate.",
  "Together we'll play through the great ages of chess, from ancient Egypt to modern New York.": "Ensemble, nous traverserons les grandes époques des échecs, de l'Égypte ancienne au New York d'aujourd'hui.",
@@ -1302,5 +1302,12 @@
  "Create your own Nibb": "Crée ton propre Nibb",
  "Look after them": "Prends soin de lui",
  "Explore a massive world": "Explore un monde immense",
- "Play 50+ games": "Joue à plus de 50 jeux"
+ "Play 50+ games": "Joue à plus de 50 jeux",
+ "Hide captions": "Masquer les sous-titres",
+ "Tap anywhere and I will carry on the tour.": "Touche n'importe où et je continue la visite.",
+ "{0} of {1}": "{0} sur {1}",
+ "Tap anywhere and I will carry on.": "Touche n'importe où et je continue.",
+ "Rooky is paused. Tap to carry on.": "Rooky est en pause. Touche pour continuer.",
+ "No sound from Rooky. Check the volume, then tap replay.": "Rooky ne fait aucun son. Vérifie le volume, puis touche Rejouer.",
+ "Welcome": "Bienvenue"
 }

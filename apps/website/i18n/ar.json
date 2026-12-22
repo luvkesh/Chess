@@ -1263,7 +1263,7 @@
  "a month": "شهريًا",
  "Accordion": "الأكورديون",
  "See Premium in the game": "شاهد Premium في اللعبة",
- "See Lifetime in the game": "شاهد Lifetime في اللعبة",
+ "See Lifetime in the game": "شاهد خطة مدى الحياة في اللعبة",
  "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "هذه هي الأسعار المخطط لها عند الإطلاق. يبدأ الشراء عند الإطلاق، لذلك لا يمكن شراء أي شيء أو خصم أي مبلغ الآن.",
  "Welcome to Chackmate.": "مرحبًا بك في Chackmate.",
  "Together we'll play through the great ages of chess, from ancient Egypt to modern New York.": "معًا سنلعب عبر عصور الشطرنج العظيمة، من مصر القديمة إلى نيويورك الحديثة.",
@@ -1302,5 +1302,12 @@
  "Create your own Nibb": "اصنع Nibb الخاص بك",
  "Look after them": "اعتنِ به",
  "Explore a massive world": "استكشف عالمًا شاسعًا",
- "Play 50+ games": "العب أكثر من 50 لعبة"
+ "Play 50+ games": "العب أكثر من 50 لعبة",
+ "Hide captions": "أخفِ الترجمة",
+ "Tap anywhere and I will carry on the tour.": "اضغط في أي مكان وسأكمل الجولة.",
+ "{0} of {1}": "{0} من {1}",
+ "Tap anywhere and I will carry on.": "اضغط في أي مكان وسأكمل.",
+ "Rooky is paused. Tap to carry on.": "Rooky متوقف مؤقتًا. اضغط للمتابعة.",
+ "No sound from Rooky. Check the volume, then tap replay.": "لا صوت من Rooky. تحقّق من مستوى الصوت، ثم اضغط إعادة.",
+ "Welcome": "ترحيب"
 }

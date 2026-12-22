@@ -362,6 +362,10 @@ def i18n(page, eras, opponents, collection, guide_lines, keep):
     assert lesson, 'the page script has no LESSON'
     for m in re.finditer(r"\['((?:[^'\\]|\\.)*)', \d+, \d+, -?\d+, '((?:[^'\\]|\\.)*)'\]", lesson.group(1)):
         wanted |= {m.group(1).replace("\\'", "'"), m.group(2).replace("\\'", "'")}
+    # what the page script writes later as a whole string (captions, labels, tooltips): the page's tr() translates it as it appears
+    script = ''.join(re.findall(r'<script[^>]*>(.*?)</script>', page, re.S))
+    said = re.compile(r"(?:\.textContent|\.title|setAttribute\('(?:aria-label|title|data-tip)',)\s*=?\s*(?:[^;'\n]*\?\s*)?'((?:[^'\\]|\\.)*)'(?:\s*:\s*'((?:[^'\\]|\\.)*)')?\s*[;)]")
+    wanted |= {g.replace("\\'", "'") for m in said.finditer(script) for g in m.groups() if g and re.search('[A-Za-z]', g)}
     out = {}
     for code, name in LANGS[1:]:
         shared = content / 'i18n' / 'text' / (code + '.json')

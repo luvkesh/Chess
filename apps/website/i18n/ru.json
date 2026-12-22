@@ -1263,7 +1263,7 @@
  "a month": "в месяц",
  "Accordion": "Аккордеон",
  "See Premium in the game": "Посмотреть Premium в игре",
- "See Lifetime in the game": "Посмотреть Lifetime в игре",
+ "See Lifetime in the game": "Посмотреть тариф «Навсегда» в игре",
  "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "Это запланированные цены на момент запуска. Покупки откроются при запуске, поэтому сейчас ничего нельзя купить и ничего не спишется.",
  "Welcome to Chackmate.": "Добро пожаловать в Chackmate.",
  "Together we'll play through the great ages of chess, from ancient Egypt to modern New York.": "Вместе мы пройдём через великие эпохи шахмат, от Древнего Египта до современного Нью-Йорка.",
@@ -1302,5 +1302,12 @@
  "Create your own Nibb": "Создай своего Nibb",
  "Look after them": "Заботься о нём",
  "Explore a massive world": "Исследуй огромный мир",
- "Play 50+ games": "Играй в 50+ игр"
+ "Play 50+ games": "Играй в 50+ игр",
+ "Hide captions": "Скрыть субтитры",
+ "Tap anywhere and I will carry on the tour.": "Нажми в любом месте, и я продолжу экскурсию.",
+ "{0} of {1}": "{0} из {1}",
+ "Tap anywhere and I will carry on.": "Нажми в любом месте, и я продолжу.",
+ "Rooky is paused. Tap to carry on.": "Rooky на паузе. Нажми, чтобы продолжить.",
+ "No sound from Rooky. Check the volume, then tap replay.": "Rooky не слышно. Проверь громкость и нажми «Повторить».",
+ "Welcome": "Добро пожаловать"
 }
