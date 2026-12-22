@@ -868,7 +868,8 @@
       else if (peeking) endPeek();
       else if (current && current.escape) current.escape();
     } else if (peeking && !document.querySelector('.modal') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/input|textarea|select/i.test((e.target.tagName || ''))) {
-      e.preventDefault(); peekStep(e.key === 'ArrowLeft' ? -1 : 1);
+      // in Arabic and Urdu the bar runs right to left: Previous sits on the right
+      e.preventDefault(); peekStep((e.key === 'ArrowLeft' ? -1 : 1) * (document.documentElement.dir === 'rtl' ? -1 : 1));
     } else if (document.body.classList.contains('ingame') && !document.querySelector('.modal') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[-+=_]$/.test(e.key) && !/input|textarea|select/i.test((e.target.tagName || ''))) {
       e.preventDefault(); zoomStep(e.key === '-' || e.key === '_' ? 1 : -1);   // + and - zoom the table, as the buttons do
     } else if (!document.querySelector('.modal') && current && current.key && !/input|textarea|select/i.test((e.target.tagName || ''))) current.key(e);
@@ -1655,13 +1656,14 @@
       bar.addEventListener('pointerup', (e) => {
         if (!sw) return;
         const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) peekStep(dx < 0 ? 1 : -1);
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) peekStep((dx < 0 ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1));
         sw = null;
       });
       bar.addEventListener('pointercancel', () => { sw = null; });
     }
     const eq = bar.querySelector('#pk-eq');
-    if (eq) eq.onclick = () => { endPeek(); equipItem(it); };
+    // endPeek redraws the screen before the item is equipped, so redraw it again once it is
+    if (eq) eq.onclick = () => { endPeek(); const redraw = current && current.refresh; equipItem(it, redraw); if (redraw) redraw(); };
   }
   function peekCard(it) {
     const P = state.progress, card = document.createElement('div');
@@ -3372,7 +3374,7 @@
       document.querySelectorAll('[data-cat]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === active)));
       const words = q.toLowerCase().split(/\s+/).filter(Boolean);
       const items = CATALOG.items.filter((i) => (words.length ? true : i.category === active) &&
-        words.every((w) => (i.name + ' ' + i.desc + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
+        words.every((w) => (i.name + ' ' + i.desc + ' ' + I18N.text(i.desc) + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
         (filter === 'all' || (filter === 'owned') === PG.isUnlocked(P, i)));
       $('items').innerHTML = items.length ? items.map((it) => {
         const un = PG.isUnlocked(P, it), on = PG.equipped(P, it.category).id === it.id;   // what is really in use (a lapsed Premium look falls back)

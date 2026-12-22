@@ -668,6 +668,11 @@ body.peeking .shade, body.peeking .grain { display: none; }
   .peekcard .clock { font-size: 20px; min-width: 3.6em; }
 }
 .peekbar:has(.pk-nav) { padding-left: 10px; gap: 10px; }
+/* right to left, the bar's order turns round: Previous on the right points right, Back goes top right */
+html[dir="rtl"] .peekbar { padding: 10px 22px 10px 10px; } html[dir="rtl"] .peekbar:has(.pk-nav) { padding-right: 10px; }
+html[dir="rtl"] .peekbar .pk-nav .ico { transform: scaleX(-1); }
+html[dir="rtl"] .pk-back { left: auto; right: max(16px, var(--safe-r)); }
+html[dir="rtl"] .peekcard { padding: 10px 10px 10px 18px; border-radius: 26px 999px 999px 26px; }
 .peekbar small { display: block; font: 600 10px/1.2 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
 .peekbar b { font: 500 21px/1.15 var(--serif); }
 .peekbar .pk-nav { width: 40px; height: 40px; touch-action: none; }
