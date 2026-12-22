@@ -604,6 +604,10 @@
       flat = ChacklateBoard2D($('stage'), {
         onSquare: (sq, how) => ctlHooks.onSquare(sq, how), canDrag: (sq) => ctlHooks.canDrag(sq), onDrop: (f, t2) => ctlHooks.onDrop(f, t2),
         label: t('common.flatLabel'), caption: t('common.flatBoard'), captionKey: 'common.flatBoard',
+        say: (sq, p, target) => {
+          const s = p ? sq + ', ' + t(p > 0 ? 'play.capWhite' : 'play.capBlack', { piece: PIECE_NAME[' pnbrqk'[Math.abs(p)]].toLowerCase() }) : sq;
+          return target ? t('common.flatTarget', { sq: s }) : s;
+        },
       });
     } catch (e) { console.error(e); flat = null; }
     view = Object.assign(nullView(), flat || {});
@@ -1735,7 +1739,7 @@
   // Coins are earned by playing and spent on looks. They are never sold, so spending them needs no
   // parent gate; every real-money step stays in the gated part of the store.
   const coinCount = (n) => I18N.num(n) + ' ' + t(n === 1 ? 'common.coin' : 'common.coins');
-  const coinsPill = () => '<span class="pill gold coins" title="' + t('home.coins.pillTip', { coins: t('common.coins') }) + '">' + icon('coin') + '<b>' + state.progress.coins.toLocaleString('en-IN') + '</b> ' + t('common.coins') + '</span>';
+  const coinsPill = () => '<span class="pill gold coins" title="' + t('home.coins.pillTip', { coins: t('common.coins') }) + '">' + icon('coin') + '<b>' + I18N.num(state.progress.coins) + '</b> ' + t('common.coins') + '</span>';
   // Level items the player can buy now or soon, nearest first.
   function coinShelf() {
     const P = state.progress;
@@ -3362,7 +3366,7 @@
         (set ? '<div class="pieces">' + ['k', 'q', 'b', 'n', 'r', 'p'].map((pt) => '<button data-pt="' + pt + '" aria-pressed="false" title="' + PIECE_NAME[pt] + '">' + snap({ kind: 'piece', set: d.set, type: pt, side: 'w' }, 84, 104, ART.pieceUri(pt)) + '</button>').join('') + '</div>' +
           '<p class="plore" id="mu-lore">' + t('collection.tapPiece') + '</p>' : '') +
         (PG.suiteOf(it) ? (() => { const su = PG.suiteOf(it), nm = (id) => '<b>' + esc(PG.item(id).name) + '</b>'; return '<p class="fine">' + t('collection.suite', { room: nm(su.room), board: nm(su.board), pieces: nm(su.pieces) }) + '</p>'; })() : '') +
-        (PITCH[it.id] ? '<p class="mu-quote"><b>' + esc(COACH.name) + ':</b> “' + esc(PITCH[it.id].text) + '”</p>' : '') +
+        (PITCH[it.id] ? '<p class="mu-quote"><b>' + esc(COACH.name) + ':</b> “' + esc(I18N.text(PITCH[it.id].text)) + '”</p>' : '') +
         '<p class="fine">' + (un ? (on ? icon('check') + ' ' + t('collection.equippedDot') : t('collection.yours')) : icon('lock') + ' ' + t('collection.toUnlock', { how: esc(unlockText(it)) })) + '</p>' +
         (offer && offer.price !== null ? '<p class="fine">' + icon('coin') + ' ' + (offer.reason === 'too-far' ? t('collection.coin.far', { price: coinCount(offer.price), n: Math.max(1, it.unlock.level - PG.COIN_REACH) }) : offer.ok ? t('collection.coin.now', { price: coinCount(offer.price) }) : t('collection.coin.short', { price: coinCount(offer.price), n: I18N.num(offer.short) })) + '</p>' : '') +
         '<div class="mu-how" id="mu-how" hidden></div>' +
@@ -3597,7 +3601,7 @@
       if (!alive || my !== seq) return;
       // Where the table comes from: the game server's live rankings, or sample rankings (AI players
       // and anyone in the live room, rated on this device) until the server opens.
-      $('cl-src').innerHTML = res.live ? icon('globe') + ' ' + t('club.src.live') + ' · ' + t('club.src.updated', { time: esc(new Date().toLocaleTimeString(I18N.lang, { hour: 'numeric', minute: '2-digit' })) }) : icon('sparkle') + ' ' + t('club.src.sample');
+      $('cl-src').innerHTML = res.live ? icon('globe') + ' ' + t('club.src.live') + ' · ' + t('club.src.updated', { time: esc(new Date().toLocaleTimeString(I18N.info.locale, { hour: 'numeric', minute: '2-digit' })) }) : icon('sparkle') + ' ' + t('club.src.sample');
       renderPeople(res.now);
       renderLeagues(res.me);
       $('cl-board').innerHTML = res.needs ? '' :
@@ -4769,7 +4773,7 @@
     $('evalfill').style.height = Math.round(C.winProb(white) * 100) + '%';
     const sideWord = (w) => t(w ? 'play.color.white' : 'play.color.black');
     bar.dataset.tip = t('play.eval.title') + '|' + (e.mate ? t('play.eval.mate', { side: sideWord(e.mate * G.g.pos.side > 0), n: Math.abs(e.mate) })
-      : Math.abs(white) < 30 ? t('play.eval.even') : t('play.eval.ahead', { side: sideWord(white > 0), n: (Math.abs(white) / 100).toFixed(1) })) + ' ' + t('play.eval.more');
+      : Math.abs(white) < 30 ? t('play.eval.even') : t('play.eval.ahead', { side: sideWord(white > 0), n: I18N.num(Math.abs(white) / 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })) + ' ' + t('play.eval.more');
   }
   // ----- Rooky the coach and mentor (games against the computer; never online)
   // The Analyst runs in the analysis worker (mentor.js study, look, check); the Coach grades moves
@@ -6915,7 +6919,7 @@
     const S = { g: new E.Game(), i: 0, misses: 0, selected: -1, done: false, busy: false };
     view.setAttract(false);
     mount('<div class="hud-top"><button class="backbtn" id="dr-back">' + icon('back') + '<span>' + t('learn.labTitle') + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + esc(o.eco) + ' · ' + esc(o.name) + '</span></div><span class="spacer"></span>' +
+      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + esc(o.eco) + ' · ' + esc(I18N.text(o.name)) + '</span></div><span class="spacer"></span>' +
       fsBtn() + '<button class="round" id="dr-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
