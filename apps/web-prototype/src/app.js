@@ -801,6 +801,7 @@
   }
 
   // ------------------------------------------------------------------ modals
+  let modalIds = 0;
   function modal(html, opts) {
     opts = opts || {};
     const wrap = document.createElement('div');
@@ -822,6 +823,14 @@
     });
     const f = wrap.querySelector('[autofocus]') || wrap.querySelector('.btn.primary, button:not(.x), input');
     if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
+    // A screen reader names the pop-up by its title (some cards fill theirs in just after).
+    const title = () => {
+      const h = wrap.querySelector('h1, h2, h3');
+      if (!h || wrap.hasAttribute('aria-labelledby')) return;
+      if (!h.id) h.id = 'modal-t' + (++modalIds);
+      wrap.setAttribute('aria-labelledby', h.id);
+    };
+    title(); setTimeout(title, 30);
     wrap.close = close;
     wrap.sticky = !!opts.sticky;
     return wrap;

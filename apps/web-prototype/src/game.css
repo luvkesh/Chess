@@ -1653,7 +1653,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .evalbar { display: none; }
   .actionbar { left: 50%; bottom: calc(var(--safe-b) + 10px); max-width: calc(100% - 20px); gap: 0; }
   .actionbar .btn.coach-btn { min-height: 44px; }
-  .actionbar .btn span.lbl { display: none; }
+  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actionbar .btn { padding: 0 12px; } .actionbar .sep { margin: 0 2px; }
   .rule { grid-template-columns: 72px 1fr; gap: 10px; padding: 10px; } .rule .rb-pic { width: 72px; }
 }
@@ -1677,7 +1677,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   #coach-slot { max-height: min(80%, calc(100% - 66px)); }   /* the header stays above it, so its end can scroll into view */
   .evalbar { height: 40vh; }
   .actionbar { bottom: calc(var(--safe-b) + 8px); padding: 4px; } .actionbar .btn { min-height: 38px; padding: 0 11px; }
-  .actionbar .btn span.lbl { display: none; }
+  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* Phone menus: every card row becomes one column of wide cards, rows that held a label
    beside a control stack them, and nothing runs off the right edge. */
