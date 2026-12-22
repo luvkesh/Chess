@@ -1906,8 +1906,8 @@
     const page = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
     const syncDots = () => { const n = pages(), p = Math.min(n - 1, Math.abs(page())); dots.innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => '<i' + (i === p ? ' class="on"' : '') + '></i>').join('') : ''; m.querySelector('.nav.prev').disabled = p <= 0; m.querySelector('.nav.next').disabled = p >= n - 1; };
     const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
-    m.querySelector('.nav.prev').onclick = () => track.scrollBy({ left: -track.clientWidth * dir, behavior: 'smooth' });
-    m.querySelector('.nav.next').onclick = () => track.scrollBy({ left: track.clientWidth * dir, behavior: 'smooth' });
+    m.querySelector('.nav.prev').onclick = () => track.scrollBy({ left: -track.clientWidth * dir, behavior: reducedMotion ? 'auto' : 'smooth' });
+    m.querySelector('.nav.next').onclick = () => track.scrollBy({ left: track.clientWidth * dir, behavior: reducedMotion ? 'auto' : 'smooth' });
     track.addEventListener('scroll', () => requestAnimationFrame(syncDots), { passive: true });
     setTimeout(() => { const el = track.querySelector('[aria-pressed="true"]'); if (el) track.scrollLeft = el.offsetLeft - track.offsetLeft - 4; syncDots(); }, 0);
     track.querySelectorAll('[data-rival]').forEach((b) => {
@@ -3490,7 +3490,7 @@
     };
     $('pf-store').onclick = () => go('store');
     if (window.ChacklateNet) ChacklateNet.renderAccount($('pf-account')); else $('pf-account').innerHTML = '<p class="muted">' + t('profile.noOnline') + '</p>';
-    if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: 'smooth' }), 120);
+    if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
     if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: 'smooth' }), 120);
     return {};
   };
