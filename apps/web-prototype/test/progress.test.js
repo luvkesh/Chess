@@ -11,6 +11,9 @@ const day = (d) => Date.parse('2026-10-' + String(d).padStart(2, '0') + 'T12:00:
 let prev = 0;
 for (let xp = 0; xp < 20000; xp += 137) { const l = PG.levelFor(xp); assert(l.level >= prev); assert(l.title); assert(l.into >= 0 && l.into < l.need); prev = l.level; }
 assert.strictEqual(PG.levelFor(0).level, 1);
+// The top level keeps its bar full instead of running past 100%; bad XP reads as none.
+{ const top = PG.levelFor(1e9); assert.strictEqual(top.level, 99); assert(top.max && top.into === top.need); }
+for (const x of [-5, NaN, undefined, 'x']) { const l = PG.levelFor(x); assert(l.level === 1 && l.into === 0, String(x)); }
 
 // A first win against Truffle grants achievements and XP; instant resignations do not farm XP.
 let s = PG.fresh();
@@ -466,6 +469,26 @@ console.log('progress ok');
   assert.deepStrictEqual(P2.migrate(old).perf.games, []);
   for (let i = 0; i < 450; i++) P2.gameFinished(st, g({ won: i % 2 === 0, lost: i % 2 === 1 }), day(4) + i);
   assert(P2.perfOf(st).games.length <= 400, 'at most 400 games kept');
+  // all time still counts every game, not only the 400 kept for the charts
+  const all = P2.perfView(st, 0, day(4) + 1000).wdl;
+  assert.deepStrictEqual(all, { w: 1 + 225, d: 1, l: 1 + 225 }, 'all-time record counts past the kept games');
+  // a save from before the all-time record starts it from the games it has
+  const noTot = JSON.parse(JSON.stringify(st)); delete noTot.perf.tot;
+  const nt = P2.perfView(P2.migrate(noTot), 0, day(4) + 1000).wdl;
+  assert.strictEqual(nt.w + nt.d + nt.l, 400);
+  // a damaged save never shows a rating below the floor, NaN points or a made-up result
+  const bad = P2.migrate({ v: 1, perf: { r: -500, n: 3, tot: { w: 'x' }, games: [{ t: day(1), res: 'w', r: -500 }, { t: 'x', res: 'w', r: 900 }, { t: day(1), res: 'zz', r: 900 }, { t: day(2), res: 'd', r: 820, s: { tactics: NaN, defence: 70 } }] } });
+  const bv = P2.perfView(bad, 0, day(3));
+  assert.strictEqual(bv.games.length, 1, 'damaged entries are dropped');
+  assert(bv.ratingNow >= 100, 'rating starts again from the friend\'s, never negative');
+  assert.deepStrictEqual(bv.wdl, { w: 0, d: 1, l: 0 });
+  assert.strictEqual(bv.skills.tactics.pts.length, 0, 'a NaN skill score is not drawn');
+  assert.strictEqual(bv.skills.defence.avg, 70);
+  // a placement level out of range still starts the rating at a friend's strength
+  const odd = P2.fresh(); odd.placement = { chapter: 1, level: 12 };
+  assert.strictEqual(P2.perfOf(odd).r, P2.FRIEND_RATING[7]);
+  odd.perf.r = 0; odd.placement.level = 2.5;
+  assert.strictEqual(P2.perfOf(odd).r, P2.FRIEND_RATING[2]);
   console.log('performance over time ok');
 }
 

@@ -80,11 +80,15 @@ function ChacklateProgress(catalog, extras) {
 
   // Cumulative XP needed to reach a level: gentle at first, steeper later.
   const xpFor = (level) => Math.round(60 * Math.pow(level - 1, 1.6));
+  const MAX_LEVEL = 99;
   function levelFor(xp) {
+    xp = Number.isFinite(+xp) ? Math.max(0, +xp) : 0;
     let level = 1;
-    while (xpFor(level + 1) <= xp && level < 99) level++;
+    while (xpFor(level + 1) <= xp && level < MAX_LEVEL) level++;
     const title = TITLES.filter(([l]) => level >= l).pop()[1];
-    return { level, title, into: xp - xpFor(level), need: xpFor(level + 1) - xpFor(level), next: xpFor(level + 1) };
+    const need = xpFor(level + 1) - xpFor(level);
+    // the top level has no next one: its bar stays full rather than running past 100%
+    return { level, title, into: Math.min(xp - xpFor(level), need), need, next: xpFor(level + 1), max: level >= MAX_LEVEL };
   }
 
   function fresh() {
@@ -169,8 +173,14 @@ function ChacklateProgress(catalog, extras) {
     for (const r of Object.values(out.mates)) { r.solved = arr(r.solved); r.log = objs(r.log); }
     out.mistakes = arr(s.mistakes).slice(0, MISTAKES_KEPT);
     out.perf = o(s.perf, d.perf);
-    out.perf.games = objs(out.perf.games).slice(-PERF_KEEP);
-    out.perf.r = num(out.perf.r, 0); out.perf.n = Math.floor(num(out.perf.n, 0, 0));
+    // a damaged entry (no time, no result, no rating) would draw NaN on the charts: it is dropped
+    out.perf.games = objs(out.perf.games).filter((e) => Number.isFinite(e.t) && e.res in { w: 1, d: 1, l: 1 } && Number.isFinite(e.r) && e.r >= 100).slice(-PERF_KEEP);
+    // a rating below the floor (100) is not one the rules can give: start again from the friend's
+    out.perf.r = num(out.perf.r, 0); if (out.perf.r < 100) out.perf.r = 0;
+    out.perf.n = Math.floor(num(out.perf.n, 0, 0));
+    const tot = obj(out.perf.tot) ? out.perf.tot : null;
+    out.perf.tot = tot && ['w', 'd', 'l'].every((k) => Number.isFinite(tot[k]) && tot[k] >= 0) ? { w: tot.w, d: tot.d, l: tot.l } : undefined;
+    if (!out.perf.tot) delete out.perf.tot;
     return out;
   }
 
@@ -409,7 +419,10 @@ function ChacklateProgress(catalog, extras) {
   const clamp100 = (x) => Math.max(0, Math.min(100, Math.round(x)));
   function perfOf(state) {
     if (!state.perf) state.perf = { r: 0, n: 0, games: [] };
-    if (!state.perf.r) state.perf.r = FRIEND_RATING[state.placement && state.placement.level >= 0 ? state.placement.level : 0];
+    if (!state.perf.r) { const lv = state.placement && Math.floor(state.placement.level); state.perf.r = FRIEND_RATING[lv >= 0 ? Math.min(lv, FRIEND_RATING.length - 1) : 0]; }
+    // all-time won / drawn / lost: only the last PERF_KEEP games are kept, so the record is counted
+    // apart (a save from before it starts from the games it still has)
+    if (!state.perf.tot) { const t = state.perf.tot = { w: 0, d: 0, l: 0 }; for (const e of state.perf.games) if (e.res in t) t[e.res]++; }
     return state.perf;
   }
   // Called from gameFinished for chess games. Local games (two players at one table) and
@@ -430,6 +443,7 @@ function ChacklateProgress(catalog, extras) {
     }
     const e = { t: now || Date.now(), res: g.won ? 'w' : g.drawn ? 'd' : 'l', r: pf.r, r0, m: g.online ? 'o' : 'a', lv: g.online ? undefined : g.level, s: null };
     pf.games.push(e);
+    pf.tot[e.res]++;
     if (pf.games.length > PERF_KEEP) pf.games.splice(0, pf.games.length - PERF_KEEP);
     return e;
   }
@@ -476,10 +490,12 @@ function ChacklateProgress(catalog, extras) {
     const rating = games.map((e) => ({ t: e.t, v: e.r }));
     const startR = before ? before.r : games.length ? (typeof games[0].r0 === 'number' ? games[0].r0 : null) : pf.r;
     const wdl = { w: 0, d: 0, l: 0 };
-    for (const e of games) wdl[e.res]++;
+    for (const e of games) if (e.res in wdl) wdl[e.res]++;
+    // all time counts every game, also those older than the PERF_KEEP kept for the charts
+    if (!days) for (const k of ['w', 'd', 'l']) wdl[k] = Math.max(wdl[k], pf.tot[k] || 0);
     const skills = {};
     for (const id of SKILLS) {
-      const pts = games.filter((e) => e.s && typeof e.s[id] === 'number').map((e) => ({ t: e.t, v: e.s[id] }));
+      const pts = games.filter((e) => e.s && Number.isFinite(e.s[id])).map((e) => ({ t: e.t, v: e.s[id] }));
       const vals = pts.map((p) => p.v);
       skills[id] = { id, pts, avg: vals.length ? Math.round(mean(vals)) : null, last: vals.length ? vals[vals.length - 1] : null, best: vals.length ? Math.max(...vals) : null, change: change(vals), practice: PRACTICE_FOR[id] };
     }
