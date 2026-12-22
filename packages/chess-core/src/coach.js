@@ -294,11 +294,12 @@ function ChacklateCoach(E, strings) {
   // own: the phrases for a sentence about the move itself, which says the capture and castling its own way.
   function bitList(f, own) {
     const bits = [], NAME = names(f.old);
+    // a pawn that promotes does that first: the new piece is the one that forks, pins or attacks
+    if (f.promotion) bits.push(tr('d.promote', { piece: NAME[f.promotion] }));
     if (f.forks.length) bits.push(tr('d.fork', { list: list2(f.forks.map((t) => onSq(t.kind, t.sq, f.old))) }));
     if (f.pin) bits.push(tr(f.pin.absolute ? 'd.pinKing' : 'd.pin', { piece: NAME[f.pin.piece], sq: f.pin.at, behind: NAME[f.pin.behind] }));
     if (f.skewer) bits.push(tr('d.skewer', { piece: NAME[f.skewer.front], sq: f.skewer.at, behind: NAME[f.skewer.behind] }));
     if (f.discovered.length) bits.push(tr('d.discovered', { piece: NAME[f.discovered[0].target], sq: f.discovered[0].at }));
-    if (f.promotion) bits.push(tr('d.promote', { piece: NAME[f.promotion] }));
     if (f.attacks.length && !f.forks.length && !f.pin && !f.skewer) bits.push(tr('d.attacks', { list: list2(f.attacks.map((t) => onSq(t.kind, t.sq, f.old))) }));
     if (own) { if (f.capture) bits.unshift(tr('d.takesOn', { piece: NAME[f.capture], sq: f.capSq || f.to })); }
     else if (f.capture && !bits.length) bits.push(tr('d.wins', { piece: NAME[f.capture] }));
@@ -318,7 +319,9 @@ function ChacklateCoach(E, strings) {
     if (!bits.length) return '';
     // the piece that moved, and where it went (a capture says the square itself); castling's check comes from the rook
     const at = !f.castle && !f.capture, piece = NAME[f.castle ? R : f.piece];
-    return tr('d.sentence', { who: tr((mine ? 'd.your' : 'd.the') + (at ? 'On' : ''), { piece, sq: f.to }), bits: list2(bits) });
+    const said = tr('d.sentence', { who: tr((mine ? 'd.your' : 'd.the') + (at ? 'On' : ''), { piece, sq: f.to }), bits: list2(bits) });
+    // castling that gives check still says it castled, before the rook's check
+    return f.castle && mine ? tr('d.castled') + ' ' + said : said;
   }
 
   // Classify by how much winning chance the move gave away.

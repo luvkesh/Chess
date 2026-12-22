@@ -98,6 +98,13 @@ console.log('coach chaturanga ok');
   }
   // King of the Hill and Three-check wins are not checkmates: an unproven long "mate" is not named there.
   assert.strictEqual(C.mateOf(E.positionFrom('threecheck:4k3/8/8/8/8/8/8/R3K2Q w - - 0 1', []), E.MATE - 11), 0);
+  // Castling with check says it castled; a promotion is said before what the new piece does.
+  {
+    const p = E.positionFrom('5k2/8/8/8/8/8/8/4K2R w K - 0 1', []);
+    assert.strictEqual(C.describe(C.facts(p, p.parseMove('e1g1')), true), 'Your king is now tucked away safely. Your rook gives check.');
+    const q = E.positionFrom('3r1k2/2P5/8/8/8/8/8/4K3 w - - 0 1', []);
+    assert.strictEqual(C.describe(C.facts(q, q.parseMove('c7c8q')), true), 'Your pawn on c8 promotes to a queen and pins the rook on d8 to the king.');
+  }
   // En passant: the pawn taken stood beside the landing square.
   {
     const p = E.positionFrom('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', []);
