@@ -407,6 +407,17 @@ function checkXiangqi(v) {
     const reach = new Set(g.legal.map((m) => X.mTo(m)));
     assert.ok(pc.name && pc.en && pc.moves && pc.dots.length, where);
     for (const d of pc.dots) assert.ok(reach.has(pt(d, where)), where + ' can reach ' + d);
+    // ...and every point the piece can reach inside the drawn part of the board has its dot (the
+    // window is the one app.js xqMini crops: the pieces other than the black general and advisors,
+    // and the dots, widened to five lines each way).
+    const cells = pc.dots.map((d) => pt(d, where));
+    for (let s = 0; s < 90; s++) if (g.pos.b[s] && !(g.pos.b[s] === -X.K || g.pos.b[s] === -X.A)) cells.push(s);
+    const span = (of, max) => { let lo = Math.min(...cells.map(of)), hi = Math.max(...cells.map(of)); while (hi - lo < 4) { if (lo > 0) lo--; if (hi - lo < 4 && hi < max) hi++; } return [lo, hi]; };
+    const [f0, f1] = span(X.fileOf, 8), [r0, r1] = span(X.rankOf, 9), kind = ' kabnrcp'.indexOf(pc.kind);
+    for (const m of g.legal) {
+      const to = X.mTo(m), f = X.fileOf(to), r = X.rankOf(to);
+      if (g.pos.b[X.mFrom(m)] === kind && f >= f0 && f <= f1 && r >= r0 && r <= r1) assert.ok(pc.dots.includes(X.sqName(to)), where + ' shows no dot on ' + X.sqName(to));
+    }
   }
   const L = v.lesson;
   assert.ok(L.title && L.objectives.length && L.steps.length && L.exercises.length && L.steps.concat(L.exercises).some((x) => x.differs), 'xiangqi lesson');

@@ -107,8 +107,8 @@
         { "kind": "b", "name": "Elephant", "en": "a little like the bishop", "differs": true, "moves": "Exactly two points on a slant, and never across the river. A piece on the point in between blocks it.", "fen": "3k5/9/9/9/9/9/9/4B4/9/4K4", "dots": ["c0", "g0", "c4", "g4"] },
         { "kind": "n", "name": "Horse", "en": "like the knight", "differs": true, "moves": "One step along a line, then one on a slant. A piece right next to it, on the first step, blocks that way.", "fen": "3k5/9/9/9/9/9/9/4N4/4P4/5K3", "dots": ["d4", "f4", "g3", "g1", "c3", "c1"] },
         { "kind": "r", "name": "Chariot", "en": "just like the rook", "moves": "As far as it likes along a line.", "fen": "3k5/9/9/9/9/9/9/4R4/9/5K3", "dots": ["e3", "e4", "e5", "e6", "d2", "c2", "f2", "g2", "e1", "e0"] },
-        { "kind": "c", "name": "Cannon", "en": "a new piece", "differs": true, "moves": "Moves like the chariot. To capture it must jump over exactly one piece, the screen.", "fen": "3k5/9/9/4r4/9/4p4/9/4C4/9/5K3", "dots": ["e3", "e6", "d2", "c2", "f2", "g2"] },
-        { "kind": "p", "name": "Soldier", "en": "like a pawn", "differs": true, "moves": "One step forward. Once across the river it may also step sideways. It never moves back and never changes into anything else.", "fen": "3k5/9/9/9/2P1P4/9/9/9/9/5K3", "dots": ["e6", "d5", "f5", "c6"] }
+        { "kind": "c", "name": "Cannon", "en": "a new piece", "differs": true, "moves": "Moves like the chariot. To capture it must jump over exactly one piece, the screen.", "fen": "3k5/9/9/4r4/9/4p4/9/4C4/9/5K3", "dots": ["e3", "e6", "d2", "c2", "f2", "g2", "e1", "e0"] },
+        { "kind": "p", "name": "Soldier", "en": "like a pawn", "differs": true, "moves": "One step forward. Once across the river it may also step sideways. It never moves back and never changes into anything else.", "fen": "3k5/9/9/9/2P1P4/9/9/9/9/5K3", "dots": ["e6", "d5", "f5", "c6", "b5"] }
       ],
       "rules": [
         { "title": "On the points", "text": "The pieces stand where the lines cross, not in the squares. Red moves first." },
