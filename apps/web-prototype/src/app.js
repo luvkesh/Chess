@@ -3146,7 +3146,7 @@
       $('ol').innerHTML = OPENINGS.filter((o) => o.side === side).map((o) => {
         const r = P.openings[o.id];
         return '<button class="row-item" data-op="' + o.id + '"' + (locked(o) ? ' disabled' : '') + '><span class="pill">' + esc(o.eco) + '</span><span><b>' + esc(o.name) + '</b><br><small>' + esc(o.summary) + '</small></span>' +
-          (locked(o) ? '<span class="pill lock">' + icon('lock') + ' ' + t('common.premium') + '</span>' : r && r.mastered ? '<span class="pill gold">' + icon('check') + ' ' + t('learn.mastered') + '</span>' : '<small>' + (r ? t('learn.clean', { n: r.clean }) : t('learn.moves', { n: o.moves.length / 2 | 0 })) + '</small>') + '</button>';
+          (locked(o) ? '<span class="pill lock">' + icon('lock') + ' ' + t('common.premium') + '</span>' : r && r.mastered ? '<span class="pill gold">' + icon('check') + ' ' + t('learn.mastered') + '</span>' : '<small>' + (r ? t('learn.clean', { n: r.clean }) : t('learn.moves', { n: Math.ceil(o.moves.length / 2) })) + '</small>') + '</button>';
       }).join('');
       document.querySelectorAll('[data-op]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go('drill', b.dataset.op); }; });
     };
@@ -6969,7 +6969,7 @@
       if (E.uci(m) !== want) {
         S.misses++;
         AU.play('wrong');
-        fb('bad', t('learn.dr.inLine', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + o.notes[S.i] : ''));
+        fb('bad', t('learn.dr.inLine', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + I18N.text(o.notes[S.i]) : ''));
         view.setArrows([{ from: sqIndex(want.slice(0, 2)), to: sqIndex(want.slice(2, 4)), color: '#2fd8ff' }]);
         show(null);
         return true;
@@ -6978,7 +6978,7 @@
       const info = S.g.play(m);
       S.i++;
       AU.play(info.captured ? 'capture' : info.rook ? 'castle' : 'move');
-      if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + o.notes[S.i - 1]); else fb('ok', info.san + '. Good.');
+      if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + I18N.text(o.notes[S.i - 1])); else fb('ok', info.san + '. ' + t('learn.ls.wellPlayed'));
       quickMove(info, () => { show(info); advance(); });
       return true;
     }
@@ -6998,7 +6998,7 @@
       S.misses++;
       const want = o.moves[S.i];
       view.setArrows([{ from: sqIndex(want.slice(0, 2)), to: sqIndex(want.slice(2, 4)), color: '#2fd8ff' }]);
-      fb('hint', t('learn.dr.play', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + o.notes[S.i] : ''));
+      fb('hint', t('learn.dr.play', { san: san(S.i + 1) }) + (o.notes[S.i] ? ' ' + I18N.text(o.notes[S.i]) : ''));
       AU.play('coach');
     };
     $('dr-reset').onclick = () => { AU.play('tap'); go('drill', id); };
