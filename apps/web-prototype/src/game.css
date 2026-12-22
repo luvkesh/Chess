@@ -953,7 +953,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .cbtn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 0; background: transparent; color: var(--gold-2); cursor: pointer; padding: 0; }
 .cbtn:hover { background: rgba(232, 194, 122, 0.12); } .cbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .cbtn .ico { width: 17px; height: 17px; }
-.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; }
+.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; min-height: 24px; }   /* a tap target of 24 px even on one line (WCAG 2.5.8) */
 .coach .ctext[tabindex="-1"] { cursor: default; }
 .coach .ctext strong { font-weight: 600; color: #fff3dc; }
 .coach:not(.open) .ctext { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1550,6 +1550,12 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .era-layout, .museum { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .stat.big { grid-row: auto; grid-column: 1 / -1; flex-direction: row; text-align: left; }
+}
+/* iPads and small laptops: the item card is one column, so its picture moves to the top; it starts
+   below the close button and Rooky instead of hiding half of the close button */
+@media (min-width: 901px) and (max-width: 1100px) and (min-height: 501px) {
+  .modal .card.museum-card { padding-top: 78px; }
+  .museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-right: 0; }
 }
 @media (max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   :root { --nav-h: 62px; }
