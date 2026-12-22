@@ -1209,7 +1209,7 @@
       else if (name === 'mini') { const g = MINI.game(arg && arg.id); if (g) own = mg(g, 'title'); }
       else if (name === 'lesson' && typeof arg === 'string') { const l = LESSONS.lessons.find((x) => x.id === arg); if (l) own = I18N.text(l.title); }
       else if (name === 'puzzle' && arg && arg.title) own = arg.title;
-      else if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o) own = o.name; }
+      else if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o) own = I18N.text(o.name); }
       else if (name === 'store') own = t('common.premium');
       else if (name === 'season') own = t('season.title');
     } catch (e) { own = ''; }
@@ -4572,7 +4572,7 @@
   function titleFor(G) {
     const v = variantOfGame(G.g);
     if (v) return varName(v) + ' · ' + (G.kind === 'ai' ? t('learn.vs', { name: rival(G).name }) : t('learn.local'));
-    if (G.setup.dojo) { const d = endgameById(G.setup.dojo); return t(G.setup.journey ? 'common.nav.journey' : 'learn.dojoTitle') + (d ? ' · ' + d.name : ''); }
+    if (G.setup.dojo) { const d = endgameById(G.setup.dojo); return t(G.setup.journey ? 'common.nav.journey' : 'learn.dojoTitle') + (d ? ' · ' + I18N.text(d.name) : ''); }
     if (G.kind === 'ai') return t('learn.vs', { name: rival(G).name });
     if (G.kind === 'online') return t('play.onlineTitle', { tc: G.online && G.online.tc || G.setup.tc || '' });
     return t('learn.local');
