@@ -86,6 +86,20 @@ function ChacklateScene(canvas, options) {
   function releaseTextures(old, now) {
     old.forEach((t) => { if (!now.has(t)) t.dispose(); });
   }
+  // The same for the meshes' buffers. The pieces' geometries live in the set caches and were
+  // never let go, so each set shown on the table or drawn for a menu picture (the collection
+  // draws dozens) stayed in GPU memory for good. A geometry used again is simply uploaded again.
+  function geometriesOf(root, out = new Set()) {
+    root.traverse((m) => { if (m.geometry && m.geometry.isBufferGeometry) out.add(m.geometry); });
+    return out;
+  }
+  function releaseGeometries(old, now) {
+    old.forEach((g) => { if (!now.has(g)) g.dispose(); });
+  }
+  // what the pieces hold on the GPU, before they are rebuilt; release(...) lets go of what the
+  // table no longer draws
+  const heldBy = (root) => ({ tex: texturesOf(root), geo: geometriesOf(root) });
+  function releaseHeld(was) { releaseTextures(was.tex, texturesOf(scene)); releaseGeometries(was.geo, geometriesOf(scene)); }
 
   // ------------------------------------------------------------------ scene graph
   const scene = new THREE.Scene();
@@ -282,15 +296,15 @@ function ChacklateScene(canvas, options) {
     const turned = stance(setId) !== stance(id);
     setId = P.SETS[id] ? id : 'regency';
     if (turned) for (const s of sprites) if (!s.anim && !s.grave) s.yaw = baseYaw(s.piece, s.sq);
-    const before = texturesOf(pieceGroup);
+    const before = heldBy(pieceGroup);
     for (const s of sprites.concat(graveyard)) rebuildSprite(s);
-    // the old set's painted textures come off the GPU (they upload again if it comes back)
-    releaseTextures(before, texturesOf(scene));
+    // the old set's painted textures and meshes come off the GPU (they upload again if it comes back)
+    releaseHeld(before);
     warm();
     // a set modelled in Blender swaps its meshes in once its pack has arrived
     if (P.pending(setId)) {
       const want = setId;
-      P.ready(want).then((ok) => { if (ok && setId === want) { const was = texturesOf(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseTextures(was, texturesOf(scene)); warm(); requestRender(); } });
+      P.ready(want).then((ok) => { if (ok && setId === want) { const was = heldBy(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseHeld(was); warm(); requestRender(); } });
     }
   }
   // New materials have their shaders compiled before they are drawn. Drawing first would
@@ -2055,7 +2069,9 @@ function ChacklateScene(canvas, options) {
     const hadBloom = bloomOn(), hadLvl = lvl();
     fullDetail = on;
     govN = 0;
+    const was = heldBy(pieceGroup);
     for (const sp of sprites.concat(graveyard)) if (sp.obj) rebuildSprite(sp);
+    releaseHeld(was);   // the other build of the pieces ('show' or 'play') comes off the GPU
     detailChanged(hadBloom, hadLvl);
   }
   function detailChanged(hadBloom, hadLvl) {
@@ -2799,7 +2815,10 @@ function ChacklateScene(canvas, options) {
     renderer.setRenderTarget(null);
     renderer.setClearColor('#120a07', 1);
     renderer.toneMapping = prevT;
+    // the pictured pieces' meshes and textures (another set's, often) leave the GPU unless the table uses them
+    const held = heldBy(s2);
     dispose();
+    releaseHeld(held);
     W.trimEnvironments(renderer, 2, [scene.environment]);
     // The pixels are read back without waiting on the GPU where WebGL 2 allows it: the plain
     // read stops the page until the picture is drawn, a long freeze on a slow phone.
