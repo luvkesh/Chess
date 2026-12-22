@@ -4752,11 +4752,13 @@
     if (!G || G.kind === 'online' || G.g.outcome) return;
     const key = G.g.moves.length;
     if (G.evals[key]) return;
+    const here = G.g.uciMoves().join(' ');
     job('analysis', { type: 'analyse', fen: G.g.startFen, moves: G.g.uciMoves(), timeMs: 260 }, (r) => {
-      if (r.error || state.game !== G) return;
+      // the same move count is not the same position after a take-back and new moves
+      if (r.error || state.game !== G || G.g.uciMoves().join(' ') !== here) return;
       G.evals[key] = r;
       renderEval();
-    }, null, () => state.game !== G || G.g.moves.length !== key);
+    }, null, () => state.game !== G || G.g.uciMoves().join(' ') !== here);
   }
   function renderEval() {
     const G = state.game; if (!G) return;
@@ -4880,7 +4882,7 @@
     const spent = G.turnStart ? performance.now() - G.turnStart : 0;
     G.times[ply] = spent;
     const deep = cfg.depth >= 3;
-    const pre = G.looks[ply] ? { alts: G.looks[ply].alts, threat: G.looks[ply].threat && G.looks[ply].threat.serious ? G.looks[ply].threat.facts : null, assess: G.looks[ply].assess } : null;
+    const pre = G.looks[ply] ? { alts: G.looks[ply].alts, threat: G.looks[ply].threat || null, assess: G.looks[ply].assess } : null;
     job('analysis', { type: 'study', stale: () => state.game !== G, fen: G.g.startFen, moves: G.g.uciMoves().slice(0, ply + 1), opts: { timeMs: 200, alts: deep ? 3 : 2, plies: deep ? 4 : 0, pre } }, (r) => {
       if (r.error || !r.study || state.game !== G || G.g.moves.length < ply + 1) return;
       const st = r.study;
@@ -5111,6 +5113,7 @@
     const n = g.moves.length;
     for (const k of Object.keys(G.looks || {})) if (+k > n) delete G.looks[k];   // the look at ply n is the same position
     for (const k of Object.keys(G.studies || {})) if (+k >= n) delete G.studies[k];
+    for (const k of Object.keys(G.evals || {})) if (+k > n) delete G.evals[k];   // else the eval bar shows the old line's score ("can checkmate in 1")
     if (G.times) G.times.length = Math.min(G.times.length, n);
     G.hintData = null; G.hintKey = -1;
     G.selected = -1; G.hint = null; G.hintStep = 0; G.threat = null; G.coachMsg = null; G.coachArrow = null; G.coachArrows = []; G.coachMarks = []; G.resultShown = false; G.pendingMove = null;

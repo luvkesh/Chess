@@ -233,6 +233,9 @@ function ChacklateMentor(E, C, strings, nameOf) {
     return /^\{/.test(s) && /[.!?\u3002\u0964\u06d4]$/u.test(s) ? out.replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : out;
   };
   const NAME = [''].concat([1, 2, 3, 4, 5, 6].map((k) => C.NAME[k]));
+  // Chaturanga's pieces go by their own names (elephant, chariot, counsellor), as the coach says them.
+  const OLD = C.NAME_OLD ? [''].concat([1, 2, 3, 4, 5, 6].map((k) => C.NAME_OLD[k])) : NAME;
+  const names = (old) => (old ? OLD : NAME);
   const PTS = [0, 1, 3, 3, 5, 9, 0];
   const sqn = (sq88) => 'abcdefgh'[sq88 & 7] + (1 + (sq88 >> 4));
   const sq88 = (name) => (name.charCodeAt(1) - 49) * 16 + (name.charCodeAt(0) - 97);
@@ -627,7 +630,7 @@ function ChacklateMentor(E, C, strings, nameOf) {
     const alts = pre ? pre.alts : topMoves(pos, o.alts, o.timeMs);
     const facts = C.facts(pos, m);
     const best = alts[0] || null;
-    const isBest = !!best && best.uci === E.uci(m);
+    let isBest = !!best && best.uci === E.uci(m);
     const bestLine = best && !isBest && o.plies > 0 ? (() => { pos.make(pos.parseMove(best.uci)); const l = pvLine(pos, o.plies - 1, Math.round(o.timeMs * 0.6)); pos.unmake(); return l; })() : null;
     pos.make(m);
     const after = assess(pos, side);
@@ -637,6 +640,9 @@ function ChacklateMentor(E, C, strings, nameOf) {
     const refutation = post.best ? C.facts(pos, pos.parseMove(post.best, replyLegal)) : null;
     const line = o.plies > 0 ? pvLine(pos, o.plies, Math.round(o.timeMs * 0.6)) : null;
     pos.unmake();
+    // another move that mates just as fast as the engine's choice is just as good (two ways to mate in one):
+    // it is a best move, never "you missed a checkmate"
+    if (!isBest && best && best.mate > 0 && (facts.mate ? best.mate === 1 : post.mate < 0 && -post.mate === best.mate - 1)) isBest = true;
     const cpBefore = best ? best.cp : 0, cpAfter = -post.cp;   // the mover's point of view
     const wpLoss = isBest ? 0 : Math.max(0, C.winProb(cpBefore) - C.winProb(cpAfter));
     let cls = C.classify(wpLoss, isBest, facts, cpAfter);
@@ -679,8 +685,8 @@ function ChacklateMentor(E, C, strings, nameOf) {
       inCheck: pos.inCheck(), legalCount: legal.length, captures: legal.filter((m) => E.mFlags(m) & E.F_CAP).length,
       opening: std ? opening(sans) : null, trap: std ? trapAhead(sans, side) : null, full: pos.full,
       variantGoal: !!(pos.v.hill || pos.v.checks || pos.ch),
-      mate: alts[0] && alts[0].mate > 0 ? { n: alts[0].mate, line: [alts[0].san].concat(line ? line.moves.map((x) => x.san) : []).slice(0, alts[0].mate * 2 - 1), pattern: mateAlts(pos, alts[0], line) } : null,
-      fen: pos.fen(), vwin,
+      mate: alts[0] && alts[0].mate > 0 ? mateInfo(pos, alts[0], line) : null,
+      fen: pos.fen(), vwin, old: !!pos.ch,
     };
   }
   // Quick check of a move the player is about to make (mistake prevention). Runs in the worker.
@@ -708,6 +714,19 @@ function ChacklateMentor(E, C, strings, nameOf) {
     const p = E.positionFrom(startFen, []), out = [];
     for (const u of ucis) { const legal = p.legalMoves(); const m = p.parseMove(u, legal); out.push(p.san(m, legal)); p.make(m); }
     return out;
+  }
+  // The player's mate in n: its count, the mating line and the pattern it ends in. The line is the solver's
+  // forced one (the engine's own line can stop short of the mate or wander off it); when the solver cannot
+  // build it, the engine's line is kept only if it really ends in checkmate in time, else no line is named.
+  function mateInfo(pos, first, line) {
+    const n = first.mate, ml = C.mateLine ? C.mateLine(pos, pos.parseMove(first.uci), n) : null;
+    let moves = ml ? ml.map((x) => x.uci) : [first.uci].concat(line ? line.moves.map((x) => x.uci) : []).slice(0, n * 2 - 1);
+    let sans = ml ? ml.map((x) => x.san) : [first.san].concat(line ? line.moves.map((x) => x.san) : []).slice(0, n * 2 - 1);
+    let made = 0, mated = false;
+    for (const u of moves) { const m = pos.parseMove(u); if (m === null || m === undefined) break; pos.make(m); made++; if (!pos.legalMoves().length && pos.inCheck()) { mated = true; break; } }
+    for (let i = 0; i < made; i++) pos.unmake();
+    if (!mated || made !== moves.length) { moves = [first.uci]; sans = null; }
+    return { n, line: sans, pattern: mateAlts(pos, first, { moves: moves.slice(1).map((uci) => ({ uci })) }) };
   }
   // Names the mating pattern at the end of a forced mate, by playing the line out.
   function mateAlts(pos, first, line) {
@@ -789,7 +808,7 @@ function ChacklateMentor(E, C, strings, nameOf) {
     return 'quiet';
   }
   function reason(f, before, after) {
-    const v = { san: f.san, piece: NAME[f.piece] };
+    const v = { san: f.san, piece: names(f.old)[f.piece] };
     switch (idea(f, before, after)) {
       case 'develop': return tr('r.develops', v);
       case 'centre': return tr('r.centre', v);
@@ -862,7 +881,7 @@ function ChacklateMentor(E, C, strings, nameOf) {
       }
       out.arrows.push({ from: r.from, to: r.to, color: 'them' });
     } else out.more.push(tr('n.noThreat'));
-    if (st.ignored && grade !== 'blunder' && grade !== 'mistake') out.more.push(tr('t.ignored', { threat: C.describe(st.ignored) || st.ignored.san }));
+    if (st.ignored && grade !== 'blunder' && grade !== 'mistake') out.more.push(tr('t.ignored', { threat: C.describe(st.ignored) || C.sayMove(st.ignored.san) }));
     out.more.push(swingWords(st.cpBefore, st.cpAfter) + ' ' + evalWords(st.cpAfter, st.mateAfter));
     // Level 3: alternatives, what was missed, the likely line ahead.
     if (st.best && !st.isBest) {
@@ -905,14 +924,14 @@ function ChacklateMentor(E, C, strings, nameOf) {
     // threats created or missed
     const thr = [];
     const newAttacks = f.attacks.filter((t) => !b.hanging.them.some((h) => h.sq === t.sq));
-    if (newAttacks.length) thr.push(tr('t.created', { list: list(newAttacks.map((t) => onSq(t.kind, t.sq))) }));
-    if (st.threatBefore) thr.push(st.ignored ? tr('t.ignored', { threat: C.describe(st.ignored) || st.ignored.san }) : tr('t.answered'));
+    if (newAttacks.length) thr.push(tr('t.created', { list: list(newAttacks.map((t) => onSq(t.kind, t.sq, f.old))) }));
+    if (st.threatBefore) thr.push(st.ignored ? tr('t.ignored', { threat: C.describe(st.ignored) || C.sayMove(st.ignored.san) }) : tr('t.answered'));
     add('h.threats', thr);
     // material
     const mat = [];
-    if (f.capture) mat.push(tr('m.won', { piece: NAME[f.capture] }));
+    if (f.capture) mat.push(tr('m.won', { piece: names(f.old)[f.capture] }));
     const r = st.refutation;
-    if (r && r.capture && !r.mate && (grade === 'mistake' || grade === 'blunder' || grade === 'inaccurate')) mat.push(tr('m.lost', { what: C.describe(r) || r.san }));
+    if (r && r.capture && !r.mate && (grade === 'mistake' || grade === 'blunder' || grade === 'inaccurate')) mat.push(tr('m.lost', { what: C.describe(r) || C.sayMove(r.san) }));
     const diff = a.diff;
     mat.push(diff === 0 ? tr('m.even') : diff > 0 ? tr('m.up', { n: diff }) : tr('m.down', { n: -diff }));
     add('h.material', mat);
@@ -927,12 +946,12 @@ function ChacklateMentor(E, C, strings, nameOf) {
     // piece activity
     const act = [];
     const mb = b.pieces.find((p) => p.sq === f.from), ma = a.pieces.find((p) => p.sq === f.to);
-    if (mb && ma && ma.mob !== mb.mob) act.push(tr(ma.mob > mb.mob ? 'a.mobilityUp' : 'a.mobilityDown', { piece: NAME[f.piece], n: ma.mob, m: mb.mob }));
+    if (mb && ma && ma.mob !== mb.mob) act.push(tr(ma.mob > mb.mob ? 'a.mobilityUp' : 'a.mobilityDown', { piece: names(f.old)[f.piece], n: ma.mob, m: mb.mob }));
     if (f.piece === N && a.rim.includes(f.to)) act.push(tr('a.rim'));
     if (a.badBishop.length && !b.badBishop.length) act.push(tr('a.badBishop', { sq: a.badBishop[0] }));
     if (f.piece === R && a.rookOpen.includes(f.to)) act.push(tr('a.open', { sq: f.to, file: f.to[0] }));
     else if (a.openFiles.length && !a.rookOpen.length && a.phase !== 'opening' && a.pieces.some((p) => p.kind === R)) act.push(tr('a.rookIdle', { file: a.openFiles[0] }));
-    if (a.passive.length && a.phase !== 'opening') act.push(tr('a.passive', { piece: NAME[a.passive[0].kind], sq: a.passive[0].sq }));
+    if (a.passive.length && a.phase !== 'opening') act.push(tr('a.passive', { piece: names(f.old)[a.passive[0].kind], sq: a.passive[0].sq }));
     add('h.activity', act);
     // weaknesses
     const wk = [];
@@ -957,7 +976,7 @@ function ChacklateMentor(E, C, strings, nameOf) {
     add('h.position', [swingWords(st.cpBefore, st.cpAfter), evalWords(st.cpAfter, st.mateAfter)]);
     return { grade, label: tr('g.' + grade), sections: S };
   }
-  const onSq = (kind, sq) => C.tr('on', { piece: C.NAME[kind], sq });
+  const onSq = (kind, sq, old) => C.tr('on', { piece: names(old)[kind], sq });
   const list = (items) => items.length <= 1 ? items.join('') : items.slice(0, -1).join(', ') + ' ' + C.tr('and') + ' ' + items[items.length - 1];
 
   // ------------------------------------------------------------------ the Mentor
@@ -969,13 +988,13 @@ function ChacklateMentor(E, C, strings, nameOf) {
   // The mentor's advice for the position now: a ranked list of { kind, text, marks }.
   // lk: the result of look() (or an object with assess and phase).
   function plans(lk) {
-    const a = lk.assess, out = [];
+    const a = lk.assess, out = [], NAME = names(lk.old);
     const add = (kind, text, marks, w) => out.push({ kind, text, marks: marks || [], w: w || 1 });
     // danger first: the attack and defence mentor
     if (lk.threat && lk.threat.serious) {
       const t = lk.threat.facts;
       if (lk.threat.mate > 0 || t.mate) add('defend', t.mate ? tr('th.mate', { san: t.san }) : tr('th.forced'), [{ sq: t.to, color: 'bad' }], 10);
-      else if (t.forks.length) add('defend', tr('th.fork', { san: t.san, list: list(t.forks.map((x) => C.NAME[x.kind])) }), [{ sq: t.to, color: 'bad' }], 8);
+      else if (t.forks.length) add('defend', tr('th.fork', { san: t.san, list: list(t.forks.map((x) => NAME[x.kind])) }), [{ sq: t.to, color: 'bad' }], 8);
       else if (t.discovered.length) add('defend', tr('th.discovered', { san: t.san }), [{ sq: t.from, color: 'bad' }], 7);
       else add('defend', C.describe(t) ? tr('n.theyThreat', { san: t.san, bits: bits(t) }) : tr('n.theyBest', { san: t.san }), [{ sq: t.to, color: 'bad' }], 6);
     }
@@ -988,7 +1007,7 @@ function ChacklateMentor(E, C, strings, nameOf) {
     if (a.phase === 'opening' && a.standard) {
       if (lk.trap) add('opening', tr('o.trap', { name: nm(lk.trap.name), idea: tr(lk.trap.idea) }), [], 7);
       if (a.queenEarly) add('opening', tr('o.queenEarly'), [], 3);
-      if (a.undeveloped.length >= 2) add('opening', tr('o.developLeft', { n: a.undeveloped.length, list: list(a.undeveloped.map((u) => onSq(u.kind, u.sq))) }), a.undeveloped.map((u) => ({ sq: u.sq, color: 'idea' })), 3);
+      if (a.undeveloped.length >= 2) add('opening', tr('o.developLeft', { n: a.undeveloped.length, list: list(a.undeveloped.map((u) => onSq(u.kind, u.sq, lk.old))) }), a.undeveloped.map((u) => ({ sq: u.sq, color: 'idea' })), 3);
       if (!a.centre.length && a.full <= 6) add('opening', tr('o.centre'), ['d4', 'e4', 'd5', 'e5'].map((s) => ({ sq: s, color: 'idea' })), 2);
       if (!a.king.me.castled && a.king.me.canCastle && a.undeveloped.length <= 2) add('opening', tr('o.castle'), [{ sq: a.king.me.sq, color: 'idea' }], 3);
       if (a.king.me.castled && !a.undeveloped.length) add('opening', tr('o.castled'), [], 1);
@@ -1048,14 +1067,14 @@ function ChacklateMentor(E, C, strings, nameOf) {
   // Threat detector: warnings only when they are real (the engine's threat search or a loose big piece).
   // seen: recent warning ids, so the same warning is not repeated move after move.
   function threats(lk, seen) {
-    const a = lk.assess, out = [];
+    const a = lk.assess, out = [], NAME = names(lk.old);
     const recent = new Set(seen || []);
     const add = (id, text, marks, w) => { if (!recent.has(id)) out.push({ id, text, marks, w }); };
     if (lk.threat && lk.threat.serious) {
       const t = lk.threat.facts;
       // the forced-mate warning has no one move to name, so it keeps one id (else it repeats every turn)
       if (lk.threat.mate > 0 || t.mate) add(t.mate ? 'mate:' + t.uci : 'mate:forced', t.mate ? tr('th.mate', { san: t.san }) : tr('th.forced'), [{ sq: t.to, color: 'bad' }], 10);
-      else if (t.forks.length) add('fork:' + t.uci, tr('th.fork', { san: t.san, list: list(t.forks.map((x) => C.NAME[x.kind])) }), [{ sq: t.to, color: 'bad' }].concat(t.forks.map((x) => ({ sq: x.sq, color: 'warn' }))), 8);
+      else if (t.forks.length) add('fork:' + t.uci, tr('th.fork', { san: t.san, list: list(t.forks.map((x) => NAME[x.kind])) }), [{ sq: t.to, color: 'bad' }].concat(t.forks.map((x) => ({ sq: x.sq, color: 'warn' }))), 8);
       else if (t.discovered.length) add('disc:' + t.uci, tr('th.discovered', { san: t.san }), [{ sq: t.from, color: 'bad' }], 7);
       else if (t.capture === Q) add('queen:' + t.to, tr('th.queen'), [{ sq: t.to, color: 'bad' }], 9);
       else if (t.capture && t.capture !== P) add('piece:' + t.to, tr('th.piece', { piece: NAME[t.capture], sq: t.to }), [{ sq: t.to, color: 'bad' }], 6);
@@ -1072,7 +1091,7 @@ function ChacklateMentor(E, C, strings, nameOf) {
     const best = lk.alts && lk.alts[0];
     if (!best) return out;
     const second = lk.alts[1];
-    const f = best.facts;
+    const f = best.facts, NAME = names(f.old);
     const gain = second ? C.winProb(best.cp) - C.winProb(second.cp) : 0;
     const real = best.mate > 0 || best.cp >= 150 || gain >= 0.1;
     const add = (id, text, marks) => out.push({ id, text, marks, real });
@@ -1094,7 +1113,7 @@ function ChacklateMentor(E, C, strings, nameOf) {
   // Checkmate radar: mates for the player, and mates the opponent threatens.
   function mateRadar(lk) {
     const out = { mine: null, theirs: null };
-    if (lk.mate) out.mine = { n: lk.mate.n, line: lk.mate.line, pattern: lk.mate.pattern, text: (lk.mate.n === 1 ? tr('op.mate1') : tr('op.mate', { n: lk.mate.n })) + ' ' + tr('mr.line', { line: lk.mate.line.join(', ') }) + (lk.mate.pattern ? ' ' + tr('mr.pattern', { name: tr('mr.' + lk.mate.pattern) }) + ' ' + tr('mr.' + lk.mate.pattern + 'Why') : '') };
+    if (lk.mate) out.mine = { n: lk.mate.n, line: lk.mate.line, pattern: lk.mate.pattern, text: (lk.mate.n === 1 ? tr('op.mate1') : tr('op.mate', { n: lk.mate.n })) + (lk.mate.line ? ' ' + tr('mr.line', { line: lk.mate.line.join(', ') }) : '') + (lk.mate.pattern ? ' ' + tr('mr.pattern', { name: tr('mr.' + lk.mate.pattern) }) + ' ' + tr('mr.' + lk.mate.pattern + 'Why') : '') };
     if (lk.threat && (lk.threat.mate > 0 || lk.threat.facts.mate)) out.theirs = { san: lk.threat.facts.san, text: lk.threat.facts.mate ? tr('th.mate', { san: lk.threat.facts.san }) : tr('th.forced') };
     out.text = out.mine ? out.mine.text : out.theirs ? out.theirs.text : tr('mr.none');
     return out;
@@ -1128,10 +1147,10 @@ function ChacklateMentor(E, C, strings, nameOf) {
     else dir = tr({ develop: 'hi.dirDevelop', castle: 'hi.dirCastle', centre: 'hi.dirCentre', passer: 'hi.dirPasser', promote: 'hi.dirPasser', king: 'hi.dirKing', rook: 'hi.dirRook', trade: 'hi.dirTrade' }[kind] || 'hi.dirImprove');
     const ideaKey = best.goal ? 'goal' : f.mate ? 'mate' : f.forks.length ? 'fork' : f.pin ? 'pin' : f.skewer ? 'skewer' : f.discovered.length ? 'discovered' : f.promotion ? 'promote' : f.capture && f.capture !== P ? 'capture' : f.check ? 'check'
       : kind === 'defend' ? 'safety' : kind === 'develop' ? 'develop' : kind === 'centre' ? 'centre' : null;
-    const piece = onSq(f.piece, f.from);
+    const piece = onSq(f.piece, f.from, f.old);
     const guided = (ideaKey ? tr('hi.guidedIdea', { piece, idea: tr('hi.idea.' + ideaKey) }) : tr('hi.guided', { piece })) + (ideaKey === 'develop' || ideaKey === 'centre' || !ideaKey ? ' ' + tr('hi.toward', { sq: regionOf(f.to) }) : '');
     const d = C.describe(f, true);
-    const exact = tr('hi.exactFrom', { piece: C.NAME[f.piece], from: f.from, to: f.to, san: '' }) + ' ' + (best.goal ? tr({ hill: 'hi.wins.hill', checks: 'hi.wins.checks', bare: 'hi.wins.bare' }[best.goal]) : (d || reason(f, a, null)) + (lk.line && lk.line.moves[0] && !/#$/.test(lk.line.moves[0].san) && !(best.mate < 0) && best.mate !== 1 ? ' ' + tr('hi.reply', { san: lk.line.moves[0].san }) : ''));
+    const exact = tr('hi.exactFrom', { piece: names(f.old)[f.piece], from: f.from, to: f.to, san: '' }) + ' ' + (best.goal ? tr({ hill: 'hi.wins.hill', checks: 'hi.wins.checks', bare: 'hi.wins.bare' }[best.goal]) : (d || reason(f, a, null)) + (lk.line && lk.line.moves[0] && !/#$/.test(lk.line.moves[0].san) && !(best.mate < 0) && best.mate !== 1 ? ' ' + tr('hi.reply', { san: lk.line.moves[0].san }) : ''));
     return {
       levels: [
         { text: dir, marks: [] },

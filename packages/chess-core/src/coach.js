@@ -86,7 +86,7 @@ function ChacklateCoach(E, strings) {
   // The engine scores every decisive win as "mate": Chaturanga's bare king and stalemate wins too, and
   // its mate length can be off when a search was cut short. The coach only ever names a checkmate the
   // exact solver (mates.js) proves. Short mates are always proven; a long one the solver cannot finish
-  // in its budget is trusted in plain chess and dropped in Chaturanga.
+  // in its budget is trusted in plain chess (and Chess960) and dropped in the variants with other wins.
   let MS = null;
   function solver() {
     if (MS === null) {
@@ -96,29 +96,65 @@ function ChacklateCoach(E, strings) {
     return MS;
   }
   const PROVE_MAX = 4, PROVE_BUDGET = 150000;
-  function settle(n, ok, pos) { return ok === true ? n : ok === false ? 0 : pos.ch ? 0 : n; }
+  // Chaturanga, King of the Hill and Three-check score their own wins (bare king, the hill, a third check)
+  // as "mate" too: there only a checkmate the solver proves is named, never the engine's word alone.
+  const strict = (pos) => !!(pos.ch || (pos.v && (pos.v.hill || pos.v.checks)));
+  function settle(n, ok, pos) { return ok === true ? n : ok === false ? 0 : strict(pos) ? 0 : n; }
   // The solver stops mid-line when its budget runs out: take back whatever it left on the board.
   function prove(pos, fn) { const sp = pos.sp; try { return fn(); } finally { while (pos.sp > sp) pos.unmake(); } }
+  // The shortest k in 1..n for which test(k) holds: true at k proves k, false everywhere proves none (false),
+  // and a budget stop before any proof leaves it unknown (null). The engine's own count can be longer than
+  // the real mate (a mate in 3 called a mate in 4), so the coach names the shortest one the solver proves.
+  function shortestBy(n, test) {
+    for (let k = 1; k <= n; k++) { const r = test(k); if (r === true) return k; if (r !== false) return null; }
+    return false;
+  }
+  function settleLen(n, k, pos) { return typeof k === 'number' ? k : settle(n, k, pos); }
   // A proven mate length for the side to move in `pos`, from a search score: n > 0 they mate in n, n < 0 they are mated in -n.
   function mateOf(pos, score) {
     const n = mateIn(score), ms = solver();
-    if (!n || !ms) return pos.ch ? 0 : n;
+    if (!n || !ms) return strict(pos) ? 0 : n;
     if (Math.abs(n) > PROVE_MAX) return settle(n, null, pos);
-    return settle(n, prove(pos, () => (n > 0 ? ms.attack(pos, n, PROVE_BUDGET) : ms.defends(pos, -n, PROVE_BUDGET))), pos);
+    const k = prove(pos, () => shortestBy(Math.abs(n), (j) => (n > 0 ? ms.attack(pos, j, PROVE_BUDGET) : ms.defends(pos, j, PROVE_BUDGET))));
+    return (n > 0 ? settleLen(n, k, pos) : -settleLen(-n, k, pos)) || 0;
   }
   // The same for one move `m` of the side to move (its search score `score`, from the mover's side).
   function mateAfter(pos, m, score) {
     const n = mateIn(score), ms = solver();
-    if (!n || !ms) return pos.ch ? 0 : n;
+    if (!n || !ms) return strict(pos) ? 0 : n;
     if (Math.abs(n) > PROVE_MAX) return settle(n, null, pos);
-    const ok = prove(pos, () => {
+    const k = prove(pos, () => {
       if (!pos.make(m)) return false;
-      if (n > 0) return ms.isMate(pos) || (n > 1 && ms.defends(pos, n - 1, PROVE_BUDGET));
-      return ms.attack(pos, -n, PROVE_BUDGET);
+      if (ms.isMate(pos)) return n > 0 ? 1 : false;
+      if (n > 0) { const j = n > 1 ? shortestBy(n - 1, (i) => ms.defends(pos, i, PROVE_BUDGET)) : false; return typeof j === 'number' ? j + 1 : j; }
+      return shortestBy(-n, (j) => ms.attack(pos, j, PROVE_BUDGET));
     });
-    return settle(n, ok, pos);
+    return (n > 0 ? settleLen(n, k, pos) : -settleLen(-n, k, pos)) || 0;
   }
-
+  // A forced mating line that starts with move `m` and mates in `n` (a length mateAfter proved): the
+  // defender's longest resistance and an attacking move that still mates in time, ply by ply, in SAN.
+  // null when the solver cannot build it in its budget (then no line is shown, never a line that stops short).
+  function mateLine(pos, m, n) {
+    const ms = solver();
+    if (!ms || !(n > 0) || n > PROVE_MAX) return null;
+    return prove(pos, () => {
+      const out = [];
+      const play = (mv) => { const legal = pos.legalMoves(); out.push({ san: pos.san(mv, legal), uci: E.uci(mv) }); pos.make(mv); };
+      play(m);
+      let left = n - 1;
+      while (!ms.isMate(pos)) {
+        if (left < 1) return null;
+        const d = ms.longestDefence(pos, left, PROVE_BUDGET);
+        if (!d || !(d.need <= left)) return null;
+        play(pos.parseMove(d.move));
+        const mm = ms.matingMoves(pos, d.need, PROVE_BUDGET);
+        if (!mm || !mm.length) return null;
+        play(pos.parseMove(mm[0]));
+        left = d.need - 1;
+      }
+      return out;
+    });
+  }
   // Every piece of `side` that attacks square `sq` (0x88), cheapest first.
   function attackers(pos, sq, side) {
     const b = pos.b, out = [];
@@ -189,6 +225,8 @@ function ChacklateCoach(E, strings) {
     const hangBefore = new Set(hangingPieces(pos, side).map((h) => h.sq));
     pos.make(m);
     const f = { san, uci: E.uci(m), side, piece: mover, from: sqn(from), to: sqn(to), capture: fl & E.F_CAP ? capturedKind : 0,
+      // en passant takes a pawn that stands beside the landing square, not on it
+      capSq: fl & E.F_EP ? sqn(to + (side === WHITE ? -16 : 16)) : sqn(to),
       check: pos.inCheck(), mate: false, stalemate: false, promotion: promo, castle: !!(fl & E.F_CASTLE), forks: [], pin: null, skewer: null,
       discovered: [], hangs: [], attacks: [], sacrifice: false, old: pos.ch };
     const reply = pos.legalMoves();
@@ -212,7 +250,8 @@ function ChacklateCoach(E, strings) {
               const second = { sq: s, kind: Math.abs(p) };
               if (first.kind !== K && PTS[second.kind] > PTS[first.kind] && first.kind !== P) f.pin = { piece: first.kind, at: sqn(first.sq), behind: second.kind, absolute: second.kind === K };
               else if (first.kind !== K && PTS[second.kind] > PTS[first.kind] && first.kind === P) { /* pawns are rarely worth calling pinned */ }
-              else if (PTS[first.kind] > PTS[second.kind] && PTS[first.kind] > PTS[kind] - 1) f.skewer = { front: first.kind, at: sqn(first.sq), behind: second.kind };
+              // a skewer "wins the piece behind": only when taking it is a gain (it is loose, or worth the attacker)
+              else if (PTS[first.kind] > PTS[second.kind] && PTS[first.kind] > PTS[kind] - 1 && (PTS[second.kind] >= PTS[kind] || !attackers(pos, s, -side).some((a) => a.sq !== first.sq))) f.skewer = { front: first.kind, at: sqn(first.sq), behind: second.kind };
               break;
             }
           }
@@ -238,17 +277,25 @@ function ChacklateCoach(E, strings) {
     }
     // Pieces of ours that are newly loose after the move, including the mover itself.
     f.hangs = hangingPieces(pos, side).filter((h) => !hangBefore.has(h.sq) || h.sq === to).map((h) => ({ sq: sqn(h.sq), kind: h.kind }));
-    // Enemy pieces (not pawns) that are newly loose after the move.
+    // Enemy pieces (not pawns) that are newly loose after the move. by: the move itself attacks it (the moved
+    // piece, or a piece behind it that it uncovered); else it is loose because a defender went, and a sentence
+    // about the move must not say the moved piece "attacks" it.
     const theirsBefore = new Set();
+    const looseNow = hangingPieces(pos, -side).filter((h) => h.kind !== P), hits = attacksFrom(pos, to);
+    const byNow = new Map(looseNow.map((h) => [h.sq, attackers(pos, h.sq, side).map((a) => a.sq)]));
     pos.unmake();
     for (const h of hangingPieces(pos, -side)) theirsBefore.add(h.sq);
+    const byBefore = new Map(looseNow.map((h) => [h.sq, new Set(attackers(pos, h.sq, side).map((a) => a.sq))]));
     pos.make(m);
-    f.attacks = hangingPieces(pos, -side).filter((h) => h.kind !== P && !theirsBefore.has(h.sq)).map((h) => ({ sq: sqn(h.sq), kind: h.kind }));
+    f.attacks = looseNow.filter((h) => !theirsBefore.has(h.sq)).map((h) => ({ sq: sqn(h.sq), kind: h.kind,
+      by: hits.includes(h.sq) || byNow.get(h.sq).some((a) => a !== to && !byBefore.get(h.sq).has(a)), line: !hits.includes(h.sq) }));
     f.sacrifice = f.hangs.some((h) => h.sq === sqn(to)) && PTS[mover] >= 3 && PTS[f.capture] < PTS[mover];
     pos.unmake();
     return f;
   }
 
+  // the attacks a move makes itself (a fact sheet from before 'by' was kept counts them all)
+  const byMove = (attacks) => (attacks || []).filter((t) => t.by !== false);
   const list2 = (items) => items.length <= 1 ? items.join('') : items.slice(0, -1).join(', ') + ' ' + tr('and') + ' ' + items[items.length - 1];
   const onSq = (kind, sq, old) => tr('on', { piece: names(old)[kind], sq });
 
@@ -256,13 +303,17 @@ function ChacklateCoach(E, strings) {
   // own: the phrases for a sentence about the move itself, which says the capture and castling its own way.
   function bitList(f, own) {
     const bits = [], NAME = names(f.old);
+    // a pawn that promotes does that first: the new piece is the one that forks, pins or attacks
+    if (f.promotion) bits.push(tr('d.promote', { piece: NAME[f.promotion] }));
     if (f.forks.length) bits.push(tr('d.fork', { list: list2(f.forks.map((t) => onSq(t.kind, t.sq, f.old))) }));
     if (f.pin) bits.push(tr(f.pin.absolute ? 'd.pinKing' : 'd.pin', { piece: NAME[f.pin.piece], sq: f.pin.at, behind: NAME[f.pin.behind] }));
     if (f.skewer) bits.push(tr('d.skewer', { piece: NAME[f.skewer.front], sq: f.skewer.at, behind: NAME[f.skewer.behind] }));
-    if (f.discovered.length) bits.push(tr('d.discovered', { piece: NAME[f.discovered[0].target], sq: f.discovered[0].at }));
-    if (f.promotion) bits.push(tr('d.promote', { piece: NAME[f.promotion] }));
-    if (f.attacks.length && !f.forks.length && !f.pin && !f.skewer) bits.push(tr('d.attacks', { list: list2(f.attacks.map((t) => onSq(t.kind, t.sq, f.old))) }));
-    if (own) { if (f.capture) bits.unshift(tr('d.takesOn', { piece: NAME[f.capture], sq: f.to })); }
+    // an attack the move uncovers (a piece behind it now sees the target) is said as one, never "X attacks"
+    const uncovered = f.discovered.length ? { kind: f.discovered[0].target, sq: f.discovered[0].at } : byMove(f.attacks).find((t) => t.line);
+    if (uncovered) bits.push(tr('d.discovered', { piece: NAME[uncovered.kind], sq: uncovered.sq }));
+    const hit = byMove(f.attacks).filter((t) => !t.line);
+    if (hit.length && !f.forks.length && !f.pin && !f.skewer) bits.push(tr('d.attacks', { list: list2(hit.map((t) => onSq(t.kind, t.sq, f.old))) }));
+    if (own) { if (f.capture) bits.unshift(tr('d.takesOn', { piece: NAME[f.capture], sq: f.capSq || f.to })); }
     else if (f.capture && !bits.length) bits.push(tr('d.wins', { piece: NAME[f.capture] }));
     else if (f.capture) bits.unshift(tr('d.takes', { piece: NAME[f.capture] }));
     if (f.check && !f.forks.length) bits.push(tr('d.check'));
@@ -280,7 +331,9 @@ function ChacklateCoach(E, strings) {
     if (!bits.length) return '';
     // the piece that moved, and where it went (a capture says the square itself); castling's check comes from the rook
     const at = !f.castle && !f.capture, piece = NAME[f.castle ? R : f.piece];
-    return tr('d.sentence', { who: tr((mine ? 'd.your' : 'd.the') + (at ? 'On' : ''), { piece, sq: f.to }), bits: list2(bits) });
+    const said = tr('d.sentence', { who: tr((mine ? 'd.your' : 'd.the') + (at ? 'On' : ''), { piece, sq: f.to }), bits: list2(bits) });
+    // castling that gives check still says it castled, before the rook's check
+    return f.castle && mine ? tr('d.castled') + ' ' + said : said;
   }
 
   // Classify by how much winning chance the move gave away.
@@ -313,9 +366,10 @@ function ChacklateCoach(E, strings) {
       else if (ply.mateAgainst > 0) out.push(tr('x.walksIntoMate', { n: ply.mateAgainst, san: r.san }));
       else if (r && r.forks.length) out.push(tr('x.allowsFork', { san: r.san, list: list2(r.forks.map((t) => NAME[t.kind])) }));
       else if (r && r.capture) {
-        const v = { side: SIDE(-you), san: r.san, piece: NAME[r.capture], target: r.attacks.length ? onSq(r.attacks[0].kind, r.attacks[0].sq, ply.facts.old) : '' };
-        out.push(tr((r.capture === P ? 'x.losesPawn' : 'x.losesPiece') + (r.attacks.length ? 'Attack' : ''), v));
-      } else if (r && r.attacks.length) out.push(tr('x.allowsAttack', { san: r.san, list: list2(r.attacks.map((t) => onSq(t.kind, t.sq, ply.facts.old))) }));
+        const ra = byMove(r.attacks);
+        const v = { side: SIDE(-you), san: r.san, piece: NAME[r.capture], target: ra.length ? onSq(ra[0].kind, ra[0].sq, ply.facts.old) : '' };
+        out.push(tr((r.capture === P ? 'x.losesPawn' : 'x.losesPiece') + (ra.length ? 'Attack' : ''), v));
+      } else if (r && byMove(r.attacks).length) out.push(tr('x.allowsAttack', { san: r.san, list: list2(byMove(r.attacks).map((t) => onSq(t.kind, t.sq, ply.facts.old))) }));
       else if (loose.length) out.push(tr('x.leaves', { piece: NAME[loose[0].kind], sq: loose[0].sq }));
       else if (r && (r.pin || r.skewer)) out.push(tr('t.which', { side: SIDE(-you), san: r.san, bits: bitsOf(r) }));
       else if (r) out.push(tr('x.initiative', { san: r.san, side: SIDE(-you) }));
@@ -375,6 +429,8 @@ function ChacklateCoach(E, strings) {
       replay.make(m);
       const next = evals[i + 1];
       ply.refutation = next.best ? facts(replay, next.best) : null;
+      // another move that mates as fast as the engine's choice (two ways to mate in one) is just as good
+      if (!ply.isBest && evals[i].mate > 0 && (ply.facts.mate ? evals[i].mate === 1 : next.mate < 0 && -next.mate === evals[i].mate - 1)) ply.isBest = true;
       const before = evals[i].cp, after = -next.cp;   // both from the mover's point of view
       ply.cpBefore = before * ply.side; ply.cpAfter = after * ply.side;   // White's point of view, for the graph
       const wpB = winProb(before), wpA = winProb(after);
@@ -458,7 +514,7 @@ function ChacklateCoach(E, strings) {
     return { theme, piece: onSq(f.piece, f.from, f.old), from: f.from, to: f.to, san: f.san, text: describe(f) };
   }
 
-  return { winProb, toCp, mateIn, mateOf, mateAfter, attackers, attacksFrom, isHanging, hangingPieces, facts, describe, bits: bitsOf, sayMove, MV, classify, explain, review, threat, line, hintLadder,
+  return { winProb, toCp, mateIn, mateOf, mateAfter, mateLine, attackers, attacksFrom, isHanging, hangingPieces, facts, describe, bits: bitsOf, sayMove, MV, classify, explain, review, threat, line, hintLadder,
     moveAccuracy, engineAnalyser, LABEL, SYMBOL, NAME, NAME_OLD, EN, tr };
 }
 

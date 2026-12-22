@@ -78,13 +78,62 @@ console.log('coach chaturanga ok');
   assert.strictEqual(C.mateAfter(m1, r1.move, r1.score), 1);
   assert.strictEqual(C.mateOf(m1, r1.score), 1);
   const m2 = E.positionFrom('8/2k5/R1N5/6Q1/1P3P2/4P3/2p3PP/2B2RK1 b - f3 0 34', ['c7d6']);
-  const r2 = E.search(m2, { timeMs: 400, quiesce: true });
-  assert.strictEqual(E.uci(r2.move), 'a6a7');
-  assert.strictEqual(C.mateAfter(m2, r2.move, r2.score), 2);
+  // (the move is given, not searched: a loaded machine's short search can pick another move)
+  assert.strictEqual(C.mateAfter(m2, m2.parseMove('a6a7'), E.MATE - 3), 2);
+  // The engine can call a mate longer than it is; the coach names the shortest mate the solver proves.
+  assert.strictEqual(C.mateAfter(m2, m2.parseMove('a6a7'), E.MATE - 7), 2, 'a mate in 2 is not called a mate in 4');
+  assert.strictEqual(C.mateOf(m2, E.MATE - 7), 2, 'nor is the position');
+  {
+    const q = E.positionFrom('5b1r/ppk2ppp/2n5/8/n7/P1P5/KP6/3q4 b - - 4 26', []);
+    assert.strictEqual(C.mateAfter(q, q.parseMove('d1e2'), E.MATE - 7), 3, 'Qe2 mates in 3, not in 4');
+    q.make(q.parseMove('d1e2'));
+    assert.strictEqual(C.mateOf(q, -(E.MATE - 6)), -2, 'after Qe2, White is mated in 2 more moves');
+    q.unmake();
+    // the mating line is the solver's forced one and really ends in checkmate
+    const line = C.mateLine(q, q.parseMove('d1e2'), 3);
+    assert(line && line.length === 5, JSON.stringify(line));
+    const r = E.positionFrom(q.fen(), line.map((x) => x.uci));
+    assert(r.inCheck() && !r.legalMoves().length, 'the line ends in checkmate');
+    assert.strictEqual(q.fen(), '5b1r/ppk2ppp/2n5/8/n7/P1P5/KP6/3q4 b - - 4 26', 'the board is left as it was');
+  }
+  // King of the Hill and Three-check wins are not checkmates: an unproven long "mate" is not named there.
+  assert.strictEqual(C.mateOf(E.positionFrom('threecheck:4k3/8/8/8/8/8/8/R3K2Q w - - 0 1', []), E.MATE - 11), 0);
+  // Castling with check says it castled; a promotion is said before what the new piece does.
+  {
+    const p = E.positionFrom('5k2/8/8/8/8/8/8/4K2R w K - 0 1', []);
+    assert.strictEqual(C.describe(C.facts(p, p.parseMove('e1g1')), true), 'Your king is now tucked away safely. Your rook gives check.');
+    const q = E.positionFrom('3r1k2/2P5/8/8/8/8/8/4K3 w - - 0 1', []);
+    assert.strictEqual(C.describe(C.facts(q, q.parseMove('c7c8q')), true), 'Your pawn on c8 promotes to a queen and pins the rook on d8 to the king.');
+  }
+  // A piece left loose by a move it does not attack itself is not said to be "attacked" by the mover:
+  // here the king steps off the back rank and uncovers the queen's line to the bishop on h8.
+  {
+    const p = E.positionFrom('r1qk3B/2p1nP2/2b1p3/1pPpP2N/1p6/P4P2/1r1N3R/R2K1B2 b - - 0 35', []);
+    assert.strictEqual(C.describe(C.facts(p, p.parseMove('d8d7')), true), 'Your king on d7 uncovers an attack on the bishop on h8.');
+  }
+  // A skewer "wins the piece behind" only when that piece can be taken at a profit.
+  {
+    const guarded = E.positionFrom('3bk3/8/3q4/8/8/8/8/R3K3 w - - 0 1', []);
+    assert.strictEqual(C.facts(guarded, guarded.parseMove('a1d1')).skewer, null, 'the king guards the bishop: rook for bishop is no win');
+    const loose = E.positionFrom('3b3k/8/3q4/8/8/8/8/R3K3 w - - 0 1', []);
+    assert(C.facts(loose, loose.parseMove('a1d1')).skewer, 'a loose bishop behind the queen is won');
+  }
+  // En passant: the pawn taken stood beside the landing square.
+  {
+    const p = E.positionFrom('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', []);
+    assert.strictEqual(C.describe(C.facts(p, p.parseMove('e5d6')), true), 'Your pawn takes the pawn on d5.');
+  }
   // A wrong claim is dropped and the board is left as it was, even when the solver stops part-way.
   const fen = m2.fen();
   assert.strictEqual(C.mateAfter(m2, m2.parseMove('g5d8'), 30000 - 1), 0, 'Qd8+ is not mate');
   assert.strictEqual(C.mateOf(m2, -(30000 - 1)), 0, 'White is not getting mated');
   assert.strictEqual(m2.fen(), fen);
+}
+// Review: two ways to mate in one, and the player took the other one: a best move, nothing missed.
+{
+  const fen = '6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1';
+  const best = E.uci(E.search(E.positionFrom(fen, []), { timeMs: 100, quiesce: true }).move);
+  const rv = C.review(fen, [best === 'a1a8' ? 'b1b8' : 'a1a8'], { timeMs: 80 });
+  assert(rv.plies[0].isBest && rv.plies[0].cls === 'best' && !/missed|mate in/.test(rv.plies[0].text), JSON.stringify(rv.plies[0].text));
 }
 console.log('coach proven mates ok');
