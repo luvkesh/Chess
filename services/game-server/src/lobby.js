@@ -162,7 +162,11 @@ class Lobby {
         this.matchmake();
         return;
       }
-      case 'cancel': this.cancelSeek(uid); return this.send(uid, { type: 'idle' });
+      case 'cancel':
+        // Cancels the seek and any friend code this player is waiting on, so nobody joins it later.
+        this.cancelSeek(uid);
+        for (const [c, v] of this.codes) if (v.userId === uid) this.codes.delete(c);
+        return this.send(uid, { type: 'idle' });
       case 'friend-create': {
         if (room) return;
         const no = this.policy.online(p.user);

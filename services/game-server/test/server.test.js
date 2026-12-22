@@ -906,6 +906,11 @@ test('live games: a friend code cannot pull a player into a second game; a rejec
     x.send({ type: 'friend-join', code: fc.code });
     assert.match((await x.next('error')).message, /expired|does not exist/);
     assert.strictEqual(app.lobby.games.size, 1);
+    // Closing the code's sheet cancels the code too.
+    x.send({ type: 'friend-create', tc: '5+0' });
+    const xc = await x.next('friend-code');
+    x.send({ type: 'cancel' }); await x.next('idle');
+    assert.ok(!app.lobby.codes.has(xc.code), 'a cancelled code is gone');
     // Both sides move, so the clocks run; then black sends moves that are refused.
     const white = sa.color === 'white' ? a : b, black = white === a ? b : a;
     white.send({ type: 'move', uci: 'e2e4', ply: 0 }); await white.next('ack');
@@ -929,9 +934,9 @@ test('the game\'s other recordings and its mesh packs are served beside the page
       const f = first(dir, re);
       if (f) want.push('/' + dir + '/' + f);
     }
-    const meshes = path.join(__dirname, '../../../apps/web-prototype/dist/meshes');
-    const pack = fs.existsSync(meshes) && fs.readdirSync(meshes).find((f) => /\.wasm$/.test(f));
-    if (pack) want.push('/meshes/' + pack);
+    // A pack is served from the build (dist/meshes/<pack>.wasm) or, without one, from meshes/<pack>.bin.
+    const pack = fs.readdirSync(path.join(__dirname, '../../../apps/web-prototype/meshes')).find((f) => /^[a-z0-9-]+\.bin$/.test(f));
+    want.push('/meshes/' + pack.replace(/\.bin$/, '.wasm'));
     assert.ok(want.length >= 4, 'found recordings to ask for');
     for (const p of want) {
       const r = await fetch('http://127.0.0.1:' + port + p);

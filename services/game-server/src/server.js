@@ -314,8 +314,11 @@ function createServer(opts) {
     const am = url.pathname.match(/^\/(guide|pitch|tale|words|rooky)\/((?:[a-z0-9-]+\/){0,3}[a-z0-9][a-z0-9.-]*\.(mp3|json))$/);
     const mm = !am && url.pathname.match(/^\/meshes\/([a-z0-9][a-z0-9_-]*\.(wasm|txt))$/);
     if ((am || mm) && (req.method === 'GET' || req.method === 'HEAD')) {
-      const af = am ? path.join(PUBLIC, am[1], am[2]) : path.join(ROOT, 'apps/web-prototype/dist/meshes', mm[1]);
-      const st = fs.statSync(af, { throwIfNoEntry: false });
+      let af = am ? path.join(PUBLIC, am[1], am[2]) : path.join(ROOT, 'apps/web-prototype/dist/meshes', mm[1]);
+      let st = fs.statSync(af, { throwIfNoEntry: false });
+      // Without a local build (a fresh checkout, the Docker image) the packs come from the sources:
+      // build.py copies meshes/<pack>.bin to dist/meshes/<pack>.wasm and .txt packs as they are.
+      if (!st && mm) { af = path.join(ROOT, 'apps/web-prototype/meshes', mm[1].replace(/\.wasm$/, '.bin')); st = fs.statSync(af, { throwIfNoEntry: false }); }
       if (st && st.isFile()) {
         const type = { mp3: 'audio/mpeg', json: 'application/json', wasm: 'application/wasm', txt: 'text/plain; charset=utf-8' }[am ? am[3] : mm[2]];
         res.writeHead(200, Object.assign({ 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-cache' }, SECURITY_HEADERS));

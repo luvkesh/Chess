@@ -65,7 +65,7 @@
       case 'friend-code': return showCode(m.code, m.tc);
       case 'start':
         closeSeeking();
-        if (friendModal) { friendModal.close(); friendModal = null; }
+        if (friendModal) { friendModal.matched = true; friendModal.close(); friendModal = null; }
         app.startOnline({ id: m.id, color: m.color, tc: m.tc, opponent: m.opponent, moves: m.moves, clock: m.clock, rating: m.rating, rated: m.rated });
         if (m.away) app.onlineStatus({ opponentAway: true });
         return;
@@ -112,7 +112,7 @@
     const app = A();
     friendModal = app.modal(app.waitSheet({ title: t('menu.fr.waitTitle'), sub: t('account.code.how', { tc: app.esc(tc) }), code, copy: 'fc-copy', waiting: t('menu.fr.waiting'),
       facts: [['bolt', String(tc).replace('+', ' + '), t('play.clock')], ['pawn', t('menu.standard'), t('menu.gameType')]], buttons: '<button class="cta2" data-close>' + t('common.cancel') + '</button>' }),
-    { sticky: true, cls: 'sheet narrow', onClose() { friendModal = null; } });
+    { sticky: true, cls: 'sheet narrow', onClose() { if (friendModal && !friendModal.matched) send({ type: 'cancel' }); friendModal = null; } });
     friendModal.querySelector('#fc-copy').onclick = () => { try { navigator.clipboard.writeText(code); app.toast(t('account.code.copied')); } catch (e) { /* clipboard blocked */ } };
   }
 
