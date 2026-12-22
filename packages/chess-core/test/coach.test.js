@@ -105,6 +105,12 @@ console.log('coach chaturanga ok');
     const q = E.positionFrom('3r1k2/2P5/8/8/8/8/8/4K3 w - - 0 1', []);
     assert.strictEqual(C.describe(C.facts(q, q.parseMove('c7c8q')), true), 'Your pawn on c8 promotes to a queen and pins the rook on d8 to the king.');
   }
+  // A piece left loose by a move it does not attack itself is not said to be "attacked" by the mover:
+  // here the king steps off the back rank and uncovers the queen's line to the bishop on h8.
+  {
+    const p = E.positionFrom('r1qk3B/2p1nP2/2b1p3/1pPpP2N/1p6/P4P2/1r1N3R/R2K1B2 b - - 0 35', []);
+    assert.strictEqual(C.describe(C.facts(p, p.parseMove('d8d7')), true), 'Your king on d7 uncovers an attack on the bishop on h8.');
+  }
   // En passant: the pawn taken stood beside the landing square.
   {
     const p = E.positionFrom('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', []);

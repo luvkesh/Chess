@@ -276,17 +276,25 @@ function ChacklateCoach(E, strings) {
     }
     // Pieces of ours that are newly loose after the move, including the mover itself.
     f.hangs = hangingPieces(pos, side).filter((h) => !hangBefore.has(h.sq) || h.sq === to).map((h) => ({ sq: sqn(h.sq), kind: h.kind }));
-    // Enemy pieces (not pawns) that are newly loose after the move.
+    // Enemy pieces (not pawns) that are newly loose after the move. by: the move itself attacks it (the moved
+    // piece, or a piece behind it that it uncovered); else it is loose because a defender went, and a sentence
+    // about the move must not say the moved piece "attacks" it.
     const theirsBefore = new Set();
+    const looseNow = hangingPieces(pos, -side).filter((h) => h.kind !== P), hits = attacksFrom(pos, to);
+    const byNow = new Map(looseNow.map((h) => [h.sq, attackers(pos, h.sq, side).map((a) => a.sq)]));
     pos.unmake();
     for (const h of hangingPieces(pos, -side)) theirsBefore.add(h.sq);
+    const byBefore = new Map(looseNow.map((h) => [h.sq, new Set(attackers(pos, h.sq, side).map((a) => a.sq))]));
     pos.make(m);
-    f.attacks = hangingPieces(pos, -side).filter((h) => h.kind !== P && !theirsBefore.has(h.sq)).map((h) => ({ sq: sqn(h.sq), kind: h.kind }));
+    f.attacks = looseNow.filter((h) => !theirsBefore.has(h.sq)).map((h) => ({ sq: sqn(h.sq), kind: h.kind,
+      by: hits.includes(h.sq) || byNow.get(h.sq).some((a) => a !== to && !byBefore.get(h.sq).has(a)), line: !hits.includes(h.sq) }));
     f.sacrifice = f.hangs.some((h) => h.sq === sqn(to)) && PTS[mover] >= 3 && PTS[f.capture] < PTS[mover];
     pos.unmake();
     return f;
   }
 
+  // the attacks a move makes itself (a fact sheet from before 'by' was kept counts them all)
+  const byMove = (attacks) => (attacks || []).filter((t) => t.by !== false);
   const list2 = (items) => items.length <= 1 ? items.join('') : items.slice(0, -1).join(', ') + ' ' + tr('and') + ' ' + items[items.length - 1];
   const onSq = (kind, sq, old) => tr('on', { piece: names(old)[kind], sq });
 
@@ -299,8 +307,11 @@ function ChacklateCoach(E, strings) {
     if (f.forks.length) bits.push(tr('d.fork', { list: list2(f.forks.map((t) => onSq(t.kind, t.sq, f.old))) }));
     if (f.pin) bits.push(tr(f.pin.absolute ? 'd.pinKing' : 'd.pin', { piece: NAME[f.pin.piece], sq: f.pin.at, behind: NAME[f.pin.behind] }));
     if (f.skewer) bits.push(tr('d.skewer', { piece: NAME[f.skewer.front], sq: f.skewer.at, behind: NAME[f.skewer.behind] }));
-    if (f.discovered.length) bits.push(tr('d.discovered', { piece: NAME[f.discovered[0].target], sq: f.discovered[0].at }));
-    if (f.attacks.length && !f.forks.length && !f.pin && !f.skewer) bits.push(tr('d.attacks', { list: list2(f.attacks.map((t) => onSq(t.kind, t.sq, f.old))) }));
+    // an attack the move uncovers (a piece behind it now sees the target) is said as one, never "X attacks"
+    const uncovered = f.discovered.length ? { kind: f.discovered[0].target, sq: f.discovered[0].at } : byMove(f.attacks).find((t) => t.line);
+    if (uncovered) bits.push(tr('d.discovered', { piece: NAME[uncovered.kind], sq: uncovered.sq }));
+    const hit = byMove(f.attacks).filter((t) => !t.line);
+    if (hit.length && !f.forks.length && !f.pin && !f.skewer) bits.push(tr('d.attacks', { list: list2(hit.map((t) => onSq(t.kind, t.sq, f.old))) }));
     if (own) { if (f.capture) bits.unshift(tr('d.takesOn', { piece: NAME[f.capture], sq: f.capSq || f.to })); }
     else if (f.capture && !bits.length) bits.push(tr('d.wins', { piece: NAME[f.capture] }));
     else if (f.capture) bits.unshift(tr('d.takes', { piece: NAME[f.capture] }));
@@ -354,9 +365,10 @@ function ChacklateCoach(E, strings) {
       else if (ply.mateAgainst > 0) out.push(tr('x.walksIntoMate', { n: ply.mateAgainst, san: r.san }));
       else if (r && r.forks.length) out.push(tr('x.allowsFork', { san: r.san, list: list2(r.forks.map((t) => NAME[t.kind])) }));
       else if (r && r.capture) {
-        const v = { side: SIDE(-you), san: r.san, piece: NAME[r.capture], target: r.attacks.length ? onSq(r.attacks[0].kind, r.attacks[0].sq, ply.facts.old) : '' };
-        out.push(tr((r.capture === P ? 'x.losesPawn' : 'x.losesPiece') + (r.attacks.length ? 'Attack' : ''), v));
-      } else if (r && r.attacks.length) out.push(tr('x.allowsAttack', { san: r.san, list: list2(r.attacks.map((t) => onSq(t.kind, t.sq, ply.facts.old))) }));
+        const ra = byMove(r.attacks);
+        const v = { side: SIDE(-you), san: r.san, piece: NAME[r.capture], target: ra.length ? onSq(ra[0].kind, ra[0].sq, ply.facts.old) : '' };
+        out.push(tr((r.capture === P ? 'x.losesPawn' : 'x.losesPiece') + (ra.length ? 'Attack' : ''), v));
+      } else if (r && byMove(r.attacks).length) out.push(tr('x.allowsAttack', { san: r.san, list: list2(byMove(r.attacks).map((t) => onSq(t.kind, t.sq, ply.facts.old))) }));
       else if (loose.length) out.push(tr('x.leaves', { piece: NAME[loose[0].kind], sq: loose[0].sq }));
       else if (r && (r.pin || r.skewer)) out.push(tr('t.which', { side: SIDE(-you), san: r.san, bits: bitsOf(r) }));
       else if (r) out.push(tr('x.initiative', { san: r.san, side: SIDE(-you) }));
