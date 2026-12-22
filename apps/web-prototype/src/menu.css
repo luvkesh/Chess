@@ -474,7 +474,6 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
   .coinpill { padding: 0 6px; }
   .vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ac-grid.two, .ac-grid.three { grid-template-columns: 1fr; }
-  .mh .aside { display: none; }
   .modal .card { padding: 24px 20px 24px; border-radius: 24px; }
   .opt { grid-template-columns: 1fr; gap: 12px; }
   .picktabs { gap: 10px; }
