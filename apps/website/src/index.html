@@ -485,7 +485,11 @@
   var tableHooks = {
     onSquare: function (s, kind) { if (active) active.tap(s, kind); },
     canDrag: function (s) { return !!active && active.can(s); },
-    onDrop: function (from, to) { return !!active && active.drop(from, to); }
+    onDrop: function (from, to) { return !!active && active.drop(from, to); },
+    // the GPU let go of the table (memory pressure, a driver reset): the place's picture stands in
+    // until the browser gives it back, instead of a black window
+    onContextLost: function () { world.classList.remove('live'); },
+    onContextRestored: function () { if (shown) requestAnimationFrame(function () { requestAnimationFrame(function () { world.classList.add('live'); }); }); }
   };
 
   // ---------------------------------------------------------------- the live 3D world
