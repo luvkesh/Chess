@@ -816,8 +816,14 @@
 
   // ------------------------------------------------------------------ modals
   let modalIds = 0;
+  // A tap on a phone sends its click after the finger lifts: when that lift opened a pop-up (a
+  // pawn tapped onto the last rank), the click landed on the new pop-up and shut it at once, or
+  // picked whatever piece was under the finger. A click whose press began before the pop-up opened is not for it.
+  let lastPress = 0;
+  document.addEventListener('pointerdown', () => { lastPress = performance.now(); }, true);
   function modal(html, opts) {
     opts = opts || {};
+    const born = performance.now();
     const wrap = document.createElement('div');
     wrap.className = 'modal';
     wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
@@ -832,6 +838,7 @@
       wrap.dispatchEvent(new Event('closed'));
       if (had && opener && opener.isConnected && !document.querySelector('.modal')) opener.focus({ preventScroll: true });
     };
+    wrap.addEventListener('click', (e) => { if (e.detail && lastPress < born) { e.stopPropagation(); e.preventDefault(); } }, true);
     wrap.addEventListener('click', (e) => {
       if ((e.target === wrap && !opts.sticky) || e.target.closest('[data-close]')) close();
     });
@@ -4466,7 +4473,7 @@
       '<aside class="side glass' + (state.settings.sheetOpen ? '' : ' min') + '" id="side"><header><b id="side-title">' + esc(dojo ? dojo.name : t('play.hud.moves')) + '</b><button class="btn small ghost" id="g-copy" title="' + t('play.hud.copyPgn') + '">PGN</button>' +
       '<button class="sheet-tog" id="g-sheet" aria-controls="moves-wrap" aria-expanded="' + !!state.settings.sheetOpen + '" aria-label="' + t(state.settings.sheetOpen ? 'play.hud.hideMoves' : 'play.hud.showMoves') + '">' + icon('down') + '</button></header>' +
       '<div id="coach-slot"></div><div class="moves-wrap" id="moves-wrap"><ol class="moves" id="moves" aria-label="' + t('play.hud.played') + '"></ol></div>' +
-      '<form id="move-form" class="move-form" autocomplete="off"><label class="sr" for="move-input">' + t('play.hud.type') + '</label><input id="move-input" class="text-in" placeholder="' + esc(moveHint(G.g.pos)) + '" spellcheck="false" autocapitalize="off"><button class="btn small">' + t('common.nav.play') + '</button></form></aside>' +
+      '<form id="move-form" class="move-form" autocomplete="off"><label class="sr" for="move-input">' + t('play.hud.type') + '</label><input id="move-input" class="text-in" placeholder="' + esc(moveHint(G.g.pos)) + '" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go"><button class="btn small">' + t('common.nav.play') + '</button></form></aside>' +
       '<div class="actionbar glass" id="actionbar">' +
       (online && !G.setup.undoOnce ? '' : '<button class="btn" id="g-undo">' + icon('undo') + '<span class="lbl">' + t(online ? 'online.takeBack' : 'play.btn.undo') + '</span></button>') +
       (online ? '' : '<button class="btn" id="g-hint">' + icon('hint') + '<span class="lbl">' + t('play.btn.hint') + '</span></button>') +
