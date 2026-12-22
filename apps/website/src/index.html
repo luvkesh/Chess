@@ -695,7 +695,9 @@
   }
   var mode = null;
   function setMode(m) {
-    if (!view || m === mode) return;
+    if (m === mode) return;
+    // without the 3D table the place's picture stands in for it: the chosen world's in the worlds, the hero's elsewhere
+    if (!view) { mode = m; place(m === 'wonders' ? wonder : HERO); return; }
     mode = m;
     Lesson.stop(); Pz.stop(); Closing.stop();
     var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl';
