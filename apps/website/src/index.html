@@ -769,6 +769,16 @@
       flat.setAttribute('data-no-i18n', '');   // the squares' labels are written by the coach, already in the page's language
       for (var i = 0; i < 64; i++) { var c = document.createElement('button'); c.type = 'button'; flat.appendChild(c); cells.push(c); }
       flat.addEventListener('click', function (e) { var c = e.target.closest('button'); if (c) b.tap(+c.dataset.sq); });
+      // one Tab stop for the whole board; the arrow keys walk its squares (it is always drawn left to right)
+      flat.addEventListener('keydown', function (e) {
+        var step = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 }[e.key], i = cells.indexOf(document.activeElement);
+        if (step === undefined || i < 0) return;
+        e.preventDefault();
+        var j = i + step;
+        if (j < 0 || j > 63 || (Math.abs(step) === 1 && (j >> 3) !== (i >> 3))) return;
+        cells[i].tabIndex = -1; cells[j].tabIndex = 0; cells[j].focus();
+      });
+      cells.forEach(function (c, i) { c.tabIndex = i === 60 ? 0 : -1; });
     }
     function paint() {
       var g = b.game; if (!g) return;
