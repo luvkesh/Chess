@@ -165,7 +165,7 @@
   const persona = (lv) => OPP[lv] || OPP[0];
   const species = (p) => (p.species || (p.full || '').replace(p.name, '')).trim().replace(/^the /, '');
   const face = (who, o) => ART.portraitUri(who.animal, Object.assign({ from: who.colors[0], to: who.colors[1] }, o || {}));
-  const faceImg = (who, cls) => '<img class="portrait ' + (cls || '') + '" src="' + face(who) + '" alt="' + esc(who.full || who.name) + '">';
+  const faceImg = (who, cls) => '<img class="portrait ' + (cls || '') + '" src="' + face(who) + '" alt="' + esc(fullName(who)) + '">';   // in the player's language, as the name beside it
   const eraById = (id) => CAMPAIGN.eras.find((e) => e.id === id) || null;
   // the friends' portraits breathe, sway and blink; Rooky nods and talks when his voice plays (live.js)
   if (typeof ChacklateLive !== 'undefined' && typeof document !== 'undefined') { ChacklateLive.start(ART.liveOf); AU.onTalk((on) => ChacklateLive.talk(on)); }
@@ -2633,7 +2633,7 @@
       '<div class="jtop">' + mhead({ medal: ART.uiUri('laurel'), title: t('common.nav.journey'), line: t('home.tagline') }) + '<p class="intro">' + t('menu.journeyIntro', { n: CAMPAIGN.eras.length }) + '</p></div>' +
       '<section class="jprog" aria-label="' + esc(t('journey.passport')) + '">' + uiPic('passport', 'pp') +
       '<div class="yp"><b>' + t('menu.yourProgress') + '</b><span>' + t('menu.erasDone', { n: done, of: CAMPAIGN.eras.length }) + '</span><span class="mbar"><i style="width:' + Math.round(done / CAMPAIGN.eras.length * 100) + '%"></i></span></div>' +
-      '<div class="trail">' + CAMPAIGN.eras.map((e) => { const inf = PG.journeyInfo(P, e.id); return '<button class="' + (inf.done ? 'done' : e === ne && inf.open ? 'on' : '') + '" data-era="' + e.id + '" title="' + esc(eraName(e)) + '"><img src="' + stampSrc(e) + '" alt=""><span>' + esc(eraText(e, 'place').split(/[,،，]/)[0]) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="trail">' + CAMPAIGN.eras.map((e) => { const inf = PG.journeyInfo(P, e.id); return '<button class="' + (inf.done ? 'done' : e === ne && inf.open ? 'on' : '') + '" data-era="' + e.id + '" title="' + esc(eraName(e)) + '" aria-label="' + esc(eraText(e, 'place') + ' · ' + (inf.done ? t('journey.stampOn') : t('journey.stampOff', { name: eraCoach(e).name }))) + '"><img src="' + stampSrc(e) + '" alt=""><span>' + esc(eraText(e, 'place').split(/[,،，]/)[0]) + '</span></button>'; }).join('') + '</div>' +
       '<div class="rw"><b>' + t('menu.rewards') + '</b><span>' + icon('pawn') + t('menu.rw.sets') + '</span><span>' + icon('medal') + t('menu.rw.stamps') + '</span><span>' + icon('crown') + t('menu.rw.final') + '</span></div></section>' +
       // The route climbs in difficulty (each champion is stronger), so the dates do not always run in order.
       '<p class="order-note">' + icon('compass') + '<span>' + t('journey.order') + '</span></p>' +
@@ -2763,7 +2763,12 @@
     const m = modal('<div class="parch"><div class="head"><img src="' + face(co) + '" alt=""><div><div class="k">' + esc(eraName(e)) + ' · ' + esc(eraWhen(e)) + '</div><h2>' + esc(stageTitle(e, k)) + '</h2></div>' +
       '<div class="tl-tools"><button class="tl-btn" id="tl-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="tl-btn" id="tl-voice" data-voice="' + esc(co.name) + '"></button></div></div>' +
       '<div id="tl-body"></div><div class="nav"><span class="pdots" id="tl-dots"></span><span class="grow"></span><button class="btn" id="tl-prev">' + icon('prev') + ' ' + t('common.back') + '</button><button class="btn primary" id="tl-next">' + t('common.next') + '</button></div></div>',
-    { cls: 'tale', onClose() { AU.hush(); } });
+    { cls: 'tale', onClose() {
+      AU.hush();
+      // the era page shows the stage done once the story's Back step is gone, however the story was
+      // closed (Finish, Escape, a tap outside or the browser's Back)
+      if (m.dataset.won && state.screen === 'era') setTimeout(() => { if (state.screen === 'era' && state.screenArg === e.id) go('era', e.id); }, 80);
+    } });
     routedModal('tale', { era: e.id, stage: k }, m);
     const body = m.querySelector('#tl-body'), next = m.querySelector('#tl-next'), prev = m.querySelector('#tl-prev');
     const line = () => (page < s.pages.length ? s.pages[page] : s.quiz.q);
@@ -2803,8 +2808,6 @@
       AU.play('tap');
       if (page < s.pages.length) { page++; render(); return; }
       m.close();
-      // the era page shows the stage done once the story's Back step is gone
-      if (m.dataset.won && state.screen === 'era') setTimeout(() => { if (state.screen === 'era') go('era', e.id); }, 80);
     };
     render();
   }
@@ -3536,7 +3539,7 @@
           box.innerHTML = '<p>' + esc(h.text) + '</p>' + (h.go ? '<button class="btn small" id="mu-go">' + esc(h.label) + ' ' + icon('arrow') + '</button>' : '');
           box.hidden = false; how.setAttribute('aria-expanded', 'true');
           const g = box.querySelector('#mu-go');
-          if (g) g.onclick = () => { m.close(); go(...h.go); };
+          if (g) g.onclick = () => { m.close(); if (h.go[0] === 'era') openEra(h.go[1]); else go(...h.go); };   // an era not open yet says why (Premium, or the era before it)
         };
       }
       info.querySelector('#mu-try').onclick = () => { m.close(); peek(it, list); };
