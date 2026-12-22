@@ -164,7 +164,7 @@ const ChacklateLive = (() => {
     if (seen) seen.observe(c);
   }
   function paintBase(m) {
-    const draw = () => { try { const g = m.base.getContext('2d'); g.clearRect(0, 0, m.base.width, m.base.height); g.drawImage(m.img, 0, 0, m.base.width, m.base.height); m.ok = true; m.c.getContext('2d').drawImage(m.base, 0, 0); } catch (e) { m.ok = false; } };
+    const draw = () => { try { const g = m.base.getContext('2d'); g.clearRect(0, 0, m.base.width, m.base.height); g.drawImage(m.img, 0, 0, m.base.width, m.base.height); m.ok = true; m.c.getContext('2d').drawImage(m.base, 0, 0); wake(); } catch (e) { m.ok = false; } };
     if (m.img.complete && m.img.naturalWidth) draw(); else m.img.addEventListener('load', draw, { once: true });
   }
   function unmount(m) {
@@ -255,6 +255,9 @@ const ChacklateLive = (() => {
     const cap = dbg ? 99 : Math.min(most, document.body.classList.contains('ingame') ? 2 : MOST);
     // the faces under the pointer always move; the rest take what room is left, biggest first
     if (live.length > cap) { live.sort((a, b) => (b.hot - a.hot) || (b.w - a.w)); let n = 0; while (n < live.length && live[n].hot) n++; live.length = Math.max(cap, Math.min(n, 2)); }
+    // no face to move (all scrolled away, still loading, or a slow device left only the one under
+    // the pointer): the loop sleeps until a face comes into view, loads or is pointed at
+    if (!live.length) { stop(); return; }
     const began = performance.now();
     for (const m of live) {
       const x = texture(m.info.animal, m.info.tex); if (!x.ready) continue;
@@ -296,12 +299,13 @@ const ChacklateLive = (() => {
     most = most > 1 ? Math.max(1, most >> 1) : 0;
   }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function wake() { if (mounts.size && !raf && gl) raf = requestAnimationFrame(tick); }
 
   // start(lookup): lookup(src) -> { animal, inner, tex } for a portrait address, or null
   function start(fn) {
     if (lookup || typeof document === 'undefined' || !window.requestAnimationFrame) return;
     lookup = fn;
-    if ('IntersectionObserver' in window) seen = new IntersectionObserver((list) => { for (const it of list) if (it.target._live) it.target._live.on = it.isIntersecting; }, { rootMargin: '40px' });
+    if ('IntersectionObserver' in window) seen = new IntersectionObserver((list) => { for (const it of list) if (it.target._live) it.target._live.on = it.isIntersecting; wake(); }, { rootMargin: '40px' });
     new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'class', 'hidden'] });
     window.addEventListener('resize', queue);
     document.addEventListener('pointermove', point, { passive: true }); document.addEventListener('pointerdown', point, { passive: true });
