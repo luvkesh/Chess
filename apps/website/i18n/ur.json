@@ -1262,8 +1262,8 @@
  "Electric piano": "الیکٹرک پیانو",
  "a month": "ماہانہ",
  "Accordion": "اکارڈین",
- "See Premium in the game": "گیم میں پریمیم دیکھیے",
- "See Lifetime in the game": "گیم میں لائف ٹائم دیکھیے",
+ "See Premium in the game": "گیم میں پریمیم دیکھو",
+ "See Lifetime in the game": "گیم میں عمر بھر دیکھو",
  "These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.": "یہ لانچ کے لیے طے شدہ قیمتیں ہیں۔ خریداری لانچ پر کھلے گی، اس لیے ابھی کچھ خریدا نہیں جا سکتا اور کوئی رقم نہیں کٹے گی۔",
  "Welcome to Chackmate.": "Chackmate میں خوش آمدید۔",
  "Together we'll play through the great ages of chess, from ancient Egypt to modern New York.": "ہم مل کر شطرنج کے عظیم ادوار سے گزریں گے، قدیم مصر سے لے کر آج کے نیویارک تک۔",
@@ -1302,5 +1302,12 @@
  "Create your own Nibb": "اپنا Nibb بناؤ",
  "Look after them": "اس کا خیال رکھو",
  "Explore a massive world": "ایک وسیع دنیا گھومو",
- "Play 50+ games": "50 سے زیادہ گیمز کھیلو"
+ "Play 50+ games": "50 سے زیادہ گیمز کھیلو",
+ "Hide captions": "کیپشن چھپاؤ",
+ "Tap anywhere and I will carry on the tour.": "کہیں بھی ٹیپ کرو، میں سیر آگے بڑھاتا ہوں۔",
+ "{0} of {1}": "{1} میں سے {0}",
+ "Tap anywhere and I will carry on.": "کہیں بھی ٹیپ کرو، میں آگے بولتا ہوں۔",
+ "Rooky is paused. Tap to carry on.": "Rooky رکا ہوا ہے۔ آگے بڑھانے کے لیے ٹیپ کرو۔",
+ "No sound from Rooky. Check the volume, then tap replay.": "Rooky کی آواز نہیں آ رہی۔ آواز چیک کرو، پھر دوبارہ چلاؤ پر ٹیپ کرو۔",
+ "Welcome": "خوش آمدید"
 }
