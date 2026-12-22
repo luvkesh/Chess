@@ -1062,7 +1062,9 @@ function ChacklateEngine() {
       const s = negamax(d, -INF, INF, 0, false);
       if (stopped) { break; }
       if (rootBest) { bestMove = rootBest; bestScore = s; depthDone = d; }
-      if (Math.abs(s) > MATE - 500) break;
+      // A mate found before the search reaches its length (check extensions see down forcing lines
+      // first) can hide a shorter one behind a reduced quiet move: go on until the depth covers it.
+      if (Math.abs(s) > MATE - 500 && d >= MATE - Math.abs(s)) break;
       if (Date.now() - start > timeMs * 0.55) break;
     }
     return { move: bestMove, score: bestScore, depth: depthDone, nodes };

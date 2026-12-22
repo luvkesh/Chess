@@ -391,3 +391,11 @@ console.log('deep rules ok');
   }
 }
 console.log('levels finish mates ok');
+// Review 2026-12-22. The full-strength search stopped at the first depth that saw any mate: check
+// extensions find a long forcing mate before the shorter one behind a quiet move (Kg3 here, a mate in 2
+// that it called a mate in 3 and played Bd3+ for). It now goes on until its depth covers the mate it found.
+for (const [fen, n] of [['8/5p1b/7p/6p1/7k/4q2P/8/5K2 b - - 3 64', 2], ['8/r1pk2rp/n1b1p3/p2q1p1p/8/8/3b2n1/K7 b - - 9 40', 2]]) {
+  const r = E.search(E.positionFrom(fen, []), { timeMs: 3000, quiesce: true });
+  assert.strictEqual(E.MATE - r.score, 2 * n - 1, fen + ': mate in ' + n + ', not ' + Math.ceil((E.MATE - r.score) / 2) + ' (' + E.uci(r.move) + ')');
+}
+console.log('shortest mate ok');
