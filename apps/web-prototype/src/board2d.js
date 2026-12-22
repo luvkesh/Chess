@@ -74,17 +74,22 @@ function ChacklateBoard2D(host, options) {
     }).join('');
   }
   // The board sits in the room the menus leave, as big as fits.
-  function place() {
+  // The caption runs to two or three lines on a narrow board, so its real height is measured
+  // (a fixed line's worth let it run on under the buttons below the board).
+  const capEl = wrap.querySelector('.b2-cap');
+  function place(again) {
     const W = innerWidth, H = innerHeight;
-    const cap = opts.caption ? 28 : 0;
+    const cap = capEl ? (capEl.offsetHeight ? capEl.offsetHeight + 8 : 28) : 0;
     const w = Math.max(120, W - insets.left - insets.right - 24), h = Math.max(120, H - insets.top - insets.bottom - 24 - cap);
     const size = Math.floor(Math.min(w, h, 720) / 8) * 8;
     wrap.style.width = size + 'px';
     wrap.style.setProperty('--b2', size / 8 + 'px');
     wrap.style.left = Math.round(insets.left + (W - insets.left - insets.right - size) / 2) + 'px';
     wrap.style.top = Math.round(insets.top + (H - insets.top - insets.bottom - size - cap) / 2) + 'px';
+    // once more if the caption's height changed with the new width
+    if (again !== false && capEl && capEl.offsetHeight && capEl.offsetHeight + 8 !== cap) place(false);
   }
-  addEventListener('resize', place);
+  addEventListener('resize', () => place());
 
   // Taps and drags, as the 3D table sends them: a piece that can move is picked up on press
   // ('down'), any other square is a 'click', and a drag that ends on another square is a drop.
@@ -165,7 +170,7 @@ function ChacklateBoard2D(host, options) {
     },
     // Another game's 3D table (Xiangqi) has no flat drawing yet: the chessboard steps aside.
     setAlt(a) { alt = !!a; wrap.classList.toggle('away', alt); },
-    resize: place,
+    resize: () => place(),
     el: wrap,
   };
 }
