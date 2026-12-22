@@ -135,7 +135,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: rgba(255,255,255,.
           '<td><span class="tag ' + (r.status === 'open' ? 'warn' : 'ok') + '">' + r.status + '</span></td><td>' +
           (r.status === 'open' && can('reports.resolve') ? '<button class="btn" data-rep="' + r.id + '" data-st="actioned">Actioned</button> <button class="btn" data-rep="' + r.id + '" data-st="dismissed">Dismiss</button>' : '') + '</td></tr>').join('') + '</table>'
         : '<p class="muted">No reports. Players can report an opponent from the result screen after an online game.</p>');
-      main.querySelectorAll('[data-rep]').forEach((b) => { b.onclick = async () => { await api('/reports/' + b.dataset.rep, { status: b.dataset.st }); show('reports'); }; });
+      main.querySelectorAll('[data-rep]').forEach((b) => { b.onclick = async () => { try { await api('/reports/' + b.dataset.rep, { status: b.dataset.st }); show('reports'); } catch (e) { toast(e.message); } }; });
       main.querySelectorAll('[data-user]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); openUser(a.dataset.user); }; });
     },
     async users(main) {
@@ -195,13 +195,14 @@ tr.click { cursor: pointer; } tr.click:hover td { background: rgba(255,255,255,.
         e.preventDefault();
         try { const r = await api('/staff', { email: $('#se').value, role: $('#sr').value }); alert('Created. Send this one-time password over a secure channel:\n\n' + r.password); show('staff'); } catch (err) { toast(err.message); }
       };
-      main.querySelectorAll('[data-sid]').forEach((b) => { b.onclick = async () => { await api('/staff/' + b.dataset.sid + '/' + b.dataset.act, {}); show('staff'); }; });
+      main.querySelectorAll('[data-sid]').forEach((b) => { b.onclick = async () => { try { await api('/staff/' + b.dataset.sid + '/' + b.dataset.act, {}); show('staff'); } catch (e) { toast(e.message); } }; });
     },
   };
 
   async function openUser(id) {
     const old = $('.drawer'); if (old) old.remove();
-    const u = await api('/users/' + id);
+    let u;
+    try { u = await api('/users/' + id); } catch (e) { if (e.message !== 'Signed out') toast(e.message); return; }
     const d = document.createElement('aside');
     d.className = 'drawer';
     d.setAttribute('aria-label', 'Player ' + u.name);

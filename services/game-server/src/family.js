@@ -211,6 +211,9 @@ function create(db, lobby, opts) {
       const b = validBirth(body.birthYear, body.birthMonth, now());
       if (!b) return [400, { error: 'Choose your birth month and year.' }];
       const band = bandFor(b.year, b.month, now());
+      // Checked before anything is saved, so a missing parent email changes nothing.
+      const pe = String(body.parentEmail || '').trim();
+      if (band !== 'adult' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pe)) return [400, { error: 'Ask a parent for their email address.' }];
       if (band !== 'adult' && !isGeneratedName(user.name)) {
         // Under-18s keep only generated names, so an older typed name is swapped for one they pick.
         const nn = String(body.name || '');
@@ -220,8 +223,6 @@ function create(db, lobby, opts) {
       }
       db.run('UPDATE users SET birth_ym = ?, age_band = ? WHERE id = ?', b.year + '-' + String(b.month).padStart(2, '0'), band, user.id);
       if (band !== 'adult') {
-        const pe = String(body.parentEmail || '').trim();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pe)) return [400, { error: 'Ask a parent for their email address.' }];
         if (!limit('consent:' + user.id)) return [429, { error: 'Too many attempts. Try again later.' }];
         await requestConsent(db.get('SELECT * FROM users WHERE id = ?', user.id), pe);
       }

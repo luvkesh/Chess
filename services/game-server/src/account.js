@@ -77,9 +77,11 @@ function create(db, lobby, opts) {
       if (u) {
         const t = issue(u.id, 'reset', HOUR);
         const link = publicUrl + '/play#reset=' + t;
+        // A failed send answers like any other request, so an outage cannot tell who has an account.
         await mail.send({ to: u.email, subject: 'Reset your Chackmate password',
           text: 'Hi ' + u.name + ',\n\nChoose a new password here:\n' + link + '\n\nThe link works for one hour. If you did not ask for this, ignore this email; your password has not changed.',
-          html: '<p>Hi ' + u.name + ',</p><p><a href="' + link + '">Choose a new password</a></p><p>The link works for one hour. If you did not ask for this, ignore this email; your password has not changed.</p>' });
+          html: '<p>Hi ' + u.name + ',</p><p><a href="' + link + '">Choose a new password</a></p><p>The link works for one hour. If you did not ask for this, ignore this email; your password has not changed.</p>' })
+          .catch((e) => (opts.log || console.error)('reset mail failed', e.message));
       }
       // Same answer either way, so this cannot be used to find out who has an account.
       return [200, { ok: true, message: 'If that account has a confirmed email, a reset link is on its way.' }];

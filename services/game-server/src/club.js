@@ -15,6 +15,7 @@ const leagueOf = (r) => (LEAGUES.find(([, min]) => r >= min) || LEAGUES[LEAGUES.
 const POOLS = ['bullet', 'blitz', 'rapid'];
 const SCOPES = ['global', 'country', 'city', 'following'];
 const SOURCES = ['tz', 'manual', 'gps'];
+const { clampLimit } = require('./lobby');
 
 const validCountry = (c) => typeof c === 'string' && /^[A-Z]{2}$/.test(c);
 const validCity = (c) => typeof c === 'string' && c.length <= 40 && /^[\p{L}][\p{L} .'-]*$/u.test(c);
@@ -45,7 +46,7 @@ function create(db, lobby, policy) {
   function rankings(viewer, pool, scope, limit) {
     pool = POOLS.includes(pool) ? pool : 'blitz';
     scope = SCOPES.includes(scope) ? scope : 'global';
-    limit = Math.min(100, limit || 50);
+    limit = clampLimit(limit);
     const out = { pool, scope, rows: [], me: null, needs: null };
     const base = 'SELECT u.id, u.name, u.country, u.city, u.age_band, u.guest, r.rating, r.games FROM ratings r JOIN users u ON u.id = r.user_id ' +
       'WHERE r.pool = ? AND u.banned IS NULL AND u.deleted IS NULL ';
@@ -97,7 +98,7 @@ function create(db, lobby, policy) {
 
   async function handle(req, p, body, url, user) {
     if (p === '/api/club') {
-      const out = rankings(user, url.searchParams.get('pool'), url.searchParams.get('scope'), Number(url.searchParams.get('limit')) || 50);
+      const out = rankings(user, url.searchParams.get('pool'), url.searchParams.get('scope'), url.searchParams.get('limit'));
       return [200, Object.assign(out, { now: now(user), location: user ? location(user) : null, leagues: LEAGUES })];
     }
     if (!user) return [401, { error: 'Not signed in.' }];

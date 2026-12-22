@@ -14,7 +14,7 @@ const can = (role, perm) => ROLES.indexOf(role) >= ROLES.indexOf(NEEDS[perm]);
 
 function createStaff(db, email, role, password) {
   if (!ROLES.includes(role)) throw new Error('Unknown role ' + role);
-  if (!/^[^@\s]+@[^@\s]+$/.test(email || '')) throw new Error('Invalid email');
+  if (typeof email !== 'string' || !/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error('Invalid email');
   const pw = password || auth.token().slice(0, 16);
   db.run('INSERT INTO staff (email, pass, role, created) VALUES (?, ?, ?, ?)', email.toLowerCase(), auth.hashPassword(pw), role, Date.now());
   return pw;
@@ -162,7 +162,8 @@ function routes(db, lobby, shop, fair) {
       if ((m = path.match(/^\/api\/admin\/reports\/(\d+)$/)) && req.method === 'POST') {
         need('reports.resolve');
         const status = body.status === 'actioned' ? 'actioned' : 'dismissed';
-        db.run('UPDATE reports SET status = ? WHERE id = ?', status, Number(m[1]));
+        const r = db.run('UPDATE reports SET status = ? WHERE id = ?', status, Number(m[1]));
+        if (!r.changes) return [404, { error: 'No such report.' }];
         log('report.' + status, m[1], body.note || null);
         return [200, { ok: true }];
       }
