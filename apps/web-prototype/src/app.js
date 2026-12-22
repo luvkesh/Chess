@@ -1787,7 +1787,7 @@
     $('h-rank').onclick = () => { AU.play('tap'); go('profile'); };
     $('h-quick').onclick = () => { AU.unlock(); AU.play('tap'); quickPlay(); };
     $('h-journey').onclick = () => { AU.unlock(); AU.play('tap'); if (ne && PG.eraOpen(P, ne.id)) go('era', ne.id); else go('journey'); };
-    $('h-daily').onclick = () => { AU.unlock(); AU.play('tap'); if (daily) go('puzzle', { list: [daily], daily: true, title: t('learn.dailyPuzzle') }); else go('puzzles'); };
+    $('h-daily').onclick = () => { AU.unlock(); AU.play('tap'); const d = dailyPuzzle(); if (d) go('puzzle', { list: [d], daily: true, title: t('learn.dailyPuzzle') }); else go('puzzles'); };
     $('h-friend').onclick = () => { AU.unlock(); AU.play('tap'); openFriend(); };
     $('h-minis').onclick = () => { AU.unlock(); AU.play('tap'); go('minis'); };
     if (!P.placement && !P.xp && !P.seen.placementOffer) setTimeout(() => { if (state.screen === 'home' && !document.querySelector('.modal')) placementOffer('home'); }, window.__SHOT ? 0 : 1600);
@@ -2843,7 +2843,7 @@
     const daily = dailyPuzzle();
     const plan = trainingPlan();
     mount('<div class="page"><div class="page-in">' + subnav('puzzles') +
-      pageHead(t('learn.sub.puzzles'), t('learn.sub.puzzles'), t('learn.puzzlesSub'), '<div class="meter">' + icon('star') + '<b>' + t('learn.rating', { n: '<em>' + P.stats.puzzles.rating + '</em>' }) + '</b><span class="faint">' + t('learn.solved', { n: P.stats.puzzles.solved }) + '</span><span class="faint">' + t('learn.streakMeter', { n: P.stats.puzzles.streak || 0, best: P.stats.puzzles.bestStreak || 0 }) + '</span></div>') +
+      pageHead(t('learn.sub.puzzles'), t('learn.sub.puzzles'), t('learn.puzzlesSub'), '<div class="meter">' + icon('star') + '<b>' + t('learn.rating', { n: '<em>' + I18N.num(P.stats.puzzles.rating) + '</em>' }) + '</b><span class="faint">' + t('learn.solved', { n: I18N.num(P.stats.puzzles.solved) }) + '</span><span class="faint">' + t('learn.streakMeter', { n: I18N.num(P.stats.puzzles.streak || 0), best: I18N.num(P.stats.puzzles.bestStreak || 0) }) + '</span></div>') +
       sec('play', t('learn.startSolving')) +
       '<div class="lux-row three">' +
       lux({ id: 'z-daily', feature: !dailyDone(), art: snap(VIGN.fork(set), 240, 150, medal('piece:n', '#1f5a3e', '#0b2418')), title: t('home.daily'), text: !daily ? t('home.dailyNone') : dailyDone() ? t('home.dailyDone') : t('learn.dailyText', { n: daily.rating }) }) +
@@ -2858,11 +2858,11 @@
           '<span class="bar"><i style="width:' + Math.round(done / Math.max(1, all.length) * 100) + '%"></i></span></button>';
       }).join('') + '</div>' +
       sec('puzzle', t('learn.themes')) +
-      '<div class="cards">' + THEMES.map(([th, art]) => { const c = themePuzzles(th).length; return '<button class="tile" data-theme="' + th + '"' + (c ? '' : ' disabled') + '><span class="ic"><img src="' + medal(art, '#a3294f', '#4a0c1e', { ring: false }) + '" alt=""></span><b>' + themeName(th) + '</b><small>' + esc(t('learn.themeText.' + th)) + ' ' + t('learn.nPuzzles', { n: c }) + ' · ' + t('learn.mateDone', { n: themePuzzles(th).filter((p) => (P.stats.puzzles.done || []).includes(p.id)).length, of: c }) + '</small><span class="go">' + icon('arrow') + '</span></button>'; }).join('') + '</div>' +
+      '<div class="cards">' + THEMES.map(([th, art]) => { const c = themePuzzles(th).length; return '<button class="tile" data-theme="' + th + '"' + (c ? '' : ' disabled') + '><span class="ic"><img src="' + medal(art, '#a3294f', '#4a0c1e', { ring: false }) + '" alt=""></span><b>' + themeName(th) + '</b><small>' + esc(t('learn.themeText.' + th)) + ' ' + (c === 1 ? '' : t('learn.nPuzzles', { n: c }) + ' · ') + t('learn.mateDone', { n: themePuzzles(th).filter((p) => (P.stats.puzzles.done || []).includes(p.id)).length, of: c }) + '</small><span class="go">' + icon('arrow') + '</span></button>'; }).join('') + '</div>' +
       '</div></div>');
     hydrate();
     wireLinks();
-    $('z-daily').onclick = () => { AU.unlock(); if (daily) go('puzzle', { list: [daily], daily: true, title: t('learn.dailyPuzzle') }); };
+    $('z-daily').onclick = () => { AU.unlock(); const d = dailyPuzzle(); if (d) go('puzzle', { list: [d], daily: true, title: t('learn.dailyPuzzle') }); };
     $('z-rated').onclick = () => { AU.unlock(); go('puzzle', { rated: true, title: t('learn.trainerTitle') }); };
     $('z-plan').onclick = () => { AU.unlock(); go('puzzle', { theme: plan.theme, rated: true, title: t('learn.planTitle', { name: plan.name }) }); };
     document.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => { AU.unlock(); go('puzzle', { theme: b.dataset.theme, rated: true, title: b.querySelector('b').textContent }); }; });
@@ -7224,7 +7224,7 @@
       '<div class="grow"></div><button class="btn primary" id="pz-next" hidden>' + t('learn.pz.next') + '</button></footer></aside>');
     $('pz-back').onclick = () => { AU.play('tap'); goBack(() => { if (era) go('era', era.id); else go('puzzles'); }); };
     $('pz-set').onclick = () => settingsModal();
-    const ratingPill = (delta) => { $('pz-rating').innerHTML = icon('star') + ' ' + t('play.rating', { n: '<b>' + P.stats.puzzles.rating + '</b>' }) + (delta ? ' <span class="' + (delta > 0 ? 'up' : 'down') + '">' + (delta > 0 ? '+' : '') + delta + '</span>' : ''); };
+    const ratingPill = (delta) => { $('pz-rating').innerHTML = icon('star') + ' ' + t('play.rating', { n: '<b>' + I18N.num(P.stats.puzzles.rating) + '</b>' }) + (delta ? ' <span class="' + (delta > 0 ? 'up' : 'down') + '">' + (delta > 0 ? '+' : '') + delta + '</span>' : ''); };
     ratingPill();
     // The solve streak: now and best, beside the rating.
     const streakPill = (bump) => {
@@ -7242,6 +7242,9 @@
       $('pz-prog').querySelector('i').style.width = Math.round(n / Math.max(1, all.length) * 100) + '%';
       $('pz-prog').querySelector('small').textContent = t('learn.mateDone', { n, of: all.length });
     };
+    // Still today's daily puzzle: opened today, and the one today picks (a Daily card left open
+    // over midnight still holds yesterday's, which must not count as today's).
+    const isDaily = () => !!arg.daily && S.day === PG.today() && !!S.cur && (dailyPuzzle() || {}).id === S.cur.id;
     const dots = () => { if (list && list.length > 1) $('pz-dots').innerHTML = list.map((_, k) => '<i class="' + (k < S.idx || (k === S.idx && S.solved) ? 'ok' : k === S.idx ? 'on' : '') + '"></i>').join(''); };
     function load() {
       const pz = pickNext();
@@ -7277,10 +7280,10 @@
       dots(); setProgress();
       // Animate the opponent's move that sets up the puzzle.
       setTimeout(() => {
-        if (state.screen !== 'puzzle' || S.cur !== pz) return;
+        if (S.gone || state.screen !== 'puzzle' || S.cur !== pz) return;
         const g = new E.Game(pz.fen);
         const info = g.playText(pz.moves[0]);
-        quickMove(info, () => { S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); AU.play(info.captured ? 'capture' : 'move', info); if (S.idx <= 0) guideSay(mateOf(pz) === 1 ? 'puzzle.mate' : mateOf(pz) ? 'puzzle.mateN' : 'puzzle.start', { delay: 400 }); guideIdle('puzzle.idle', 35000); });
+        quickMove(info, () => { if (S.gone || S.cur !== pz) return; S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: g.pos.inCheck() ? kingSquare(g.pos, g.pos.side) : -1 }); AU.play(info.captured ? 'capture' : 'move', info); if (S.idx <= 0) guideSay(mateOf(pz) === 1 ? 'puzzle.mate' : mateOf(pz) ? 'puzzle.mateN' : 'puzzle.start', { delay: 400 }); guideIdle('puzzle.idle', 35000); });
       }, 600);
     }
     function fb(kind, t) { const el = $('pz-fb'); if (el) { el.innerHTML = newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>'; gloss(el.querySelector('.feedback')); } }
@@ -7288,7 +7291,7 @@
       if (S.solved) return;
       S.solved = true;
       guideIdle(null);
-      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
+      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: isDaily(), hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
       save();
       if (!solved || S.failed) for (const t of S.cur.themes) noteMotif(t.startsWith('mateIn') ? 'mate' : t);
       ratingPill(res.ratingDelta);
@@ -7343,13 +7346,15 @@
         if (!S.missed && !S.unrated) { S.missed = true; const br = PG.puzzleMiss(P); save(); if (br.lost) streakBroken(br.lost, br.best); }
         const cur = S.cur;
         view.setBoard(piecesOf(tg.pos), null); view.setHighlights({ spots: [{ sq: to, color: '#ff4a40', pulse: false }] });
-        setTimeout(() => { if (state.screen !== 'puzzle' || S.cur !== cur) return; S.busy = false; view.setBoard(piecesOf(S.pos), null); view.setHighlights({}); }, 900);
+        setTimeout(() => { if (S.gone || state.screen !== 'puzzle' || S.cur !== cur) return; S.busy = false; view.setBoard(piecesOf(S.pos), null); view.setHighlights({}); }, 900);
         return true;
       }
       const info = g.play(m);
       AU.play(info.captured ? 'capture' : info.check ? 'check' : 'move', info);
       S.busy = true;   // until the reply has landed
+      const cur = S.cur;
       quickMove(info, () => {
+        if (S.gone || S.cur !== cur) return;   // left (or another puzzle screen opened) while the move landed
         S.pos = g.pos; view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to });
         // A mate puzzle is solved only on the board's checkmate: if its stored line runs out first,
         // the prover keeps defending (S.off) instead of calling it solved with no mate.
@@ -7359,9 +7364,9 @@
         else if (lineDone || (tg.outcome && tg.outcome.reason === 'checkmate')) { const cp = puzzleCopy(S.cur, S.step); fb('ok', t(S.failed ? cp.solvedMiss : cp.solved)); AU.event(S.failed ? 'puzzle.solved' : 'puzzle.great'); finish(true); return; }
         const reply = g.playText(S.off ? (MS.longestDefence(g.pos, left - 1, 4e5) || {}).move : S.cur.moves[S.step * 2 + 2]);
         if (!reply) { finish(true); return; }
-        S.step++;
+        S.step++; $('pz-hint').disabled = false;   // a new move to find: its hint is new too
         { const cp = puzzleCopy(S.cur, S.step); fb('ok', t(cp.keep, cp.vars)); }
-        setTimeout(() => quickMove(reply, () => { S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move'); }), 380);
+        setTimeout(() => { if (!S.gone && S.cur === cur) quickMove(reply, () => { if (S.gone || S.cur !== cur) return; S.pos = g.pos; S.busy = false; if (S.key) S.key.turn(g.pos); view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: reply.from, lastTo: reply.to }); AU.play(reply.captured ? 'capture' : 'move'); }); }, 380);
       });
       return true;
     }
@@ -7394,7 +7399,7 @@
       guideIdle(null);
       const u = wantMove();
       if (S.hints === 1) fb('hint', t(puzzleCopy(S.cur, S.step, u, S.pos).hint));
-      else if (S.hints === 2 || !j) { view.setHighlights({ selected: sqIndex(u.slice(0, 2)) }); fb('hint', t('learn.pzh.piece', { sq: u.slice(0, 2) })); }
+      else if (S.hints === 2 || !j) { view.setHighlights({ selected: sqIndex(u.slice(0, 2)) }); fb('hint', t('learn.pzh.piece', { sq: u.slice(0, 2) })); if (!j) $('pz-hint').disabled = true; }   // the last hint here: Solution shows the rest
       else { view.setArrows([{ from: sqIndex(u.slice(0, 2)), to: sqIndex(u.slice(2, 4)), color: '#2fd8ff' }]); fb('hint', t('learn.pzh.arrow')); }
       AU.play('coach');
     };
@@ -7402,11 +7407,12 @@
     // daily puzzle. When any of that is at stake, the player is told exactly what first and asked.
     if ($('pz-sol')) $('pz-sol').onclick = () => {
       if (!S.cur || S.solved || S.busy) return;
-      const st = P.stats.puzzles, to = PG.puzzleRating(P, S.cur, false), down = st.rating - to;
-      const streak = st.streak || 0;
-      if (!down && !streak && !arg.daily) { showSolution(); return; }
+      // An unrated replay puts nothing at stake; a streak a wrong move already ended has nothing left to lose.
+      const st = P.stats.puzzles, to = PG.puzzleRating(P, S.cur, false), down = S.unrated ? 0 : st.rating - to;
+      const streak = S.unrated || S.missed ? 0 : st.streak || 0, daily = !S.unrated && isDaily();
+      if (!down && !streak && !daily) { showSolution(); return; }
       const m = modal('<h2>' + esc(t('learn.pz.solAsk')) + '</h2><p class="sub">' +
-        [down ? t('learn.pz.solCost', { n: down, from: st.rating, to }) : '', streak ? t('learn.pz.solStreak', { n: streak }) : '', arg.daily ? t('learn.pz.solDaily') : ''].filter(Boolean).map(esc).join(' ') +
+        [down ? t('learn.pz.solCost', { n: down, from: st.rating, to }) : '', streak ? t('learn.pz.solStreak', { n: streak }) : '', daily ? t('learn.pz.solDaily') : ''].filter(Boolean).map(esc).join(' ') +
         '</p><div class="row"><button class="btn" data-sol-show>' + icon('eye') + ' ' + esc(t('learn.pz.showIt')) + '</button><button class="btn primary" data-close autofocus>' + esc(t('learn.pz.keepTrying')) + '</button></div>', { cls: 'narrow' });
       m.querySelector('[data-sol-show]').onclick = () => { m.close(); showSolution(); };
     };
@@ -7425,9 +7431,10 @@
     // Leaving after a wrong move or a hint, before the puzzle is over, counts it as missed (as the
     // rules say): otherwise the rating never moves, and the daily puzzle could simply be opened again.
     return { leave() {
+      S.gone = true;   // this screen's timers and landing moves stop here
       if (!S.cur || S.solved || !S.failed || S.unrated) return;
       S.solved = true;
-      PG.puzzleFinished(P, S.cur, false, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed });
+      PG.puzzleFinished(P, S.cur, false, { daily: isDaily(), hinted: S.hints > 0 && !S.missed });
       for (const th of S.cur.themes) noteMotif(th.startsWith('mateIn') ? 'mate' : th);
       save();
     } };
