@@ -952,9 +952,11 @@
     guideEdge(el);
     return el;
   }
-  // On phones Rooky's face floats over the page, so it would sit on top of the arrow buttons at the
-  // right of the cards as they scroll past. While the page scrolls he slides to the edge, leaving a
-  // sliver to tap; when it stops he comes back only if nothing tappable is under his spot.
+  // Rooky's face floats over the page, so it would sit on top of the arrow buttons at the right of
+  // the cards as they scroll past (on phones, and on laptops too: a trainer's Lesson button, an era
+  // stage's arrow). While the page scrolls he slides to the edge, leaving a sliver to tap; when it
+  // stops he comes back only if nothing tappable is under his spot. With a mouse he stays put while
+  // the page scrolls, and steps aside only once it stops with a button under him.
   function guideEdge(el) {
     const phone = matchMedia('(max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
     let tm = 0;
@@ -976,9 +978,11 @@
     };
     const settle = () => { if (el.classList.contains('edge') && !blocked()) el.classList.remove('edge'); };
     const dodge = () => {
-      if (!phone.matches || document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
+      if (document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
+      clearTimeout(tm);
+      if (!phone.matches) { tm = setTimeout(() => el.classList.toggle('edge', blocked()), 250); return; }
       el.classList.add('edge');
-      clearTimeout(tm); tm = setTimeout(settle, 650);
+      tm = setTimeout(settle, 650);
     };
     document.addEventListener('scroll', dodge, { capture: true, passive: true });
     // a new screen can put a button right under his spot before anything scrolls: look once he is
@@ -988,7 +992,7 @@
       const check = () => {
         const n = $('gd-show'), away = !n || !n.getBoundingClientRect().width || el.matches(':not(.nocap):is(.open, .speaking)');
         if (away) { if (++tries < 40) tm = setTimeout(check, 1000); return; }
-        if (el.classList.contains('edge')) return;
+        if (el.classList.contains('edge')) { settle(); return; }   // aside from the last screen: back if this one is clear
         if (blocked()) dodge();
         else if (++looks < 3) tm = setTimeout(check, 1200);
       };

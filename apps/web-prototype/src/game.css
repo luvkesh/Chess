@@ -1807,6 +1807,11 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .tl-btn:hover { border-color: #8a5a1e; }
 .tl-btn[aria-pressed="false"] { color: #a08060; }
 .tl-btn .ico { width: 17px; height: 17px; }
+/* a button under his spot (a card's Lesson button or arrow on a laptop): he steps to the edge, leaving a sliver to tap */
+.guide .narrator { transition: transform .3s var(--ease), opacity .3s; }
+.guide.edge .narrator { transform: translateX(44px); opacity: 0.8; }
+.guide.edge .gd-bubble { visibility: hidden; }
+body.ingame .guide.edge .narrator { transform: none; opacity: 1; }
 @media (max-width: 1199px) { body:has(#modals .modal) .guide { display: none; } }
 /* at the table he stands in by the board, where a pop-up's buttons (Settings' Done) come: he steps out while one is open */
 body.ingame:has(#modals .modal) .guide { display: none; }
