@@ -6165,8 +6165,9 @@
       return null;
     })();
     const backLabel = arg.live ? t('learn.rv.backGame') : fromGame ? t('learn.rv.backGame') : t('common.back');
+    const rvTitle = () => (arg.practice ? t('learn.rv.practiceTitle') : t('learn.rv.title', { name: esc(arg.title || '') }));
     mount('<div class="hud-top"><button class="backbtn" id="rv-back">' + icon('back') + '<span>' + backLabel + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + (arg.practice ? t('learn.rv.practiceTitle') : t('learn.rv.title', { name: esc(arg.title || '') })) + '</span></div><span class="spacer"></span>' +
+      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span id="rv-title">' + rvTitle() + '</span></div><span class="spacer"></span>' +
       fsBtn() + '<button class="round" id="rv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="side glass wide" id="side"><header><div class="rv-tabs" role="tablist">' +
       '<button role="tab" id="rv-tab-moves" aria-selected="true">' + t('learn.rv.tabMoves') + '</button><button role="tab" id="rv-tab-sum" aria-selected="false" hidden>' + t('learn.rv.tabSummary') + '</button></div><span class="pill" id="rv-depth"></span></header>' +
@@ -6470,6 +6471,13 @@
       }, (p) => { const el = $('rv-prog'); if (el) el.style.width = Math.round(p * 100) + '%'; });
     } else if (arg.summary && standardGame && outcome) { R.tab = 'summary'; show(); }
     return {
+      // a new language (Settings): the title, the bar and the panel, with the report written again in it
+      refresh() {
+        $('rv-title').innerHTML = rvTitle();
+        $('rv-depth').textContent = t(deep ? 'learn.rv.deep' : 'learn.rv.standard');
+        if (R.report) { R.report = null; R.reportEn = null; }
+        renderBar(); renderSide();
+      },
       key(e) { if (R.ex) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); },
       leave() { setHooks({}); AU.hush(); },
       escape() { if (R.ex && !(arg.practice && arg.live)) { R.ex = null; setHooks({}); show(); } else leave(); },
