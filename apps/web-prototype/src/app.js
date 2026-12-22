@@ -5662,6 +5662,8 @@
     else if (G.kind === 'online' && G.online && G.online.lostUntil) { text = t('play.chip.lost', { time: countdown(G.online.lostUntil) }); chip.classList.add('check'); }
     else if (G.kind === 'online' && G.online && G.online.opponentAway && G.online.awayUntil) text = t('play.chip.reconnectingIn', { time: countdown(G.online.awayUntil) });
     else if (G.kind === 'online' && g.pos.side !== G.human) text = t(G.online && G.online.opponentAway ? 'play.chip.reconnecting' : 'play.chip.theirMove');
+    // the computer's turn before it starts thinking (the opening tour, the colour toss, a lesson open)
+    else if (G.kind === 'ai' && g.pos.side !== G.human) text = t('play.chip.theirMove');
     else {
       text = G.kind === 'local' ? t(g.pos.side === WHITE ? 'play.chip.whiteToMove' : 'play.chip.blackToMove') : t('play.chip.yourMove');
       if (g.pos.inCheck()) { text = t('play.chip.check') + ' ' + text; chip.classList.add('check'); }
