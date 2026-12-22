@@ -824,12 +824,22 @@ test('every game address gets the game, so links and refreshes open the right sc
     assert.match(forks.text, /<title>[^<]*Fork[^<]*· Chackmate<\/title>/i);
     assert.match((await get('/journey/egypt')).text, /<h1>Ancient Egypt: /);
     assert.strictEqual((await get('/home')).text.split('<title>').length, 2, 'one title only');
+    for (const tag of ['og:title', 'og:description', 'og:type', 'og:image']) assert.strictEqual(forks.text.split('property="' + tag + '"').length, 2, 'one ' + tag + ' only');
     for (const p of ['/nowhere', '/learn/<x>', '/api-ish', '/admin/x']) assert.strictEqual((await get(p)).status, 404, p);
     // a sitemap of the public pages, on any host
     const sm = await get('/sitemap.xml');
     assert.strictEqual(sm.status, 200);
     for (const p of ['/home', '/play', '/learn', '/learn/forks', '/journey/egypt', '/puzzles/daily', '/play/variations']) assert.ok(sm.text.includes('<loc>http://127.0.0.1:' + port + p + '</loc>'), p);
     assert.ok(!sm.text.includes('/settings') && !sm.text.includes('/profile') && !sm.text.includes('/play/game'), 'no private pages');
+    // robots.txt points crawlers at the sitemap; the favicon the game page names is served
+    const rb = await get('/robots.txt');
+    assert.strictEqual(rb.status, 200);
+    assert.ok(rb.text.includes('Sitemap: http://127.0.0.1:' + port + '/sitemap.xml'), rb.text);
+    const fav = /<link rel="icon" href="([^"]+)"/.exec((await get('/home')).text);
+    assert.ok(fav, 'the game page names a favicon');
+    const icon = await fetch('http://127.0.0.1:' + port + fav[1]);
+    assert.strictEqual(icon.status, 200, fav[1]);
+    assert.strictEqual(icon.headers.get('content-type'), 'image/png', fav[1]);
     const forged = await fetch('http://127.0.0.1:' + port + '/home', { headers: { Host: 'x"><script>' } }).then((r) => r.text()).catch(() => '');
     assert.ok(!forged.includes('x"><script>'), 'a forged Host is never written into the page');
   } finally { await app.close(); }
