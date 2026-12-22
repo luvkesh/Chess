@@ -61,7 +61,7 @@ FX_DEMOS = {
 
 LINKS = {
     'server': {'PLAY': '/play', 'PARENT': '/parent', 'PRIVACY': '/privacy', 'TERMS': '/terms', 'PITCHES': '/pitch/site/', 'FX': '/fx/'},
-    'preview': {'PLAY': 'https://claude.ai/artifact/LPXvesS3kLgtjYFDkxGJFL', 'PARENT': 'privacy.html#rights',
+    'preview': {'PLAY': 'https://chackmate.chacklate.com/', 'PARENT': 'privacy.html#rights',
                 'PRIVACY': 'privacy.html', 'TERMS': 'terms.html', 'PITCHES': 'audio/', 'FX': 'fx/'},
 }
 
