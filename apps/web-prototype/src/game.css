@@ -1895,7 +1895,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .hud-top .pz-streak.hot .ico { color: #ff9a3c; filter: drop-shadow(0 0 6px rgba(255, 140, 50, 0.7)); }
 .hud-top .pz-streak .faint { color: var(--muted); font-size: 12px; }
 .hud-top .pz-streak .short { display: none; }
-@media (max-width: 420px) { .hud-top:has(.pz-streak) .title { display: none; } .hud-top .pz-streak .full { display: none; } .hud-top .pz-streak .short { display: inline; } .hud-top .pz-streak { gap: 5px; } }
+/* up to 480 px: at 421-470 px (430 px phones) the full "Streak" label pushed the settings button off the right edge */
+@media (max-width: 480px) { .hud-top:has(.pz-streak) .title { display: none; } .hud-top .pz-streak .full { display: none; } .hud-top .pz-streak .short { display: inline; } .hud-top .pz-streak { gap: 5px; } }
 /* 320-360 px phones: the rating pill keeps its star and number, so the full-screen and settings buttons fit */
 @media (max-width: 360px) { .hud-top #pz-rating { font-size: 0; } .hud-top #pz-rating b, .hud-top #pz-rating span { font-size: 13px; } }
 .hud-top .pz-streak.bump { animation: pzBump .6s var(--ease); }
@@ -1955,6 +1956,9 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 }
 .actionbar.tight .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out by screen readers */
 .actionbar.tight .btn { padding: 0 12px; }
+/* phones on their side (667 x 375): when the icons alone still run past the bar, they sit closer so Resign is not hidden past its end */
+@media (max-width: 900px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .actionbar.tight .btn { padding: 0 7px; } }
+@media (max-width: 600px) and (orientation: landscape) { .actionbar.tight .btn { padding: 0 3px; } }   /* 568 x 320 */
 /* Landscape phones: an item's picture sits beside its words (stacked, the picture filled the whole window) */
 @media (max-height: 500px) and (orientation: landscape) {
   .museum { grid-template-columns: minmax(0, 0.85fr) 1fr; gap: 16px; }
