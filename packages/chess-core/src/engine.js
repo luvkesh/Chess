@@ -16,7 +16,7 @@ function ChacklateEngine() {
   const BISHOP_DIRS = [15, 17, -15, -17];
   const ROOK_DIRS = [1, -1, 16, -16];
   const ALFIL_DIRS = [30, 34, -30, -34];
-  const STACK = 8192;   // undo stack: the longest legal game (75-move rule) plus a search fits
+  const STACK = 8192;   // undo stack to start with; it grows (see grow) for the rare game longer than this
 
   // Variations. A position's variation travels inside its FEN as a prefix ("chaturanga:rnbq..."),
   // so start positions, saved games, worker jobs and reviews keep their rules without extra plumbing.
@@ -103,6 +103,14 @@ function ChacklateEngine() {
   }
 
   const kIdx = (side) => (side === WHITE ? 0 : 1);
+
+  // The longest legal game under the 75-move rule runs to about 17,700 plies, more than STACK:
+  // double the undo arrays rather than let writes past their end vanish and break undo.
+  Pos.prototype.grow = function () {
+    for (const k of ['uMove', 'uCap', 'uCastle', 'uEp', 'uHalf', 'uChecks', 'uHl', 'uHh']) {
+      const a = new this[k].constructor(this[k].length * 2); a.set(this[k]); this[k] = a;
+    }
+  };
 
   Pos.prototype.load = function (fen) {
     let text = String(fen).trim(), variant = VARIANTS.standard;
@@ -409,6 +417,7 @@ function ChacklateEngine() {
     const from = mFrom(m), to = mTo(m), flags = mFlags(m), promo = mPromo(m);
     const fr960 = flags & F_CASTLE && this.v.fr;
     const piece = b[from], cap = fr960 ? 0 : b[to];
+    if (this.sp >= this.uMove.length) this.grow();
     const sp = this.sp++;
     this.uMove[sp] = m; this.uCap[sp] = cap; this.uCastle[sp] = this.castle; this.uEp[sp] = this.ep;
     this.uHalf[sp] = this.half; this.uHl[sp] = this.hl; this.uHh[sp] = this.hh;
@@ -510,6 +519,7 @@ function ChacklateEngine() {
   };
 
   Pos.prototype.makeNull = function () {
+    if (this.sp >= this.uMove.length) this.grow();
     const sp = this.sp++;
     this.uMove[sp] = 0; this.uCastle[sp] = this.castle; this.uEp[sp] = this.ep;
     this.uHalf[sp] = this.half; this.uHl[sp] = this.hl; this.uHh[sp] = this.hh;
@@ -647,9 +657,11 @@ function ChacklateEngine() {
         s += sqName(to);
       }
     }
-    this.make(m);
-    if (this.inCheck()) s += this.legalMoves().length ? '+' : '#';
-    this.unmake();
+    // make() takes back a move that leaves the king in check by itself; unmaking again would corrupt the position.
+    if (this.make(m)) {
+      if (this.inCheck()) s += this.legalMoves().length ? '+' : '#';
+      this.unmake();
+    }
     return s;
   };
 
@@ -855,6 +867,9 @@ function ChacklateEngine() {
     let stopAt = start + timeMs;
     let nodes = 0, stopped = false;
     const killers = new Int32Array(256);
+    // The 50-move rule is only a claim: once the clock is past 100 at the root the game goes on to
+    // the automatic 75-move draw, so score lines by that instead of calling every line a draw.
+    const fiftyAt = pos.half >= 100 ? 150 : 100;
     const history = new Int32Array(128 * 128);
 
     const evalSide = () => evaluate(pos, style) * pos.side + 10;
@@ -926,7 +941,9 @@ function ChacklateEngine() {
     let excluded = null;
     function negamax(depth, alpha, beta, ply, allowNull) {
       if (ply > 0) {
-        if (pos.half >= 100 || isRepetition() || pos.insufficient()) return 0;
+        // A mate on the move that reaches the limit still wins (FIDE 9.6.2).
+        if (pos.half >= fiftyAt) return pos.inCheck() && !pos.legalMoves().length ? -MATE + ply : 0;
+        if (isRepetition() || pos.insufficient()) return 0;
         if (pos.ch) { const w = pos.bareWinner(); if (w) return w === pos.side ? MATE - ply : -MATE + ply; }
         if (race && pos.variantWinner()) return -MATE + ply;
       }
@@ -1177,7 +1194,7 @@ function ChacklateEngine() {
     if (this.startFen !== START_FEN && this.startFen !== VARIANTS[this.variant].start) { t.SetUp = '1'; t.FEN = this.startFen.replace(/^[a-z0-9]+:/, ''); }
     const order = ['Event', 'Site', 'Date', 'Round', 'White', 'Black', 'Result', 'Variant'].filter((k) => k in t);
     const keys = order.concat(Object.keys(t).filter((k) => !order.includes(k)));
-    let out = keys.map((k) => '[' + k + ' "' + String(t[k]).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]').join('\n') + '\n\n';
+    let out = keys.map((k) => '[' + k + ' "' + String(t[k]).replace(/[\r\n\t]+/g, ' ').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]').join('\n') + '\n\n';
     const startPos = new Pos(); startPos.load(this.startFen);
     let num = startPos.full, white = startPos.side === WHITE;
     const tokens = [];

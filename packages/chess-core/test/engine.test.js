@@ -318,3 +318,49 @@ console.log('san round trip ok');
   }
 }
 console.log('levels under time pressure ok');
+
+// Deep test 2026-12-22. Published perft counts for the tricky rules (Sedlak's suite): en passant
+// pinned along a rank, ep giving check, castling giving check or blocked, promotion into check, self-stalemate, double check.
+for (const [fen, d, n] of [
+  ['3k4/3p4/8/K1P4r/8/8/8/8 b - - 0 1', 6, 1134888],
+  ['8/8/1k6/2b5/2pP4/8/5K2/8 b - d3 0 1', 6, 1440467],
+  ['5k2/8/8/8/8/8/8/4K2R w K - 0 1', 6, 661072],
+  ['r3k2r/1b4bq/8/8/8/8/7B/R3K2R w KQkq - 0 1', 4, 1274206],
+  ['r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 4, 314346],
+  ['r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1', 4, 422333],
+  ['8/8/1P2K3/8/2n5/1q6/8/5k2 b - - 0 1', 5, 1004658],
+  ['4k3/1P6/8/8/8/8/K7/8 w - - 0 1', 6, 217342],
+  ['8/P1k5/K7/8/8/8/8/8 w - - 0 1', 6, 92683],
+  ['K1k5/8/P7/8/8/8/8/8 w - - 0 1', 6, 2217],
+  ['8/k1P5/8/1K6/8/8/8/8 w - - 0 1', 7, 567584],
+  ['8/8/2k5/5q2/5n2/8/5K2/8 b - - 0 1', 4, 23527],
+  ['n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1', 4, 182838],
+]) { const q = new E.Pos(); assert.strictEqual(q.load(fen), null, fen); assert.strictEqual(E.perft(q, d), n, fen + ' d' + d); }
+// A rook taken on its corner ends that castling right; a mate on the 75th move still wins.
+g = new E.Game('r3k2r/1P6/8/8/8/8/8/4K3 w kq - 0 1'); g.playText('bxa8=Q+');
+assert.strictEqual(g.pos.fen(), 'Q3k2r/8/8/8/8/8/8/4K3 b k - 0 1');
+g = new E.Game('k7/8/1K6/8/8/8/8/7R w - - 149 80'); g.playText('Rh8#'); assert.strictEqual(g.outcome.reason, 'checkmate');
+g = new E.Game('8/8/3k4/2b5/8/4B3/8/4K3 w - - 0 1'); assert.strictEqual(g.outcome.reason, 'insufficient', 'bishops on one colour');
+g = new E.Game('8/8/3k4/3b4/8/4B3/8/4K3 w - - 0 1'); assert.strictEqual(g.outcome, null, 'bishops on both colours');
+// The bot still mates once the 50-move clock has run out (the rule is only a claim; mate beats the 75-move draw).
+for (const half of [99, 120, 149]) {
+  const q = new E.Pos(); q.load('k7/8/1K6/8/8/8/8/7R w - - ' + half + ' 80');
+  assert.strictEqual(E.uci(E.search(q, { timeMs: 300 }).move), 'h1h8', 'mates at half-move ' + half);
+}
+// san() of a move that leaves the king in check must not corrupt the position.
+{
+  const q = new E.Pos(); q.load('4k3/8/8/8/4r3/8/4N3/4K3 w - - 0 1'); const f = q.fen();
+  q.san(q.gen([], false).find((m) => E.uci(m) === 'e2c3'));
+  assert.strictEqual(q.fen(), f); assert.strictEqual(q.sp, 0);
+}
+// The undo stack grows past its first size: a very long game still undoes exactly.
+{
+  const gm = new E.Game('4k3/8/8/8/8/8/8/R3K3 w - - 0 1'), f = gm.pos.fen(), cyc = ['Ra2', 'Kd8', 'Ra1', 'Ke8'];
+  for (let i = 0; i < 9000; i++) gm.pos.make(gm.pos.parseMove(cyc[i % 4]));
+  while (gm.pos.sp) gm.pos.unmake();
+  assert.strictEqual(gm.pos.fen(), f);
+}
+// A player name with a line break must not break the PGN tag section.
+g = new E.Game(); g.playText('e4');
+assert.ok(g.pgn({ White: 'A\nB "C"' }).includes('[White "A B \\"C\\""]'), g.pgn({ White: 'A\nB' }));
+console.log('deep rules ok');
