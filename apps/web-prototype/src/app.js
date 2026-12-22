@@ -980,10 +980,10 @@
       return hit || bHit;
     };
     const settle = () => { if (el.classList.contains('edge') && !blocked()) el.classList.remove('edge'); };
-    const dodge = () => {
+    const dodge = (now) => {
       if (document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
       clearTimeout(tm);
-      if (!phone.matches) { tm = setTimeout(() => el.classList.toggle('edge', blocked()), 250); return; }
+      if (!phone.matches) { if (now === true) el.classList.add('edge'); else tm = setTimeout(() => el.classList.toggle('edge', blocked()), 250); return; }
       el.classList.add('edge');
       tm = setTimeout(settle, 650);
     };
@@ -996,7 +996,7 @@
         const n = $('gd-show'), away = !n || !n.getBoundingClientRect().width || el.matches(':not(.nocap):is(.open, .speaking)');
         if (away) { if (++tries < 40) tm = setTimeout(check, 1000); return; }
         if (el.classList.contains('edge')) { settle(); return; }   // aside from the last screen: back if this one is clear
-        if (blocked()) dodge();
+        if (blocked()) dodge(true);
         else if (++looks < 3) tm = setTimeout(check, 1200);
       };
       clearTimeout(tm); tm = setTimeout(check, 700);
