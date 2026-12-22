@@ -5914,8 +5914,9 @@
       const text = input.value.trim(), pos = o.pos();
       if (!text || !pos || !o.ready()) return;
       if (o.squares && o.squares()) {
-        if (!/^[a-h][1-8]$/i.test(text)) { tell(t('play.kb.badSquare', { sq: text })); AU.play('illegal'); return; }
-        input.value = ''; o.square(sqIndex(text.toLowerCase())); return;
+        const sq = asciiDigits(text.normalize('NFKC')).toLowerCase();   // full-width letters, the player's own digits
+        if (!/^[a-h][1-8]$/.test(sq)) { tell(t('play.kb.badSquare', { sq: text })); AU.play('illegal'); return; }
+        input.value = ''; o.square(sqIndex(sq)); return;
       }
       const g = new E.Game(pos.fen()), m = pos.parseMove(text, g.legal);
       if (m === null || m === undefined) { tell(t('play.notLegal', { move: text })); toast(t('play.notLegal', { move: esc(text) })); AU.play('illegal'); return; }
