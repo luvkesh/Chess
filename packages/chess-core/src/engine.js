@@ -1020,26 +1020,38 @@ function ChacklateEngine() {
     // root move is used: a move cut off by the clock would otherwise score 0 and look best whenever
     // the side to move is behind (a level would then play at random once it was losing).
     if (noise > 0) {
+      // A move scoring more than twice the noise below the best one can never be chosen, so it is
+      // searched only far enough to prove that (a null window under the best). Searching every root
+      // move with a full window made the first pass take seconds in positions full of captures.
       let scores = null, depthDone = 0;
+      const first = order(rootMoves, 0, 0);
       for (let d = 1; d <= maxDepth; d++) {
         if (d === 1) stopAt = Infinity;   // the shallowest pass always finishes
-        const cur = [];
-        for (const m of rootMoves) {
-          pos.make(m);
-          const s = d <= 1 ? (quiesce ? -qsearch(-INF, INF, 1) : -evalSide()) : -negamax(d - 1, -INF, INF, 1, true);
+        const cur = new Array(rootMoves.length);
+        const prev = scores || first;
+        const seq = rootMoves.map((m, i) => i).sort((a, b) => prev[b] - prev[a]);
+        let floor = -INF;
+        for (const i of seq) {
+          pos.make(rootMoves[i]);
+          const s = d <= 1 ? (quiesce ? -qsearch(-INF, -floor, 1) : -evalSide()) : -negamax(d - 1, -INF, -floor, 1, true);
           pos.unmake();
           if (stopped) break;
-          cur.push(s);
+          cur[i] = s;
+          floor = Math.max(floor, s - 2 * noise - 1);
         }
         if (d === 1) stopAt = start + timeMs;
         if (stopped) break;
         scores = cur; depthDone = d;
         if (Date.now() - start > timeMs * 0.55) break;
       }
-      let bestMove = rootMoves[0], bestScore = -INF;
+      let bestMove = rootMoves[0], bestScore = -INF, bestNoisy = -Infinity;
+      // A forced mate is never blurred by the noise: the noise is wider than the gap between a mate in
+      // one and a mate in three, so a level that saw the mate would keep choosing a slower one and
+      // could walk into a repetition draw instead of finishing the game.
       rootMoves.forEach((m, i) => {
-        const noisy = scores[i] + (random() * 2 - 1) * noise;
-        if (noisy > bestScore) { bestScore = noisy; bestMove = m; }
+        const s = scores[i];
+        const noisy = s > MATE - 500 ? s + 1e5 : s < -MATE + 500 ? s - 1e5 : s + (random() * 2 - 1) * noise;
+        if (noisy > bestNoisy) { bestNoisy = noisy; bestScore = s; bestMove = m; }
       });
       return { move: bestMove, score: bestScore | 0, depth: depthDone, nodes };
     }
