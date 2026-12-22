@@ -93,6 +93,8 @@ const ChacklateClub = (function () {
       for (const p of POOLS) if (!Number.isFinite(f.ratings[p])) f.ratings[p] = START;
       if (typeof f.name !== 'string') f.name = 'Player';
       f.country = cleanCc(f.country);
+      // "Played together since" needs a date: an old or damaged save may lack it.
+      if (!Number.isFinite(f.since)) f.since = Number.isFinite(f.last) ? f.last : Date.now();
     }
     if (!Array.isArray(c.follow)) c.follow = [];
     if (typeof c.cid !== 'string' || !c.cid) c.cid = Math.random().toString(36).slice(2, 12);
