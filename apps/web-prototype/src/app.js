@@ -333,10 +333,12 @@
     if (readRev() > rev) adopt(true);
     try {
       const g = state.game && state.game.kind !== 'online' && !state.game.g.outcome ? state.game : null;
+      // a game not picked up again since the page loaded stays as it was saved (Home's Continue)
+      const kept = !state.game && saved.game && Array.isArray(saved.game.moves) && saved.game.moves.length ? saved.game : null;
       // a Xiangqi game in play is kept too; one not opened since the page loaded stays as it was saved
       const Q = state.xq, xq = Q ? (!Q.g.outcome && Q.g.moves.length ? { moves: Q.g.moves.map(X.uci), human: Q.human, kind: Q.kind, level: Q.level, setup: Q.setup } : null) : saved.xq || null;
       localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, setup: state.setup, progress: state.progress, account: state.account,
-        game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : null, xq }));
+        game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : kept, xq }));
       localStorage.setItem(REV_KEY, String(rev = Math.max(rev, readRev()) + 1));
       base = { coins: state.progress.coins, xp: state.progress.xp };
     } catch (e) {
@@ -4348,7 +4350,7 @@
       wait = setTimeout(() => pick(randomHand()), 10000);
     } else if (watch) wait = setTimeout(finish, 14000);  // a friend who never picks does not hold the game up
     $('toss-skip').onclick = () => { AU.play('tap'); skip(); };
-    G.toss = { skip: () => skip(), reveal: pick };
+    G.toss = { skip: () => skip(), reveal: pick, then };
     if (watch && G.tossHand) pick(G.tossHand);
   }
   // The game Home's big card goes back to: one left on the table for Home (live), or the one
@@ -4494,6 +4496,8 @@
     renderCards();
     refreshHighlights();
     renderHud();
+    // back on a table left while the paws were still closed (Back, then Forward): they come back
+    if (G.tossing && G.toss && !document.querySelector('.toss')) colourToss(G, G.toss.then);
     return {
       leave() { if (exploring) view.explore(false, true); view.setClock(null); document.body.classList.remove('tossing'); save(); },
       escape() { if (exploring) view.explore(false); else if (G.toss) G.toss.skip(); else if (G.rulebook) ruleBook(false); else if (G.selected >= 0) { G.selected = -1; refreshHighlights(); } },
@@ -5151,10 +5155,13 @@
     if (id) { remember('noted', 'term:' + id, 60); if (!termsSeen().includes(id)) termsSeen().push(id); }
   }
 
+  // Against the computer there is something to take back once the player has moved: with Black,
+  // the computer's first move alone is not (taking it back only had the computer play again).
+  const undoable = (G) => G.kind !== 'ai' || G.g.moves.length >= (E.positionFrom(G.g.startFen, []).side === G.human ? 1 : 2);
   function undo() {
     const G = state.game, g = G.g;
     if (G.kind === 'online') { if (ChacklateNet.canUndo && ChacklateNet.canUndo()) ChacklateNet.send({ type: 'undo' }); return; }
-    if (!g.moves.length || g.ended || G.busy) return;
+    if (!g.moves.length || g.ended || G.busy || !undoable(G)) return;
     G.request++; G.thinking = false;
     if (G.kind === 'ai') { g.undo(); if (g.moves.length && g.pos.side !== G.human) g.undo(); } else g.undo();
     // the coach's looks and studies of the moves taken back belong to another game now
@@ -5532,6 +5539,7 @@
   // ----- the end of a game
   function endGame() {
     const G = state.game, g = G.g;
+    if (promoPick) promoPick.close();
     G.selected = -1; G.hint = null; G.thinking = false;
     refreshHighlights(); renderHud();
     // Online results come from the server (with the rating change); wait briefly for it.
@@ -5706,6 +5714,8 @@
     else if (G.kind === 'online' && G.online && G.online.lostUntil) { text = t('play.chip.lost', { time: countdown(G.online.lostUntil) }); chip.classList.add('check'); }
     else if (G.kind === 'online' && G.online && G.online.opponentAway && G.online.awayUntil) text = t('play.chip.reconnectingIn', { time: countdown(G.online.awayUntil) });
     else if (G.kind === 'online' && g.pos.side !== G.human) text = t(G.online && G.online.opponentAway ? 'play.chip.reconnecting' : 'play.chip.theirMove');
+    // the computer's turn before it starts thinking (the opening tour, the colour toss, a lesson open)
+    else if (G.kind === 'ai' && g.pos.side !== G.human) text = t('play.chip.theirMove');
     else {
       text = G.kind === 'local' ? t(g.pos.side === WHITE ? 'play.chip.whiteToMove' : 'play.chip.blackToMove') : t('play.chip.yourMove');
       if (g.pos.inCheck()) { text = t('play.chip.check') + ' ' + text; chip.classList.add('check'); }
@@ -5714,7 +5724,7 @@
     // buttons
     const done = !!g.outcome;
     const set = (id, dis) => { const b = $(id); if (b) b.disabled = dis; };
-    set('g-undo', G.kind === 'online' ? !(window.ChacklateNet && ChacklateNet.canUndo && ChacklateNet.canUndo()) : !g.moves.length || done || G.busy || !!G.setup.dojo);
+    set('g-undo', G.kind === 'online' ? !(window.ChacklateNet && ChacklateNet.canUndo && ChacklateNet.canUndo()) : !g.moves.length || done || G.busy || !!G.setup.dojo || !undoable(G));
     set('g-hint', !humanTurn());
     if ($('g-hint')) $('g-hint').hidden = G.kind === 'ai' && !CFG().on;
     if ($('g-coach')) $('g-coach').hidden = !CFG().on;
@@ -5834,13 +5844,15 @@
     };
   }
 
+  let promoPick = null;   // the open piece picker: a game that ends meanwhile (a clock) takes it away
   function choosePromotion(side, cb) {
     const names = { 5: PIECE_NAME.q, 4: PIECE_NAME.r, 3: PIECE_NAME.b, 2: PIECE_NAME.n };
     const ink = side === WHITE ? ['#f6ead2', '#a68a62'] : ['#4a2c1d', '#140b07'];
     let picked = false;
     const m = modal('<div class="eyebrow">' + t('play.promo.eyebrow') + '</div><h2>' + t('play.promo.title') + '</h2><p class="sub">' + t('play.promo.sub') + '</p><div class="promo">' +
       [5, 4, 3, 2].map((k) => '<button data-k="' + k + '"><img src="' + medal('piece:' + TYPE[k], ink[0], ink[1]) + '" alt=""><span>' + names[k] + '</span></button>').join('') + '</div><div class="row"><button class="btn" data-close>' + t('common.cancel') + '</button></div>',
-    { onClose() { if (!picked) cb(0); } });
+    { onClose() { if (promoPick === m) promoPick = null; if (!picked) cb(0); } });
+    promoPick = m;
     m.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { picked = true; m.close(); AU.play('promote'); cb(+b.dataset.k); }; });
   }
 
