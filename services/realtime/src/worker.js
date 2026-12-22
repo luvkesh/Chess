@@ -40,12 +40,12 @@ export class Room extends DurableObject {
     if (this.ctx.getWebSockets().length >= core.MAX_PEERS) return new Response('Room full', { status: 503 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    // A page keeps its peer id across a dropped line, so its game goes on; a second line with the
-    // same id replaces the first.
-    const asked = new URL(req.url).searchParams.get('peer');
-    const peer = asked && /^p[a-z0-9]{8,16}$/.test(asked) ? asked : 'p' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    // A page keeps its peer id across a dropped line (it is derived from the page's secret key, see
+    // room-core.js), so its game goes on; a second line with the same key replaces the first.
+    const open = (id) => this.ctx.getWebSockets().some((ws) => { const a = ws.deserializeAttachment(); return a && a.peer === id; });
+    const { peer, replace } = await core.peerFor(new URL(req.url).searchParams, open);
     let presence = {};
-    for (const ws of this.ctx.getWebSockets()) {
+    if (replace) for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
       if (a && a.peer === peer) { presence = a.presence || {}; ws.serializeAttachment(null); try { ws.close(4000, 'replaced'); } catch (e) { /* gone */ } }
     }
@@ -64,8 +64,8 @@ export class Room extends DurableObject {
     if (!r.ok) { ws.serializeAttachment(a); return; }
     const next = core.readPatch(typeof text === 'string' ? text : '', a.presence);
     if (!next) { ws.serializeAttachment(a); return; }
-    a.presence = next;
-    ws.serializeAttachment(a);
+    // a presence the platform will not keep is dropped, and the page's last one stands
+    try { ws.serializeAttachment(Object.assign({}, a, { presence: next })); } catch (e) { ws.serializeAttachment(a); return; }
     this.others(ws, { t: 'state', peer: a.peer, presence: next });
   }
 
