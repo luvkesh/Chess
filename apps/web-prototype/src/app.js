@@ -3577,7 +3577,7 @@
     $('pf-store').onclick = () => go('store');
     if (window.ChacklateNet) ChacklateNet.renderAccount($('pf-account')); else $('pf-account').innerHTML = '<p class="muted">' + t('profile.noOnline') + '</p>';
     if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
-    if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: 'smooth' }), 120);
+    if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
     return {};
   };
   function premiumLine() {
@@ -3749,7 +3749,7 @@
       };
     }
     function renderAll() { renderWhere(); renderFilters(); renderLoc(); loadBoard(); }
-    $('cl-where').onclick = () => { $('cl-loc-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    $('cl-where').onclick = () => { $('cl-loc-panel').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' }); };
     document.querySelectorAll('input[name=clp]').forEach((r) => { r.onchange = () => { AU.play('tap'); clubView.pool = r.value; loadBoard(); }; });
     renderAll();
     loadFriends();
