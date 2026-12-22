@@ -4242,7 +4242,10 @@
     }
     // Only ordinary games become the defaults for the next one; dojo, journey and online
     // games keep their own setup.
-    if (!setup.dojo && !setup.journey && !setup.dev && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') state.setup = Object.assign({}, setup);
+    if (!setup.dojo && !setup.journey && !setup.dev && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') {
+      // a game at one table keeps the rival and colour last picked against the computer
+      state.setup = Object.assign({}, setup, setup.mode === 'local' ? { level: state.setup.level, color: state.setup.color } : {});
+    }
     const kind = setup.mode;
     let g;
     try { g = new E.Game(setup.fen || E.START_FEN); } catch (e) { g = new E.Game(); }
@@ -4278,7 +4281,8 @@
     if (kind === 'ai' && !setup.dojo && !g.moves.length) { const who = rival(game); coachSay(sayLine(who, 'hello'), [[t('play.say.hello'), 'dismiss']], null, who); }
     const begin = () => {
       if (state.game !== game) return;
-      if (!setup.dojo && !g.moves.length) guideSay(kind === 'local' || human === WHITE ? 'game.white' : 'game.black', { delay: toss ? 600 : 600 });
+      // "You go first" or "Your friend moves first": from a set-up position Black may be to move
+      if (!setup.dojo && !g.moves.length) guideSay(kind === 'local' || g.pos.side === human ? 'game.white' : 'game.black', { delay: 600 });
       gameNudge(game);
       if (!g.outcome) { maybeComputer(); coachTurn(game); }
     };
