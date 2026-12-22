@@ -3204,7 +3204,9 @@
     if (o) {
       const w = o.result === '1-0' ? WHITE : o.result === '0-1' ? BLACK : 0;
       ok = w === me || (!w && d.goal === 'draw');
-      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? t('learn.dj.mated') : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
+      // lost by resigning (or another way than mate): say that, not "checkmated"
+      const lost = o.reason === 'resignation' ? t('play.why.youResigned') : o.reason !== 'checkmate' && REASON_TEXT[o.reason] ? REASON_TEXT[o.reason] + I18N.stop : t('learn.dj.mated');
+      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? lost : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
     } else if (info && info.captured && Math.sign(info.captured) === me && Math.abs(info.captured) === E.P && d.goal === 'promote') { ok = false; why = t('learn.dj.pawnLost'); }
     else if (info && info.promo && Math.sign(info.mover) === me && d.goal === 'promote') {
       ok = !C.isHanging(g.pos, E.to88(info.to));
