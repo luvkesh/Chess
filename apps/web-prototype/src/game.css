@@ -953,7 +953,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .cbtn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 0; background: transparent; color: var(--gold-2); cursor: pointer; padding: 0; }
 .cbtn:hover { background: rgba(232, 194, 122, 0.12); } .cbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .cbtn .ico { width: 17px; height: 17px; }
-.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; }
+.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; min-height: 24px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; }
 .coach .ctext[tabindex="-1"] { cursor: default; }
 .coach .ctext strong { font-weight: 600; color: #fff3dc; }
 .coach:not(.open) .ctext { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1636,6 +1636,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .side.min .moves-wrap, .side.min .move-form, .side.min .rv-body { display: none; }
   .side.min > header { border-bottom-color: transparent; }
   .side.min #coach-slot:not(:empty) { border-top: 1px solid var(--line); }
+  .side.min #coach-slot { flex: 0 1 auto; min-height: 0; }   /* the folded sheet has no set height: the card scrolls inside it instead of losing its buttons past its edge */
   .lesson { bottom: calc(var(--safe-b) + 10px); height: 42vh; }
   .lesson header { padding: 10px 14px 9px; gap: 12px; } .lesson header img { width: 42px; height: 42px; } .lesson header h3 { font-size: 20px; margin-top: 4px; }
   .lesson .content { padding: 12px 14px; } .lesson .say { font-size: 17px; } .lesson .prompt { font-size: 19px; }
