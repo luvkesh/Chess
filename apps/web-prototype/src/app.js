@@ -5103,10 +5103,13 @@
     if (id) { remember('noted', 'term:' + id, 60); if (!termsSeen().includes(id)) termsSeen().push(id); }
   }
 
+  // Against the computer there is something to take back once the player has moved: with Black,
+  // the computer's first move alone is not (taking it back only had the computer play again).
+  const undoable = (G) => G.kind !== 'ai' || G.g.moves.length >= (E.positionFrom(G.g.startFen, []).side === G.human ? 1 : 2);
   function undo() {
     const G = state.game, g = G.g;
     if (G.kind === 'online') { if (ChacklateNet.canUndo && ChacklateNet.canUndo()) ChacklateNet.send({ type: 'undo' }); return; }
-    if (!g.moves.length || g.ended || G.busy) return;
+    if (!g.moves.length || g.ended || G.busy || !undoable(G)) return;
     G.request++; G.thinking = false;
     if (G.kind === 'ai') { g.undo(); if (g.moves.length && g.pos.side !== G.human) g.undo(); } else g.undo();
     // the coach's looks and studies of the moves taken back belong to another game now
@@ -5665,7 +5668,7 @@
     // buttons
     const done = !!g.outcome;
     const set = (id, dis) => { const b = $(id); if (b) b.disabled = dis; };
-    set('g-undo', G.kind === 'online' ? !(window.ChacklateNet && ChacklateNet.canUndo && ChacklateNet.canUndo()) : !g.moves.length || done || G.busy || !!G.setup.dojo);
+    set('g-undo', G.kind === 'online' ? !(window.ChacklateNet && ChacklateNet.canUndo && ChacklateNet.canUndo()) : !g.moves.length || done || G.busy || !!G.setup.dojo || !undoable(G));
     set('g-hint', !humanTurn());
     if ($('g-hint')) $('g-hint').hidden = G.kind === 'ai' && !CFG().on;
     if ($('g-coach')) $('g-coach').hidden = !CFG().on;
