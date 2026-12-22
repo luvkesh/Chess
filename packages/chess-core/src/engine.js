@@ -665,9 +665,34 @@ function ChacklateEngine() {
     return s;
   };
 
-  // Reads SAN (lenient: 0-0, missing =, extra disambiguation, !? marks) or UCI.
+  // Reads SAN (lenient: 0-0, missing =, extra disambiguation, !? marks) or UCI. What a player
+  // types loosely is read too when it can mean only one move: "nf3", "E2E4", "o-o", "1. e4",
+  // "e2 e4", full-width letters from a Chinese keyboard, ranks in the player's own digits, and
+  // chaturanga's own letters (M for the Mantri, G for the Gaja) as the move list writes them.
+  const DIGIT_ZEROS = [0x660, 0x6F0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xE50];
   Pos.prototype.parseMove = function (text, legal) {
     legal = legal || this.legalMoves();
+    const m = this.parseExact(text, legal);
+    if (m !== null) return m;
+    let s = String(text).normalize('NFKC').trim()
+      .replace(/\p{Nd}/gu, (d) => { const c = d.codePointAt(0), z = DIGIT_ZEROS.find((x) => c >= x && c < x + 10); return z === undefined ? d : String(c - z); })
+      .replace(/^\d+\s*\.+\s*/, '')                        // a move number: "1. e4", "12...Nf6"
+      .replace(/[\u2010-\u2015\u2212]/g, '-')                // dashes a phone puts in for "-"
+      .replace(/\s+/g, '');
+    if (this.ch) s = s.replace(/^[Mm]/, 'Q').replace(/^G/, 'B').replace(/=?[Mm]([+#!?]*)$/, '=Q$1');
+    const mark = s.match(/[+#!?]*$/)[0], body = s.slice(0, s.length - mark.length);
+    if (/^[oO0]-?[oO0]$/.test(body)) return this.parseExact('O-O', legal);
+    if (/^[oO0]-?[oO0]-?[oO0]$/.test(body)) return this.parseExact('O-O-O', legal);
+    s = s.replace(/^[Pp](?=[a-hA-H])/, '');                    // "Pe4": the pawn named
+    // A capital piece letter stays a piece ("Bb4" is never the pawn b4); other capitals are squares.
+    const low = /^[KQRBN]/.test(s) ? s[0] + s.slice(1).toLowerCase() : s.toLowerCase();
+    const tries = [s, low];
+    if (/^[kqrbn]/.test(low)) tries.push(low[0].toUpperCase() + low.slice(1));
+    if (/^B/.test(s) && s === s.toUpperCase()) tries.push(s.toLowerCase());   // caps lock: "B4" is the pawn when no bishop can go
+    for (const x of tries) { const hit = this.parseExact(x, legal); if (hit !== null) return hit; }
+    return null;
+  };
+  Pos.prototype.parseExact = function (text, legal) {
     const raw = String(text).trim();
     // Case-sensitive, so SAN such as "B1b2" (a bishop from the first rank) is not read as the UCI b1b2.
     const uci = raw.match(/^([a-h][1-8])([a-h][1-8])([qrbnQRBN])?$/);
