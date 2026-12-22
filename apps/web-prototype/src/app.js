@@ -6737,7 +6737,7 @@
       };
       if (x.type === 'puzzle') {
         S.pz = 0; S.wait = true;
-        setPos(fen, [x.puzzle.moves[0]], () => { S.wait = false; view.setView(S.pos.side === WHITE ? 'white' : 'black', 'player'); if (S.key) S.key.turn(S.pos); });
+        setPos(fen, [x.puzzle.moves[0]], () => { S.wait = false; view.setView(S.pos.side === WHITE ? 'white' : 'black', state.settings.view === 'top' ? 'top' : 'player'); if (S.key) S.key.turn(S.pos); });
       } else { setPos(fen); if (S.key) S.key.turn(S.pos, sqEx); }
       if (x.last) view.setHighlights({ lastFrom: sqIndex(x.last.slice(0, 2)), lastTo: sqIndex(x.last.slice(2, 4)), marks: hillMarks(fen) });
       if (x.played) view.setArrows([{ from: sqIndex(x.played.slice(0, 2)), to: sqIndex(x.played.slice(2, 4)), color: '#ff4a40' }]);
@@ -7167,7 +7167,7 @@
       const lv = PG.personalLevel(state.progress, state.progress.premium ? 7 : 3);
       startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen() });
     };
-    view.setView(o.side, 'player');
+    view.setView(o.side, state.settings.view === 'top' ? 'top' : 'player');
     show(null);
     fb('', '');
     advance();
@@ -7288,7 +7288,7 @@
       const solverSide = -pre.side;
       view.setBoard(piecesOf(pre), null);
       view.setHighlights({}); view.setArrows([]);
-      view.setView(solverSide === WHITE ? 'white' : 'black', 'player');
+      view.setView(solverSide === WHITE ? 'white' : 'black', state.settings.view === 'top' ? 'top' : 'player');
       const num = list && list.length > 1 ? t('learn.pz.nOf', { n: S.idx + 1, of: list.length }) : SET ? t('learn.pz.nOf', { n: SET.order.indexOf(pz) + 1, of: SET.order.length }) : '';
       $('pz-eyebrow').textContent = (num ? num + ' · ' : arg.daily ? t('learn.dailyPuzzle') + ' · ' : '') + t('learn.pz.rated', { n: pz.rating });
       // Every text follows what the puzzle asks: a checkmate puzzle says so wherever it is opened.
