@@ -58,6 +58,12 @@ assert.strictEqual(s.stats.puzzles.seen.length, 200);
   assert.strictEqual(PG.puzzleFinished(w, pz, false, { daily: true }, day(2)).ratingDelta, to - from);
   PG.puzzleFinished(w, pz, true, null, day(2));
   assert.strictEqual(PG.puzzleRating(w, pz, false), w.stats.puzzles.rating, 'a puzzle solved once costs nothing');
+  // a puzzle missed once and come back (a set brings it round again) is not rated twice, so Solution warns of no cost
+  const m = { id: 'missed-once', rating: 700 };
+  PG.puzzleFinished(w, m, false, null, day(2));
+  const r = w.stats.puzzles.rating;
+  assert.strictEqual(PG.puzzleRating(w, m, false), r, 'a puzzle missed once costs nothing more');
+  assert.strictEqual(PG.puzzleFinished(w, m, false, null, day(2)).ratingDelta, 0);
 }
 
 // Lessons: mastery at 80% first-try, chapter achievements, spaced reviews.
