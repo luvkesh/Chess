@@ -145,7 +145,14 @@ function ChacklateBoard2D(host, options) {
   };
   boardEl.addEventListener('pointerup', (e) => endPress(e, false));
   boardEl.addEventListener('pointercancel', (e) => endPress(e, true));
-  // Keyboard: arrow keys walk the squares, Enter or Space taps the one in focus.
+  // Keyboard: arrow keys walk the squares, Enter or Space taps the one in focus. A square
+  // focused any other way (a screen reader's cursor, a click) is where the arrows go on from.
+  boardEl.addEventListener('focusin', (e) => {
+    const c = e.target.closest && e.target.closest('.b2-sq');
+    if (!c || +c.dataset.sq === focusSq) return;
+    focusSq = +c.dataset.sq;
+    for (const x of cells) x.tabIndex = x === c ? 0 : -1;
+  });
   boardEl.addEventListener('keydown', (e) => {
     const step = { ArrowUp: 8, ArrowDown: -8, ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (step !== undefined) {
