@@ -568,14 +568,14 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
 .faces img + img { margin-inline-start: -34%; }
 .faces img:nth-child(2) { z-index: 2; transform: translateY(-10%) scale(1.08); }
 details.more { margin: 14px 0 0; border-top: 1px solid var(--m-rim-soft); padding-top: 10px; }
-details.more > summary { cursor: pointer; list-style: none; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 18px; color: var(--m-sub); display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+details.more > summary { cursor: pointer; list-style: none; font-family: var(--serif); font-weight: 600; font-size: 18px; color: var(--m-sub); display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::before { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--m-gold); border-bottom: 2px solid var(--m-gold); transform: rotate(-45deg); transition: transform .2s; }
 details.more[open] > summary::before { transform: rotate(45deg); }
 details.more .field { margin-top: 8px; }
 .center { text-align: center; }
 .fine.center { margin: 10px auto 0; color: var(--m-sub); font-size: 15px; }
-.sh-sub2 { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 20px; color: var(--m-cream); margin: 0 0 10px; }
+.sh-sub2 { font-family: var(--serif); font-weight: 600; font-size: 20px; color: var(--m-cream); margin: 0 0 10px; }
 .codeline img.sm { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; }
 .vcard .rec { margin-top: 6px; font-size: 14.5px; color: var(--m-gold); opacity: .9; }
 .vbody .rs-card { margin-top: 10px; background: rgba(0,0,0,.18); border: 1px solid var(--m-rim-soft); border-radius: 16px; padding: 16px 18px; }
