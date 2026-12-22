@@ -2914,7 +2914,14 @@
         },
         {
           "say": "A skewer is a pin in reverse: the valuable piece is in front. It must move, and the piece behind it is lost.",
-          "fen": "8/8/8/k7/8/8/8/1K5r w - - 0 1"
+          "fen": "8/8/8/2k4r/8/8/8/R5K1 w - - 0 1",
+          "play": [
+            "a1a5"
+          ],
+          "marks": [
+            "c5",
+            "h5"
+          ]
         }
       ],
       "exercises": [
@@ -6325,6 +6332,9 @@
         {
           "say": "You won a piece. Now the job is to turn that extra piece into a win, calmly and safely.",
           "fen": "r1bq1bnr/1pppkppp/4p3/pBn5/3PP3/2N2N2/PPP2PPP/R1BQK2R w KQ - 1 6",
+          "play": [
+            "d4c5"
+          ],
           "marks": [
             "e7"
           ]
@@ -7226,8 +7236,14 @@
         {
           "say": "Capture the attacker when you safely can. It is often the cleanest defence.",
           "fen": "r3k2r/ppp1nppp/3q1n2/3pN3/6b1/P1N5/PBPPPPPP/2RQKB1R b Kkq - 2 9",
+          "arrows": [
+            [
+              "d6",
+              "e5"
+            ]
+          ],
           "marks": [
-            "c1"
+            "e5"
           ]
         },
         {
@@ -7494,7 +7510,7 @@
         {
           "type": "mate",
           "prompt": "Smothered mate: checkmate with the knight.",
-          "fen": "kr6/pp6/8/3N4/8/8/8/1K6 w - - 0 1",
+          "fen": "6rk/6pp/3N4/8/8/8/8/1K6 w - - 0 1",
           "hints": [
             "The king is boxed in by its own pieces.",
             "Jump to f7."
