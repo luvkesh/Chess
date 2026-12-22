@@ -1145,6 +1145,9 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .actionbar :is(.btn.primary, .btn.gold), .actionbar :is(.btn.primary, .btn.gold):hover:not(:disabled) { background: var(--gold-grad); border-color: var(--gold-rim); }
 .actionbar .btn.warn { border-color: rgba(255, 122, 110, 0.6); color: #ffd6d1; }
 .actionbar .sep { width: 1px; height: 24px; background: var(--line-2); margin: 0 4px; flex: none; }
+/* no transition (the reduced-motion rule gives every element a 0.01 ms one): applyInsets measures the bar right
+   after taking .tight off, and a gap or margin still easing from its tight value hid Resign past the bar's end */
+.actionbar, .actionbar .sep { transition: none; }
 .evalbar { position: absolute; left: max(16px, var(--safe-l)); top: 50%; transform: translateY(-50%); width: 12px; height: min(46vh, 420px); border-radius: 999px; overflow: hidden; background: #2b2420; border: 1px solid var(--line-2); z-index: 6; }
 .evalbar i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #fffaf0, #e8dccb); transition: height .6s var(--ease); }
 .graph { width: 100%; height: 110px; display: block; cursor: pointer; flex: none; }
@@ -1967,7 +1970,6 @@ body.ingame:has(#modals .modal) .guide { display: none; }
 .actionbar.tight .btn { padding: 0 12px; }
 /* phones on their side (667 x 375): when the icons alone still run past the bar, they sit closer so Resign is not hidden past its end */
 @media (max-width: 900px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .actionbar.tight .btn { padding: 0 7px; } }
-@media (max-width: 600px) and (orientation: landscape) { .actionbar.tight .btn { padding: 0 3px; } }   /* 568 x 320 */
 /* Short landscape windows (a laptop at 200% zoom is 640 x 400): the icon-only bar still ran past its
    edge and hid Draw and Resign; slimmer buttons fit all of them. The mini-games' score row needs the
    room its Back label took, which ran Settings off the window. Lesson step dots fit the narrow panel. */
@@ -1977,6 +1979,8 @@ body.ingame:has(#modals .modal) .guide { display: none; }
   .hud-top:has(.mini-stats) .backbtn { padding: 0 12px; }
   .lesson footer .dots { gap: 6px; } .lesson footer .dots i { width: 10px; height: 10px; }   /* the nine-step xiangqi lessons cut their first dot */
 }
+/* 568 x 320: closer still (after the block above, whose 7 px would win otherwise and hide Resign) */
+@media (max-width: 600px) and (orientation: landscape) { .actionbar.tight .btn { padding: 0 3px; } }
 /* Landscape phones: an item's picture sits beside its words (stacked, the picture filled the whole window) */
 @media (max-height: 500px) and (orientation: landscape) {
   .museum { grid-template-columns: minmax(0, 0.85fr) 1fr; gap: 16px; }
