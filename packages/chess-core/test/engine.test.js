@@ -303,6 +303,49 @@ console.log('three-check ok');
 }
 console.log('san round trip ok');
 
+// Round 2 retest. The move box reads what players type loosely, when it can mean only one move.
+{
+  const st = new E.Pos(); st.load(E.START_FEN);
+  for (const [t, u] of [['nf3', 'g1f3'], ['NF3', 'g1f3'], ['E4', 'e2e4'], ['E2E4', 'e2e4'], ['e2 e4', 'e2e4'], ['Pe4', 'e2e4'],
+    ['1. e4', 'e2e4'], ['1.e4', 'e2e4'], ['\uFF45\uFF14', 'e2e4'], ['\uFF2E\uFF46\uFF13', 'g1f3'], ['e\u0664', 'e2e4'], ['e\u096A', 'e2e4'], ['ng1f3', 'g1f3'], ['B4', 'b2b4'], ['B2B4', 'b2b4']]) {
+    assert.strictEqual(E.uci(st.parseMove(t)), u, t);
+  }
+  // A capital piece letter stays a piece: "Bb4" is never the pawn move b2-b4.
+  for (const t of ['Bb4', 'Ke2', 'e2e5', 'Nd2', '1...e5']) assert.strictEqual(st.parseMove(t), null, t);
+  const cs = new E.Pos(); cs.load('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
+  for (const t of ['o-o', 'oo', 'OO', 'O\u2013O', 'O\u2011O', '0\u20140', 'o-o+']) assert.strictEqual(E.uci(cs.parseMove(t)), 'e1g1', t);
+  for (const t of ['o-o-o', 'ooo', 'O\u2013O\u2013O']) assert.strictEqual(E.uci(cs.parseMove(t)), 'e1c1', t);
+  const lb = new E.Pos(); lb.load('k7/8/8/8/8/8/8/2B4K w - - 0 1');
+  for (const t of ['bb2', 'BB2', 'bc1b2']) assert.strictEqual(E.uci(lb.parseMove(t)), 'c1b2', t);
+  const pr = new E.Pos(); pr.load('1n2k3/P7/8/8/8/8/8/4K3 w - - 0 1');
+  for (const [t, u] of [['A8=Q', 'a7a8q'], ['a8q', 'a7a8q'], ['A8N', 'a7a8n'], ['AXB8=r', 'a7b8r']]) assert.strictEqual(E.uci(pr.parseMove(t)), u, t);
+  // Every legal move typed all in lower case is that move, or (only for a bishop, whose b is also a
+  // file) a pawn move to the same square; never anything else.
+  let seed = 11; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  for (let r = 0; r < 6; r++) {
+    const gm = new E.Game();
+    while (!gm.outcome && gm.moves.length < 120) {
+      for (const m of gm.legal) {
+        const san = gm.pos.san(m, gm.legal), got = gm.pos.parseMove(san.toLowerCase(), gm.legal);
+        if (got !== m) assert.ok(san[0] === 'B' && got !== null && (got >> 7 & 127) === (m >> 7 & 127), san + ' ' + gm.pos.fen());
+      }
+      gm.play(gm.legal[Math.floor(rnd() * gm.legal.length)]);
+    }
+  }
+  // Chaturanga's move list writes M (Mantri) and G (Gaja): typed back, they are those moves.
+  for (let r = 0; r < 3; r++) {
+    const gm = new E.Game(E.VARIANTS.chaturanga.start);
+    while (!gm.outcome && gm.moves.length < 120) {
+      for (const m of gm.legal) {
+        const shown = gm.pos.san(m, gm.legal).replace(/^Q/, 'M').replace(/^B/, 'G').replace(/=Q/, '=M');
+        assert.strictEqual(gm.pos.parseMove(shown, gm.legal), m, shown + ' ' + gm.pos.fen());
+      }
+      gm.play(gm.legal[Math.floor(rnd() * gm.legal.length)]);
+    }
+  }
+}
+console.log('loose typing ok');
+
 // Retest 2026-11-13. The lower levels score every root move and add noise. A move whose search was
 // cut off by the clock used to score 0, so a level that was behind (every real score negative)
 // picked among the cut-off moves at random. Black here is a rook down: even with almost no time the

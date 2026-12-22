@@ -2149,6 +2149,7 @@ function ChacklateScene(canvas, options) {
     if (cam.intro && cam.intro.keys) { endIntro(true); return; }
     if (cine) { skipCine(); return; }
     if (celebrating()) { calmAll(); return; }
+    if (e.button > 0) return;   // a right or middle click picks up nothing (the flat board does the same)
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pointers.size === 1) {

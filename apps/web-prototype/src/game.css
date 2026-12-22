@@ -2043,6 +2043,7 @@ body.ingame .board2d { display: block; }
 /* the squares keep a-to-h order in Arabic and Urdu too (a right-to-left grid mirrored the board and put arrows on the wrong squares) */
 .b2-board { direction: ltr; display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden;
   box-shadow: 0 0 0 3px #3a2416, 0 0 0 4px rgba(232, 194, 122, 0.55), 0 24px 60px rgba(0, 0, 0, 0.55); touch-action: none; user-select: none; }
+.b2-row { display: contents; }
 .b2-sq { position: relative; display: grid; place-items: center; border: 0; padding: 0; margin: 0; min-width: 0; aspect-ratio: 1; cursor: pointer; font: inherit; color: inherit; }
 .b2-sq.lt { background: #ecd9b8; } .b2-sq.dk { background: #a8744a; }
 .b2-sq:focus-visible { outline: 3px solid #2fd8ff; outline-offset: -3px; z-index: 2; }
