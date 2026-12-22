@@ -81,13 +81,13 @@
       case 'reported': return app.toast(t('account.reported'));
       case 'banned':
         setAccount({ token: '' });
-        app.toast(t('account.suspended', { reason: m.reason }), 'bad');
+        app.toast(t('account.suspended', { reason: app.esc(m.reason) }), 'bad');
         return;
       case 'deleted':
         setAccount({ token: '', guest: true, ent: null }); app.setEntitlements(null); app.save();
         app.toast(t('account.deleted'));
         return;
-      case 'error': return app.toast(m.message, 'bad');
+      case 'error': return app.toast(app.esc(m.message), 'bad');
     }
   }
 
@@ -137,7 +137,7 @@
     if (!base()) { el.innerHTML = '<p class="muted">' + t('account.needServer') + '</p>'; return; }
     if (!ready || !me) { el.innerHTML = '<p class="muted">' + t('account.connecting', { server: esc(base()) }) + '</p>'; return; }
     const r = ratings || {};
-    const rating = (p) => r[p] ? '<div class="mini glass"><div class="eyebrow">' + p + '</div><b>' + r[p].rating + (r[p].games < 5 ? '?' : '') + '</b><small class="muted">' + r[p].games + ' games</small></div>' : '';
+    const rating = (p) => r[p] ? '<div class="mini glass"><div class="eyebrow">' + p + '</div><b>' + esc(r[p].rating) + (r[p].games < 5 ? '?' : '') + '</b><small class="muted">' + esc(r[p].games) + ' games</small></div>' : '';
     el.innerHTML =
       '<div class="acct-row">' + app.avatarHtml('sm') + '<div class="grow"><b>' + esc(me.name) + '</b><div class="muted fs-s">' + (me.guest ? t('account.guest') : t('account.signedIn')) + '</div></div>' +
       (me.guest ? '' : '<button class="btn small" id="ac-out">' + t('account.signOut') + '</button>') + '</div>' +
