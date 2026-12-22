@@ -2945,9 +2945,12 @@ function ChacklateScene(canvas, options) {
     // Whatever the old item's materials used and the new one doesn't comes off the GPU too.
     function drop(b) {
       const free = () => {
-        const old = texturesOf(b.scene);
+        const old = heldBy(b.scene);
         b.dispose();
-        releaseTextures(old, built && built !== b ? texturesOf(built.scene) : new Set());
+        // kept: what the next item and the table itself use (a dispose frees it in both renderers)
+        const keep = { tex: texturesOf(scene), geo: geometriesOf(scene) };
+        if (built && built !== b) { texturesOf(built.scene, keep.tex); geometriesOf(built.scene, keep.geo); }
+        releaseTextures(old.tex, keep.tex); releaseGeometries(old.geo, keep.geo);
         W.trimEnvironments(r, 1, built && built !== b ? [built.scene.environment] : []);
       };
       if (b.compiling) b.compiling.then(free); else free();
