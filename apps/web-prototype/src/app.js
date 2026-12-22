@@ -2011,7 +2011,7 @@
     const m = modal('<div class="result-hero">' + (who ? faceImg(who) : '<img class="portrait" src="' + medal('emblem:crown', '#ffd27a', '#b8862b') + '" alt="">') +
       '<span class="result-badge">' + t('common.premium') + '</span><h2 class="result-title">' + t('store.more.title') + '</h2><p class="sub">' + esc(why) + ' ' + t('store.more.sub') + '</p>' +
       '<div class="row mid"><button class="btn" data-close>' + t('common.ok') + '</button><button class="btn primary" id="pm-store">' + icon('crown') + ' ' + t('store.more.see') + '</button></div></div>');
-    m.querySelector('#pm-store').onclick = () => { m.close(); go('store'); };
+    m.querySelector('#pm-store').onclick = () => { m.close(); go('store', 'premium'); };
   }
   function quickPlay() {
     if (netOn()) { ChacklateNet.quickMatch('5+3'); return; }
@@ -3256,7 +3256,7 @@
   const canAcquire = (it) => it.unlock.type === 'premium' || (it.unlock.type === 'season' && it.unlock.track === 'pass');
   const coinsNow = (it) => PG.coinOffer(state.progress, it).ok;   // a level reward in reach of the player's Choco Coins
   function acquire(it, after) {
-    if (coinsNow(it)) buyWithCoins(it, after); else if (it.unlock.type === 'season') go('season'); else go('store');
+    if (coinsNow(it)) buyWithCoins(it, after); else if (it.unlock.type === 'season') go('season'); else go('store', 'premium');
   }
   // How to get an earned item, in a child's words, and where to go to do it.
   function howToGet(it) {
@@ -3271,7 +3271,7 @@
       return { text: e ? t('collection.get.journey', { coach: eraCoach(e).name, era: eraName(e) }) : unlockText(it) + '.', go: e ? ['era', e.id] : ['journey'], label: t('collection.get.goThere') };
     }
     if (u.type === 'season') return { text: t(u.track === 'pass' ? 'collection.get.seasonPass' : 'collection.get.season', { n: u.tier }), go: ['season'], label: t('collection.get.seeSeason') };
-    if (u.type === 'premium') return { text: t('collection.get.premium'), go: ['store'], label: t('collection.get.seePremium') };
+    if (u.type === 'premium') return { text: t('collection.get.premium'), go: ['store', 'premium'], label: t('collection.get.seePremium') };
     return { text: t('collection.get.yours'), go: null };
   }
   function equipItem(it, after) {
@@ -3883,6 +3883,8 @@
     renderCoins();
     render();
     if (focus === 'coins') $('st-coins').scrollIntoView({ block: 'start' });
+    // a Premium item or a Premium question opens on the plans, past the coin shop
+    else if (focus === 'premium' || (focus && focus.startsWith('pass.'))) $('st-body').previousElementSibling.scrollIntoView({ block: 'start' });
     if (netOn()) ChacklateNet.api('/api/store').then((r) => { remote = r; if (state.screen === 'store') render(); }).catch(() => {});
     return {};
   };
