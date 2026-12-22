@@ -1327,6 +1327,10 @@
       if (go('lesson', a) === false) go(home, home === 'variant' ? a.variant : undefined);
       return;
     }
+    if (r.name === 'drill') {
+      if (go('drill', r.arg) === false) { const o = OPENINGS.find((x) => x.id === r.arg); go('openings', o ? o.side : 'white'); }
+      return;
+    }
     if (r.name === 'store' && r.arg === 'coins') { go('store', 'coins'); return; }
     go(r.name, r.arg);
   }
@@ -1422,6 +1426,8 @@
     }
     // Premium lessons and trainers stay shut whichever link leads there (puzzles, reviews, the rule book, Progress)
     if (name === 'lesson') { const lk = lockedLesson(arg); if (lk) { premiumModal(arg && arg.trainer ? t('learn.tr.usedWhy', { title: lk.title }) : t('learn.lockedLesson', { title: lk.title, n: lk.chapter }), COACH); return false; } }
+    // and so do Premium opening lines (the lab's list disables them; a link or Back reaches them too)
+    if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o && locked(o)) { premiumModal(t('collection.get.premium'), COACH); return false; } }
     if (arg === undefined && name === state.screen) {
       // A refresh of the screen on show (after a sync, say). Game screens keep their state.
       if (KIND[name] === 'hud') { renderNav(); return; }
@@ -3191,7 +3197,7 @@
     if (o) {
       const w = o.result === '1-0' ? WHITE : o.result === '0-1' ? BLACK : 0;
       ok = w === me || (!w && d.goal === 'draw');
-      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? t('learn.dj.mated') : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
+      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? (o.reason === 'checkmate' ? t('learn.dj.mated') : REASON_TEXT[o.reason] || t('learn.dj.notThisTime')) : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
     } else if (info && info.captured && Math.sign(info.captured) === me && Math.abs(info.captured) === E.P && d.goal === 'promote') { ok = false; why = t('learn.dj.pawnLost'); }
     else if (info && info.promo && Math.sign(info.mover) === me && d.goal === 'promote') {
       ok = !C.isHanging(g.pos, E.to88(info.to));
@@ -6755,9 +6761,9 @@
       }
       if (x.blind) {
         $('ls-content').insertAdjacentHTML('beforeend', '<div class="tr-blind" id="ls-blind"><span class="pill" id="ls-peekc">' + icon('eye') + ' ' + esc(t('learn.tr.remember', { n: x.blind })) + '</span><button class="btn small" id="ls-peek" hidden>' + icon('eye') + ' ' + t('learn.tr.peek') + '</button></div>');
-        const hide = () => { if (state.screen !== 'lesson' || ex[S.i] !== x || S.answered) return; S.hidden = true; view.setBoard([], null); $('ls-peekc').textContent = t('learn.tr.hidden'); $('ls-peek').hidden = false; };
+        const hide = () => { if (state.screen !== 'lesson' || ex[S.i] !== x || S.answered) return; S.hidden = true; view.setBoard([], null); $('ls-peekc').hidden = false; $('ls-peekc').textContent = t('learn.tr.hidden'); $('ls-peek').hidden = false; };
         S.peekT = setTimeout(hide, x.blind * 1000 + 700);
-        $('ls-peek').onclick = () => { if (S.answered || !S.hidden) return; S.tries++; S.hidden = false; view.setBoard(piecesOf(S.pos), null); clearTimeout(S.peekT); S.peekT = setTimeout(hide, 1500); AU.play('coach'); };
+        $('ls-peek').onclick = () => { if (S.answered || !S.hidden) return; S.tries++; S.hidden = false; $('ls-peekc').hidden = true; view.setBoard(piecesOf(S.pos), null); clearTimeout(S.peekT); S.peekT = setTimeout(hide, 1500); AU.play('coach'); };
       }
       if (x.seconds) {
         let left = x.seconds;
@@ -6803,7 +6809,7 @@
     }
     // a trainer item answered by its buttons or its clock: the main button moves on
     function finishedEx() { $('ls-next').textContent = S.i === ex.length - 1 ? t('learn.ls.finish') : t('common.next'); dots(); }
-    function fb(kind, text) { const el = $('ls-fb'); if (el) { el.innerHTML = newWords(null, text, wordsLesson || test || kind === 'hint') + '<div class="feedback ' + kind + '">' + esc(text) + '</div>'; gloss(el.querySelector('.feedback')); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } const pk = S.answered && $('ls-peek'); if (pk) pk.hidden = true; }
+    function fb(kind, text) { const el = $('ls-fb'); if (el) { el.innerHTML = newWords(null, text, wordsLesson || test || kind === 'hint') + '<div class="feedback ' + kind + '">' + esc(text) + '</div>'; gloss(el.querySelector('.feedback')); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } if (S.answered) for (const id of ['ls-peek', 'ls-peekc']) { const el = $(id); if (el) el.hidden = true; } }
     function exSquare(sq) {
       const x = ex[S.i];
       if (S.answered || S.wait) return;
@@ -6913,6 +6919,7 @@
         const now = $('ls-fb');
         if (!now || now.dataset.wait !== tok) return;   // the player has moved on
         S.wait = false; delete now.dataset.wait;
+        if (S.answered) return;   // the clock ran out while the engine looked: "Time's up" stands
         const ck = r && r.check;
         if (!x.checked && ck && (ck.grade === 'excellent' || ck.grade === 'good')) { good(t('learn.tr.alsoGood')); return; }
         const w = ck ? M.warning(ck) : null;
@@ -7078,6 +7085,8 @@
       '<aside class="lesson glass"><header>' + faceImg(COACH) + '<div><div class="eyebrow">' + t(o.side === 'white' ? 'learn.dr.white' : 'learn.dr.black') + '</div><h3>' + esc(o.name) + '</h3></div></header><div class="content">' +
       '<p class="say">' + esc(o.summary) + '</p><ul class="ideas">' + o.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') + '</ul><div class="drill-moves" id="dr-moves"></div><div id="dr-fb"></div></div>' +
       '<footer><button class="btn" id="dr-hint">' + icon('hint') + ' ' + t('play.btn.hint') + '</button><button class="btn" id="dr-reset">' + icon('refresh') + ' ' + t('learn.dr.restart') + '</button><div class="grow"></div><button class="btn primary" id="dr-play" hidden>' + icon('play') + ' ' + t('learn.rv.fromHere') + '</button></footer></aside>');
+    // a move still on its way from a drill that was restarted or left must not land on the new one
+    const box = $('dr-moves'), live = () => state.screen === 'drill' && $('dr-moves') === box;
     $('dr-back').onclick = () => { AU.play('tap'); goBack(() => go('openings', o.side)); };
     $('dr-set').onclick = () => settingsModal();
     const fb = (kind, t) => { $('dr-fb').innerHTML = t ? newWords(null, t) + '<div class="feedback ' + kind + '">' + esc(t) + '</div>' : ''; gloss($('dr-fb').querySelector('.feedback')); };
@@ -7097,11 +7106,11 @@
       if (S.g.pos.side === me) return;
       S.busy = true;
       setTimeout(() => {
-        if (state.screen !== 'drill') return;
+        if (!live()) return;
         const info = S.g.playText(o.moves[S.i]);
         const note = o.notes[S.i];
         S.i++;
-        quickMove(info, () => { S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
+        quickMove(info, () => { if (!live()) return; S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
       }, 450);
     }
     function finish() {
@@ -7134,7 +7143,7 @@
       S.i++;
       AU.play(info.captured ? 'capture' : info.rook ? 'castle' : 'move');
       if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + I18N.text(o.notes[S.i - 1])); else fb('ok', info.san + '. ' + t('learn.ls.wellPlayed'));
-      quickMove(info, () => { show(info); advance(); });
+      quickMove(info, () => { if (!live()) return; show(info); advance(); });
       return true;
     }
     setHooks({
