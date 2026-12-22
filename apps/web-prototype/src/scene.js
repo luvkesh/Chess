@@ -99,7 +99,11 @@ function ChacklateScene(canvas, options) {
   // what the pieces hold on the GPU, before they are rebuilt; release(...) lets go of what the
   // table no longer draws
   const heldBy = (root) => ({ tex: texturesOf(root), geo: geometriesOf(root) });
-  function releaseHeld(was) { releaseTextures(was.tex, texturesOf(scene)); releaseGeometries(was.geo, geometriesOf(scene)); }
+  // (what the museum's live stage shows stays too: a dispose frees it in both renderers)
+  function releaseHeld(was) {
+    releaseTextures(was.tex, texturesOf(stageScene, texturesOf(scene)));
+    releaseGeometries(was.geo, geometriesOf(stageScene, geometriesOf(scene)));
+  }
 
   // ------------------------------------------------------------------ scene graph
   const scene = new THREE.Scene();
