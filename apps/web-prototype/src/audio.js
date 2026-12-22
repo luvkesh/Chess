@@ -994,7 +994,9 @@ function ChacklateAudio() {
   const words = (who, text) => {
     if (who === 'priya' || here().id === 'en') return line(who === 'rooky' ? inVoice(text, 'words/rooky/' + voiceKey(text) + '.mp3') : 'words/' + who + '/' + voiceKey(text) + '.mp3', text, 'words', who === 'priya' ? 'hi' : 'en');
     const said = inLang(text);
-    return line('words/' + here().id + '/' + who + '/' + voiceKey(said) + '.mp3', said, 'words', here().id);
+    // a word kept as it is in this language (J'adoube!) has no recording of its own: Rooky's says it
+    const own = said === text && who === 'rooky' ? ['words/rooky/' + voiceKey(text) + '.mp3'] : [];
+    return line(['words/' + here().id + '/' + who + '/' + voiceKey(said) + '.mp3'].concat(own), said, 'words', here().id);
   };
   // An era's story, read by that era's friend (tale/<era>/<key>.mp3, recorded by tools/voice/record-tales.py).
   const tale = (era, text) => { const said = inLang(text); return line(localUrl('tale/' + era + '/' + voiceKey(said) + '.mp3'), said, 'tale', here().id); };
