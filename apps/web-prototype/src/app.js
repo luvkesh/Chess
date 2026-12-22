@@ -1446,7 +1446,7 @@
     const rect = (sel) => { const el = document.querySelector('#screens ' + sel); return el && el.offsetParent !== null ? el.getBoundingClientRect() : null; };
     if (kind === 'hero') { const m = document.querySelector('#screens .motto'); ins.top = m ? m.getBoundingClientRect().bottom - 4 : $('topnav').getBoundingClientRect().bottom; }
     else if (kind === 'hud') {
-      const side = rect('.side') || rect('.lesson');
+      const side = rect('.rulebook') || rect('.side') || rect('.lesson');   // the rule book stands over the side panel, taller on iPads
       // The button bar shares the width left of the side panel: where its words do not fit
       // (about 1024-1200 px) it shows icons only, as on phones, instead of hiding Draw and
       // Resign past its edge.
@@ -4564,7 +4564,7 @@
     $('g-rules').setAttribute('aria-expanded', String(open));
     $('g-rules').classList.toggle('on', open);
     let el = $('rulebook');
-    if (!open) { if (el) el.remove(); return; }
+    if (!open) { if (el) el.remove(); applyInsets(); return; }
     if (!el) {
       el = document.createElement('aside');
       el.id = 'rulebook';
@@ -4573,6 +4573,7 @@
       $('side').after(el);
     }
     renderRuleBook();
+    applyInsets();   // Rooky steps above the rule book, not onto its close button
     const first = el.querySelector('.x'); if (first) first.focus({ preventScroll: true });
   }
   function renderRuleBook() {

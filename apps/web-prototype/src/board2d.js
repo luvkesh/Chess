@@ -78,11 +78,23 @@ function ChacklateBoard2D(host, options) {
     const W = innerWidth, H = innerHeight;
     const cap = opts.caption ? 28 : 0;
     const w = Math.max(120, W - insets.left - insets.right - 24), h = Math.max(120, H - insets.top - insets.bottom - 24 - cap);
-    const size = Math.floor(Math.min(w, h, 720) / 8) * 8;
+    let size = Math.floor(Math.min(w, h, 720) / 8) * 8;
+    const at = (s) => [Math.round(insets.left + (W - insets.left - insets.right - s) / 2), Math.round(insets.top + (H - insets.top - insets.bottom - s - cap) / 2)];
+    // Rooky's round face floats by the bottom corner of the table: a board as tall as the room
+    // (iPads in landscape, laptops, panels without a button bar) steps in so he is not on h1
+    const face = document.querySelector('#guide:not(.off):not([hidden]) #gd-show');
+    const f = face && face.getBoundingClientRect();
+    if (f && f.width) {
+      const hits = (s) => { const [l, t] = at(s); return l < f.right + 6 && l + s > f.left - 6 && t < f.bottom + 6 && t + s > f.top - 6; };
+      let s = size;
+      while (s > size * 0.85 && hits(s)) s -= 8;
+      if (!hits(s)) size = s;   // never more than a little smaller: else he stays where he is
+    }
+    const [left, top] = at(size);
     wrap.style.width = size + 'px';
     wrap.style.setProperty('--b2', size / 8 + 'px');
-    wrap.style.left = Math.round(insets.left + (W - insets.left - insets.right - size) / 2) + 'px';
-    wrap.style.top = Math.round(insets.top + (H - insets.top - insets.bottom - size - cap) / 2) + 'px';
+    wrap.style.left = left + 'px';
+    wrap.style.top = top + 'px';
   }
   addEventListener('resize', place);
 
