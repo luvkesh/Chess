@@ -4496,8 +4496,8 @@
       (local || dojo ? '' : '<button class="btn" id="g-draw">' + icon('draw') + '<span class="lbl">' + t('play.btn.draw') + '</span></button>') +
       '<button class="btn" id="g-resign">' + icon('flag') + '<span class="lbl">' + t('play.btn.resign') + '</span></button>' +
       '<button class="btn primary" id="g-claim" hidden>' + t('play.btn.claim') + '</button>' +
-      '<button class="btn primary" id="g-review" hidden>' + icon('star') + '<span>' + t('play.btn.review') + '</span></button>' +
-      '<button class="btn" id="g-new" hidden>' + icon('play') + '<span>' + t('play.btn.new') + '</span></button>' +
+      '<button class="btn primary" id="g-review" hidden>' + icon('star') + '<span class="lbl">' + t('play.btn.review') + '</span></button>' +
+      '<button class="btn" id="g-new" hidden>' + icon('play') + '<span class="lbl">' + t('play.btn.new') + '</span></button>' +
       '<button class="btn" id="g-explore" hidden>' + icon('compass') + '<span class="lbl">' + t('play.btn.explore') + '</span></button>' +
       '</div>');
     const gv = variantOfGame(G.g);
@@ -5816,7 +5816,8 @@
       text = G.kind === 'local' ? t(g.pos.side === WHITE ? 'play.chip.whiteToMove' : 'play.chip.blackToMove') : t('play.chip.yourMove');
       if (g.pos.inCheck()) { text = t('play.chip.check') + ' ' + text; chip.classList.add('check'); }
     }
-    chip.textContent = text;
+    // in a span, so a chip too long for a phone ends in an ellipsis (game.css) rather than a cut word
+    if (chip.textContent !== text) { chip.innerHTML = ''; const sp = document.createElement('span'); sp.textContent = text; chip.appendChild(sp); }
     // buttons
     const done = !!g.outcome;
     const set = (id, dis) => { const b = $(id); if (b) b.disabled = dis; };
