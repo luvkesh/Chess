@@ -413,6 +413,8 @@ function ChacklateCoach(E, strings) {
       replay.make(m);
       const next = evals[i + 1];
       ply.refutation = next.best ? facts(replay, next.best) : null;
+      // another move that mates as fast as the engine's choice (two ways to mate in one) is just as good
+      if (!ply.isBest && evals[i].mate > 0 && (ply.facts.mate ? evals[i].mate === 1 : next.mate < 0 && -next.mate === evals[i].mate - 1)) ply.isBest = true;
       const before = evals[i].cp, after = -next.cp;   // both from the mover's point of view
       ply.cpBefore = before * ply.side; ply.cpAfter = after * ply.side;   // White's point of view, for the graph
       const wpB = winProb(before), wpA = winProb(after);

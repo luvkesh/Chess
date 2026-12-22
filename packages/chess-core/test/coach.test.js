@@ -109,4 +109,11 @@ console.log('coach chaturanga ok');
   assert.strictEqual(C.mateOf(m2, -(30000 - 1)), 0, 'White is not getting mated');
   assert.strictEqual(m2.fen(), fen);
 }
+// Review: two ways to mate in one, and the player took the other one: a best move, nothing missed.
+{
+  const fen = '6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1';
+  const best = E.uci(E.search(E.positionFrom(fen, []), { timeMs: 100, quiesce: true }).move);
+  const rv = C.review(fen, [best === 'a1a8' ? 'b1b8' : 'a1a8'], { timeMs: 80 });
+  assert(rv.plies[0].isBest && rv.plies[0].cls === 'best' && !/missed|mate in/.test(rv.plies[0].text), JSON.stringify(rv.plies[0].text));
+}
 console.log('coach proven mates ok');
