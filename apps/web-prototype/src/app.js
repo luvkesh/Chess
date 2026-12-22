@@ -317,7 +317,7 @@
       // That tab's language brought its game-calls voice: this tab's language picks its own.
       if (cur.settings.lang !== lang) { st.voiceCalls = callsFor(lang, cur.settings.voiceCalls); oneVoice(st); }
       // Started again in the other tab: the game left here goes too.
-      if (st.resetAt && st.resetAt !== wasReset) { state.game = null; saved.game = null; if (!document.querySelector('.modal')) go('home'); }
+      if (st.resetAt && st.resetAt !== wasReset) { state.game = null; saved.game = null; state.xq = null; saved.xq = null; if (!document.querySelector('.modal')) go('home'); }
     }
     let p = PG.migrate(cur.progress);
     if (merge) p = mergeProgress(state.progress, p);
@@ -4410,6 +4410,7 @@
     PG.mergeLessons(state.progress, LESSONS.lessons);
     PG.setSeason(state.progress);
     state.game = null; saved.game = null;
+    state.xq = null; saved.xq = null;   // a Xiangqi game left on the table goes too
     state.settings.name = 'You';
     state.settings.resetAt = Date.now();   // tells another open tab to drop its game too
     delete state.settings.club; delete state.settings.netName; delete state.settings.ageKid;
