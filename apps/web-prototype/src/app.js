@@ -5079,7 +5079,8 @@
       (m.kind === 'hint' && G.hintStep < 3 && !G.g.outcome ? btn('hint-more', t('play.coach.anotherHint')) : '') +
       (m.kind === 'chance' && m.show ? btn('hint', t('play.coach.showMe')) : '') +
       (m.steps ? btn('think-show', t('play.coach.showLine')) : '') +
-      (m.kind === 'mentor' || m.steps || m.kind === 'chance' ? btn('practice', t('play.coach.practice')) : '') +
+      // "Try it" only where there is something to try ("No big chance right now" has nothing)
+      (m.kind === 'mentor' || m.steps || (m.kind === 'chance' && (m.show || (m.arrows || []).length)) ? btn('practice', t('play.coach.practice')) : '') +
       '</div></div></div>';
     slot.querySelectorAll('[data-coach]').forEach((b) => { b.onclick = () => coachAction(b.dataset.coach); });
     slot.querySelectorAll('[data-term]').forEach((b) => { b.onclick = () => termPop(b.dataset.term, b); });
@@ -5234,7 +5235,8 @@
   function hint() {
     const G = state.game;
     if (!humanTurn()) return;
-    if (G.hintData && G.hintKey === G.g.moves.length && G.hintStep < 3) { G.hintStep++; showHintStep(); return; }
+    // the next level, or the last one again once all three are out (not back to the first)
+    if (G.hintData && G.hintKey === G.g.moves.length) { if (G.hintStep < 3) G.hintStep++; showHintStep(); return; }
     if ($('g-hint')) $('g-hint').disabled = true;
     const key = G.g.moves.length;
     lookAt(G, (lk) => {
