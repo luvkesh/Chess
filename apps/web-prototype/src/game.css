@@ -1806,6 +1806,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .tl-btn[aria-pressed="false"] { color: #a08060; }
 .tl-btn .ico { width: 17px; height: 17px; }
 @media (max-width: 1199px) { body:has(#modals .modal) .guide { display: none; } }
+/* at the table he stands in by the board, where a pop-up's buttons (Settings' Done) come: he steps out while one is open */
+body.ingame:has(#modals .modal) .guide { display: none; }
 @media (max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .guide { right: 10px; bottom: calc(76px + var(--safe-b)); }
   .guide .narrator { width: 50px; height: 50px; transition: transform .3s var(--ease), opacity .3s; }
@@ -1960,6 +1962,15 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 }
 .actionbar.tight .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out by screen readers */
 .actionbar.tight .btn { padding: 0 12px; }
+/* Short landscape windows (a laptop at 200% zoom is 640 x 400): the icon-only bar still ran past its
+   edge and hid Draw and Resign; slimmer buttons fit all of them. The mini-games' score row needs the
+   room its Back label took, which ran Settings off the window. Lesson step dots fit the narrow panel. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .actionbar.tight { gap: 0; } .actionbar.tight .btn { padding: 0 7px; } .actionbar.tight .sep { margin: 0 2px; }
+  .hud-top:has(.mini-stats) .backbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hud-top:has(.mini-stats) .backbtn { padding: 0 12px; }
+  .lesson footer .dots { gap: 6px; } .lesson footer .dots i { width: 10px; height: 10px; }   /* the nine-step xiangqi lessons cut their first dot */
+}
 /* Landscape phones: an item's picture sits beside its words (stacked, the picture filled the whole window) */
 @media (max-height: 500px) and (orientation: landscape) {
   .museum { grid-template-columns: minmax(0, 0.85fr) 1fr; gap: 16px; }
