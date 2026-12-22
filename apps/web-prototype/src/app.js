@@ -2094,10 +2094,13 @@
     new FontFace('XQ Han', 'url(' + CHACKLATE_XQ_FONT + ')', { weight: '900' }).load().then((f) => document.fonts.add(f), () => {});
   }
   function xqTable(on) {
-    if (!on) { view.setAlt(null); return null; }
+    const flat = document.body.classList.contains('flat');
+    if (!on) { view.setAlt(null); if (flat) $('nogl').hidden = true; return null; }
     xqFont();
     if (!XQ && typeof ChacklateXiangqiTable !== 'undefined' && view.three) { XQ = ChacklateXiangqiTable(THREE); XQ.bindRender(view.requestRender); }
-    if (!XQ) return null;
+    // The flat board is a chessboard: rather than chess pieces under a Xiangqi game, it steps
+    // away and the notice says 3D graphics could not start here.
+    if (!XQ) { if (flat) { view.setAlt(true); $('nogl').hidden = false; } return null; }
     XQ.setAnimations(state.settings.animations && !REDUCED());
     view.setAlt(XQ);
     if (window.__SHOT) window.__xq = XQ;
@@ -7411,7 +7414,7 @@
   SCREENS.mini = function (arg) {
     const g = MINI.game(arg && arg.id);
     if (!g) { setTimeout(() => go('minis'), 0); return {}; }
-    const level = (arg && arg.level) || miniLevel(g);
+    const level = arg && g.levels.some((x) => x[0] === arg.level) ? arg.level : miniLevel(g);   // a level the game has
     view.setAttract(false);
     view.setArrows([]);
     mount('<div class="hud-top"><button class="backbtn" id="mn-back">' + icon('back') + '<span>' + t('minis.hub.title') + '</span></button>' +
@@ -7423,7 +7426,8 @@
       '<aside class="lesson glass mini-panel"><header><img src="' + miniArt(g) + '" alt=""><div><div class="eyebrow" id="mn-eyebrow"></div><h3 id="mn-title"></h3></div></header>' +
       '<div class="content"><div id="mn-body"></div><div class="mini-timer" id="mn-timer" hidden><i></i></div><div id="mn-fb"></div></div>' +
       '<footer><span id="mn-tools"></span><div class="grow"></div><button class="btn primary" id="mn-main" hidden></button></footer></aside>');
-    const S = { over: false, used: { hints: 0, undos: 0 }, timers: [] };
+    const S = { over: false, used: { hints: 0, undos: 0 }, timers: [], gen: 0 };
+    const live = (gen) => state.screen === 'mini' && current === ctl && S.gen === gen;
     const H = {
       eyebrow(tq) { $('mn-eyebrow').textContent = tq; },
       title(tq) { $('mn-title').textContent = tq; },
@@ -7437,13 +7441,15 @@
         list.forEach(([id, , , fn]) => { $('mn-t-' + id).onclick = () => { if (!S.over) { AU.play('tap'); fn(); } }; });
       },
       main(label, fn) { const b = $('mn-main'); b.hidden = !label; if (label) { b.textContent = label; b.onclick = () => { AU.play('tap'); fn(); }; } },
-      later(fn, ms) { const id = setTimeout(() => { if (state.screen === 'mini' && current === ctl) fn(); }, ms); S.timers.push(id); },
+      later(fn, ms) { const gen = S.gen, id = setTimeout(() => { if (live(gen)) fn(); }, ms); S.timers.push(id); },
+      // a piece sliding on the table; a round restarted or left meanwhile never hears back
+      move(info, done) { const gen = S.gen; quickMove(info, () => { if (live(gen)) done(); }); },
       side(side) { view.setView(side, state.settings.view === 'top' ? 'top' : 'player'); },
-      finish: (score, o) => miniDone(g, level, score, o || {}, S),
+      finish: (score, o) => miniDone(g, level, score, o || {}, S, live),
     };
     let game = null;
     const begin = () => {
-      S.timers.forEach(clearTimeout); S.timers = [];
+      S.timers.forEach(clearTimeout); S.timers = []; S.gen++;
       S.over = false; S.used = { hints: 0, undos: 0 };
       H.fb('', ''); H.timer(null); H.main(null); H.tools([]);
       view.setArrows([]); view.setHighlights({});
@@ -7475,7 +7481,7 @@
     return ctl;
   };
   // A finished round: record it, pay for it and show the result card.
-  function miniDone(g, level, score, o, S) {
+  function miniDone(g, level, score, o, S, live) {
     if (S.over) return;
     S.over = true;
     setHooks({});
@@ -7484,8 +7490,9 @@
     celebrate(res, true);
     const tq = PG.miniToday(state.progress, g.id), cap = MINI_PAY.cap, unit = esc(miniUnit());
     if (o.won !== false && score > 0) { AU.play('win'); view.celebrate('win', -1, null, -1); } else AU.play('draw');
+    const gen = S.gen;
     setTimeout(() => {
-      if (state.screen !== 'mini') return;
+      if (!live(gen)) return;   // left, or already playing the next round
       const stat = (k, v) => '<div class="mini-stat"><small>' + esc(k) + '</small><b>' + v + '</b></div>';
       const m = modal('<div class="result-hero"><img class="mini-medal" src="' + miniArt(g) + '" alt=""><span class="result-badge">' + esc(mg(g, 'title')) + '</span>' +
         '<h2 class="result-title">' + esc(o.title || (score ? t('minis.res.well') : t('minis.res.over'))) + '</h2>' + (o.line ? '<p class="sub">' + esc(o.line) + '</p>' : '') +
@@ -7528,7 +7535,7 @@
         else if (!moves().length) { H.fb('bad', t('minis.tour.stuck', { n: T.path.length })); H.finish(MINI.tourScore(T.path.length, size, S.used), { won: T.path.length > all / 2, title: t('minis.tour.squares', { n: T.path.length }), line: t('minis.tour.stuckLine') }); }
         else H.fb('', '');
       };
-      if (animate) { T.busy = true; quickMove({ from, to: sq, capturedSq: -1, mover: 2 }, after); } else after();
+      if (animate) { T.busy = true; H.move({ from, to: sq, capturedSq: -1, mover: 2 }, after); } else after();
       return true;
     }
     H.tools([['hint', 'hint', t('minis.hint'), () => { S.used.hints++; T.hint = MINI.tourHint(cur(), T.path, size); H.fb('hint', t('minis.tour.hint')); draw(); AU.play('coach'); }],
@@ -7607,6 +7614,9 @@
     function over() {
       const r = MINI.pawnResult(T.st);
       if (r === null) return false;
+      // A Breakthrough move that threw the win away and ended the game at once (Black took the
+      // last pawn, or nobody can move): the round waits on the board for the take-back.
+      if (r !== 1 && T.slipNow) { H.fb('hint', t('minis.pawns.slip')); AU.play('coach'); return true; }
       const score = Math.max(0, MINI.pawnScore(r, T.mine) - S.used.hints * 10);
       H.fb(r === 1 ? 'ok' : 'bad', t(r === 1 ? 'minis.pawns.made' : r === -1 ? 'minis.pawns.first' : 'minis.pawns.stuck'));
       H.finish(score, { won: r === 1, title: t(r === 1 ? 'minis.pawns.won' : r === 0 ? 'minis.pawns.draw' : 'minis.pawns.lost'), line: r === 1 ? t('minis.pawns.wonLine', { n: T.mine }) : t(lv === 'break' ? 'minis.pawns.tipBreak' : 'minis.pawns.tipWar') });
@@ -7616,15 +7626,16 @@
       const mover = T.st.side;
       const after = () => { T.st = MINI.pawnPlay(T.st, m); T.last = m; T.busy = false; draw(); AU.play(m.cap !== undefined ? 'capture' : 'move'); if (!over() && then) then(); };
       T.sel = -1;
-      if (animate) { T.busy = true; quickMove({ from: m.from, to: m.to, capturedSq: m.cap === undefined ? -1 : m.cap, mover }, after); } else after();
+      if (animate) { T.busy = true; H.move({ from: m.from, to: m.to, capturedSq: m.cap === undefined ? -1 : m.cap, mover }, after); } else after();
     }
     function mine(from, to, animate) {
       const m = MINI.pawnMoves(T.st).find((x) => x.from === from && x.to === to);
-      if (!m || T.busy || T.st.side !== 1) return false;
+      if (!m || T.busy || T.st.side !== 1 || MINI.pawnResult(T.st) !== null) return false;
       // the Breakthrough: did this move throw away a win that was there?
       const before = { st: T.st, mine: T.mine, last: T.last };
       const slipped = lv === 'break' && !T.slip && MINI.pawnWins(T.st) && MINI.pawnWins(MINI.pawnPlay(T.st, m)) === false;
       T.mine++; view.setArrows([]); H.fb('', '');
+      T.slipNow = slipped;
       if (slipped) { T.slip = before; tools(); }
       play(m, animate, () => {
         T.busy = true;
@@ -7638,13 +7649,13 @@
     }
     function takeBack() {
       if (T.busy || !T.slip) return;
-      Object.assign(T, T.slip, { slip: null, sel: -1 });
+      Object.assign(T, T.slip, { slip: null, slipNow: false, sel: -1 });
       S.used.undos++;
       view.setArrows([]); H.fb('', t('minis.pawns.again'));
       tools(); draw();
     }
     function tools() {
-      const list = [['hint', 'hint', t('minis.hint'), () => { if (T.busy || T.st.side !== 1) return; S.used.hints++; const b = MINI.pawnBest(T.st); view.setArrows([{ from: b.from, to: b.to, color: '#2fd8ff' }]); H.fb('hint', t('minis.pawns.hint', { from: MINI.name(b.from), to: MINI.name(b.to) })); AU.play('coach'); }]];
+      const list = [['hint', 'hint', t('minis.hint'), () => { if (T.busy || T.st.side !== 1 || MINI.pawnResult(T.st) !== null) return; S.used.hints++; const b = MINI.pawnBest(T.st); view.setArrows([{ from: b.from, to: b.to, color: '#2fd8ff' }]); H.fb('hint', t('minis.pawns.hint', { from: MINI.name(b.from), to: MINI.name(b.to) })); AU.play('coach'); }]];
       if (T.slip) list.push(['undo', 'undo', t('minis.pawns.takeBack'), takeBack]);
       H.tools(list);
     }
@@ -7652,13 +7663,13 @@
     draw();
     return {
       onSquare(sq) {
-        if (T.busy || T.st.side !== 1) return;
+        if (T.busy || T.st.side !== 1 || MINI.pawnResult(T.st) !== null) return;
         if (T.sel >= 0 && mine(T.sel, sq, true)) return;
         T.sel = T.st.w.includes(sq) ? sq : -1;
         if (T.sel >= 0) AU.play('select');
         draw();
       },
-      canDrag: (sq) => !T.busy && T.st.side === 1 && T.st.w.includes(sq),
+      canDrag: (sq) => !T.busy && T.st.side === 1 && MINI.pawnResult(T.st) === null && T.st.w.includes(sq),
       onDrop: (f, tq) => mine(f, tq, false),
     };
   };
@@ -7707,7 +7718,7 @@
           T.busy = true; H.later(() => { T.busy = false; nextBoard(); }, 1100);
         }
       };
-      if (animate) { T.busy = true; quickMove({ from, to, capturedSq: -1, mover: 5 }, after); } else after();
+      if (animate) { T.busy = true; H.move({ from, to, capturedSq: -1, mover: 5 }, after); } else after();
       return true;
     }
     H.tools([['hint', 'eye', t('minis.queen.show'), () => { T.peek = true; T.hinted = true; S.used.hints++; draw(); H.later(() => { T.peek = false; draw(); }, 2500); }]]);
@@ -7735,7 +7746,7 @@
     }
     function next() {
       T.k++;
-      if (T.k >= sizes.length) { H.finish(T.total, { title: t('minis.mem.done'), line: t('minis.mem.doneLine', { n: T.total, of: sizes.length }) }); return; }
+      if (T.k >= sizes.length) { H.finish(T.total, { title: T.total ? t('minis.mem.done') : '', line: t('minis.mem.doneLine', { n: T.total, of: sizes.length }) }); return; }
       T.want = MINI.memoryPosition(seed + T.k * 104729, sizes[T.k]); T.placed = new Map(); T.pick = 0;
       T.phase = 'look'; T.left = MINI.MEMORY_SECONDS;
       view.setBoard(T.want, null); view.setHighlights({});
@@ -7759,7 +7770,7 @@
         spots: T.want.filter((x) => !got.some((y) => y[0] === x[0] && y[1] === x[1])).map(([sq]) => ({ sq, color: '#2fd8ff', pulse: false })) });
       AU.play(c.perfect ? 'correct' : 'tap');
       H.body('<p class="say">' + (c.perfect ? t('minis.mem.perfect') : t('minis.mem.right', { n: c.right, of: T.want.length })) + '</p>');
-      H.fb(c.perfect ? 'ok' : 'hint', '+' + pts + ' points');
+      H.fb(c.perfect ? 'ok' : 'hint', t('minis.spot.points', { n: pts }));
       stats();
       H.main(T.k + 1 >= sizes.length ? t('common.finish') : t('minis.mem.next'), next);
     }
@@ -7799,7 +7810,7 @@
       const info = g.play(m);
       if (tq.outcome && tq.outcome.reason === 'checkmate') {
         T.mates++; AU.play('check');
-        quickMove(info, () => { view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: kingSquare(g.pos, g.pos.side) }); AU.play('correct'); H.fb('ok', t('minis.rush.mate')); stats(); H.later(next, 550); });
+        H.move(info, () => { view.setBoard(piecesOf(g.pos), null); view.setHighlights({ lastFrom: info.from, lastTo: info.to, check: kingSquare(g.pos, g.pos.side) }); AU.play('correct'); H.fb('ok', t('minis.rush.mate')); stats(); H.later(next, 550); });
       } else {
         AU.play('wrong');
         view.setBoard(piecesOf(T.pos), null);
