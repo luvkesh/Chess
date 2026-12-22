@@ -35,6 +35,10 @@ function checkLesson(l) {
     const p = load(s.fen, where);
     for (const u of s.play || []) { const m = p.parseMove(u); assert.ok(m !== null && m !== undefined, where + ' play ' + u); p.make(m); }
     for (const a of s.arrows || []) assert.ok(sq(a[0]) >= 0 && sq(a[1]) >= 0, where + ' arrow');
+    // an arrow starts at a piece (on the board shown, or after the step's moves have played out),
+    // or carries on from the end of another arrow
+    const p0 = load(s.fen, where);
+    for (const a of s.arrows || []) assert.ok(p0.b[sq(a[0])] || p.b[sq(a[0])] || s.arrows.some((z) => z[1] === a[0]), where + ' arrow from an empty square ' + a[0]);
     for (const m of s.marks || []) assert.ok(sq(m) >= 0, where + ' mark ' + m);
   }
   for (const [i, x] of l.exercises.entries()) checkExercise(x, l.id + ' exercise ' + i);
@@ -81,6 +85,7 @@ function checkExercise(x, where) {
         const best = E.search(p, { timeMs: 400 });
         for (const u of answers) {
           const m = p.parseMove(u, legal);
+          if (m === best.move) continue;   // the engine's own pick (a second, deeper search can score it differently)
           p.make(m);
           const r = E.search(p, { timeMs: 250 });
           p.unmake();
