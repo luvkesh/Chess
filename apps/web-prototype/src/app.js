@@ -1196,7 +1196,7 @@
       else if (name === 'mini') { const g = MINI.game(arg && arg.id); if (g) own = mg(g, 'title'); }
       else if (name === 'lesson' && typeof arg === 'string') { const l = LESSONS.lessons.find((x) => x.id === arg); if (l) own = I18N.text(l.title); }
       else if (name === 'puzzle' && arg && arg.title) own = arg.title;
-      else if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o) own = o.name; }
+      else if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o) own = I18N.text(o.name); }
       else if (name === 'store') own = t('common.premium');
       else if (name === 'season') own = t('season.title');
     } catch (e) { own = ''; }
@@ -3197,12 +3197,14 @@
     if (o) {
       const w = o.result === '1-0' ? WHITE : o.result === '0-1' ? BLACK : 0;
       ok = w === me || (!w && d.goal === 'draw');
-      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? (o.reason === 'checkmate' ? t('learn.dj.mated') : REASON_TEXT[o.reason] || t('learn.dj.notThisTime')) : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
+      // lost by resigning (or another way than mate): say that, not "checkmated"
+      const lost = o.reason === 'resignation' ? t('play.why.youResigned') : o.reason !== 'checkmate' && REASON_TEXT[o.reason] ? REASON_TEXT[o.reason] + I18N.stop : t('learn.dj.mated');
+      why = ok ? t(w ? 'learn.dj.mate' : 'learn.dj.drawn') : w ? lost : t('learn.dj.slip', { reason: REASON_TEXT[o.reason] || t('learn.dj.draw') });
     } else if (info && info.captured && Math.sign(info.captured) === me && Math.abs(info.captured) === E.P && d.goal === 'promote') { ok = false; why = t('learn.dj.pawnLost'); }
     else if (info && info.promo && Math.sign(info.mover) === me && d.goal === 'promote') {
       ok = !C.isHanging(g.pos, E.to88(info.to));
       why = t(ok ? 'learn.dj.promoted' : 'learn.dj.queenHangs');
-    } else if (info && info.promo && Math.sign(info.mover) === -me) { ok = false; why = t('learn.dj.theyPromoted'); }
+    } else if (info && info.promo && Math.sign(info.mover) === -me && !C.isHanging(g.pos, E.to88(info.to))) { ok = false; why = t('learn.dj.theyPromoted'); }   // a new queen the player takes at once is no loss
     else if (d.goal === 'draw' && mine >= d.par && g.pos.side === me) { ok = true; why = t('learn.dj.held', { n: d.par }); }
     if (ok === null) return false;
     G.dojoDone = true;
@@ -4245,8 +4247,8 @@
       return;
     }
     // Only ordinary games become the defaults for the next one; dojo, journey and online
-    // games keep their own setup.
-    if (!setup.dojo && !setup.journey && !setup.dev && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') state.setup = Object.assign({}, setup);
+    // games keep their own setup, and so does a game played on from a drill (its position is no default).
+    if (!setup.dojo && !setup.journey && !setup.dev && !setup.study && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') state.setup = Object.assign({}, setup);
     const kind = setup.mode;
     let g;
     try { g = new E.Game(setup.fen || E.START_FEN); } catch (e) { g = new E.Game(); }
@@ -4571,7 +4573,7 @@
   function titleFor(G) {
     const v = variantOfGame(G.g);
     if (v) return varName(v) + ' · ' + (G.kind === 'ai' ? t('learn.vs', { name: rival(G).name }) : t('learn.local'));
-    if (G.setup.dojo) { const d = endgameById(G.setup.dojo); return t(G.setup.journey ? 'common.nav.journey' : 'learn.dojoTitle') + (d ? ' · ' + d.name : ''); }
+    if (G.setup.dojo) { const d = endgameById(G.setup.dojo); return t(G.setup.journey ? 'common.nav.journey' : 'learn.dojoTitle') + (d ? ' · ' + I18N.text(d.name) : ''); }
     if (G.kind === 'ai') return t('learn.vs', { name: rival(G).name });
     if (G.kind === 'online') return t('play.onlineTitle', { tc: G.online && G.online.tc || G.setup.tc || '' });
     return t('learn.local');
@@ -5602,7 +5604,8 @@
     // Without the analysis for this move yet, a quick static count stands in (it used to read as level, so a lost bot took any draw).
     const e = G.evals[G.g.moves.length], cp = e ? e.cp : E.evaluate(G.g.pos) * G.g.pos.side;
     const aiView = cp * (G.g.pos.side === G.human ? -1 : 1);
-    if (G.g.moves.length >= 20 && aiView <= 30) { G.g.agreeDraw(); G.request++; endGame(); }
+    // In the endgame dojo the position is the test: a draw agreed is no defence held and no mate found.
+    if (G.g.moves.length >= 20 && aiView <= 30 && !G.setup.dojo) { G.g.agreeDraw(); G.request++; endGame(); }
     else { const who = rival(G); coachSay(t(G.g.moves.length < 20 ? 'play.drawEarly' : 'play.drawNo'), [[t('common.ok'), 'dismiss']], null, who); AU.play('illegal'); }
   }
   let resignArmed = 0;
@@ -7168,13 +7171,13 @@
     $('dr-reset').onclick = () => { AU.play('tap'); go('drill', id); };
     $('dr-play').onclick = () => {
       const lv = PG.personalLevel(state.progress, state.progress.premium ? 7 : 3);
-      startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen() });
+      startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen(), study: true });
     };
     view.setView(o.side, 'player');
     show(null);
     fb('', '');
     advance();
-    return { leave() { view.setArrows([]); } };
+    return { leave() { S.gone = true; clearTimeout(S.timer); view.setArrows([]); } };
   };
 
   // ---------------------------------------------------------------- puzzles

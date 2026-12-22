@@ -136,4 +136,11 @@ console.log('coach chaturanga ok');
   const rv = C.review(fen, [best === 'a1a8' ? 'b1b8' : 'a1a8'], { timeMs: 80 });
   assert(rv.plies[0].isBest && rv.plies[0].cls === 'best' && !/missed|mate in/.test(rv.plies[0].text), JSON.stringify(rv.plies[0].text));
 }
+// A defended queen next to the enemy king is still lost to the rook behind it (the king is listed first).
+{
+  const pos = E.positionFrom('4r3/8/5k2/4Q3/3P4/8/8/4K3 b - - 0 1', []);
+  assert.strictEqual(C.isHanging(pos, E.to88(36)), true, 'Re8 takes the queen on e5');
+  const safe = E.positionFrom('8/8/5k2/4Q3/3P4/8/8/4K3 b - - 0 1', []);
+  assert.strictEqual(C.isHanging(safe, E.to88(36)), false, 'the king alone cannot take a defended queen');
+}
 console.log('coach proven mates ok');

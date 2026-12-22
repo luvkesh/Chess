@@ -278,7 +278,16 @@ function ChacklateProgress(catalog, extras) {
     out.seasons = Object.assign({}, theirs.seasons);
     for (const [id, v] of Object.entries(mine.seasons || {})) { const add = v - ((b.seasons || {})[id] || 0); if (add > 0) out.seasons[id] = (out.seasons[id] || 0) + add; }
     out.bought = [...new Set([...theirs.bought, ...mine.bought])];
-    for (const k of ['lessons', 'achievements', 'granted', 'openings', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    for (const k of ['lessons', 'achievements', 'granted', 'openings', 'dojo', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    // a line or an endgame played in both tabs keeps the better record of the two
+    for (const id in mine.openings || {}) {
+      const a = mine.openings[id], b = theirs.openings && theirs.openings[id];
+      if (a && b) out.openings[id] = { runs: Math.max(a.runs, b.runs), clean: Math.max(a.clean, b.clean), mastered: !!(a.mastered || b.mastered) };
+    }
+    for (const id in mine.dojo || {}) {
+      const a = mine.dojo[id], b = theirs.dojo && theirs.dojo[id];
+      if (a && b) out.dojo[id] = { stars: Math.max(a.stars, b.stars), best: a.best && b.best ? Math.min(a.best, b.best) : a.best || b.best, tries: Math.max(a.tries, b.tries) };
+    }
     // an era: every stage either tab passed (this tab's record may be older than the other's)
     out.journey = Object.assign({}, theirs.journey);
     for (const [id, r] of Object.entries(mine.journey || {})) {
