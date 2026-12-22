@@ -6046,20 +6046,27 @@
       wireDdown(m, 'lb-rule', { items: rItems, multi: true }, (v) => { F.rule = v; draw(); });
       wireDdown(m, 'lb-tc', { items: tItems, multi: true }, (v) => { F.tc = v; draw(); });
     };
+    const shown = { count: '', html: '' };
     const draw = () => {
       if (!m.isConnected) return;
       const all = ChacklateNet.tables ? ChacklateNet.tables() : [];
       filters(all);
       const list = all.filter((x) => (!F.cc.length || F.cc.includes(x.cc)) && (!F.rule.length || F.rule.includes(x.rule)) && (!F.tc.length || F.tc.includes(x.tc)))
         .sort((a, b) => (F.sort === 'new' ? b.at - a.at : F.sort === 'low' ? a.rating - b.rating : b.rating - a.rating) || a.code.localeCompare(b.code));
-      m.querySelector('#lb-count').innerHTML = icon('users') + ' ' + t(all.length === 1 ? 'online.tablesOne' : 'online.tablesN', { n: I18N.num(all.length) });
-      m.querySelector('#lb-list').innerHTML = list.length ? list.map((x, i) =>
+      const count = icon('users') + ' ' + t(all.length === 1 ? 'online.tablesOne' : 'online.tablesN', { n: I18N.num(all.length) });
+      const html = list.length ? list.map((x, i) =>
         '<div class="lb-row" role="listitem"><span class="lb-av"><img src="' + medal('piece:' + RATING_PIECE(x.rating), i % 2 ? '#2f6f6a' : '#a3294f', i % 2 ? '#173b39' : '#5c1328') + '" alt=""><i class="on" title="' + esc(t('online.here')) + '"></i></span>' +
         '<span class="lb-who"><b>' + esc(x.name) + '</b><small>' + (x.cc ? ChacklateClub.flag(x.cc) + ' ' + esc(ChacklateClub.countryName(x.cc)) : t('online.anywhere')) + '</small></span>' +
         '<span class="lb-meta"><span class="lb-r">' + icon('trophy') + I18N.num(x.rating, { useGrouping: false }) + '</span><span class="lb-rule">' + icon(RULE_ICON[x.rule] || 'pawn') + esc(ruleName(x.rule)) + '</span>' +
         '<span class="lb-tc">' + icon(CLOCK_ICON(x.tc)) + esc(tcLabel(x.tc)) + (x.undo ? '<small>' + t('online.undoOnceShort') + '</small>' : '') + '</span></span>' +
         '<button class="cta small" data-join="' + esc(x.code) + '" data-peer="' + esc(x.peer) + '" aria-label="' + esc(t('online.joinName', { name: x.name })) + '">' + t('online.join') + '</button></div>').join('')
         : '<div class="lb-empty">' + uiPic('online') + '<p>' + t(all.length ? 'online.noMatch' : 'online.noTables') + '</p></div>';
+      // The lobby changes many times a second (every player's card): the list is redrawn only when
+      // what it shows changed, so a Join button is not swapped out under a click or keyboard focus.
+      if (count === shown.count && html === shown.html) return;
+      shown.count = count; shown.html = html;
+      m.querySelector('#lb-count').innerHTML = count;
+      m.querySelector('#lb-list').innerHTML = html;
       m.querySelectorAll('[data-join]').forEach((b) => { b.onclick = () => { tapOn(); m.close(); ChacklateNet.joinTable(b.dataset.join, b.dataset.peer); }; });
     };
     const off = ChacklateNet.onLobby ? ChacklateNet.onLobby(draw) : () => {};
