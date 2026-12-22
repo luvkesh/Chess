@@ -52,6 +52,13 @@ for (const reply of M.pawnMoves(M.pawnPlay(br, best))) {
   for (let k = 0; k < 30 && M.pawnResult(s2) === null; k++) s2 = M.pawnPlay(s2, s2.side === 1 ? M.pawnBest(s2) : M.pawnBot(s2, 'break'));
   assert.strictEqual(M.pawnResult(s2), 1, 'b6 wins after ' + M.name(reply.from) + M.name(reply.to));
 }
+// A slip can end the game on the spot: after b6 axb6, axb6? c6 locks every pawn. So the table
+// holds such a round for the take-back instead of scoring it (app.js MINI_PLAY.pawns, over()).
+const lock = { w: [32, 34], b: [41, 49, 50], side: 1, ep: -1 };
+assert.strictEqual(M.pawnWins(lock), true);
+const thrown = M.pawnPlay(lock, M.pawnMoves(lock).find((m) => m.from === 32 && m.to === 41));
+assert.strictEqual(M.pawnWins(thrown), false);
+assert.notStrictEqual(M.pawnResult(M.pawnPlay(thrown, M.pawnBot(thrown, 'break'))), null, 'the reply ends the game');
 // The pawn war bot is beatable: a player who looks two moves ahead wins nearly every game, and
 // even one who just grabs pawns wins some. (Seeded so the test never flickers.)
 function war(pick, n, seed) {
