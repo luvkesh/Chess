@@ -306,7 +306,7 @@
       // That tab's language brought its game-calls voice: this tab's language picks its own.
       if (cur.settings.lang !== lang) { st.voiceCalls = callsFor(lang, cur.settings.voiceCalls); oneVoice(st); }
       // Started again in the other tab: the game left here goes too.
-      if (st.resetAt && st.resetAt !== wasReset) { state.game = null; saved.game = null; if (!document.querySelector('.modal')) go('home'); }
+      if (st.resetAt && st.resetAt !== wasReset) { state.game = null; saved.game = null; state.xq = null; saved.xq = null; if (!document.querySelector('.modal')) go('home'); }
     }
     let p = PG.migrate(cur.progress);
     if (merge) p = mergeProgress(state.progress, p);
@@ -615,7 +615,7 @@
   }
   else if (view.perf) document.body.classList.toggle('lite', view.perf() >= 2);
   if (window.__SHOT) window.__view = view;   // screenshot tooling drives the table directly
-  if (state.settings.devFps) setTimeout(() => fpsMeter(true), 0);
+  if (state.settings.devFps && labsOn()) setTimeout(() => fpsMeter(true), 0);
   function nullView() {
     const noop = () => {};
     let sets = null;
@@ -667,6 +667,7 @@
     view.setQuality(s.quality);
     view.setAnimations(s.animations && (!window.__SHOT || !!window.__ANIM));   // tooling can ask for motion (the opening shot)
     view.setElements(s.elements !== false);
+    if (XQ) XQ.setAnimations(s.animations && !REDUCED());   // the Xiangqi table too, in a game on show
     document.body.classList.toggle('lowfx', s.quality === 'low');
     AU.setSfx(s.sfx, s.sfxVol);
     AU.setMusic(s.music, s.musicVol);
@@ -4026,7 +4027,12 @@
     { const box = m.querySelector('#s-coachcfg'); const redraw = () => { box.innerHTML = coachSettingsHtml(); wireCoachSettings(box, redraw); }; wireCoachSettings(box, redraw); }
     on('#s-eval', 'change', (e) => { s.evalBar = e.target.checked; save(); renderEval(); applyInsets(); });
     on('#s-legal', 'change', (e) => { s.legal = e.target.checked; save(); refreshHighlights(); });
-    on('#s-turn', 'change', (e) => { s.turnBoard = e.target.checked; save(); });
+    on('#s-turn', 'change', (e) => {
+      s.turnBoard = e.target.checked; save();
+      // switched on in a pass-and-play game: the board turns to the side to move now, not after the next move
+      const G = state.game;
+      if (s.turnBoard && G && state.screen === 'game' && G.kind === 'local' && !G.g.outcome && !G.busy) { G.viewSide = G.g.pos.side === WHITE ? 'white' : 'black'; view.setView(G.viewSide, s.view); renderCards(); renderHud(); }
+    });
     on('#s-server', 'change', (e) => { s.server = e.target.value.trim(); save(); if (window.ChacklateNet) ChacklateNet.connect(); });
     wireAppSection(m);
     on('#s-ver', 'click', () => versionTap(m));
@@ -4161,7 +4167,7 @@
       m.close();
       parentGate('Labs', { always: true }).then((ok) => { if (!ok || !labsOn()) return; resetDevice(); applyLook(); go('home'); toast('Profile reset to a new player.'); });
     };
-    q('#lb-hide').onclick = () => { s.labs = false; save(); m.close(); renderNav(); refreshScreenTools(); toast('Labs is hidden. Tap the version line in Settings seven times to bring it back.'); };
+    q('#lb-hide').onclick = () => { s.labs = false; setEntitlements(state.account && state.account.ent); save(); m.close(); fpsMeter(false); renderNav(); refreshScreenTools(); if (['store', 'home'].includes(state.screen)) go(state.screen); toast('Labs is hidden. Tap the version line in Settings seven times to bring it back.'); };
     q('#lb-set').onclick = () => { m.close(); settingsModal(); };
   }
   // The frame-rate readout: frames the table drew in the last second (it draws only when
@@ -4458,6 +4464,7 @@
     PG.mergeLessons(state.progress, LESSONS.lessons);
     PG.setSeason(state.progress);
     state.game = null; saved.game = null;
+    state.xq = null; saved.xq = null;   // a Xiangqi game left on the table goes too
     state.settings.name = 'You';
     state.settings.resetAt = Date.now();   // tells another open tab to drop its game too
     delete state.settings.club; delete state.settings.netName; delete state.settings.ageKid;
@@ -6211,8 +6218,9 @@
       return null;
     })();
     const backLabel = arg.live ? t('learn.rv.backGame') : fromGame ? t('learn.rv.backGame') : t('common.back');
+    const rvTitle = () => (arg.practice ? t('learn.rv.practiceTitle') : t('learn.rv.title', { name: esc(arg.title || '') }));
     mount('<div class="hud-top"><button class="backbtn" id="rv-back">' + icon('back') + '<span>' + backLabel + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span>' + (arg.practice ? t('learn.rv.practiceTitle') : t('learn.rv.title', { name: esc(arg.title || '') })) + '</span></div><span class="spacer"></span>' +
+      '<div class="title"><img class="portrait" src="' + face(COACH) + '" alt=""><span id="rv-title">' + rvTitle() + '</span></div><span class="spacer"></span>' +
       fsBtn() + '<button class="round" id="rv-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="side glass wide" id="side"><header><div class="rv-tabs" role="tablist">' +
       '<button role="tab" id="rv-tab-moves" aria-selected="true">' + t('learn.rv.tabMoves') + '</button><button role="tab" id="rv-tab-sum" aria-selected="false" hidden>' + t('learn.rv.tabSummary') + '</button></div><span class="pill" id="rv-depth"></span></header>' +
@@ -6516,6 +6524,13 @@
       }, (p) => { const el = $('rv-prog'); if (el) el.style.width = Math.round(p * 100) + '%'; });
     } else if (arg.summary && standardGame && outcome) { R.tab = 'summary'; show(); }
     return {
+      // a new language (Settings): the title, the bar and the panel, with the report written again in it
+      refresh() {
+        $('rv-title').innerHTML = rvTitle();
+        $('rv-depth').textContent = t(deep ? 'learn.rv.deep' : 'learn.rv.standard');
+        if (R.report) { R.report = null; R.reportEn = null; }
+        renderBar(); renderSide();
+      },
       key(e) { if (R.ex) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); },
       leave() { setHooks({}); AU.hush(); },
       escape() { if (R.ex && !(arg.practice && arg.live)) { R.ex = null; setHooks({}); show(); } else leave(); },
@@ -6584,8 +6599,9 @@
     // a lesson opened from the rule book goes back to the game it came from
     const toGame = arg && arg.back === 'game' && state.game ? state.game : null;
     const fromTr = !!(arg && arg.back === 'trainers');   // opened from a trainer card's Lesson button
+    const headLine = () => (test ? t('common.nav.learn') : trn ? t('learn.sub.trainers') : own ? eraName(era) : vr ? I18N.text(vr.name) : t('learn.ls.chapter', { n: L.chapter })) + ' · ' + I18N.text(L.title);
     mount('<div class="hud-top"><button class="backbtn" id="ls-back">' + icon('back') + '<span>' + esc(toGame ? t('learn.rv.backGame') : era ? eraName(era) : test && arg.from === 'home' ? t('common.nav.home') : vr ? I18N.text(vr.name) : trn || fromTr ? t('learn.sub.trainers') : t('common.nav.learn')) + '</span></button>' +
-      '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span>' + (test ? t('common.nav.learn') : trn ? t('learn.sub.trainers') : own ? esc(eraName(era)) : vr ? esc(I18N.text(vr.name)) : t('learn.ls.chapter', { n: L.chapter })) + ' · ' + esc(I18N.text(L.title)) + '</span></div><span class="spacer"></span>' +
+      '<div class="title"><img class="portrait" src="' + face(guide) + '" alt=""><span id="ls-title">' + esc(headLine()) + '</span></div><span class="spacer"></span>' +
       '<button class="round" id="ls-again" aria-label="' + t('common.guide.again') + '" title="' + t('common.guide.again') + '">' + icon('replay') + '</button><button class="round" id="ls-voice" data-voice="' + esc(guide.name) + '"></button>' +
       labsBtn('ls-labs') + fsBtn() + '<button class="round" id="ls-set" aria-label="' + t('settings.title') + '" title="' + t('settings.title') + '">' + icon('gear') + '</button></div>' +
       '<aside class="lesson glass"><header>' + faceImg(guide) + '<div><div class="eyebrow" id="ls-phase"></div><h3>' + esc(I18N.text(L.title)) + '</h3></div></header><div class="content" id="ls-content"></div>' +
@@ -6779,7 +6795,7 @@
       };
       if (x.type === 'puzzle') {
         S.pz = 0; S.wait = true;
-        setPos(fen, [x.puzzle.moves[0]], () => { S.wait = false; view.setView(S.pos.side === WHITE ? 'white' : 'black', 'player'); if (S.key) S.key.turn(S.pos); });
+        setPos(fen, [x.puzzle.moves[0]], () => { S.wait = false; view.setView(S.pos.side === WHITE ? 'white' : 'black', state.settings.view === 'top' ? 'top' : 'player'); if (S.key) S.key.turn(S.pos); });
       } else { setPos(fen); if (S.key) S.key.turn(S.pos, sqEx); }
       if (x.last) view.setHighlights({ lastFrom: sqIndex(x.last.slice(0, 2)), lastTo: sqIndex(x.last.slice(2, 4)), marks: hillMarks(fen) });
       if (x.played) view.setArrows([{ from: sqIndex(x.played.slice(0, 2)), to: sqIndex(x.played.slice(2, 4)), color: '#ff4a40' }]);
@@ -7107,7 +7123,13 @@
       celebrate(res);
     }
     if (quiz) { if (ex.length) renderEx(); else finish(); } else if (S.phase === 'ex') renderEx(); else renderStep();
-    return { leave() { S.gen++; AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
+    // A new language (Settings): the lines drawn with a number in them are drawn again.
+    const relabel = () => {
+      if ($('ls-title')) $('ls-title').textContent = headLine();
+      if (S.phase === 'steps' && L.steps[S.i]) $('ls-phase').textContent = t('learn.ls.step', { n: S.i + 1, of: L.steps.length });
+      else if (S.phase === 'ex' && ex[S.i]) $('ls-phase').textContent = trn ? t('learn.tr.position', { n: S.i + 1, of: ex.length }) : t(test ? 'learn.ls.question' : 'learn.ls.exercise', { n: S.i + 1, of: ex.length });
+    };
+    return { refresh: relabel, leave() { S.gen++; AU.hush(); clearTimeout(S.clock); clearTimeout(S.peekT); }, key(e) { if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return; if (S.phase === 'ex' && !S.answered) return; if (e.key === 'ArrowRight' || e.key === 'Enter') next(); } };
   };
 
   // ---------------------------------------------------------------- drills
@@ -7209,7 +7231,7 @@
       const lv = PG.personalLevel(state.progress, state.progress.premium ? 7 : 3);
       startGame({ mode: 'ai', color: o.side, level: lv, tc: 'none', fen: S.g.pos.fen(), study: true });
     };
-    view.setView(o.side, 'player');
+    view.setView(o.side, state.settings.view === 'top' ? 'top' : 'player');
     show(null);
     fb('', '');
     advance();
@@ -7330,7 +7352,7 @@
       const solverSide = -pre.side;
       view.setBoard(piecesOf(pre), null);
       view.setHighlights({}); view.setArrows([]);
-      view.setView(solverSide === WHITE ? 'white' : 'black', 'player');
+      view.setView(solverSide === WHITE ? 'white' : 'black', state.settings.view === 'top' ? 'top' : 'player');
       const copy = puzzleCopy(pz, 0);
       // Today's daily puzzle, opened again: its result stands and this is a replay that counts for nothing.
       const dd = P.daily;
