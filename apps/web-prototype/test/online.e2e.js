@@ -67,6 +67,13 @@ const fake = fs.readFileSync(path.join(__dirname, 'fake-room.js'), 'utf8');
   await k.evaluate(() => ChacklateNet.send({ type: 'emote', id: 'wow' }));
   await w.waitForSelector('.emote-bubble', { timeout: 5000 });
   assert.match(await w.textContent('.emote-bubble'), /Wow!/);
+  // the reactions list works from the keyboard: focus goes in, Escape closes it and comes back
+  await k.focus('#g-emote'); await k.keyboard.press('Enter');
+  assert.ok(await k.evaluate(() => document.activeElement.matches('.emote-pop [data-emote]')), 'focus in the reactions list');
+  await k.keyboard.press('ArrowDown');
+  assert.strictEqual(await k.evaluate(() => document.activeElement.dataset.emote), 'luck');
+  await k.keyboard.press('Escape');
+  assert.deepStrictEqual(await k.evaluate(() => [!!document.querySelector('.emote-pop'), document.activeElement.id]), [false, 'g-emote']);
   await play(w, k, 'h5f7');
   const [ow, ok] = [await outcome(w), await outcome(k)];
   assert.deepStrictEqual([ow.result, ow.reason], ['1-0', 'checkmate']);

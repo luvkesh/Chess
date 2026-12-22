@@ -5454,6 +5454,20 @@
     const away = (e) => { if (!pop.contains(e.target) && e.target.closest('#g-emote') === null) { pop.remove(); document.removeEventListener('pointerdown', away, true); } };
     document.addEventListener('pointerdown', away, true);
     pop.onclick = (e) => { const b = e.target.closest('[data-emote]'); if (!b) return; pop.remove(); document.removeEventListener('pointerdown', away, true); AU.play('tap'); ChacklateNet.send({ type: 'emote', id: b.dataset.emote }); };
+    // Keyboard: focus goes into the list; arrows walk it, Escape or Tab closes it.
+    pop.setAttribute('aria-label', t('play.btn.react'));
+    const items = [...pop.querySelectorAll('[data-emote]')];
+    items[0].focus({ preventScroll: true });
+    pop.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+        pop.remove(); document.removeEventListener('pointerdown', away, true);
+        const btn = $('g-emote'); if (btn) btn.focus();
+      } else if (/^Arrow/.test(e.key)) {
+        const i = items.indexOf(document.activeElement), n = items.length;
+        items[(i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + n) % n].focus(); e.preventDefault();
+      }
+    });
   }
   function showEmote(id, mine) {
     const G = state.game, em = EMOTES[id];
