@@ -513,10 +513,11 @@ function ChacklateProgress(catalog, extras) {
 
   // Puzzle ratings use a simple Elo update against the puzzle's rating.
   // The puzzle rating after this puzzle, solved or not (Elo against the puzzle's own rating). A puzzle
-  // already solved once moves nothing. The game asks it before Solution, to say what showing it costs.
+  // already played once (solved, or missed and come back) moves nothing: only the first try is rated.
+  // The game asks it before Solution, to say what showing it costs.
   function puzzleRating(state, puzzle, solved) {
     const p = state.stats.puzzles;
-    if ((p.done || []).includes(puzzle.id)) return p.rating;
+    if ((p.done || []).includes(puzzle.id) || (p.seen || []).includes(puzzle.id)) return p.rating;
     const exp = 1 / (1 + Math.pow(10, (puzzle.rating - p.rating) / 400));
     const k = p.solved + p.failed < 20 ? 40 : 20;
     return Math.max(100, Math.round(p.rating + k * ((solved ? 1 : 0) - exp)));
