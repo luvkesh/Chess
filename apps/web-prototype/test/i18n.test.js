@@ -131,6 +131,21 @@ for (const [k, en] of Object.entries(rulesEN)) {
 }
 for (const k of Object.keys(strings.rules || {})) if (!(k in rulesEN)) problems.push('rules.' + k + ': no longer in rules.js');
 
+// Languages in other scripts: a line left word for word in English was never translated. Names
+// and brand words stay as they are (Rooky, Chackmate, Premium, Choco Coins...), so they don't count.
+const BRAND = /\b(Premium|Choco Coins?|Cocoa Harvest|Chackmate|Rooky|Chess960|PIN)\b/g;
+for (const [area, entries] of Object.entries(strings)) {
+  for (const [k, e] of Object.entries(entries)) {
+    for (const l of ['zh', 'hi', 'ar', 'bn', 'ru', 'ur']) {
+      if (LANGS.includes(l) && e && e[l] === e.en && /[A-Za-z]{3}/.test(e.en.replace(/\{\w+\}/g, '').replace(BRAND, ''))) problems.push(area + '.' + k + ': ' + l + ' is still the English');
+    }
+  }
+}
+// The game speaks to the player as "aap" in Hindi, never "tum" (the website uses "tum"). Content
+// text (text/hi.json) is left out: some of its lessons are recorded and change only with new clips.
+const TUM = /(^|[\s,.!?:;"“(])(तुम|तुम्हें|तुम्हारा|तुम्हारी|तुम्हारे|तू|तेरा|तेरी|तेरे)(?=$|[\s,.!?:;"”)।])/;
+for (const [area, entries] of Object.entries(strings)) for (const [k, e] of Object.entries(entries)) if (e && TUM.test(e.hi || '')) problems.push(area + '.' + k + ': Hindi says "tum", the game says "aap"');
+
 assert.ok(problems.length === 0, problems.length + ' string problems:\n  ' + problems.join('\n  '));
 
 // The runtime: fallback, placeholders and the first-run guess.
