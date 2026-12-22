@@ -352,8 +352,8 @@ best effort basis... so close everything and submit"):
   section 7 lists what shipped and the known limits of each. None of it is yet at the owner's
   bar (the reference picture, about 99%): the next step for any set is the owner's look at
   picture | model | in-game, then refinement.
-- The public game (`chackmate.chacklate.com` and beta) was deployed on 19 Dec from `main`
-  723484a3 (every 18 Dec set, Royal Navy, the full-screen game bar). It does not update itself:
+- The public game (`chackmate.chacklate.com` and beta) was deployed on 22 Dec from `main`
+  804e26aa (both deep-test rounds, look id 58968915cfc3). It does not update itself:
   deploy it again from the owner's Mac as below after later merges.
 - Three voice packs are over Pages' 25 MiB file limit (`voice/priya.mp3`, `voice/dev.mp3`,
   `voice/nicole.mp3`), so those three voices do not load on the public game. Splitting or
@@ -368,9 +368,10 @@ best effort basis... so close everything and submit"):
 - An earlier question to answer: whether the Ra7 "best move" hint was a bug (see the hints thread
   history; check `packages/chess-core/src/coach.js` hints against real positions).
 - Game server, payments, email, store accounts and Unity: deferred (section 2).
-- Deep test of 22 Dec (PR #313, about 90 fixes, merged): the online relay changed (a player
-  could take over another player's connection by dialling in with their peer id). The fix is live
-  only after `services/realtime` is redeployed, and the game after the next Pages deploy.
+- Deep test of 22 Dec, two rounds (PR #313 about 90 fixes, PR #315 about 130 more, both merged
+  and deployed with the relay on 22 Dec; the relay fix closes a hole where a player could take
+  over another player's connection with their peer id). The Home camera turn on full detail now
+  runs at about 60 fps instead of every display frame (lag on 120-144 Hz screens).
   Owner's calls it left open: real-money purchases have no grown-up check; the website's Free plan
   says "Includes ads" but the privacy policy says no ads; the parent page's "no location / no
   analytics" against the privacy policy; terms say prices "in rupees"; privacy and terms are
