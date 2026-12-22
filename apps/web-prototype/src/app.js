@@ -3611,12 +3611,17 @@
     $('pf-name').onclick = () => {
       const m = modal('<div class="eyebrow">' + t('common.nav.profile') + '</div><h2>' + t('profile.nameTitle') + '</h2><form id="nm"><div class="field"><label for="nm-v">' + t('profile.nameLabel') + '</label><input class="text-in" id="nm-v" maxlength="20" value="' + esc(myName()) + '" autofocus></div>' +
         '<p class="fine">' + t('profile.nameFine') + '</p><div class="row"><button type="button" class="btn" data-close>' + t('common.cancel') + '</button><button class="btn primary">' + t('common.save') + '</button></div></form>');
-      m.querySelector('#nm').onsubmit = (e) => { e.preventDefault(); const v = m.querySelector('#nm-v').value.trim().slice(0, 20); if (v) { state.settings.name = v; save(); m.close(); toast(t('profile.nameSaved')); go('profile'); } };
+      // The box holds 20 UTF-16 units, so a long emoji can be cut in its middle: drop the broken tail.
+      // Saving the shown default ("You" in the player's language) keeps the default, so it follows the language.
+      const clean = (s) => s.trim().slice(0, 20).replace(/[\ud800-\udbff]$/, '').replace(/\u200d+$/, '').trim();
+      const inp = m.querySelector('#nm-v'), ok = m.querySelector('#nm button.primary');
+      inp.oninput = () => { ok.disabled = !clean(inp.value); };
+      m.querySelector('#nm').onsubmit = (e) => { e.preventDefault(); let v = clean(inp.value); if (!v) return; if (state.settings.name === 'You' && v === myName()) v = 'You'; state.settings.name = v; save(); m.close(); toast(t('profile.nameSaved')); go('profile'); };
     };
     $('pf-store').onclick = () => go('store');
     if (window.ChacklateNet) ChacklateNet.renderAccount($('pf-account')); else $('pf-account').innerHTML = '<p class="muted">' + t('profile.noOnline') + '</p>';
     if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
-    if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: 'smooth' }), 120);
+    if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
     return {};
   };
   function premiumLine() {
@@ -3788,7 +3793,7 @@
       };
     }
     function renderAll() { renderWhere(); renderFilters(); renderLoc(); loadBoard(); }
-    $('cl-where').onclick = () => { $('cl-loc-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    $('cl-where').onclick = () => { $('cl-loc-panel').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' }); };
     document.querySelectorAll('input[name=clp]').forEach((r) => { r.onchange = () => { AU.play('tap'); clubView.pool = r.value; loadBoard(); }; });
     renderAll();
     loadFriends();
