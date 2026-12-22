@@ -7019,7 +7019,7 @@
   // a check or a quiet move that takes the king's squares away.
   function puzzleCopy(pz, step, want, pos) {
     let gives = null;
-    if (want && pos) { const g = new E.Game(pos.fen()); const m = g.find(sqIndex(want.slice(0, 2)), sqIndex(want.slice(2, 4)), 0); if (m !== null) { g.play(m); gives = g.pos.inCheck(); } }
+    if (want && pos) { const g = new E.Game(pos.fen()); const m = g.pos.parseMove(want, g.legal); if (m !== null && m !== undefined) { g.play(m); gives = g.pos.inCheck(); } }
     return PG.puzzleCopy(pz, step, gives);
   }
   // A broken streak: the count cracks and falls, with how long it was and the best kept.
@@ -7108,6 +7108,7 @@
       const pz = pickNext();
       if (!pz) { $('pz-content').innerHTML = '<p class="say">' + t('learn.pz.noMore') + '</p>'; $('pz-next').hidden = true; return; }
       S.cur = pz; S.step = 0; S.off = false; S.failed = false; S.solved = false; S.selected = -1; S.hints = 0;
+      S.day = PG.today();   // a daily puzzle finished after midnight is yesterday's: it no longer counts as the daily
       S.busy = true;   // no moves until the opponent's set-up move has landed (S.pos is still the position before it)
       const pre = E.positionFrom(pz.fen, []);
       S.pos = pre;
@@ -7148,7 +7149,7 @@
       if (S.solved) return;
       S.solved = true;
       guideIdle(null);
-      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: arg.daily, hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
+      const res = PG.puzzleFinished(P, S.cur, solved && !S.failed, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed, unrated: S.unrated });
       save();
       if (!solved || S.failed) for (const t of S.cur.themes) noteMotif(t.startsWith('mateIn') ? 'mate' : t);
       ratingPill(res.ratingDelta);
@@ -7282,7 +7283,15 @@
     }
     $('pz-next').onclick = () => { AU.play('tap'); load(); };
     load();
-    return {};
+    // Leaving after a wrong move or a hint, before the puzzle is over, counts it as missed (as the
+    // rules say): otherwise the rating never moves, and the daily puzzle could simply be opened again.
+    return { leave() {
+      if (!S.cur || S.solved || !S.failed || S.unrated) return;
+      S.solved = true;
+      PG.puzzleFinished(P, S.cur, false, { daily: arg.daily && S.day === PG.today(), hinted: S.hints > 0 && !S.missed });
+      for (const th of S.cur.themes) noteMotif(th.startsWith('mateIn') ? 'mate' : th);
+      save();
+    } };
   };
 
   // ---------------------------------------------------------------- mini-games

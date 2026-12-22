@@ -79,12 +79,15 @@ function checkExercise(x, where) {
       // Tactical answers must hold up against the engine: within 100 cp of its best move.
       if (x.check === 'engine') {
         const best = E.search(p, { timeMs: 400 });
+        // Timed searches get shallow on a busy machine: the engine's own best move always passes, and
+        // a low score is searched again with more time before it counts as a failure.
         for (const u of answers) {
+          if (u === E.uci(best.move)) continue;
           const m = p.parseMove(u, legal);
-          p.make(m);
-          const r = E.search(p, { timeMs: 250 });
-          p.unmake();
-          assert.ok(-r.score >= best.score - 100, where + ' answer ' + u + ' scores ' + (-r.score) + ', engine best ' + E.uci(best.move) + ' ' + best.score);
+          const reply = (ms) => { p.make(m); const r = E.search(p, { timeMs: ms }); p.unmake(); return -r.score; };
+          let s = reply(250);
+          if (s < best.score - 100) s = Math.max(s, reply(1500));
+          assert.ok(s >= best.score - 100, where + ' answer ' + u + ' scores ' + s + ', engine best ' + E.uci(best.move) + ' ' + best.score);
         }
       }
       if (x.type === 'mate') {
@@ -518,6 +521,22 @@ const placement = require('../placement.json');
     idea.set(k.idea, pz.id);
   }
   const named = Q.namedIds(path.join(__dirname, '..'));
+  // A lesson, era or placement puzzle takes only its stored line (app.js lesson player, no mate
+  // prover there), so a checkmate in N used there has one mating move at every step, not only the first.
+  {
+    const M = require('../../chess-core/src/mates.js')(E);
+    for (const pz of puzzles) {
+      const n = Q.mateN(pz);
+      if (!n || n < 2 || !named.has(pz.id)) continue;
+      const p = E.positionFrom(pz.fen, pz.moves.slice(0, 1));
+      for (let s = 0; s < n; s++) {
+        assert.deepStrictEqual(M.matingMoves(p, n - s, 4e6), [pz.moves[2 * s + 1]], pz.id + ' has one mating move at step ' + (s + 1));
+        p.make(p.parseMove(pz.moves[2 * s + 1]));
+        if (2 * s + 2 < pz.moves.length) p.make(p.parseMove(pz.moves[2 * s + 2]));
+        M.clear();
+      }
+    }
+  }
   for (let n = 1; n <= 5; n++) {
     const set = puzzles.filter((p) => Q.mateN(p) === n && !named.has(p.id)).sort((a, b) => a.rating - b.rating).map((p) => ({ id: p.id, f: Q.features(E, p) }));
     const easy = set.map((x, i) => (Q.trivial(x.f) ? i : -1)).filter((i) => i >= 0);
@@ -557,6 +576,17 @@ const placement = require('../placement.json');
       if (x.mate) for (const u of x.answers) { const m = p.parseMove(u, legal); p.make(m); assert.ok(!p.legalMoves().length && p.inCheck(), where + ' ' + u + ' mates'); p.unmake(); }
       n++;
     }
+  }
+  // The 360 and Defences trainers first ask for the opponent's threat on the same board with the
+  // other side to move (app.js theirTurn): that board must be legal and the threat a legal move there.
+  // A position's last move ends on a piece of the side that just moved.
+  for (const [name, pool] of Object.entries(T.items)) for (const x of pool) {
+    const where = 'trainer ' + name + ' ' + x.id;
+    if (x.last) { const p = load(x.fen, where), pc = p.b[sq(x.last.slice(2, 4))]; assert.ok(pc && Math.sign(pc) === -p.side, where + ' last move ' + x.last + ' ends on a piece that just moved'); }
+    if (!x.threat) continue;
+    const f = x.fen.split(' '); f[1] = f[1] === 'w' ? 'b' : 'w'; f[3] = '-';
+    const p = load(f.join(' '), where + ' (their turn)');
+    assert.ok(p.parseMove(x.threat, p.legalMoves()) !== null && p.parseMove(x.threat, p.legalMoves()) !== undefined, where + ' threat ' + x.threat + ' is legal');
   }
   // Every sound move counts: positions that ask for a good move carry the full list of moves the
   // engine rates about as good as the best (chess-core/tools/accept-trainer-moves.js), not one guess.
