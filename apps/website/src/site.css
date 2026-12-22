@@ -1180,7 +1180,7 @@ h2 { font-weight: 700; }
 @media (max-width: 1100px) {
   .pz-grid { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
   .pz-board, .pz-side { display: contents; }
-  .pz-card { order: 1; } .pz-space { order: 2; flex: none; } .pz-bar { order: 3; } .pz-how { order: 4; align-self: center; }
+  .pz-card { order: 1; } .pz-space { order: 2; flex: none; height: min(92vw, calc(100svh - 140px)); }   /* the whole board fits under the header (iPad landscape) */ .pz-bar { order: 3; } .pz-how { order: 4; align-self: center; }
   .pz-pick { order: 5; margin-top: 12px; } .pz-themes { order: 6; } #pz-dots { order: 7; }
 }
 /* phones: the board as wide as the screen */
@@ -1448,6 +1448,7 @@ html.immersed #world canvas { touch-action: none; }   /* one finger turns the ta
 .pzf .zoompair .zoom-full::before { inset: -2px 9px auto; width: auto; height: 1px; }
 .pzf .pz-bar { grid-row: 3; justify-self: center; width: min(1100px, 100%); pointer-events: auto; }
 .pzf .pz-prog { display: none; }
+.pzf .hit { pointer-events: auto; }   /* out of .play, the zoom and exit buttons (and the flat board) still take taps */
 @media (hover: none) { .pzf .pz-keys { display: none; } }
 @media (max-width: 760px) {
   .pzf { gap: 8px; padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
