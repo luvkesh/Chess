@@ -288,7 +288,7 @@
   let rev = readRev(), saveWarned = false;
   // Coins, XP and the day's ledger as last saved or taken from the other tab: what this tab added
   // since is its delta (PG.mergeTabs folds the other tab's save in with it).
-  const tabBase = () => ({ coins: state.progress.coins, xp: state.progress.xp, earned: JSON.parse(JSON.stringify(state.progress.earned || {})) });
+  const tabBase = () => ({ coins: state.progress.coins, xp: state.progress.xp, earned: JSON.parse(JSON.stringify(state.progress.earned || {})), seasons: Object.assign({}, state.progress.seasons) });
   let base = tabBase();
   const mergeProgress = (mine, theirs) => PG.mergeTabs(mine, theirs, base);
   // Takes the stored copy (from the other tab) into this tab. The progress object is refilled in

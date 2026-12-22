@@ -647,5 +647,11 @@ console.log('progress ok');
   PG.dailyBonus(t2, now);
   const my = PG.mergeTabs(t2, y, tBase);
   assert.strictEqual(my.coins, 1020); assert.strictEqual(my.earned.date, '2026-12-22');
+  // Season XP earned in this tab goes on top of the other tab's, like XP
+  const sa = PG.migrate(clone(start)); sa.seasons = { s1: 500 }; sa.xp = 500;
+  const sb = PG.migrate(clone(sa)), sbBase = Object.assign(baseOf(sb), { seasons: { s1: 500 } });
+  sa.seasons.s1 += 100; sa.xp += 100; sb.seasons.s1 += 40; sb.xp += 40;
+  const ms = PG.mergeTabs(sb, PG.migrate(clone(sa)), sbBase);
+  assert.strictEqual(ms.xp, 640); assert.strictEqual(ms.seasons.s1, 640, 'season XP from both tabs');
   console.log('two tabs ok');
 }

@@ -274,6 +274,9 @@ function ChacklateProgress(catalog, extras) {
     } else if (me.date && me.date > (te.date || '')) out.earned = JSON.parse(JSON.stringify(me));   // this tab is on a newer day
     out.coins = Math.max(0, theirs.coins + coins);
     out.xp = Math.max(theirs.xp, theirs.xp + (mine.xp - (b.xp || 0)));
+    // the season track moves with XP: what this tab added to it since goes on the other tab's
+    out.seasons = Object.assign({}, theirs.seasons);
+    for (const [id, v] of Object.entries(mine.seasons || {})) { const add = v - ((b.seasons || {})[id] || 0); if (add > 0) out.seasons[id] = (out.seasons[id] || 0) + add; }
     out.bought = [...new Set([...theirs.bought, ...mine.bought])];
     for (const k of ['lessons', 'achievements', 'granted', 'openings', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
     // an era: every stage either tab passed (this tab's record may be older than the other's)
