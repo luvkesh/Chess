@@ -368,6 +368,20 @@ best effort basis... so close everything and submit"):
 - An earlier question to answer: whether the Ra7 "best move" hint was a bug (see the hints thread
   history; check `packages/chess-core/src/coach.js` hints against real positions).
 - Game server, payments, email, store accounts and Unity: deferred (section 2).
+- Deep test of 22 Dec (PR #313, about 90 fixes, merged): the online relay changed (a player
+  could take over another player's connection by dialling in with their peer id). The fix is live
+  only after `services/realtime` is redeployed, and the game after the next Pages deploy.
+  Owner's calls it left open: real-money purchases have no grown-up check; the website's Free plan
+  says "Includes ads" but the privacy policy says no ads; the parent page's "no location / no
+  analytics" against the privacy policy; terms say prices "in rupees"; privacy and terms are
+  English only and the game links to neither; the season page shows one of three rewards at
+  tiers 22 and 30; the Animations setting ignores a later reduced-motion switch; Xiangqi needs
+  WebGL; the coach speaks English in every language; online games have no rematch; the bot never
+  claims a draw; a pass-and-play review says "You won" from White's side; voiced lines needing new
+  clips (7 Hindi lesson lines and the Hindi website tour use tum/aap against the rule, the
+  Scandinavian "pins the c3 knight against nothing" line); lesson boards c05.l04 steps 0-1 and
+  c11.l03 step 2 need new positions; on Pages `/icons/*` (manifest, service worker) answers the
+  page, so add a `public/_redirects` line or move the paths.
 
 **Deploying the game (as done so far):** on the owner's Mac, with Wrangler logged in:
 `python3 apps/web-prototype/build.py`, stage `apps/web-prototype/public/.` + `dist/meshes` +
