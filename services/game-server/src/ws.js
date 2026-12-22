@@ -92,10 +92,11 @@ class Socket extends EventEmitter {
 // Attaches to an http.Server. onConnection(socket) is called for each upgraded request on `path`.
 function attach(server, path, onConnection) {
   const sockets = new Set();
-  server.on('upgrade', (req, stream) => {
-    const url = new URL(req.url, 'http://x');
+  server.on('upgrade', (req, stream, head) => {
+    let pathname = null;
+    try { pathname = new URL(req.url, 'http://x').pathname; } catch (e) { /* malformed request line: refused below */ }
     const key = req.headers['sec-websocket-key'];
-    if (url.pathname !== path || !key || (req.headers.upgrade || '').toLowerCase() !== 'websocket') {
+    if (pathname !== path || !key || (req.headers.upgrade || '').toLowerCase() !== 'websocket') {
       stream.end('HTTP/1.1 400 Bad Request\r\n\r\n');
       return;
     }
@@ -105,6 +106,8 @@ function attach(server, path, onConnection) {
     sockets.add(s);
     s.on('close', () => sockets.delete(s));
     onConnection(s);
+    // Bytes a client sent right behind its upgrade request arrive here, not as 'data'.
+    if (head && head.length) s.onData(head);
   });
   // Drop connections that stop answering pings.
   const timer = setInterval(() => {

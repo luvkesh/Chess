@@ -41,6 +41,13 @@ const STATIC = {
 const GAME_ROUTES = ['home', 'play', 'journey', 'learn', 'trainers', 'puzzles', 'training', 'collection', 'club', 'profile', 'store', 'season', 'settings'];
 const gamePage = (p) => /^\/[a-z0-9/-]*$/.test(p) && GAME_ROUTES.includes(p.split('/')[1]) && p.split('/').length <= 6;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+// Streams a file into a response. A read error (the file removed or unreadable after the check)
+// ends that response instead of throwing an unhandled 'error' event that would stop the server.
+function pipeFile(res, file, range) {
+  const st = fs.createReadStream(file, range);
+  st.on('error', () => res.destroy());
+  return st.pipe(res);
+}
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -57,8 +64,10 @@ function createServer(opts) {
   pushTimer.unref();
   const fair = fairplay.create(db, Object.assign({ log: opts.log }, opts.fairplay));
   // Behind a reverse proxy every request comes from the proxy, so rate limits key on X-Forwarded-For.
+  // The last entry is the one our proxy added; earlier ones are whatever the client sent, so keying
+  // on the first would let anyone dodge the login and sign-up limits with a made-up header.
   const clientIp = (req) => {
-    if (opts.trustProxy) { const f = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); if (f) return f; }
+    if (opts.trustProxy) { const f = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim(); if (f) return f; }
     return req.socket.remoteAddress;
   };
   // The site's own address for links in pages and the sitemap: CHACKLATE_PUBLIC_URL when set,
@@ -96,7 +105,7 @@ function createServer(opts) {
     if (p.startsWith('/api/admin/')) return adminApi(req, p, req.method === 'GET' ? Object.fromEntries(url.searchParams) : body, ip);
     if (p === '/api/leaderboard') {
       const pool = ['bullet', 'blitz', 'rapid'].includes(url.searchParams.get('pool')) ? url.searchParams.get('pool') : 'blitz';
-      return [200, { pool, rows: lobby.leaderboard(pool, Number(url.searchParams.get('limit')) || 50) }];
+      return [200, { pool, rows: lobby.leaderboard(pool, url.searchParams.get('limit')) }];
     }
     if (p === '/api/register' && req.method === 'POST') {
       if (!accountLimit(ip)) return [429, { error: 'Too many attempts. Wait a minute.' }];
@@ -183,8 +192,18 @@ function createServer(opts) {
     return [404, { error: 'Not found.' }];
   }
 
-  const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://localhost');
+  // Every request goes through handle(); anything it throws (a client that hangs up half way through
+  // a POST body, a file that cannot be read) answers 500 or drops that one connection. An unhandled
+  // rejection here would otherwise stop the whole process.
+  const server = http.createServer((req, res) => handle(req, res).catch((e) => {
+    if (e && e.code !== 'ECONNRESET') (opts.log || console.error)('request failed', req.method, req.url, e && e.message);
+    if (!res.headersSent && !res.destroyed) { res.writeHead(500, Object.assign({ 'Content-Type': 'text/plain' }, SECURITY_HEADERS)); res.end('Server error'); } else res.destroy();
+  }));
+  async function handle(req, res) {
+    // A malformed request line (GET http://[::1 ...) makes new URL throw; answering 400 keeps one bad
+    // request from taking the whole server down.
+    let url;
+    try { url = new URL(req.url, 'http://localhost'); } catch (e) { res.writeHead(400, Object.assign({ 'Content-Type': 'text/plain' }, SECURITY_HEADERS)); return res.end('Bad request'); }
     const ip = clientIp(req);
     if (url.pathname.startsWith('/api/')) {
       // Token auth only (no cookies), so any origin may call the API; the file:// build needs this.
@@ -192,8 +211,12 @@ function createServer(opts) {
       if (req.method === 'OPTIONS') { res.writeHead(204, head); return res.end(); }
       let body = {};
       if (req.method === 'POST') {
-        let raw = '';
-        for await (const chunk of req) { raw += chunk; if (raw.length > 100000) { res.writeHead(413, head); return res.end('{}'); } }
+        // Bytes first, text after: a character split across two chunks would otherwise turn into
+        // replacement characters (and break the payment webhook's signature over the raw body).
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) { chunks.push(chunk); size += chunk.length; if (size > 100000) { res.writeHead(413, head); return res.end('{}'); } }
+        const raw = Buffer.concat(chunks).toString('utf8');
         req.rawBody = raw;
         try { body = raw ? JSON.parse(raw) : {}; } catch { res.writeHead(400, head); return res.end(JSON.stringify({ error: 'Bad JSON.' })); }
         if (!body || typeof body !== 'object') body = {};
@@ -229,10 +252,10 @@ function createServer(opts) {
           const start = +r[1], end = Math.min(r[2] ? +r[2] : size - 1, size - 1);
           if (start > end) { res.writeHead(416, Object.assign(head, { 'Content-Range': 'bytes */' + size })); return res.end(); }
           res.writeHead(206, Object.assign(head, { 'Accept-Ranges': 'bytes', 'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Content-Length': end - start + 1 }));
-          return fs.createReadStream(vf, { start, end }).pipe(res);
+          return pipeFile(res, vf, { start, end });
         }
         res.writeHead(200, Object.assign(head, vm[1] ? { 'Accept-Ranges': 'bytes', 'Content-Length': size } : {}));
-        return fs.createReadStream(vf).pipe(res);
+        return pipeFile(res, vf);
       }
     }
     // The audio guide's lines, named by what they are for. A line can be recorded again, so they are checked each time.
@@ -241,7 +264,7 @@ function createServer(opts) {
       const gf = path.join(PUBLIC, 'guide', gm[1] + '.mp3');
       if (fs.existsSync(gf)) {
         res.writeHead(200, Object.assign({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-cache' }, SECURITY_HEADERS));
-        return fs.createReadStream(gf).pipe(res);
+        return pipeFile(res, gf);
       }
     }
     // Rooky's word on each Collection item. A chess set from an era uses the website's recording of its pitch.
@@ -251,7 +274,7 @@ function createServer(opts) {
       const pf = pm[1] ? path.join(ROOT, 'apps/website/audio', pm[1].slice(5), pm[2] + '.mp3') : path.join(PUBLIC, 'pitch', pm[2] + '.mp3');
       if (fs.existsSync(pf)) {
         res.writeHead(200, Object.assign({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-cache' }, SECURITY_HEADERS));
-        return fs.createReadStream(pf).pipe(res);
+        return pipeFile(res, pf);
       }
     }
     // The website's details showcase: clips recorded from the game's own table, and their posters.
@@ -266,10 +289,10 @@ function createServer(opts) {
           const a = r[1] ? +r[1] : Math.max(0, size - +r[2]), b = r[1] && r[2] ? Math.min(+r[2], size - 1) : size - 1;
           if (a > b || a >= size) { res.writeHead(416, Object.assign({ 'Content-Range': 'bytes */' + size }, SECURITY_HEADERS)); return res.end(); }
           res.writeHead(206, Object.assign({ 'Content-Type': type, 'Content-Length': b - a + 1, 'Content-Range': 'bytes ' + a + '-' + b + '/' + size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' }, SECURITY_HEADERS));
-          return fs.createReadStream(ff, { start: a, end: b }).pipe(res);
+          return pipeFile(res, ff, { start: a, end: b });
         }
         res.writeHead(200, Object.assign({ 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' }, SECURITY_HEADERS));
-        return fs.createReadStream(ff).pipe(res);
+        return pipeFile(res, ff);
       }
     }
     // Lessons with their own speakers: words/<who>/<hash of the text>.mp3, recorded again when a voice changes.
@@ -278,7 +301,23 @@ function createServer(opts) {
       const wf = path.join(PUBLIC, 'words', wm[1], wm[2] + '.mp3');
       if (fs.existsSync(wf)) {
         res.writeHead(200, Object.assign({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-cache' }, SECURITY_HEADERS));
-        return fs.createReadStream(wf).pipe(res);
+        return pipeFile(res, wf);
+      }
+    }
+    // Everything else the game fetches beside the page: guide lines, item pitches and era stories in
+    // other languages (guide/es/<key>.mp3, pitch/hi/..., tale/<era>/..., tale/fr/<era>/...), lesson
+    // words in other languages (words/es/rooky/...), Rooky's lines in each coach voice
+    // (rooky/<voice>/<key>.mp3 and rooky/index.json), and the chess sets' mesh packs from the game's
+    // build (meshes/<pack>.wasm or .txt). Folder names are letters, digits and '-' only, so no '..'.
+    const am = url.pathname.match(/^\/(guide|pitch|tale|words|rooky)\/((?:[a-z0-9-]+\/){0,3}[a-z0-9][a-z0-9.-]*\.(mp3|json))$/);
+    const mm = !am && url.pathname.match(/^\/meshes\/([a-z0-9][a-z0-9_-]*\.(wasm|txt))$/);
+    if ((am || mm) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const af = am ? path.join(PUBLIC, am[1], am[2]) : path.join(ROOT, 'apps/web-prototype/dist/meshes', mm[1]);
+      const st = fs.statSync(af, { throwIfNoEntry: false });
+      if (st && st.isFile()) {
+        const type = { mp3: 'audio/mpeg', json: 'application/json', wasm: 'application/wasm', txt: 'text/plain; charset=utf-8' }[am ? am[3] : mm[2]];
+        res.writeHead(200, Object.assign({ 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-cache' }, SECURITY_HEADERS));
+        return req.method === 'HEAD' ? res.end() : pipeFile(res, af);
       }
     }
     const clean = url.pathname.replace(/\/+$/, '') || '/';
@@ -303,11 +342,11 @@ function createServer(opts) {
     if (file && fs.existsSync(file)) {
       const ext = path.extname(file);
       res.writeHead(200, Object.assign({ 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': ext === '.png' ? 'public, max-age=604800' : 'no-cache' }, SECURITY_HEADERS));
-      return fs.createReadStream(file).pipe(res);
+      return pipeFile(res, file);
     }
     res.writeHead(404, Object.assign({ 'Content-Type': 'text/plain' }, SECURITY_HEADERS));
     res.end('Not found');
-  });
+  }
 
   const sockets = ws.attach(server, '/ws', (s) => lobby.connect(s));
   return {

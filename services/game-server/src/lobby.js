@@ -11,6 +11,13 @@ const TIME_CONTROLS = ['1+0', '2+1', '3+0', '3+2', '5+0', '5+3', '10+0'];
 const EMOTES = ['hello', 'luck', 'nice', 'wow', 'think', 'gg'];
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+// A list size from a query string: a whole number from 1 to 100, 50 when missing or not a number.
+// (SQLite reads LIMIT -1 as no limit at all and refuses LIMIT 0.5.)
+function clampLimit(n) {
+  n = Math.floor(Number(n));
+  return Number.isFinite(n) && n > 0 ? Math.min(100, n) : 50;
+}
+
 function poolFor(tc) {
   const [m, s] = tc.split('+').map(Number);
   const est = m * 60 + 40 * s;
@@ -88,7 +95,7 @@ class Lobby {
       if (!this.limit(player ? 'u' + player.user.id : ip)) return socket.send({ type: 'error', message: 'Slow down a little.' });
       if (!player) {
         if (msg.type !== 'hello') return socket.send({ type: 'error', message: 'Say hello first.' });
-        player = this.hello(socket, msg);
+        try { player = this.hello(socket, msg); } catch (e) { this.log('hello error', e); socket.send({ type: 'error', message: 'Something went wrong.' }); }
         return;
       }
       try { this.handle(player, socket, msg); } catch (e) { this.log('handler error', e); socket.send({ type: 'error', message: 'Something went wrong.' }); }
@@ -174,6 +181,9 @@ class Lobby {
         if (room) return;
         const no = this.policy.online(p.user);
         if (no) return socket.send({ type: 'error', message: no, safety: true });
+        // The code's owner may have started another game since making it (from the seek queue).
+        const owner = this.players.get(c.userId);
+        if (!owner || owner.gameId) { this.codes.delete(code); return socket.send({ type: 'error', message: 'That code has expired or does not exist.' }); }
         // Children and adults never meet, not even through a code.
         if (c.pool !== this.policy.pool(p.user)) return socket.send({ type: 'error', message: 'That code is for a different group of players. Ask your friend for a new one.' });
         this.codes.delete(code);
@@ -205,12 +215,13 @@ class Lobby {
       case 'resign': return this.finish(room, side === 'w' ? '0-1' : '1-0', room.g.moves.length < 2 ? 'aborted' : 'resignation');
       case 'draw-offer':
         if (room.drawOffer === (side === 'w' ? 'b' : 'w')) return this.finish(room, '1/2-1/2', 'agreement');
+        if (room.drawOffer === side) return;   // already offered: no repeats to pester the opponent with
         room.drawOffer = side;
         return this.toSide(room, side === 'w' ? 'b' : 'w', { type: 'draw-offer', id: room.id });
       case 'draw-accept':
         if (room.drawOffer && room.drawOffer !== side) return this.finish(room, '1/2-1/2', 'agreement');
         return;
-      case 'draw-decline': room.drawOffer = null; return;
+      case 'draw-decline': if (room.drawOffer && room.drawOffer !== side) room.drawOffer = null; return;
       case 'emote': {
         if (!EMOTES.includes(msg.id)) return;
         const t = this.now();
@@ -265,7 +276,12 @@ class Lobby {
       drawOffer: null, away: { w: null, b: null }, timer: null, started: this.now(),
     };
     this.games.set(id, room);
-    for (const uid of [white, black]) { const p = this.players.get(uid); if (p) p.gameId = id; this.cancelSeek(uid); }
+    for (const uid of [white, black]) {
+      const p = this.players.get(uid); if (p) p.gameId = id;
+      this.cancelSeek(uid);
+      // A player in a game has no open friend code: nobody can pull them into a second game.
+      for (const [c, v] of this.codes) if (v.userId === uid) this.codes.delete(c);
+    }
     this.db.run('INSERT INTO games (id, white, black, tc, rated, started) VALUES (?, ?, ?, ?, ?, ?)', id, white, black, tc, rated ? 1 : 0, room.started);
     this.schedule(room);
     this.toSide(room, 'w', this.startMsg(room, 'w'));
@@ -319,13 +335,13 @@ class Lobby {
     const resync = () => this.toSide(room, side, { type: 'sync', id: room.id, moves: g.uciMoves(), clock: this.clockNow(room) });
     if (k !== side || g.outcome || (msg.ply != null && msg.ply !== g.moves.length)) return resync();
     const now = this.now();
-    if (this.running(room)) {
-      const left = room.clock[k] - (now - room.clock.at);
-      if (left <= 0) return this.flag(room);
-      room.clock[k] = left + room.clock.inc;
-    }
+    const running = this.running(room);
+    const left = running ? room.clock[k] - (now - room.clock.at) : 0;
+    if (running && left <= 0) return this.flag(room);
     const info = g.playText(String(msg.uci || ''));
+    // The clock changes only for a legal move: a rejected one must not add the increment.
     if (!info) return resync();
+    if (running) room.clock[k] = left + room.clock.inc;
     room.clock.at = now;
     if (room.drawOffer === (side === 'w' ? 'b' : 'w')) room.drawOffer = null;
     const ply = g.moves.length - 1;
@@ -384,7 +400,7 @@ class Lobby {
     return this.db.all(
       'SELECT u.name, r.rating, r.rd, r.games FROM ratings r JOIN users u ON u.id = r.user_id ' +
       "WHERE r.pool = ? AND u.guest = 0 AND u.banned IS NULL AND u.age_band = 'adult' AND r.games >= ? ORDER BY r.rating DESC LIMIT ?",
-      pool, this.minGames, Math.min(100, limit || 50),
+      pool, this.minGames, clampLimit(limit),
     ).map((r, i) => ({ rank: i + 1, name: r.name, rating: Math.round(r.rating), rd: Math.round(r.rd), games: r.games }));
   }
 
@@ -414,4 +430,4 @@ class Lobby {
   }
 }
 
-module.exports = { Lobby, poolFor, TIME_CONTROLS, EMOTES };
+module.exports = { Lobby, poolFor, clampLimit, TIME_CONTROLS, EMOTES };
