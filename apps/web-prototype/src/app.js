@@ -4341,9 +4341,12 @@
       '<button class="btn small" id="toss-skip">' + t('play.toss.skip') + '</button></div>';
     host.appendChild(el);
     document.body.classList.add('tossing');
-    let done = false, picked = false, wait = 0;
+    let done = false, picked = false, wait = 0, rec = null;
+    // a toss drawn again over this one (the table left and come back to before a paw opened) takes
+    // over: this one's timers then do nothing, or the game would start (and the pick be sent) twice
+    const stale = () => { if (!rec || G.toss === rec) return false; done = true; clearTimeout(wait); return true; };
     const finish = () => {
-      if (done) return;
+      if (done || stale()) return;
       done = true;
       clearTimeout(wait);
       G.toss = null;
@@ -4362,7 +4365,7 @@
     // hand: the paw that was tapped (here, or by the friend when watching). The tapped paw holds
     // the picker's colour, so a watcher finds their own pawn in the other one.
     const pick = (hand) => {
-      if (picked || done) return;
+      if (picked || done || stale()) return;
       picked = true;
       clearTimeout(wait);
       if (!watch) { AU.unlock(); AU.play('tap'); }
@@ -4395,7 +4398,7 @@
       wait = setTimeout(() => pick(randomHand()), 10000);
     } else if (watch) wait = setTimeout(finish, 14000);  // a friend who never picks does not hold the game up
     $('toss-skip').onclick = () => { AU.play('tap'); skip(); };
-    G.toss = { skip: () => skip(), reveal: pick, then };
+    rec = G.toss = { skip: () => skip(), reveal: pick, then };
     if (watch && G.tossHand) pick(G.tossHand);
   }
   // The game Home's big card goes back to: one left on the table for Home (live), or the one
