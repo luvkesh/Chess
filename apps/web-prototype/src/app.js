@@ -114,7 +114,7 @@
   // The options of a question in a fresh order each time, so the right answer is never always in the same place.
   const shuffled = (a) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   // arrow and back point the way the page reads, so they turn round in right-to-left languages.
-  const icon = (k, cls) => '<svg class="ico ' + (k === 'arrow' || k === 'back' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
+  const icon = (k, cls) => '<svg class="ico ' + (k === 'arrow' || k === 'back' || k === 'prev' || k === 'next' || k === 'first' || k === 'last' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
   // Full screen: one round button beside Settings on the menu bar and on every game and lesson
   // screen, always there. Where the browser can do it for the page (desktop, Android, iPad) it
   // toggles full screen; Esc, or the browser's own control, leaves it too, and every button
