@@ -135,6 +135,7 @@ const ChackmateCourse = function (D) {
     }
     function render() {
       stopTimers();
+      S.gen = (S.gen || 0) + 1;   // moves still moving from the beat before leave this one's board alone
       S.answered = false; S.tries = 0; S.v = null; S.askSide = false; S.selected = -1;
       const b = beats[S.i];
       $('ph-eyebrow').textContent = t('learn.ph.partOf', { n: pIndex + 1, of: parts.length });
@@ -176,13 +177,13 @@ const ChackmateCourse = function (D) {
       view.setArrows(arrowsOf(b.arrows));
       speak(D.text(b.say));
       if (b.play && b.play.length) {
-        const g = new E.Game(pos.fen());
+        const g = new E.Game(pos.fen()), gen = S.gen;
         let k = 0;
         const stepPlay = () => {
-          if (k >= b.play.length || beats[S.i] !== b) return;
+          if (k >= b.play.length || S.gen !== gen) return;
           const inf = g.playText(b.play[k++]);
           if (!inf) return;
-          D.quickMove(inf, () => { if (beats[S.i] !== b) return; AU.play(inf.captured ? 'capture' : 'move', inf); paint(g.pos, inf); later(stepPlay, D.reduced() ? 250 : 700); });
+          D.quickMove(inf, () => { if (S.gen !== gen) return; AU.play(inf.captured ? 'capture' : 'move', inf); paint(g.pos, inf); later(stepPlay, D.reduced() ? 250 : 700); });
         };
         later(stepPlay, D.reduced() ? 300 : 900);
       }
@@ -220,7 +221,8 @@ const ChackmateCourse = function (D) {
           if (b.accept.includes(u)) {
             const inf = gg.play(m);
             AU.play(inf.captured ? 'capture' : inf.check ? 'check' : 'move', inf);
-            D.quickMove(inf, () => setBoard(gg.pos, lastHl(inf)));
+            const gen = S.gen;
+            D.quickMove(inf, () => { if (S.gen === gen) setBoard(gg.pos, lastHl(inf)); });
             right((u === b.accept[0] ? '' : t('learn.ph.alsoGood', { san: g.pos.san(g.pos.parseMove(b.accept[0]), g.legal) }) + ' ') + D.text(b.explain));
           } else {
             S.tries++; AU.play('wrong'); setBoard(S.pos);
@@ -429,8 +431,8 @@ const ChackmateCourse = function (D) {
       if (S.done) return;   // Enter on the result card must not finish the course again
       S.done = true;
       stopTimers();
-      rec.parts[part.id] = true;
-      if (!practice) { D.save(); D.go('lesson', { id: L.id, part: parts[pIndex + 1].id }); return; }
+      // the practice part only counts as done (its tick on the contents page) once the course is passed
+      if (!practice) { rec.parts[part.id] = true; D.save(); D.go('lesson', { id: L.id, part: parts[pIndex + 1].id }); return; }
       const asks = beats.map((b, k) => (b.ask ? k : -1)).filter((k) => k >= 0);
       const first = asks.filter((k) => S.results[k] === true).length;
       const pct = Math.round((first / Math.max(1, asks.length)) * 100);
@@ -444,6 +446,7 @@ const ChackmateCourse = function (D) {
         D.save();
         return;
       }
+      rec.parts[part.id] = true;
       const res = D.PG.lessonFinished(P, L, first, asks.length, D.LESSONS.lessons);
       D.save();
       $('ph-content').innerHTML = '<div class="done-card"><p class="big-stars">' + D.stars(res.stars) + '</p><p class="prompt">' + esc(pct >= 80 ? t('learn.ls.mastered') : t('learn.ls.complete')) + '</p>' +
