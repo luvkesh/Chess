@@ -765,8 +765,8 @@
   const clockChips = (name, list, pick) => '<div class="seg">' + list.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + v + '"' + (pick === v ? ' checked' : '') + '><span>' + icon(CLOCK_ICON(v)) + clockName(l) + '</span></label>').join('') + '</div>';
   const clockBox = (v, popular) => { const [h, p] = clockInfo(v); return '<div class="infobox">' + uiPic('watch') + '<span class="bar-v"></span><div><b>' + esc(v === 'none' ? h : v.replace('+', ' + ').replace(' + 0', ' ' + t('menu.min'))) + (popular ? '<span class="tag">' + t('menu.popular') + '</span>' : '') + '</b><p>' + esc(p || '') + '</p></div></div>'; };
   function wireClockBox(root, name, popular) {
-    const box = root.querySelector('.infobox');
-    const sync = () => { const v = root.querySelector('input[name=' + name + ']:checked'); if (v && box) box.outerHTML = clockBox(v.value, popular && popular === v.value); };
+    // the box is found afresh each time: outerHTML puts a new one in place of the old
+    const sync = () => { const v = root.querySelector('input[name=' + name + ']:checked'), box = root.querySelector('.infobox'); if (v && box) box.outerHTML = clockBox(v.value, popular && popular === v.value); };
     root.querySelectorAll('input[name=' + name + ']').forEach((i) => i.addEventListener('change', () => { sync(); }));
   }
   // Academy: lessons, puzzles, skill trainers and practice live side by side under one name.
@@ -1925,7 +1925,8 @@
     const goalBar = goal ? '<div class="goalbar">' + uiPic('goal') + '<b>' + t('menu.dailyGoal') + '<small>' + esc(missionText(goal)) + '</small></b><span class="mbar"><i style="width:' + Math.round(Math.min(goal.n, goal.goal) / goal.goal * 100) + '%"></i></span><span class="n">' + t('menu.nOf', { n: Math.min(goal.n, goal.goal), of: goal.goal }) + '</span></div>' : '';
     const vReady = VARIANTS.filter((v) => v.status === 'ready');
     const gs = live ? state.game.setup : resume && saved.game && saved.game.setup;
-    const resumeWho = gs && gs.mode === 'ai' && LEVELS[gs.level] ? persona(gs.level) : null;
+    // the opponent really at the table: an era's champion in a Journey game, else the animal friend
+    const resumeWho = gs && gs.mode === 'ai' && LEVELS[gs.level] ? (gs.rival && gs.rival.animal && Array.isArray(gs.rival.colors) ? gs.rival : persona(gs.level)) : null;
     mount('<div class="page"><div class="page-in">' +
       mhead({ medal: ART.uiUri('playmedal'), title: t('common.nav.play'), line: t('menu.playLine'), aside: goalBar }) +
       lbl(resume ? t('menu.pickUp') : t('menu.jumpIn')) +
@@ -1978,7 +1979,7 @@
       '<div class="blk">' + lbl(t('menu.rival'), v ? t((E.VARIANTS[v.id] || {}).old ? 'play.var.oldRules' : 'play.var.knowRules') : '') +
       '<div class="rivals"><button type="button" class="nav prev" aria-label="' + t('menu.prev') + '">' + icon('arrow') + '</button><div class="track">' + OPP.map((x) => rivalCard(x, pick)).join('') + '</div><button type="button" class="nav next" aria-label="' + t('menu.next') + '">' + icon('arrow') + '</button></div><div class="dots"></div></div>' +
       (xq ? '' : '<div class="blk">' + lbl(t('play.clock'), t('menu.clockLine')) + clockChips('tc', CLOCKS, tc) + '</div>' + clockBox(tc, tc === '10+5')) +
-      (v ? '' : '<details class="more"' + (o.custom || s.fen ? ' open' : '') + '><summary>' + t('menu.moreOptions') + '</summary><div class="field"><label for="ng-fen">' + t('play.ng.fen') + '</label><input class="text-in" id="ng-fen" placeholder="' + t('play.ng.fenHint') + '" spellcheck="false" value="' + esc(s.fen || '') + '"><p class="err" id="ng-err"></p></div></details>') +
+      (v ? '' : '<details class="more"' + (o.custom || s.fen ? ' open' : '') + '><summary>' + t('menu.moreOptions') + '</summary><div class="field"><label for="ng-fen">' + t('play.ng.fen') + '</label><input class="text-in" id="ng-fen" placeholder="' + t('play.ng.fenHint') + '" spellcheck="false" value="' + esc(s.fen || '') + '"><p class="err" id="ng-err" role="alert"></p></div></details>') +
       '<div class="sh-foot">' + (o.inline ? '' : '<button type="button" class="cta2" data-close>' + t('common.cancel') + '</button>') + '<button class="cta">' + crownIco() + ' ' + t('menu.letsPlay') + '</button></div></form>';
     // On a variation's own page the same form sits in the Play tab, with no pop-up around it.
     const m = o.inline ? Object.assign(o.inline, { close() {} }) : modal(shHead({ medals: ART.uiUri('playmedal'), title: v ? varName(v) + ' · ' + t('menu.vsAi') : t('menu.vsAi'), sub: t('menu.vsAiSub') }) + body, { cls: 'sheet wide', x: true });
@@ -1998,6 +1999,7 @@
         const lv = +b.dataset.rival;
         if (LEVELS[lv].premium && !P.premium) { premiumModal(t('play.premiumOpp', { name: oppFull(persona(lv)) }), persona(lv)); return; }
         AU.play('select'); pick = lv;
+        if (!v && !o.custom) routedModalArg(m, lv);   // the address names the rival picked now
         track.querySelectorAll('[data-rival]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.rival === lv)));
       };
     });
@@ -2006,7 +2008,13 @@
     form.onsubmit = (e) => {
       e.preventDefault();
       const fenIn = m.querySelector('#ng-fen'), fen = fenIn ? fenIn.value.trim() : '';
-      if (fen) { const err = new E.Pos().load(fen); if (err) { m.querySelector('#ng-err').textContent = err; m.querySelector('details.more').open = true; return; } }
+      // a position that does not load, or where the game is already over (mate or stalemate), is
+      // not started: the engine's reason is in English, so other languages get the general line
+      if (fen) {
+        let err = new E.Pos().load(fen);
+        if (!err) { try { if (new E.Game(fen).outcome) err = ' '; } catch (x) { err = String(x.message || x); } }
+        if (err) { m.querySelector('#ng-err').textContent = t('play.ng.fenBad') + (I18N.lang === 'en' && err.trim() ? ' ' + err : ''); m.querySelector('details.more').open = true; return; }
+      }
       m.close(); AU.unlock();
       if (xq) { startXq({ mode: 'ai', color: form.color.value, level: pick }); return; }
       startGame(Object.assign({ mode: 'ai', color: form.color.value, level: pick, tc: form.tc.value, fen, look: v ? variantLook(v) : undefined }, v ? variantStart(v) : {}));
@@ -4248,7 +4256,11 @@
     }
     // Only ordinary games become the defaults for the next one; dojo, journey and online
     // games keep their own setup, and so does a game played on from a drill (its position is no default).
-    if (!setup.dojo && !setup.journey && !setup.dev && !setup.study && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') state.setup = Object.assign({}, setup);
+    // Quick match (personal) is one tap that picks for the player: it leaves their choices alone.
+    if (!setup.dojo && !setup.journey && !setup.dev && !setup.personal && !setup.study && setup.mode !== 'online' && E.variantOf(setup.fen) === 'standard') {
+      // a game at one table keeps the rival and colour last picked against the computer
+      state.setup = Object.assign({}, setup, setup.mode === 'local' ? { level: state.setup.level, color: state.setup.color } : {});
+    }
     const kind = setup.mode;
     let g;
     try { g = new E.Game(setup.fen || E.START_FEN); } catch (e) { g = new E.Game(); }
@@ -4284,7 +4296,8 @@
     if (kind === 'ai' && !setup.dojo && !g.moves.length) { const who = rival(game); coachSay(sayLine(who, 'hello'), [[t('play.say.hello'), 'dismiss']], null, who); }
     const begin = () => {
       if (state.game !== game) return;
-      if (!setup.dojo && !g.moves.length) guideSay(kind === 'local' || human === WHITE ? 'game.white' : 'game.black', { delay: toss ? 600 : 600 });
+      // "You go first" or "Your friend moves first": from a set-up position Black may be to move
+      if (!setup.dojo && !g.moves.length) guideSay(kind === 'local' || g.pos.side === human ? 'game.white' : 'game.black', { delay: 600 });
       gameNudge(game);
       if (!g.outcome) { maybeComputer(); coachTurn(game); }
     };
@@ -4453,6 +4466,7 @@
     // times inside it, and moves as text. Anything else starts from what can be trusted.
     const setup = Object.assign({}, state.setup, s.setup && typeof s.setup === 'object' ? s.setup : {});
     if (!LEVELS[setup.level]) setup.level = 1;
+    if (setup.rival && !(setup.rival.animal && Array.isArray(setup.rival.colors))) delete setup.rival;   // a damaged champion plays as the animal friend
     if (setup.mode !== 'local') setup.mode = 'ai';   // only these two are saved (an online game never is)
     if (setup.tc !== 'none' && !/^\d{1,2}\+\d{1,2}$/.test(String(setup.tc))) setup.tc = 'none';
     const tc = parseTc(setup.tc);
