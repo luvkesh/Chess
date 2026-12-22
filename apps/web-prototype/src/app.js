@@ -7027,7 +7027,9 @@
       $('ls-prev').innerHTML = icon('back') + '<span>' + t(used ? 'learn.tr.backTrainers' : 'learn.sub.trainers') + '</span>';
       $('ls-prev').onclick = () => { AU.play('tap'); go('trainers'); };
       AU.play(score >= 50 ? 'win' : 'correct');
-      guideSay(score >= 80 ? 'lesson.done' : 'puzzle.solved', { delay: 1600 });
+      // "Tap the gold button" only when it plays again ("Tap Next puzzle" pointed at a button this card
+      // does not have, and with the free round used the gold button is See Premium)
+      if (score >= 80 && !used) guideSay('lesson.done', { delay: 1600 });
       if (score >= 80) view.celebrate('win', -1, null, -1);
       dots();
       celebrate(res);
