@@ -1142,6 +1142,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .actionbar .btn { border-radius: 999px; border-color: transparent; background: transparent; min-height: 44px; padding: 0 16px; font: 500 13.5px/1 var(--body); flex: none; }
 .actionbar .btn:hover:not(:disabled) { background: rgba(232, 194, 122, 0.1); }
 .actionbar .btn.primary, .actionbar .btn.gold { font-size: 11.5px; }
+.actionbar :is(.btn.primary, .btn.gold), .actionbar :is(.btn.primary, .btn.gold):hover:not(:disabled) { background: var(--gold-grad); border-color: var(--gold-rim); }
 .actionbar .btn.warn { border-color: rgba(255, 122, 110, 0.6); color: #ffd6d1; }
 .actionbar .sep { width: 1px; height: 24px; background: var(--line-2); margin: 0 4px; flex: none; }
 .evalbar { position: absolute; left: max(16px, var(--safe-l)); top: 50%; transform: translateY(-50%); width: 12px; height: min(46vh, 420px); border-radius: 999px; overflow: hidden; background: #2b2420; border: 1px solid var(--line-2); z-index: 6; }
@@ -1659,7 +1660,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .evalbar { display: none; }
   .actionbar { left: 50%; bottom: calc(var(--safe-b) + 10px); max-width: calc(100% - 20px); gap: 0; }
   .actionbar .btn.coach-btn { min-height: 44px; }
-  .actionbar .btn span.lbl { display: none; }
+  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actionbar .btn { padding: 0 12px; } .actionbar .sep { margin: 0 2px; }
   .rule { grid-template-columns: 72px 1fr; gap: 10px; padding: 10px; } .rule .rb-pic { width: 72px; }
 }
@@ -1683,7 +1684,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   #coach-slot { max-height: min(80%, calc(100% - 66px)); }   /* the header stays above it, so its end can scroll into view */
   .evalbar { height: 40vh; }
   .actionbar { bottom: calc(var(--safe-b) + 8px); padding: 4px; } .actionbar .btn { min-height: 38px; padding: 0 11px; }
-  .actionbar .btn span.lbl { display: none; }
+  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* Phone menus: every card row becomes one column of wide cards, rows that held a label
    beside a control stack them, and nothing runs off the right edge. */

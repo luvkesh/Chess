@@ -415,6 +415,7 @@
  "Romans built with stone that lasted thousands of years.": "بنى الرومان بحجارة دامت آلاف السنين.",
  "Rome": "روما",
  "Rooky is guiding you. Tap to pause.": "Rooky يرشدك. اضغط للإيقاف المؤقت.",
+ "Rooky is paused. Tap to carry on.": "Rooky متوقف مؤقتًا. اضغط للمتابعة.",
  "Rosewood and Gold Leaf sets it against honey-coloured squares, and the frame is laid with real gold leaf, one thin sheet at a time.": "Rosewood and Gold Leaf يضعه مقابل مربعات بلون العسل، والإطار مغطّى بورق ذهب حقيقي، ورقةً رقيقة بعد ورقة.",
  "Rosewood has a deep red glow that gets richer with time.": "خشب الورد له توهّج أحمر عميق يزداد غنًى مع الوقت.",
  "Ruby Chocolate is soft, bubbly moulded pieces in rosy ruby and dark bittersweet, with little bumps like chocolate fresh out of the mould.": "Ruby Chocolate قطع ناعمة مقولبة كالفقاعات بلون الياقوت الوردي والشوكولاتة الداكنة المُرّة، مع نتوءات صغيرة مثل شوكولاتة خرجت للتو من القالب.",
@@ -438,6 +439,7 @@
  "Shelly the Tortoise guards it, so beat her slow and steady game to take it home.": "Shelly السلحفاة تحرسه، فاهزم لعبها البطيء الثابت لتأخذه إلى البيت.",
  "Shh, this is my favourite place to think.": "هسس، هذا مكاني المفضل للتفكير.",
  "Show captions": "أظهر الترجمة",
+ "Hide captions": "أخفِ الترجمة",
  "Silk, lacquer and gold, the treasures of an emperor's study.": "حرير وورنيش وذهب، كنوز غرفة دراسة الإمبراطور.",
  "Simple, honest and smart.": "بسيط وصادق وذكي.",
  "Skip to content": "انتقل إلى المحتوى",
@@ -1303,11 +1305,9 @@
  "Look after them": "اعتنِ به",
  "Explore a massive world": "استكشف عالمًا شاسعًا",
  "Play 50+ games": "العب أكثر من 50 لعبة",
- "Hide captions": "أخفِ الترجمة",
  "Tap anywhere and I will carry on the tour.": "اضغط في أي مكان وسأكمل الجولة.",
  "{0} of {1}": "{0} من {1}",
  "Tap anywhere and I will carry on.": "اضغط في أي مكان وسأكمل.",
- "Rooky is paused. Tap to carry on.": "Rooky متوقف مؤقتًا. اضغط للمتابعة.",
  "No sound from Rooky. Check the volume, then tap replay.": "لا صوت من Rooky. تحقّق من مستوى الصوت، ثم اضغط إعادة.",
  "Welcome": "ترحيب"
 }

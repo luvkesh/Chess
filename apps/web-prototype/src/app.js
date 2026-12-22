@@ -806,6 +806,7 @@
   }
 
   // ------------------------------------------------------------------ modals
+  let modalIds = 0;
   function modal(html, opts) {
     opts = opts || {};
     const wrap = document.createElement('div');
@@ -827,6 +828,14 @@
     });
     const f = wrap.querySelector('[autofocus]') || wrap.querySelector('.btn.primary, button:not(.x), input');
     if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
+    // A screen reader names the pop-up by its title (some cards fill theirs in just after).
+    const title = () => {
+      const h = wrap.querySelector('h1, h2, h3');
+      if (!h || wrap.hasAttribute('aria-labelledby')) return;
+      if (!h.id) h.id = 'modal-t' + (++modalIds);
+      wrap.setAttribute('aria-labelledby', h.id);
+    };
+    title(); setTimeout(title, 30);
     wrap.close = close;
     wrap.sticky = !!opts.sticky;
     return wrap;
@@ -1963,8 +1972,8 @@
     const page = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
     const syncDots = () => { const n = pages(), p = Math.min(n - 1, Math.abs(page())); dots.innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => '<i' + (i === p ? ' class="on"' : '') + '></i>').join('') : ''; m.querySelector('.nav.prev').disabled = p <= 0; m.querySelector('.nav.next').disabled = p >= n - 1; };
     const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
-    m.querySelector('.nav.prev').onclick = () => track.scrollBy({ left: -track.clientWidth * dir, behavior: 'smooth' });
-    m.querySelector('.nav.next').onclick = () => track.scrollBy({ left: track.clientWidth * dir, behavior: 'smooth' });
+    m.querySelector('.nav.prev').onclick = () => track.scrollBy({ left: -track.clientWidth * dir, behavior: reducedMotion ? 'auto' : 'smooth' });
+    m.querySelector('.nav.next').onclick = () => track.scrollBy({ left: track.clientWidth * dir, behavior: reducedMotion ? 'auto' : 'smooth' });
     track.addEventListener('scroll', () => requestAnimationFrame(syncDots), { passive: true });
     setTimeout(() => { const el = track.querySelector('[aria-pressed="true"]'); if (el) track.scrollLeft = el.offsetLeft - track.offsetLeft - 4; syncDots(); }, 0);
     track.querySelectorAll('[data-rival]').forEach((b) => {
@@ -3553,7 +3562,7 @@
     };
     $('pf-store').onclick = () => go('store');
     if (window.ChacklateNet) ChacklateNet.renderAccount($('pf-account')); else $('pf-account').innerHTML = '<p class="muted">' + t('profile.noOnline') + '</p>';
-    if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: 'smooth' }), 120);
+    if (section === 'games') setTimeout(() => $('games').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }), 120);
     if (section === 'account') setTimeout(() => $('acct').scrollIntoView({ behavior: 'smooth' }), 120);
     return {};
   };
@@ -4568,7 +4577,12 @@
     $('g-rules').setAttribute('aria-expanded', String(open));
     $('g-rules').classList.toggle('on', open);
     let el = $('rulebook');
-    if (!open) { if (el) el.remove(); applyInsets(); return; }
+    if (!open) {
+      // focus inside the closing book goes back to the button that opened it
+      if (el) { const had = el.contains(document.activeElement); el.remove(); if (had) $('g-rules').focus({ preventScroll: true }); }
+      applyInsets();
+      return;
+    }
     if (!el) {
       el = document.createElement('aside');
       el.id = 'rulebook';
@@ -5261,7 +5275,20 @@
     AU.play('open');
     pop.querySelectorAll('[data-cm]').forEach((b) => { b.onclick = () => { pop.remove(); AU.play('tap'); coachDo(b.dataset.cm, lastMine); }; });
     const first = pop.querySelector('[data-cm]:not([disabled])'); if (first) first.focus({ preventScroll: true });
-    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { pop.remove(); $('g-coach').focus(); } });
+    // Keys as in any menu: up and down walk the items, Escape or Tab closes it and goes back to the button.
+    pop.addEventListener('keydown', (e) => {
+      const btn = $('g-coach');
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+        pop.remove(); if (btn) btn.focus();   // Tab then moves on from the button
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+        const list = [...pop.querySelectorAll('[data-cm]:not([disabled])')];
+        if (!list.length) return;
+        const i = list.indexOf(document.activeElement), n = list.length;
+        const k = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+        list[k].focus(); e.preventDefault();
+      }
+    });
     setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!pop.contains(e.target) && e.target !== $('g-coach') && !$('g-coach').contains(e.target)) { pop.remove(); } if (!pop.isConnected) document.removeEventListener('pointerdown', off); }), 0);
   }
   function coachDo(id, lastMine) {
@@ -5513,6 +5540,20 @@
     const away = (e) => { if (!pop.contains(e.target) && e.target.closest('#g-emote') === null) { pop.remove(); document.removeEventListener('pointerdown', away, true); } };
     document.addEventListener('pointerdown', away, true);
     pop.onclick = (e) => { const b = e.target.closest('[data-emote]'); if (!b) return; pop.remove(); document.removeEventListener('pointerdown', away, true); AU.play('tap'); ChacklateNet.send({ type: 'emote', id: b.dataset.emote }); };
+    // Keyboard: focus goes into the list; arrows walk it, Escape or Tab closes it.
+    pop.setAttribute('aria-label', t('play.btn.react'));
+    const items = [...pop.querySelectorAll('[data-emote]')];
+    items[0].focus({ preventScroll: true });
+    pop.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+        pop.remove(); document.removeEventListener('pointerdown', away, true);
+        const btn = $('g-emote'); if (btn) btn.focus();
+      } else if (/^Arrow/.test(e.key)) {
+        const i = items.indexOf(document.activeElement), n = items.length;
+        items[(i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + n) % n].focus(); e.preventDefault();
+      }
+    });
   }
   function showEmote(id, mine) {
     const G = state.game, em = EMOTES[id];

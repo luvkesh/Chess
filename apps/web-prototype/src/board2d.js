@@ -59,7 +59,7 @@ function ChacklateBoard2D(host, options) {
       c.innerHTML = (p ? '<span class="b2-pc ' + (p > 0 ? 'w' : 'b') + '">' + GLYPH[Math.abs(p)] + '</span>' : '') +
         (f === 0 ? '<i class="b2-rk">' + (1 + (sq >> 3)) + '</i>' : '') + (r === 7 ? '<i class="b2-fl">' + FILES[sq & 7] + '</i>' : '');
       // opts.say names a square in the player's language (the game passes its translations).
-      const target = !!(marks[sq] && marks[sq].includes('target'));
+      const target = !!(marks[sq] && (marks[sq].includes('target') || marks[sq].includes('capture')));
       c.setAttribute('aria-label', opts.say ? opts.say(sqName(sq), p, target) : sqName(sq) + (p ? ', ' + (p > 0 ? 'white ' : 'black ') + NAMES[Math.abs(p)] : '') + (target ? ', move here' : ''));
       c.tabIndex = sq === focusSq ? 0 : -1;
     }

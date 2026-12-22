@@ -415,6 +415,7 @@
  "Romans built with stone that lasted thousands of years.": "رومی ایسے پتھر سے بناتے تھے جو ہزاروں سال چلا۔",
  "Rome": "روم",
  "Rooky is guiding you. Tap to pause.": "Rooky تمہاری رہنمائی کر رہا ہے۔ روکنے کے لیے ٹیپ کرو۔",
+ "Rooky is paused. Tap to carry on.": "Rooky رکا ہوا ہے۔ آگے بڑھنے کے لیے ٹیپ کرو۔",
  "Rosewood and Gold Leaf sets it against honey-coloured squares, and the frame is laid with real gold leaf, one thin sheet at a time.": "Rosewood and Gold Leaf اسے شہد رنگ خانوں کے ساتھ رکھتا ہے، اور فریم پر اصلی سونے کا ورق لگا ہے، ایک ایک پتلی تہ کر کے۔",
  "Rosewood has a deep red glow that gets richer with time.": "شیشم میں گہری لال چمک ہوتی ہے جو وقت کے ساتھ اور گہری ہوتی جاتی ہے۔",
  "Ruby Chocolate is soft, bubbly moulded pieces in rosy ruby and dark bittersweet, with little bumps like chocolate fresh out of the mould.": "Ruby Chocolate نرم، بلبلے دار سانچے میں ڈھلے مہرے ہیں، گلابی یاقوتی اور گہری کڑوی میٹھی چاکلیٹ میں، ننھے ابھاروں کے ساتھ جیسے سانچے سے ابھی نکلی چاکلیٹ۔",
@@ -438,6 +439,7 @@
  "Shelly the Tortoise guards it, so beat her slow and steady game to take it home.": "Shelly کچھوا اس کی حفاظت کرتی ہے، تو اسے گھر لے جانے کے لیے اس کے دھیمے اور پکے کھیل کو ہراؤ۔",
  "Shh, this is my favourite place to think.": "شش، یہ سوچنے کے لیے میری پسندیدہ جگہ ہے۔",
  "Show captions": "کیپشن دکھاؤ",
+ "Hide captions": "کیپشن چھپاؤ",
  "Silk, lacquer and gold, the treasures of an emperor's study.": "ریشم، روغن اور سونا، ایک شہنشاہ کے مطالعے کے کمرے کے خزانے۔",
  "Simple, honest and smart.": "سادہ، ایماندار اور سمجھدار۔",
  "Skip to content": "مواد پر جاؤ",
@@ -1303,11 +1305,9 @@
  "Look after them": "اس کا خیال رکھو",
  "Explore a massive world": "ایک وسیع دنیا گھومو",
  "Play 50+ games": "50 سے زیادہ گیمز کھیلو",
- "Hide captions": "کیپشن چھپاؤ",
  "Tap anywhere and I will carry on the tour.": "کہیں بھی ٹیپ کرو، میں سیر آگے بڑھاتا ہوں۔",
  "{0} of {1}": "{1} میں سے {0}",
  "Tap anywhere and I will carry on.": "کہیں بھی ٹیپ کرو، میں آگے بولتا ہوں۔",
- "Rooky is paused. Tap to carry on.": "Rooky رکا ہوا ہے۔ آگے بڑھانے کے لیے ٹیپ کرو۔",
  "No sound from Rooky. Check the volume, then tap replay.": "Rooky کی آواز نہیں آ رہی۔ آواز چیک کرو، پھر دوبارہ چلاؤ پر ٹیپ کرو۔",
  "Welcome": "خوش آمدید"
 }
