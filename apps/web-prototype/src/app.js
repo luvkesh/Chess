@@ -295,7 +295,16 @@
     out.coins = Math.max(0, theirs.coins + (mine.coins - base.coins));
     out.xp = Math.max(theirs.xp, theirs.xp + (mine.xp - base.xp));
     out.bought = [...new Set([...theirs.bought, ...mine.bought])];
-    for (const k of ['lessons', 'achievements', 'granted', 'journey', 'openings', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    for (const k of ['lessons', 'achievements', 'granted', 'journey', 'openings', 'dojo', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    // a line or an endgame played in both tabs keeps the better record of the two
+    for (const id in mine.openings || {}) {
+      const a = mine.openings[id], b = theirs.openings && theirs.openings[id];
+      if (a && b) out.openings[id] = { runs: Math.max(a.runs, b.runs), clean: Math.max(a.clean, b.clean), mastered: !!(a.mastered || b.mastered) };
+    }
+    for (const id in mine.dojo || {}) {
+      const a = mine.dojo[id], b = theirs.dojo && theirs.dojo[id];
+      if (a && b) out.dojo[id] = { stars: Math.max(a.stars, b.stars), best: a.best && b.best ? Math.min(a.best, b.best) : a.best || b.best, tries: Math.max(a.tries, b.tries) };
+    }
     const pz = out.stats.puzzles, mz = mine.stats.puzzles;
     pz.seen = [...new Set([...(pz.seen || []), ...(mz.seen || [])])];
     pz.done = [...new Set([...(pz.done || []), ...(mz.done || [])])];
@@ -1331,6 +1340,11 @@
       if (go('lesson', a) === false) go(home, home === 'variant' ? a.variant : undefined);
       return;
     }
+    if (r.name === 'drill') {
+      const o = OPENINGS.find((x) => x.id === r.arg);
+      if (go('drill', r.arg) === false) go('openings', o ? o.side : undefined);
+      return;
+    }
     if (r.name === 'store' && r.arg === 'coins') { go('store', 'coins'); return; }
     go(r.name, r.arg);
   }
@@ -1426,6 +1440,8 @@
     }
     // Premium lessons and trainers stay shut whichever link leads there (puzzles, reviews, the rule book, Progress)
     if (name === 'lesson') { const lk = lockedLesson(arg); if (lk) { premiumModal(arg && arg.trainer ? t('learn.tr.usedWhy', { title: lk.title }) : t('learn.lockedLesson', { title: lk.title, n: lk.chapter }), COACH); return false; } }
+    // and so do Premium opening lines (their link opens the lab's list, with the reason)
+    if (name === 'drill') { const o = OPENINGS.find((x) => x.id === arg); if (o && locked(o)) { premiumModal(t('collection.get.premium'), COACH); return false; } }
     if (arg === undefined && name === state.screen) {
       // A refresh of the screen on show (after a sync, say). Game screens keep their state.
       if (KIND[name] === 'hud') { renderNav(); return; }
@@ -3193,7 +3209,7 @@
     else if (info && info.promo && Math.sign(info.mover) === me && d.goal === 'promote') {
       ok = !C.isHanging(g.pos, E.to88(info.to));
       why = t(ok ? 'learn.dj.promoted' : 'learn.dj.queenHangs');
-    } else if (info && info.promo && Math.sign(info.mover) === -me) { ok = false; why = t('learn.dj.theyPromoted'); }
+    } else if (info && info.promo && Math.sign(info.mover) === -me && !C.isHanging(g.pos, E.to88(info.to))) { ok = false; why = t('learn.dj.theyPromoted'); }   // a new queen the player takes at once is no loss
     else if (d.goal === 'draw' && mine >= d.par && g.pos.side === me) { ok = true; why = t('learn.dj.held', { n: d.par }); }
     if (ok === null) return false;
     G.dojoDone = true;
@@ -5587,7 +5603,8 @@
     // Without the analysis for this move yet, a quick static count stands in (it used to read as level, so a lost bot took any draw).
     const e = G.evals[G.g.moves.length], cp = e ? e.cp : E.evaluate(G.g.pos) * G.g.pos.side;
     const aiView = cp * (G.g.pos.side === G.human ? -1 : 1);
-    if (G.g.moves.length >= 20 && aiView <= 30) { G.g.agreeDraw(); G.request++; endGame(); }
+    // In the endgame dojo the position is the test: a draw agreed is no defence held and no mate found.
+    if (G.g.moves.length >= 20 && aiView <= 30 && !G.setup.dojo) { G.g.agreeDraw(); G.request++; endGame(); }
     else { const who = rival(G); coachSay(t(G.g.moves.length < 20 ? 'play.drawEarly' : 'play.drawNo'), [[t('common.ok'), 'dismiss']], null, who); AU.play('illegal'); }
   }
   let resignArmed = 0;
@@ -7080,12 +7097,13 @@
       if (S.i >= o.moves.length) return finish();
       if (S.g.pos.side === me) return;
       S.busy = true;
-      setTimeout(() => {
-        if (state.screen !== 'drill') return;
+      // a Restart or a way out while this waits leaves it behind: the new screen has its own line
+      S.timer = setTimeout(() => {
+        if (state.screen !== 'drill' || S.gone) return;
         const info = S.g.playText(o.moves[S.i]);
         const note = o.notes[S.i];
         S.i++;
-        quickMove(info, () => { S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
+        quickMove(info, () => { if (S.gone) return; S.busy = false; show(info); AU.play(info.captured ? 'capture' : 'move', info); if (note) fb('hint', t('learn.dr.theyPlay', { san: info.san, note })); advance(); });
       }, 450);
     }
     function finish() {
@@ -7118,7 +7136,7 @@
       S.i++;
       AU.play(info.captured ? 'capture' : info.rook ? 'castle' : 'move');
       if (o.notes[S.i - 1]) fb('ok', info.san + ': ' + I18N.text(o.notes[S.i - 1])); else fb('ok', info.san + '. ' + t('learn.ls.wellPlayed'));
-      quickMove(info, () => { show(info); advance(); });
+      quickMove(info, () => { if (!S.gone) { show(info); advance(); } });
       return true;
     }
     setHooks({
@@ -7149,7 +7167,7 @@
     show(null);
     fb('', '');
     advance();
-    return { leave() { view.setArrows([]); } };
+    return { leave() { S.gone = true; clearTimeout(S.timer); view.setArrows([]); } };
   };
 
   // ---------------------------------------------------------------- puzzles
