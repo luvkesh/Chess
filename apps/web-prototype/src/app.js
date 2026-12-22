@@ -3439,7 +3439,8 @@
       sayBtn.setAttribute('aria-label', t(on ? 'collection.rooky.stopLabel' : 'collection.rooky.again', { coach: COACH.name }));
       sayBtn.title = tip(on ? 'collection.rooky.stop' : 'collection.rooky', { coach: COACH.name });
     }
-    pitchTalk = (on, what) => { if ((!on || what !== 'pitch') && talkingNow) talkState(false); };
+    // (a new item's word cuts the last one short: its stop comes first, then the new start)
+    pitchTalk = (on, what) => { if (on && what === 'pitch') { if (!talkingNow) talkState(true); } else if (talkingNow) talkState(false); };
     function pitch(it) {
       const p = PITCH[it.id];
       const my = ++talk;
