@@ -247,6 +247,50 @@ function ChacklateProgress(catalog, extras) {
     earn(state, 'daily', COINS.daily.amount, { times: 1, now }, out);
     return out;
   }
+  // Two tabs on one device share one save (app.js). When a tab saves after the other tab saved and
+  // before it heard, the stored copy (theirs) is folded into this tab's (mine). base is this tab's
+  // coins, XP and day ledger as it last saved or took them. Coins and XP add what this tab earned
+  // since; a once-a-day or capped payment that both tabs made the same day is paid once (two tabs
+  // opened together both pay the daily bonus); what was bought, passed and unlocked is joined.
+  const LIMITS = { daily: { times: 1 }, 'daily-puzzle': { times: 1 }, 'missions-all': { times: 1 }, game: { times: COINS.game.times }, mini: { cap: COINS.mini.cap } };
+  function mergeTabs(mine, theirs, base) {
+    const out = theirs, b = base || {};
+    let coins = mine.coins - (b.coins || 0);
+    const me = mine.earned || {}, te = theirs.earned || (theirs.earned = { date: '', by: {}, n: {}, xp: {} });
+    if (me.date && me.date === te.date) {
+      const be = b.earned && b.earned.date === me.date ? b.earned : { by: {}, n: {}, xp: {} };
+      for (const src of Object.keys(me.by || {})) {
+        const paid = (me.by[src] || 0) - ((be.by || {})[src] || 0), times = (me.n[src] || 0) - ((be.n || {})[src] || 0);
+        if (paid <= 0) continue;
+        const lim = LIMITS[src.split(':')[0]] || {}, had = te.by[src] || 0, hadN = te.n[src] || 0;
+        let keep = paid;
+        if (lim.cap) keep = Math.min(keep, Math.max(0, lim.cap - had));
+        if (lim.times) { const left = Math.max(0, lim.times - hadN); if (times > left) keep = Math.min(keep, Math.floor(paid * left / times)); }
+        coins -= paid - keep;
+        te.by[src] = had + keep; te.n[src] = hadN + (keep ? (lim.times ? Math.min(times, lim.times - hadN) : times) : 0);
+      }
+      te.xp = Object.assign({}, te.xp);
+      for (const [k, v] of Object.entries(me.xp || {})) te.xp[k] = Math.max(te.xp[k] || 0, v);
+    } else if (me.date && me.date > (te.date || '')) out.earned = JSON.parse(JSON.stringify(me));   // this tab is on a newer day
+    out.coins = Math.max(0, theirs.coins + coins);
+    out.xp = Math.max(theirs.xp, theirs.xp + (mine.xp - (b.xp || 0)));
+    out.bought = [...new Set([...theirs.bought, ...mine.bought])];
+    for (const k of ['lessons', 'achievements', 'granted', 'openings', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    // an era: every stage either tab passed (this tab's record may be older than the other's)
+    out.journey = Object.assign({}, theirs.journey);
+    for (const [id, r] of Object.entries(mine.journey || {})) {
+      const o = out.journey[id];
+      if (!o) { out.journey[id] = r; continue; }
+      const n = Math.max(r.stages.length, o.stages.length), stages = [];
+      for (let i = 0; i < n; i++) stages[i] = o.stages[i] || r.stages[i] || null;
+      out.journey[id] = Object.assign({}, o, r, { stages, done: o.done || r.done || false });
+    }
+    const pz = out.stats.puzzles, mz = mine.stats.puzzles;
+    pz.seen = [...new Set([...(pz.seen || []), ...(mz.seen || [])])];
+    pz.done = [...new Set([...(pz.done || []), ...(mz.done || [])])];
+    out.equipped = Object.assign({}, mine.equipped);
+    return out;
+  }
   const coinPrice = (item) => item && item.unlock.type === 'level' ? (COIN_PRICE[item.rarity] || COIN_PRICE.rare) : null;
   // Whether an item can be bought with coins now: { ok, price, reason }.
   function coinOffer(state, item) {
@@ -920,7 +964,7 @@ function ChacklateProgress(catalog, extras) {
   }
 
   return { SUITES, suiteOf, COIN_NAME, COIN_ONE, COINS, COIN_REACH, COIN_PRICE, earn, dailyBonus, coinPrice, coinOffer, buyWithCoins,
-    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, fresh, migrate, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
+    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, fresh, migrate, mergeTabs, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
     setSeason, activeSeason, seasonInfo, SKILLS, SKILL_LINES, PRACTICE_FOR, FRIEND_RATING, perfGame, perfSkills, perfView, skillScores, perfOf, tierOf, hasPass, missionList, ensureMissions, eraOpen, journeyInfo, journeyStage, miniFinished, miniToday };
 }
 

@@ -286,22 +286,11 @@
   const REV_KEY = 'chacklate-chess:rev';
   const readRev = () => { try { return +localStorage.getItem(REV_KEY) || 0; } catch (e) { return 0; } };
   let rev = readRev(), saveWarned = false;
-  // Coins and XP as last saved or taken from the other tab: what this tab added since is its delta.
-  let base = { coins: state.progress.coins, xp: state.progress.xp };
-  // Progress from the other tab, folded into this tab's: unions for what was bought, passed and
-  // unlocked, and coins and XP as the stored values plus what this tab added since it last synced.
-  function mergeProgress(mine, theirs) {
-    const out = theirs;
-    out.coins = Math.max(0, theirs.coins + (mine.coins - base.coins));
-    out.xp = Math.max(theirs.xp, theirs.xp + (mine.xp - base.xp));
-    out.bought = [...new Set([...theirs.bought, ...mine.bought])];
-    for (const k of ['lessons', 'achievements', 'granted', 'journey', 'openings', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
-    const pz = out.stats.puzzles, mz = mine.stats.puzzles;
-    pz.seen = [...new Set([...(pz.seen || []), ...(mz.seen || [])])];
-    pz.done = [...new Set([...(pz.done || []), ...(mz.done || [])])];
-    out.equipped = Object.assign({}, mine.equipped);
-    return out;
-  }
+  // Coins, XP and the day's ledger as last saved or taken from the other tab: what this tab added
+  // since is its delta (PG.mergeTabs folds the other tab's save in with it).
+  const tabBase = () => ({ coins: state.progress.coins, xp: state.progress.xp, earned: JSON.parse(JSON.stringify(state.progress.earned || {})) });
+  let base = tabBase();
+  const mergeProgress = (mine, theirs) => PG.mergeTabs(mine, theirs, base);
   // Takes the stored copy (from the other tab) into this tab. The progress object is refilled in
   // place, so a screen holding it (a puzzle, a "Buy?" box) keeps writing into the live one.
   function adopt(merge) {
@@ -325,7 +314,7 @@
     Object.assign(state.progress, p);
     PG.mergeLessons(state.progress, LESSONS.lessons);
     PG.setSeason(state.progress);
-    base = { coins: state.progress.coins, xp: state.progress.xp };
+    base = tabBase();
     state.account = plain(cur.account);
     if (!state.game) saved.game = plain(cur.game);
     if (!state.xq) saved.xq = plain(cur.xq);
@@ -349,7 +338,7 @@
       localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, setup: state.setup, progress: state.progress, account: state.account,
         game: g ? { start: g.g.startFen, moves: g.g.uciMoves(), human: g.human, kind: g.kind, setup: g.setup, clock: g.clock ? { w: g.clock.w, b: g.clock.b, inc: g.clock.inc } : null } : kept, xq }));
       localStorage.setItem(REV_KEY, String(rev = Math.max(rev, readRev()) + 1));
-      base = { coins: state.progress.coins, xp: state.progress.xp };
+      base = tabBase();
     } catch (e) {
       // Storage full or blocked: everything still works for this visit; say so once.
       if (!saveWarned) { saveWarned = true; setTimeout(() => { try { toast(t('common.saveFail'), 'bad'); } catch (e2) { /* not drawn yet */ } }, 0); }

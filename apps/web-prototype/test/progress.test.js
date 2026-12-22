@@ -616,3 +616,36 @@ console.log('progress ok');
   assert.strictEqual(PG.puzzleCopy({ themes: ['mateIn2'] }, 0, false).hint, 'learn.pzh.mateQuiet', 'a quiet first move gets its own hint');
   console.log('puzzle words ok:', mates, 'checkmate steps');
 }
+
+// Two tabs on one device (app.js save/adopt): the stored copy from the other tab is folded in.
+{
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const now = Date.parse('2026-12-22T09:00:00');
+  // Both tabs read yesterday's save at the same moment, so both pay today's daily bonus.
+  const start = PG.migrate(Object.assign(PG.fresh(), { coins: 1000, earned: { date: '2026-12-21', by: { daily: 20 }, n: { daily: 1 }, xp: {} } }));
+  const baseOf = (s) => ({ coins: s.coins, xp: s.xp, earned: clone(s.earned) });
+  const a = PG.migrate(clone(start)), b = PG.migrate(clone(start)), bBase = baseOf(b);
+  PG.dailyBonus(a, now); PG.dailyBonus(b, now);
+  // B also wins a game and solves a mini-game today, which A never saw
+  PG.earn(b, 'game', 20, { times: 10, now });
+  PG.earn(b, 'mini:knight-tour', 10, { cap: 50, now });
+  const m = PG.mergeTabs(b, PG.migrate(clone(a)), bBase);
+  assert.strictEqual(m.coins, 1000 + 20 + 20 + 10, 'the daily bonus is paid once; what B earned besides stays');
+  assert.strictEqual(m.earned.n.daily, 1);
+  assert.strictEqual(PG.dailyBonus(m, now).coins || 0, 0, 'no third bonus later that day');
+  // A capped mini-game paid in both tabs stays inside its cap
+  const c = PG.migrate(clone(start)), d = PG.migrate(clone(start)), dBase = baseOf(d);
+  for (let i = 0; i < 5; i++) { PG.earn(c, 'mini:rush', 10, { cap: 50, now }); PG.earn(d, 'mini:rush', 10, { cap: 50, now }); }
+  assert.strictEqual(PG.mergeTabs(d, PG.migrate(clone(c)), dBase).coins, 1000 + 50, 'one cap for both tabs');
+  // An era stage passed in the other tab is kept even though this tab holds an older record
+  const j1 = PG.migrate(clone(start)); j1.journey = { egypt: { stages: ['2026-12-20', '2026-12-21'], done: false } };
+  const j2 = PG.migrate(clone(j1)); j2.journey.egypt.stages.push('2026-12-22');
+  const mj = PG.mergeTabs(j1, PG.migrate(clone(j2)), baseOf(j1));
+  assert.deepStrictEqual(mj.journey.egypt.stages, ['2026-12-20', '2026-12-21', '2026-12-22'], 'no stage lost');
+  // A tab already on a newer day keeps that day's ledger (yesterday's would pay today's bonus again)
+  const y = PG.migrate(clone(start)), t2 = PG.migrate(clone(start)), tBase = baseOf(t2);
+  PG.dailyBonus(t2, now);
+  const my = PG.mergeTabs(t2, y, tBase);
+  assert.strictEqual(my.coins, 1020); assert.strictEqual(my.earned.date, '2026-12-22');
+  console.log('two tabs ok');
+}
