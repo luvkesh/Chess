@@ -88,10 +88,9 @@
 
   function setLink(v) {
     if (link === v || (link === 'ready' && v === 'unavailable' && ready)) return;
-    const was = link;
     link = v;
     // The online cards on Home, Play and the Club follow: Coming soon once the room cannot be reached.
-    if (v === 'unavailable' && was === 'connecting') setTimeout(redrawCards, 0);
+    if (v === 'unavailable') setTimeout(redrawCards, 0);
     const w = linkWaiters; linkWaiters = [];
     if (v !== 'connecting') for (const f of w) f(v === 'ready');
   }
