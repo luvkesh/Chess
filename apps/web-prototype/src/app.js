@@ -5488,6 +5488,7 @@
   // ----- the end of a game
   function endGame() {
     const G = state.game, g = G.g;
+    if (promoPick) promoPick.close();
     G.selected = -1; G.hint = null; G.thinking = false;
     refreshHighlights(); renderHud();
     // Online results come from the server (with the rating change); wait briefly for it.
@@ -5792,13 +5793,15 @@
     };
   }
 
+  let promoPick = null;   // the open piece picker: a game that ends meanwhile (a clock) takes it away
   function choosePromotion(side, cb) {
     const names = { 5: PIECE_NAME.q, 4: PIECE_NAME.r, 3: PIECE_NAME.b, 2: PIECE_NAME.n };
     const ink = side === WHITE ? ['#f6ead2', '#a68a62'] : ['#4a2c1d', '#140b07'];
     let picked = false;
     const m = modal('<div class="eyebrow">' + t('play.promo.eyebrow') + '</div><h2>' + t('play.promo.title') + '</h2><p class="sub">' + t('play.promo.sub') + '</p><div class="promo">' +
       [5, 4, 3, 2].map((k) => '<button data-k="' + k + '"><img src="' + medal('piece:' + TYPE[k], ink[0], ink[1]) + '" alt=""><span>' + names[k] + '</span></button>').join('') + '</div><div class="row"><button class="btn" data-close>' + t('common.cancel') + '</button></div>',
-    { onClose() { if (!picked) cb(0); } });
+    { onClose() { if (promoPick === m) promoPick = null; if (!picked) cb(0); } });
+    promoPick = m;
     m.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { picked = true; m.close(); AU.play('promote'); cb(+b.dataset.k); }; });
   }
 
