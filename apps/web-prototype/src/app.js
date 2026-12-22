@@ -4880,7 +4880,7 @@
     const spent = G.turnStart ? performance.now() - G.turnStart : 0;
     G.times[ply] = spent;
     const deep = cfg.depth >= 3;
-    const pre = G.looks[ply] ? { alts: G.looks[ply].alts, threat: G.looks[ply].threat && G.looks[ply].threat.serious ? G.looks[ply].threat.facts : null, assess: G.looks[ply].assess } : null;
+    const pre = G.looks[ply] ? { alts: G.looks[ply].alts, threat: G.looks[ply].threat || null, assess: G.looks[ply].assess } : null;
     job('analysis', { type: 'study', stale: () => state.game !== G, fen: G.g.startFen, moves: G.g.uciMoves().slice(0, ply + 1), opts: { timeMs: 200, alts: deep ? 3 : 2, plies: deep ? 4 : 0, pre } }, (r) => {
       if (r.error || !r.study || state.game !== G || G.g.moves.length < ply + 1) return;
       const st = r.study;

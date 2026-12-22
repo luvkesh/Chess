@@ -64,6 +64,33 @@ assert(/check/i.test(h.levels[0].text) && !/f7|Qxf7/.test(h.levels[0].text), 'le
 assert(/queen on h5/.test(h.levels[1].text) && !/f7/.test(h.levels[1].text), h.levels[1].text);
 assert(/queen takes on f7 is checkmate/i.test(h.levels[2].text) && !/Qxf7/.test(h.levels[2].text), h.levels[2].text);
 assert.strictEqual(M.chances(lk)[0].id, 'mate');
+// A mate in 3: the radar's line is a forced one that really ends in checkmate (it used to stop after
+// four plies), and its count is the real one (the engine once said 4 here).
+{
+  const fen = '5b1r/ppk2ppp/2n5/8/n7/P1P5/KP6/3q4 b - - 4 26';
+  const l3 = M.look(fen, [], { timeMs: 150 });
+  if (l3.mate) {
+    const r3 = M.mateRadar(l3);
+    assert(r3.mine.n === 3 || l3.alts[0].uci !== 'd1e2', JSON.stringify(r3));
+    if (r3.mine.line) {
+      const end = E.positionFrom(fen, r3.mine.line);
+      assert(end.inCheck() && !end.legalMoves().length, 'the radar line ends in mate: ' + r3.mine.line.join(' '));
+      assert.strictEqual(r3.mine.line.length, 2 * r3.mine.n - 1);
+    }
+    noHoles(r3.text, 'radar');
+  }
+}
+// Two ways to mate in one: playing the other one is a best move, never "you missed a checkmate".
+{
+  const fen = '6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1';
+  const l1 = M.look(fen, [], T);
+  const other = l1.alts[0].uci === 'a1a8' ? 'b1b8' : 'a1a8';
+  const s1 = M.study(fen, [other], Object.assign({ pre: l1 }, T));
+  assert(s1.isBest, 'the other mate is a best move');
+  const fb1 = M.feedback(s1, { rand: () => 0 });
+  const all = M.feedbackText(fb1, 3) + ' ' + M.detail(s1).sections.map((x) => x.lines.join(' ')).join(' ');
+  assert(!/missed/i.test(all) && fb1.grade === 'excellent', all);
+}
 // Before the blunder, Black is warned about the threat.
 lk = M.look(E.START_FEN, scholar.slice(0, 5), T);
 assert(M.threats(lk).some((x) => /checkmate/i.test(x.text)), 'threat of mate is shown');

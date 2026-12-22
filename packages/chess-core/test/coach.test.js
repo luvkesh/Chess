@@ -78,9 +78,31 @@ console.log('coach chaturanga ok');
   assert.strictEqual(C.mateAfter(m1, r1.move, r1.score), 1);
   assert.strictEqual(C.mateOf(m1, r1.score), 1);
   const m2 = E.positionFrom('8/2k5/R1N5/6Q1/1P3P2/4P3/2p3PP/2B2RK1 b - f3 0 34', ['c7d6']);
-  const r2 = E.search(m2, { timeMs: 400, quiesce: true });
-  assert.strictEqual(E.uci(r2.move), 'a6a7');
-  assert.strictEqual(C.mateAfter(m2, r2.move, r2.score), 2);
+  // (the move is given, not searched: a loaded machine's short search can pick another move)
+  assert.strictEqual(C.mateAfter(m2, m2.parseMove('a6a7'), E.MATE - 3), 2);
+  // The engine can call a mate longer than it is; the coach names the shortest mate the solver proves.
+  assert.strictEqual(C.mateAfter(m2, m2.parseMove('a6a7'), E.MATE - 7), 2, 'a mate in 2 is not called a mate in 4');
+  assert.strictEqual(C.mateOf(m2, E.MATE - 7), 2, 'nor is the position');
+  {
+    const q = E.positionFrom('5b1r/ppk2ppp/2n5/8/n7/P1P5/KP6/3q4 b - - 4 26', []);
+    assert.strictEqual(C.mateAfter(q, q.parseMove('d1e2'), E.MATE - 7), 3, 'Qe2 mates in 3, not in 4');
+    q.make(q.parseMove('d1e2'));
+    assert.strictEqual(C.mateOf(q, -(E.MATE - 6)), -2, 'after Qe2, White is mated in 2 more moves');
+    q.unmake();
+    // the mating line is the solver's forced one and really ends in checkmate
+    const line = C.mateLine(q, q.parseMove('d1e2'), 3);
+    assert(line && line.length === 5, JSON.stringify(line));
+    const r = E.positionFrom(q.fen(), line.map((x) => x.uci));
+    assert(r.inCheck() && !r.legalMoves().length, 'the line ends in checkmate');
+    assert.strictEqual(q.fen(), '5b1r/ppk2ppp/2n5/8/n7/P1P5/KP6/3q4 b - - 4 26', 'the board is left as it was');
+  }
+  // King of the Hill and Three-check wins are not checkmates: an unproven long "mate" is not named there.
+  assert.strictEqual(C.mateOf(E.positionFrom('threecheck:4k3/8/8/8/8/8/8/R3K2Q w - - 0 1', []), E.MATE - 11), 0);
+  // En passant: the pawn taken stood beside the landing square.
+  {
+    const p = E.positionFrom('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', []);
+    assert.strictEqual(C.describe(C.facts(p, p.parseMove('e5d6')), true), 'Your pawn takes the pawn on d5.');
+  }
   // A wrong claim is dropped and the board is left as it was, even when the solver stops part-way.
   const fen = m2.fen();
   assert.strictEqual(C.mateAfter(m2, m2.parseMove('g5d8'), 30000 - 1), 0, 'Qd8+ is not mate');
