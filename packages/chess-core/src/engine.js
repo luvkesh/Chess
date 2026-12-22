@@ -926,7 +926,8 @@ function ChacklateEngine() {
     let excluded = null;
     function negamax(depth, alpha, beta, ply, allowNull) {
       if (ply > 0) {
-        if (pos.half >= 100 || isRepetition() || pos.insufficient()) return 0;
+        // a mate on the hundredth half-move still wins (the fifty-move draw must be claimed first)
+        if (pos.half >= 100 && !(pos.inCheck() && !pos.legalMoves().length) || isRepetition() || pos.insufficient()) return 0;
         if (pos.ch) { const w = pos.bareWinner(); if (w) return w === pos.side ? MATE - ply : -MATE + ply; }
         if (race && pos.variantWinner()) return -MATE + ply;
       }
@@ -1019,10 +1020,14 @@ function ChacklateEngine() {
         scores = cur; depthDone = d;
         if (Date.now() - start > timeMs * 0.55) break;
       }
-      let bestMove = rootMoves[0], bestScore = -INF;
+      let bestMove = rootMoves[0], bestScore = -INF, bestNoisy = -Infinity;
+      // A forced mate is never blurred by the noise: the noise is wider than the gap between a mate in
+      // one and a mate in three, so a level that saw the mate would keep choosing a slower one and
+      // could walk into a repetition draw instead of finishing the game.
       rootMoves.forEach((m, i) => {
-        const noisy = scores[i] + (random() * 2 - 1) * noise;
-        if (noisy > bestScore) { bestScore = noisy; bestMove = m; }
+        const s = scores[i];
+        const noisy = s > MATE - 500 ? s + 1e5 : s < -MATE + 500 ? s - 1e5 : s + (random() * 2 - 1) * noise;
+        if (noisy > bestNoisy) { bestNoisy = noisy; bestScore = s; bestMove = m; }
       });
       return { move: bestMove, score: bestScore | 0, depth: depthDone, nodes };
     }

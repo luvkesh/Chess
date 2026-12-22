@@ -318,3 +318,24 @@ console.log('san round trip ok');
   }
 }
 console.log('levels under time pressure ok');
+
+// Retest 2026-12-22. The noise of the lower levels used to blur forced mates: with K+R v K the
+// Rusher, Wall and Trickster often chose a slower mate over Rh8#, and kept doing so (a game could
+// drift into a repetition). A seen mate is now always the shortest one, at every level from Builder.
+{
+  let rs = 42; const rnd = () => (rs = (rs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (const [fen, mates] of [['k7/8/1K6/8/8/8/8/7R w - - 0 1', ['h1h8']], ['k7/2Q5/1K6/8/8/8/8/8 w - - 0 1', ['c7b7', 'c7a7', 'c7c8', 'c7d8']]]) {
+    for (let lv = 1; lv < E.LEVELS.length; lv++) for (let k = 0; k < 6; k++) {
+      const r = E.search(E.positionFrom(fen, []), Object.assign({}, E.LEVELS[lv], { timeMs: Math.min(E.LEVELS[lv].timeMs, 300), random: rnd }));
+      assert.ok(mates.includes(E.uci(r.move)), E.LEVELS[lv].name + ' missed mate in 1 in ' + fen + ': ' + E.uci(r.move));
+      assert.ok(r.score > E.MATE - 500 && r.score < E.MATE, 'the true mate score is returned, not the noisy one');
+    }
+  }
+  // A mate on the hundredth half-move wins: the fifty-move rule is a claim, and checkmate comes first.
+  // The search used to score every move there as a draw and missed Qa8#.
+  for (const lv of [1, 3, 5]) {
+    const r = E.search(E.positionFrom('7k/8/6K1/8/8/8/Q7/8 w - - 99 90', []), Object.assign({}, E.LEVELS[lv], { timeMs: 300 }));
+    assert.strictEqual(E.uci(r.move), 'a2a8', E.LEVELS[lv].name + ' mates on move fifty');
+  }
+}
+console.log('levels finish mates ok');
