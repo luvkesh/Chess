@@ -438,11 +438,13 @@ function ChacklateScene(canvas, options) {
   // Two faces that never look alike: White's is ivory with dark figures, Black's is ebony with
   // gold ones. The face whose time is running lights up with a gold ring and a glowing dot; the
   // one waiting dims. Each player's face is at their own end of the clock.
+  const clockFmt = (ms) => { const s = Math.max(0, ms) / 1000; if (s < 10) return s.toFixed(1); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  // what the faces show: the clock is painted (and the table drawn) only when this changes
+  const clockShows = () => (clockState ? clockFmt(clockState.blackMs) + '|' + clockFmt(clockState.whiteMs) + '|' + clockState.active + '|' + (clockSkin && clockSkin.id) + '|' + (labelSide === 'black') : '');
   function drawClock() {
     if (!clockState) return;
-    const fmt = (ms) => { const s = Math.max(0, ms) / 1000; if (s < 10) return s.toFixed(1); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
-    const flip = labelSide === 'black';
-    const k = fmt(clockState.blackMs) + '|' + fmt(clockState.whiteMs) + '|' + clockState.active + '|' + (clockSkin && clockSkin.id) + '|' + flip;
+    const fmt = clockFmt, flip = labelSide === 'black';
+    const k = clockShows();
     if (k === clockKey) return;
     clockKey = k;
     const g = clockCanvas.getContext('2d');
@@ -1955,7 +1957,6 @@ function ChacklateScene(canvas, options) {
       if (stormHint && !celebrating()) { stormHint = false; if (!cine) showSkip(false); }
     }
     if (particles.length || motesOn()) { stepParticles(now, dt); busy = busy || particles.some((p) => p.kind !== 'mote'); }
-    if (clockState && clockState.running) busy = true;
     if (alt && alt.step && alt.step(now)) { busy = true; dirtyShadows(); }
     return busy;
   }
@@ -3318,11 +3319,13 @@ function ChacklateScene(canvas, options) {
       }
       requestRender();
     },
+    // The game sets the clock ten times a second; the table is drawn again only when what the
+    // faces show changes (a second ticks, the turn passes), not on every display frame.
     setClock(state, skin) {
+      const was = clockState, wasSkin = clockSkin;
       clockState = state; if (skin) clockSkin = skin;
-      dressClock(); placeClock();
-      clockKey = '';
-      requestRender();
+      if (!was !== !state || clockSkin !== wasSkin) { dressClock(); placeClock(); clockKey = ''; requestRender(); }
+      else if (clock.visible && clockShows() !== clockKey) requestRender();
     },
     showcase(on) { attract = !!on; if (on && EL) EL.clear(); requestRender(); },
     // Menu pages blur the room behind them; nothing there needs to move, so the idle frames stop.

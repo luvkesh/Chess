@@ -5832,7 +5832,8 @@
       if (!c) return;
       const side = +el.dataset.side;
       const ms = c[side === WHITE ? 'w' : 'b'];
-      el.textContent = fmt(ms);
+      // ten times a second: touch the page only when the figures change
+      const shown = fmt(ms); if (el.textContent !== shown) el.textContent = shown;
       const running = !G.g.outcome && G.g.moves.length > 0 && G.g.pos.side === side;
       el.classList.toggle('running', running && ms >= 20000);
       el.classList.toggle('low', running && ms < 20000);
