@@ -288,6 +288,10 @@ for (const p of store.products) {
   for (const g of p.grants) assert.ok(g.key === 'premium' || seasons.seasons.some((s) => g.key === 'pass:' + s.id), p.id + ' grant ' + g.key);
   if (p.price) assert.ok(Number.isInteger(p.price.amount) && p.price.amount > 0 && /^[A-Z]{3}$/.test(p.price.currency), p.id + ' price');
 }
+// The Premium perk counts the campaign's chapters and lessons as they are (the skill trainers are not a campaign chapter).
+{ const camp = lessons.chapters.filter((c) => !/trainer/i.test(c.title));
+  const n = lessons.lessons.filter((l) => camp.some((c) => c.n === l.chapter)).length;
+  assert.ok(store.perks.some((p) => p.includes(camp.length + '-chapter campaign: ' + n + ' lessons')), 'the Premium perk says ' + camp.length + ' chapters and ' + n + ' lessons'); }
 console.log('catalog, seasons, missions and store ok:', catalog.items.length, 'items');
 
 // Journey Through Time: every stage points at real content, every era pays out a set, board,

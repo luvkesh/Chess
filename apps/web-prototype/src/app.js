@@ -1546,7 +1546,7 @@
     // Clocks, pictures and frames are not on the table, so they show on a player card above the bar,
     // the way they look in a game; a clock counts down there and on the chess clock by the board.
     if (['clock', 'avatar', 'frame'].includes(it.category)) peekCard(it);
-    const un = PG.isUnlocked(state.progress, it), on = state.progress.equipped[it.category] === it.id;
+    const un = PG.isUnlocked(state.progress, it), on = PG.equipped(state.progress, it.category).id === it.id;
     const bar = document.createElement('div');
     bar.className = 'peekbar glass' + (stepped ? ' still' : '');
     const many = list.length > 1, at = list.indexOf(it);
@@ -1746,12 +1746,15 @@
   // Ask once before spending; returns true when bought.
   function buyWithCoins(it, after) {
     const P = state.progress, o = PG.coinOffer(P, it);
+    if (o.reason === 'owned') { if (after) after(); return; }   // a card drawn before it became yours (a level up, the other tab)
     if (!o.ok) { toast(o.reason === 'short' ? t('store.coin.short', { n: coinCount(o.short) }) : o.reason === 'too-far' ? t('store.coin.far', { reach: PG.COIN_REACH, level: it.unlock.level }) : t('store.coin.never'), 'bad'); return; }
     const m = modal('<div class="eyebrow">' + t('common.coins') + '</div><h2>' + t('store.coin.ask', { name: esc(it.name) }) + '</h2><p class="sub">' + t('store.coin.costs', { price: coinCount(o.price), have: coinCount(P.coins) }) + '</p>' +
       '<div class="row"><button class="btn" data-close>' + t('common.notNow') + '</button><button class="btn gold" id="cb-ok">' + icon('coin') + ' ' + t('store.coin.buyFor', { n: I18N.num(o.price) }) + '</button></div>');
     m.querySelector('#cb-ok').onclick = () => {
       m.close();
-      if (!PG.buyWithCoins(P, it)) { const o2 = PG.coinOffer(P, it); if (o2.reason === 'short') toast(t('store.coin.short', { n: coinCount(o2.short) }), 'bad'); return; }
+      // another tab may have spent coins since this one last heard: take its save first, then the live progress
+      if (readRev() > rev) adopt(true);
+      if (!PG.buyWithCoins(state.progress, it)) { const o2 = PG.coinOffer(state.progress, it); if (o2.reason === 'short') toast(t('store.coin.short', { n: coinCount(o2.short) }), 'bad'); return; }
       AU.play('achievement');
       toast('<i>★</i><div><small>' + t('store.coin.yours') + '</small><b>' + esc(it.name) + '</b></div>', 'ach');
       save(); renderNav();
@@ -3287,7 +3290,7 @@
         words.every((w) => (i.name + ' ' + i.desc + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
         (filter === 'all' || (filter === 'owned') === PG.isUnlocked(P, i)));
       $('items').innerHTML = items.length ? items.map((it) => {
-        const un = PG.isUnlocked(P, it), on = P.equipped[it.category] === it.id;
+        const un = PG.isUnlocked(P, it), on = PG.equipped(P, it.category).id === it.id;   // what is really in use (a lapsed Premium look falls back)
         return '<div class="item' + (on ? ' on' : '') + (un ? '' : ' locked') + '" data-item="' + it.id + '"><button class="sw" aria-label="' + t('collection.view', { name: esc(it.name) }) + '"' + tintStyle(it) + '>' + itemArt(it) + '</button>' +
           '<span class="rar ' + it.rarity + '">' + rarity(it) + '</span>' +
           '<div class="ib"><b>' + esc(it.name) + '</b><span class="d">' + esc(it.desc) + '</span><span class="st">' +
@@ -3353,7 +3356,7 @@
     voiceIcon(m.querySelector('#mu-voice'), COACH.name);
     talkState(false);
     function fill(it, dir) {
-      const un = PG.isUnlocked(P, it), on = P.equipped[it.category] === it.id;
+      const un = PG.isUnlocked(P, it), on = PG.equipped(P, it.category).id === it.id;   // what is really in use (a lapsed Premium look falls back)
       const offer = un ? null : PG.coinOffer(P, it);
       const d = it.data || {};
       const set = it.category === 'pieces' ? setInfo(d.set) : null;
