@@ -24,14 +24,16 @@ function ChacklateBoard2D(host, options) {
   if (opts.caption) { const cap = wrap.querySelector('.b2-cap'); cap.textContent = opts.caption; if (opts.captionKey) cap.dataset.t = opts.captionKey; }
 
   let side = 'white', pieces = new Map(), hl = {}, arrows = [], insets = { top: 0, right: 0, bottom: 0, left: 0 }, alt = false, focusSq = 4;
+  // A grid's cells sit in rows (screen readers need them); the rows take no room of their own.
   const cells = [];
   for (let k = 0; k < 64; k++) {
+    if (!(k & 7)) { const row = document.createElement('div'); row.className = 'b2-row'; row.setAttribute('role', 'row'); boardEl.appendChild(row); }
     const c = document.createElement('button');
     c.type = 'button';
     c.className = 'b2-sq';
     c.setAttribute('role', 'gridcell');
     c.tabIndex = -1;
-    boardEl.appendChild(c);
+    boardEl.lastChild.appendChild(c);
     cells.push(c);
   }
   // The cell drawn at grid position k (top-left first) is square sqAt(k), from the bottom side's view.
