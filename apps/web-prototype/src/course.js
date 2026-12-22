@@ -402,7 +402,9 @@ const ChackmateCourse = function (D) {
           const inf = g.play(m);
           V.branch.moves.push(E.uci(m));
           AU.play(inf.captured ? 'capture' : inf.check ? 'check' : 'move', inf);
+          const line = V.branch;
           D.quickMove(inf, () => {
+            if (S.v !== V || V.branch !== line) return;   // the player went back to the game meanwhile
             S.pos = g.pos;
             setBoard(g.pos, Object.assign(lastHl(inf), { check: g.pos.inCheck() ? D.kingSquare(g.pos, g.pos.side) : -1 }));
             if (g.outcome) { V.branchEval = g.outcome.result === '1-0' ? 1000 : g.outcome.result === '0-1' ? -1000 : 0; panel(); fb('hint', g.outcome.reason === 'checkmate' ? t('learn.ph.youMated') : t('learn.ph.drawn')); return; }
@@ -463,7 +465,7 @@ const ChackmateCourse = function (D) {
 
     if (part) render(); else contents();
     return {
-      leave() { stopTimers(); AU.hush(); if (S.v) S.v.playing = false; },
+      leave() { stopTimers(); S.gen = (S.gen || 0) + 1; AU.hush(); if (S.v) S.v.playing = false; S.v = null; },
       key(e) {
         if (e.target && e.target.closest && e.target.closest('button')) return;
         if (S.v && !S.v.branch && !S.v.waiting && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { stop(); if (e.key === 'ArrowRight') forward(); else goPly(Math.max(S.v.from, S.v.ply - 1)); return; }
