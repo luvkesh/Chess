@@ -2535,7 +2535,7 @@
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
     });
     function set(code, save) {
-      var pack = D.i18n[code];
+      var pack = Object.prototype.hasOwnProperty.call(D.i18n, code) ? D.i18n[code] : null;   // a stored code is never "__proto__" or the like
       lang = pack ? code : 'en'; table = pack ? pack.table : null; templates();
       D.lang = lang; D.speech = pack ? pack.meta.speech : 'en-IN';
       D.tr = function (s) { var w = table ? word(s.replace(/\s+/g, ' ').trim()) : null; return w === null ? s : w; };

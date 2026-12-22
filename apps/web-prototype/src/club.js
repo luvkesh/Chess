@@ -76,13 +76,26 @@ const ChacklateClub = (function () {
   // ---------------------------------------------------------------- the player's club data
   function data() {
     const s = A().state.settings;
-    if (!s.club || typeof s.club !== 'object') s.club = {};
-    const c = s.club;
-    if (!c.ratings) c.ratings = {};
-    for (const p of POOLS) if (!c.ratings[p]) c.ratings[p] = { r: START, g: 0 };
+    if (!s.club || typeof s.club !== 'object' || Array.isArray(s.club)) s.club = {};
+    const c = s.club, obj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    // A damaged save gets the shapes it needs: ratings as numbers, friends as records.
+    if (!obj(c.ratings)) c.ratings = {};
+    for (const p of POOLS) {
+      const x = c.ratings[p];
+      if (!obj(x)) { c.ratings[p] = { r: START, g: 0 }; continue; }
+      if (!Number.isFinite(x.r)) x.r = START;
+      if (!Number.isFinite(x.g)) x.g = 0;
+    }
     if (!Array.isArray(c.friends)) c.friends = [];
+    c.friends = c.friends.filter((f) => obj(f) && typeof f.id === 'string');
+    for (const f of c.friends) {
+      if (!obj(f.ratings)) f.ratings = {};
+      for (const p of POOLS) if (!Number.isFinite(f.ratings[p])) f.ratings[p] = START;
+      if (typeof f.name !== 'string') f.name = 'Player';
+      f.country = cleanCc(f.country);
+    }
     if (!Array.isArray(c.follow)) c.follow = [];
-    if (!c.cid) c.cid = Math.random().toString(36).slice(2, 12);
+    if (typeof c.cid !== 'string' || !c.cid) c.cid = Math.random().toString(36).slice(2, 12);
     return c;
   }
   const server = () => !!(NET() && NET().mode && NET().mode() === 'server');
@@ -241,9 +254,15 @@ const ChacklateClub = (function () {
     if (server()) {
       const res = await NET().api('/api/club?pool=' + pool + '&scope=' + scope + '&limit=10');
       if (res.location) fromServer(res.location);
-      const rows = res.rows.map((r) => Object.assign({}, r));
-      if (res.me && !res.me.listed) rows.push({ rank: res.me.rank, name: A().state.account && A().state.account.name || A().state.settings.name, country: place().country, city: place().city, rating: res.me.rating, league: res.me.league, me: true, provisional: res.me.provisional });
-      return { rows, me: res.me, needs: res.needs, now: { online: res.now.online, people: res.now.people.map((p) => Object.assign({ live: true }, p)) }, total: res.total, live: true };
+      // What the server sends goes into the page: numbers are numbers and leagues are known ones.
+      const num = (v) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.round(+v) : 0);
+      const lg = (l, r) => (LEAGUES.some(([n]) => n === l) ? l : leagueOf(r));
+      const row = (r) => Object.assign({}, r, { rank: num(r.rank), rating: num(r.rating), league: lg(r.league, num(r.rating)) });
+      const me = res.me ? Object.assign({}, res.me, { rank: num(res.me.rank), rating: num(res.me.rating), league: lg(res.me.league, num(res.me.rating)) }) : res.me;
+      const rows = (Array.isArray(res.rows) ? res.rows : []).map(row);
+      if (me && !me.listed) rows.push({ rank: me.rank, name: A().state.account && A().state.account.name || A().state.settings.name, country: place().country, city: place().city, rating: me.rating, league: me.league, me: true, provisional: me.provisional });
+      const now = res.now || {};
+      return { rows, me, needs: res.needs, now: { online: now.online, people: (Array.isArray(now.people) ? now.people : []).map((p) => Object.assign({ live: true }, p, { league: lg(p.league, 0) })) }, total: res.total, live: true };
     }
     const here = place(), c = data();
     let needs = null, people = [];
