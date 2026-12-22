@@ -511,7 +511,7 @@ body:has(.museum-card) .guide, body.peeking .guide { display: none; }
 .museum .stagebox { border-radius: 20px; overflow: hidden; background: radial-gradient(100% 90% at 50% 30%, var(--tint, rgba(80, 52, 36, 0.55)), rgba(10, 6, 4, 0.95)); border: 1px solid var(--line); display: grid; place-items: center; min-height: 300px; position: relative; }
 .museum .stagecol { position: relative; display: grid; }
 .museum .mu-nav { position: absolute; top: 50%; z-index: 2; width: 46px; height: 46px; transform: translateY(-50%); background: rgba(10, 6, 4, 0.62); border-color: var(--line-2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.museum .mu-nav.prev { left: 10px; } .museum .mu-nav.next { right: 10px; }
+.museum .mu-nav.prev { inset-inline-start: 10px; } .museum .mu-nav.next { inset-inline-end: 10px; }
 .museum .mu-nav:hover { border-color: var(--gold); box-shadow: var(--glow); }
 .museum .mu-nav .ico { width: 22px; height: 22px; }
 .museum .mu-count { position: absolute; right: 14px; bottom: 14px; /* a corner, clear of the round frame */ z-index: 2; padding: 4px 11px; border-radius: 999px; background: rgba(10, 6, 4, 0.55); color: var(--muted, #cdb9a3); font: 500 12px/1.2 var(--body); pointer-events: none; }
