@@ -357,11 +357,12 @@ namespace Chacklate.Core
         {
             legal = legal ?? LegalMoves();
             var raw = (text ?? "").Trim();
-            var low = raw.ToLowerInvariant();
-            if (low.Length >= 4 && low.Length <= 5)
+            // Squares are case-sensitive, so SAN such as "B1b2" (a bishop from the first rank) is not read
+            // as the UCI move b1b2, as in engine.js.
+            if (raw.Length >= 4 && raw.Length <= 5)
             {
-                int from = Square.Parse(low.Substring(0, 2)), to = Square.Parse(low.Substring(2, 2));
-                int promo = low.Length == 5 ? "pnbrqk".IndexOf(low[4]) + 1 : 0;
+                int from = Square.Parse(raw.Substring(0, 2)), to = Square.Parse(raw.Substring(2, 2));
+                int promo = raw.Length == 5 ? "pnbrqk".IndexOf(char.ToLowerInvariant(raw[4])) + 1 : 0;
                 if (from >= 0 && to >= 0) foreach (var m in legal) if (m.From == from && m.To == to && m.Promotion == promo) return m;
             }
             var s = raw.TrimEnd('+', '#', '!', '?');
