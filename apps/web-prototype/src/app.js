@@ -1140,12 +1140,22 @@
   }
   // The tab's title names the screen (and what is on it, where that is a name of its own).
   function routeTitle(name, arg) {
-    const top = { home: 'home', play: 'play', game: 'play', review: 'play', minis: 'play', mini: 'play', variants: 'play', variant: 'play', xiangqi: 'play', xqlesson: 'play',
+    let top = { home: 'home', play: 'play', game: 'play', review: 'play', minis: 'play', mini: 'play', variants: 'play', variant: 'play', xiangqi: 'play', xqlesson: 'play',
       journey: 'journey', era: 'journey', learn: 'learn', lesson: 'learn', trainers: 'trainers', trainer: 'trainers', puzzles: 'puzzles', puzzle: 'puzzles',
       training: 'training', progress: 'training', dojo: 'training', openings: 'training', drill: 'training', collection: 'collection', club: 'club', profile: 'profile' }[name];
     let own = '';
+    // a lesson opened from a variation or an era's stage sits under Play or Journey, not Learn
+    const la = name === 'lesson' && arg && typeof arg === 'object' ? arg : null;
+    if (la && la.variant) top = 'play';
+    else if (la && la.journey) top = 'journey';
+    else if (la && (la.trainer || la.back === 'trainers')) top = 'trainers';
     try {
-      if (name === 'era') { const e = eraById(arg); if (e) own = eraName(e); }
+      if (la && la.variant) { const v = variantById(la.variant); if (v) own = varName(v); }
+      else if (la && la.journey) { const e = eraById(la.journey.era); if (e) own = eraName(e); }
+      else if (la && la.id) { const l = LESSONS.lessons.find((x) => x.id === la.id); if (l) own = I18N.text(l.title); }
+      else if (name === 'xqlesson') { const v = variantById('xiangqi'); if (v) own = varName(v); }
+      else if (name === 'xiangqi') { const v = variantById('xiangqi'); if (v) own = varName(v); }
+      else if (name === 'era') { const e = eraById(arg); if (e) own = eraName(e); }
       else if (name === 'variant') { const v = variantById(arg); if (v) own = varName(v); }
       else if (name === 'mini') { const g = MINI.game(arg && arg.id); if (g) own = mg(g, 'title'); }
       else if (name === 'lesson' && typeof arg === 'string') { const l = LESSONS.lessons.find((x) => x.id === arg); if (l) own = I18N.text(l.title); }
@@ -1167,8 +1177,10 @@
       (!opts.modal && (!ROUTE.ready || performance.now() - ROUTE.at < 150 || (onModal && !ROUTE.modal)));
     // Each step remembers the link it was opened from, so a Back button can step back to it.
     const from = replace ? (history.state && history.state.ckm ? history.state.from || null : null) : here;
-    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal, from };
-    try { history[replace ? 'replaceState' : 'pushState'](st, '', url); }
+    // Each step is numbered too, so Back and Forward can tell which way they went (onRoutePop).
+    const i = (history.state && history.state.ckm && typeof history.state.i === 'number' ? history.state.i : 0) + (replace ? 0 : 1);
+    const url = RT.href(window, ROUTE.how, path), st = { ckm: 1, modal: !!opts.modal, from, i };
+    try { history[replace ? 'replaceState' : 'pushState'](st, '', url); ROUTE.i = i; }
     catch (e) {
       // a sandboxed frame may refuse history: the part after the # still makes a Back step
       try { if (ROUTE.how === 'hash') { if (replace) location.replace('#' + path); else location.hash = path; } } catch (e2) { /* no address bar here */ }
@@ -1187,8 +1199,10 @@
     // a screen drawn again under an open menu (after a sync, say) leaves the menu's link alone
     const again = path === ROUTE.screenPath;
     ROUTE.screenPath = path;
-    if (again && ROUTE.modal) return;
-    document.title = routeTitle(name, arg);
+    document.title = routeTitle(name, arg);   // in the language now on show, even under a menu
+    // (or under one just closed that is about to step back off its link, or is opened again,
+    // as Settings is when the language changes)
+    if (again && (ROUTE.modal || (history.state && history.state.ckm && history.state.modal))) return;
     if (ROUTE.popping) { ROUTE.path = RT.current(window, ROUTE.how) || path; return; }
     urlWrite(path);
   }
@@ -1205,7 +1219,9 @@
       ROUTE.modal = null;
       if (ROUTE.popping) return;
       setTimeout(() => {
-        // still on the pop-up's step (nothing opened from it): step back off it
+        // still on the pop-up's step (nothing opened from it): step back off it, unless a pop-up
+        // took its place on that same step (Settings drawn again in a new language)
+        if (ROUTE.modal) return;
         if (history.state && history.state.ckm && history.state.modal && RT.current(window, ROUTE.how) === rec.path) { ROUTE.skip = rec.path; history.back(); }
       }, 0);
     });
@@ -1243,6 +1259,13 @@
       return;
     }
     if (r.name === 'review') { go(state.game && state.game.g.moves.length ? 'game' : 'play'); return; }
+    // a Xiangqi game comes back on its own link after a refresh, as a chess game does
+    if (r.name === 'xiangqi') {
+      if (state.xq) go('xiangqi');
+      else if (xqResumable()) resumeXq();
+      else go('variant', 'xiangqi');
+      return;
+    }
     if (r.name === 'era') {
       go('era', r.arg);
       const e = eraById(r.arg);
@@ -1299,9 +1322,23 @@
       openRoute(r, false);
     } finally { ROUTE.popping = false; }
   }
-  window.addEventListener('popstate', onRoutePop);
+  // A step the browser made itself (a "#/screen" link followed or typed) gets its number here.
+  function routeStamp() {
+    if (history.state || ROUTE.i == null) return;
+    try { history.replaceState({ ckm: 1, modal: false, from: ROUTE.path, i: ROUTE.i + 1 }, ''); } catch (e) { /* sandboxed frame */ }
+  }
+  window.addEventListener('popstate', () => {
+    routeStamp();
+    const was = ROUTE.i, shown = ROUTE.path, st = history.state;
+    ROUTE.i = st && st.ckm && typeof st.i === 'number' ? st.i : null;
+    onRoutePop();
+    // A step that shows the very page already on screen (a link that opened another page when the
+    // game was refreshed on it: a finished game, a review) would make Back look dead: go on past it.
+    if (ROUTE.i != null && was != null && Math.abs(ROUTE.i - was) === 1 && !st.modal && !ROUTE.modal && ROUTE.path === shown &&
+      RT.current(window, ROUTE.how) === shown) history.go(ROUTE.i - was);
+  });
   window.addEventListener('hashchange', () => {
-    if (ROUTE.how === 'hash') { onRoutePop(); return; }
+    if (ROUTE.how === 'hash') { routeStamp(); if (history.state && history.state.ckm && typeof history.state.i === 'number') ROUTE.i = history.state.i; onRoutePop(); return; }
     // a "#/screen" link opened on a page with clean links (an installed app's shortcut, an old link)
     const h = location.hash || '';
     if (h.startsWith('#/')) { try { history.replaceState({ ckm: 1, modal: false }, '', h.slice(1) + location.search); } catch (e) { return; } onRoutePop(); }
@@ -1320,6 +1357,7 @@
     // host's fallback page): open what the link names, and write the next ones after the #.
     if (ROUTE.how === 'hash' && !start && routesNow().fromPath(location.pathname) && location.pathname.replace(/\/+$/, '') !== '/play') start = location.pathname;
     const r = start ? routesNow().fromPath(start) : { name: 'home' };
+    ROUTE.i = history.state && history.state.ckm && typeof history.state.i === 'number' ? history.state.i : null;
     ROUTE.cold = true;
     try { openRoute(r, true); } finally { ROUTE.cold = false; }
     ROUTE.ready = true;
@@ -3919,7 +3957,11 @@
   // keeps going: only its panels are drawn again.
   function relocalise() {
     renderNav();
-    if (KIND[state.screen] === 'hud') { if (current && current.refresh) current.refresh(); if (state.game && state.screen === 'game') { renderTitle(); renderCards(); renderHud(); renderCoach(); } }
+    if (KIND[state.screen] === 'hud') {
+      if (current && current.refresh) current.refresh();
+      if (state.game && state.screen === 'game') { renderTitle(); renderCards(); renderHud(); renderCoach(); }
+      document.title = routeTitle(state.screen, state.screenArg);   // the tab's name in the new language too
+    }
     else go(state.screen, state.screenArg);
     if (guideSt.key) guideShow(guideSt.key);
   }
