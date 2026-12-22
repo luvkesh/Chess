@@ -865,7 +865,8 @@
       else if (peeking) endPeek();
       else if (current && current.escape) current.escape();
     } else if (peeking && !document.querySelector('.modal') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/input|textarea|select/i.test((e.target.tagName || ''))) {
-      e.preventDefault(); peekStep(e.key === 'ArrowLeft' ? -1 : 1);
+      // in Arabic and Urdu the bar runs right to left: Previous sits on the right
+      e.preventDefault(); peekStep((e.key === 'ArrowLeft' ? -1 : 1) * (document.documentElement.dir === 'rtl' ? -1 : 1));
     } else if (document.body.classList.contains('ingame') && !document.querySelector('.modal') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[-+=_]$/.test(e.key) && !/input|textarea|select/i.test((e.target.tagName || ''))) {
       e.preventDefault(); zoomStep(e.key === '-' || e.key === '_' ? 1 : -1);   // + and - zoom the table, as the buttons do
     } else if (!document.querySelector('.modal') && current && current.key && !/input|textarea|select/i.test((e.target.tagName || ''))) current.key(e);
@@ -1675,13 +1676,14 @@
       bar.addEventListener('pointerup', (e) => {
         if (!sw) return;
         const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) peekStep(dx < 0 ? 1 : -1);
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) peekStep((dx < 0 ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1));
         sw = null;
       });
       bar.addEventListener('pointercancel', () => { sw = null; });
     }
     const eq = bar.querySelector('#pk-eq');
-    if (eq) eq.onclick = () => { endPeek(); equipItem(it); };
+    // endPeek redraws the screen before the item is equipped, so redraw it again once it is
+    if (eq) eq.onclick = () => { endPeek(); const redraw = current && current.refresh; equipItem(it, redraw); if (redraw) redraw(); };
   }
   function peekCard(it) {
     const P = state.progress, card = document.createElement('div');
@@ -2043,7 +2045,7 @@
     const m = modal('<div class="result-hero">' + (who ? faceImg(who) : '<img class="portrait" src="' + medal('emblem:crown', '#ffd27a', '#b8862b') + '" alt="">') +
       '<span class="result-badge">' + t('common.premium') + '</span><h2 class="result-title">' + t('store.more.title') + '</h2><p class="sub">' + esc(why) + ' ' + t('store.more.sub') + '</p>' +
       '<div class="row mid"><button class="btn" data-close>' + t('common.ok') + '</button><button class="btn primary" id="pm-store">' + icon('crown') + ' ' + t('store.more.see') + '</button></div></div>');
-    m.querySelector('#pm-store').onclick = () => { m.close(); go('store'); };
+    m.querySelector('#pm-store').onclick = () => { m.close(); go('store', 'premium'); };
   }
   function quickPlay() {
     if (netOn()) { ChacklateNet.quickMatch('5+3'); return; }
@@ -3291,7 +3293,7 @@
   const canAcquire = (it) => it.unlock.type === 'premium' || (it.unlock.type === 'season' && it.unlock.track === 'pass');
   const coinsNow = (it) => PG.coinOffer(state.progress, it).ok;   // a level reward in reach of the player's Choco Coins
   function acquire(it, after) {
-    if (coinsNow(it)) buyWithCoins(it, after); else if (it.unlock.type === 'season') go('season'); else go('store');
+    if (coinsNow(it)) buyWithCoins(it, after); else if (it.unlock.type === 'season') go('season'); else go('store', 'premium');
   }
   // How to get an earned item, in a child's words, and where to go to do it.
   function howToGet(it) {
@@ -3306,7 +3308,7 @@
       return { text: e ? t('collection.get.journey', { coach: eraCoach(e).name, era: eraName(e) }) : unlockText(it) + '.', go: e ? ['era', e.id] : ['journey'], label: t('collection.get.goThere') };
     }
     if (u.type === 'season') return { text: t(u.track === 'pass' ? 'collection.get.seasonPass' : 'collection.get.season', { n: u.tier }), go: ['season'], label: t('collection.get.seeSeason') };
-    if (u.type === 'premium') return { text: t('collection.get.premium'), go: ['store'], label: t('collection.get.seePremium') };
+    if (u.type === 'premium') return { text: t('collection.get.premium'), go: ['store', 'premium'], label: t('collection.get.seePremium') };
     return { text: t('collection.get.yours'), go: null };
   }
   function equipItem(it, after) {
@@ -3383,7 +3385,8 @@
     if (it.category === 'board') return snap(spec, W, H, medal('emblem:crown', '#5c3a1e', '#1e120a'), 'cover', shown);
     if (it.category === 'room') {
       const e = eraOfRoom(d.room);
-      const fallback = e ? ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] }) : BLANK;
+      // a room from no era has no drawn view: a gold rook medal stands in, never an empty card
+      const fallback = e ? ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] }) : medal('piece:r', '#5c3a1e', '#1e120a');
       return spec ? snap(spec, W, H, fallback, 'cover', shown) : '<img class="cover" src="' + fallback + '" alt="">';
     }
     if (it.category === 'avatar') return '<img class="port" src="' + medal(d.art, d.from, d.to) + '" alt="">';
@@ -3409,7 +3412,7 @@
       document.querySelectorAll('[data-cat]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === active)));
       const words = q.toLowerCase().split(/\s+/).filter(Boolean);
       const items = CATALOG.items.filter((i) => (words.length ? true : i.category === active) &&
-        words.every((w) => (i.name + ' ' + i.desc + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
+        words.every((w) => (i.name + ' ' + i.desc + ' ' + I18N.text(i.desc) + ' ' + i.category + ' ' + catName(i.category)).toLowerCase().includes(w)) &&
         (filter === 'all' || (filter === 'owned') === PG.isUnlocked(P, i)));
       $('items').innerHTML = items.length ? items.map((it) => {
         const un = PG.isUnlocked(P, it), on = PG.equipped(P, it.category).id === it.id;   // what is really in use (a lapsed Premium look falls back)
@@ -3918,6 +3921,8 @@
     renderCoins();
     render();
     if (focus === 'coins') $('st-coins').scrollIntoView({ block: 'start' });
+    // a Premium item or a Premium question opens on the plans, past the coin shop
+    else if (focus === 'premium' || (focus && focus.startsWith('pass.'))) $('st-body').previousElementSibling.scrollIntoView({ block: 'start' });
     if (netOn()) ChacklateNet.api('/api/store').then((r) => { remote = r; if (state.screen === 'store') render(); }).catch(() => {});
     return {};
   };

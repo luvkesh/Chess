@@ -164,6 +164,8 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes slide { from { transform: translateY(14px); } to { transform: none; } }
 .page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: calc(var(--nav-h) + var(--safe-t) + 38px) max(28px, var(--safe-r)) 70px max(28px, var(--safe-l)); scrollbar-width: thin; scrollbar-color: rgba(232, 194, 122, 0.25) transparent; }
+/* a section scrolled to (the store's Premium plans or coin shop) stops below the top bar, not under it */
+.page .sec, .page .panel { scroll-margin-top: calc(var(--nav-h) + var(--safe-t) + 14px); }
 .page-in { max-width: 1140px; margin: 0 auto; }
 .ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 26px; margin-bottom: 8px; position: relative; }
 .ph::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--line-2), rgba(232, 194, 122, 0.08) 70%, transparent); }
@@ -668,6 +670,11 @@ body.peeking .shade, body.peeking .grain { display: none; }
   .peekcard .clock { font-size: 20px; min-width: 3.6em; }
 }
 .peekbar:has(.pk-nav) { padding-left: 10px; gap: 10px; }
+/* right to left, the bar's order turns round: Previous on the right points right, Back goes top right */
+html[dir="rtl"] .peekbar { padding: 10px 22px 10px 10px; } html[dir="rtl"] .peekbar:has(.pk-nav) { padding-right: 10px; }
+html[dir="rtl"] .peekbar .pk-nav .ico { transform: scaleX(-1); }
+html[dir="rtl"] .pk-back { left: auto; right: max(16px, var(--safe-r)); }
+html[dir="rtl"] .peekcard { padding: 10px 10px 10px 18px; border-radius: 26px 999px 999px 26px; }
 .peekbar small { display: block; font: 600 10px/1.2 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
 .peekbar b { font: 500 21px/1.15 var(--serif); }
 .peekbar .pk-nav { width: 40px; height: 40px; touch-action: none; }

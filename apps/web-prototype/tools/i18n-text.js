@@ -1,6 +1,6 @@
 // The English of every longer content text a player reads or hears that is not a UI key:
 // lessons, era stories and quizzes, openings, endgames, variant rules, the placement test,
-// Collection descriptions and Rooky's pitches, the chess sets' stories and piece notes. Set, board
+// Collection descriptions and Rooky's pitches, the chess sets' stories, dates and piece notes. Set, board
 // and room names stay as they are, like the characters' names. Each language translates them in packages/content/i18n/text/<lang>.json,
 // keyed by the English (src/i18n.js tx()). test/i18n.test.js fails when a language misses one.
 //   node tools/i18n-text.js            the list, one JSON string per line
@@ -64,7 +64,7 @@ function strings() {
     if (f === 'pitches') { for (const v of Object.values(j.lines)) if (typeof v === 'string') out.add(v); continue; }
     walk(f === 'campaign' ? { coach: { blurb: j.coach.blurb }, opponents: j.opponents, eras: j.eras } : j, f, out);
   }
-  for (const s of literals('pieces3d.js', ['story', 'era', 'k', 'q', 'b', 'n', 'r', 'p'])) out.add(s);
+  for (const s of literals('pieces3d.js', ['story', 'era', 'year', 'k', 'q', 'b', 'n', 'r', 'p'])) out.add(s);
   for (const s of literals('suites3d.js', ['blurb', 'story'])) out.add(s);
   // Names stay as they are in every language: the characters, the game, and the sets, boards and
   // rooms (product names, as in the approved Hindi).
