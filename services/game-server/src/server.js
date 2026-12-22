@@ -82,7 +82,7 @@ function createServer(opts) {
   const lobby = new Lobby(Object.assign({ db, E, clientIp, policy: family.policy, entitlements: (id) => shop.entitlements(id), onGameEnd: (g) => fair.enqueue(g) }, opts.lobby || {}));
   const adminApi = admin.routes(db, lobby, shop, fair);
   const mail = opts.mailer || mailer.create(Object.assign({ log: opts.log }, opts.mail));
-  const accountApi = account.create(db, lobby, { mailer: mail, publicUrl: opts.publicUrl });
+  const accountApi = account.create(db, lobby, { mailer: mail, publicUrl: opts.publicUrl, log: opts.log });
   const familyApi = family.create(db, lobby, { mailer: mail, publicUrl: opts.publicUrl });
   const clubApi = club.create(db, lobby, family.policy);
   const purgeTimer = setInterval(() => { try { familyApi.purgeInactive(); } catch (e) { (opts.log || console.log)('purge failed', e.message); } }, 24 * 3600e3);
@@ -128,7 +128,9 @@ function createServer(opts) {
       db.run('DELETE FROM sessions WHERE user_id = ?', u.id);
       const token = lobby.newSession(u.id);
       const nu = db.get('SELECT * FROM users WHERE id = ?', u.id);
-      if (band !== 'adult') await familyApi.requestConsent(nu, parentEmail);
+      // The account exists now: a mail provider that is down must not turn this into an error (a retry
+      // would then say the name is taken). The game can send the parent's email again later.
+      if (band !== 'adult') { try { await familyApi.requestConsent(nu, parentEmail); } catch (e) { (opts.log || console.error)('consent mail failed', e.message); } }
       return [200, profile(nu, token)];
     }
     if (p === '/api/login' && req.method === 'POST') {

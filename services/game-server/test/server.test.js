@@ -944,3 +944,19 @@ test('the game\'s other recordings and its mesh packs are served beside the page
     }
   } finally { await app.close(); }
 });
+
+test('a mail provider that is down does not break sign-up or reveal accounts', async () => {
+  const app = createServer({ log: () => {}, mailer: { send: async () => { throw new Error('provider down'); } } });
+  const port = await app.listen(0, '127.0.0.1');
+  try {
+    const year = new Date().getUTCFullYear();
+    const kid = await call(port, 'POST', '/api/register', { name: 'BraveOtter42', password: 'a long password', birthYear: year - 10, birthMonth: 1, parentEmail: 'parent@example.com' });
+    assert.strictEqual(kid.status, 200, JSON.stringify(kid.body));
+    assert.strictEqual(kid.body.safety.consent, false);
+    const adult = await call(port, 'POST', '/api/register', { name: 'Grownup', password: 'a long password', birthYear: year - 30, birthMonth: 1 });
+    app.db.run("UPDATE users SET email = 'g@example.com', email_key = 'g@example.com', email_verified = 1 WHERE id = ?", adult.body.user.id);
+    const forgot = await call(port, 'POST', '/api/account/forgot', { who: 'grownup' });
+    assert.strictEqual(forgot.status, 200);
+    assert.deepStrictEqual(forgot.body, (await call(port, 'POST', '/api/account/forgot', { who: 'nobody' })).body);
+  } finally { await app.close(); }
+});
