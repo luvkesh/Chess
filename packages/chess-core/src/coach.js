@@ -250,7 +250,8 @@ function ChacklateCoach(E, strings) {
               const second = { sq: s, kind: Math.abs(p) };
               if (first.kind !== K && PTS[second.kind] > PTS[first.kind] && first.kind !== P) f.pin = { piece: first.kind, at: sqn(first.sq), behind: second.kind, absolute: second.kind === K };
               else if (first.kind !== K && PTS[second.kind] > PTS[first.kind] && first.kind === P) { /* pawns are rarely worth calling pinned */ }
-              else if (PTS[first.kind] > PTS[second.kind] && PTS[first.kind] > PTS[kind] - 1) f.skewer = { front: first.kind, at: sqn(first.sq), behind: second.kind };
+              // a skewer "wins the piece behind": only when taking it is a gain (it is loose, or worth the attacker)
+              else if (PTS[first.kind] > PTS[second.kind] && PTS[first.kind] > PTS[kind] - 1 && (PTS[second.kind] >= PTS[kind] || !attackers(pos, s, -side).some((a) => a.sq !== first.sq))) f.skewer = { front: first.kind, at: sqn(first.sq), behind: second.kind };
               break;
             }
           }

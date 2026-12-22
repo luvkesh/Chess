@@ -111,6 +111,13 @@ console.log('coach chaturanga ok');
     const p = E.positionFrom('r1qk3B/2p1nP2/2b1p3/1pPpP2N/1p6/P4P2/1r1N3R/R2K1B2 b - - 0 35', []);
     assert.strictEqual(C.describe(C.facts(p, p.parseMove('d8d7')), true), 'Your king on d7 uncovers an attack on the bishop on h8.');
   }
+  // A skewer "wins the piece behind" only when that piece can be taken at a profit.
+  {
+    const guarded = E.positionFrom('3bk3/8/3q4/8/8/8/8/R3K3 w - - 0 1', []);
+    assert.strictEqual(C.facts(guarded, guarded.parseMove('a1d1')).skewer, null, 'the king guards the bishop: rook for bishop is no win');
+    const loose = E.positionFrom('3b3k/8/3q4/8/8/8/8/R3K3 w - - 0 1', []);
+    assert(C.facts(loose, loose.parseMove('a1d1')).skewer, 'a loose bishop behind the queen is won');
+  }
   // En passant: the pawn taken stood beside the landing square.
   {
     const p = E.positionFrom('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', []);
