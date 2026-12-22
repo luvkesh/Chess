@@ -503,7 +503,8 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
   .ac .pic { width: 84px; height: 80px; }
   .ac.tall { grid-template-columns: auto minmax(0, 1fr); }
   .ac.tall .pic { width: 110px; height: 120px; }
-  .ac.tall .cta { min-height: 44px; font-size: 13px; padding: 0 20px; }
+  .ac.tall .cta { min-height: 44px; font-size: 13px; padding: 0 20px; max-width: 100%; }
+  .ac.tall .tx { justify-self: stretch; }   /* the words wrap in their column instead of running past the card */
   .ac.stack { grid-template-columns: minmax(0, 1fr) auto; }
   .ac.stack .pic { height: 70px; }
   .ac.stack .tx { text-align: start; }
@@ -522,7 +523,7 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
   .mh { gap: 14px; }
   .mh .bar-v { display: none; }
   .mh .medal { width: 64px; }
-  .mh .back { flex-basis: 100%; justify-content: flex-start; padding: 0; }   /* own row: long titles (ru, fr) keep their width */
+  .mh .back { flex-basis: 100%; justify-content: flex-start; padding: 6px 0; margin-block: -6px; }   /* own row: long titles (ru, fr) keep their width; the padding keeps a 24 px+ tap target, the margin keeps the row height */
   .rankcard { padding: 14px 16px 10px; }
   .rankcard .head { grid-template-columns: auto minmax(0, 1fr); }
   .rankcard .head img { width: 64px; height: 64px; }
@@ -551,6 +552,14 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
   .ac h3 { font-size: 22px; }
   .rival { min-height: 230px; }
   .rival b { font-size: 24px; }
+  /* "Continue" (Продолжить, Continuer...) fits beside a smaller picture */
+  .ac.tall { gap: 12px; }
+  .ac.tall .pic { width: 84px; height: 104px; }
+  .ac.tall .cta { padding: 0 16px; gap: 8px; }
+}
+@media (max-width: 359px) {
+  .ac.tall { grid-template-columns: minmax(0, 1fr); }
+  .ac.tall .pic { grid-row: auto; width: 100%; height: 110px; }
 }
 
 /* small shared bits */

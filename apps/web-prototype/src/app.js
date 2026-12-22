@@ -936,26 +936,42 @@
   function guideEdge(el) {
     const phone = matchMedia('(max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
     let tm = 0;
-    // small controls only (arrow buttons, chips): a whole card that is a button can sit under him
+    // small controls only (arrow buttons, chips, a wide but short button such as "See the store"):
+    // a whole card that is a button can sit under him
     const tappable = (x, y) => document.elementsFromPoint(x, y).some((n) => {
       const c = !el.contains(n) && n.closest('#screens') && (n.closest('.go') || n.closest('button, a, [role="button"], input, select, label'));
-      if (!c) return false; const r = c.getBoundingClientRect(); return r.width < 140 && r.height < 140;
+      if (!c) return false; const r = c.getBoundingClientRect(); return (r.width < 160 || r.height < 60) && r.height < 140;
     });
-    const settle = () => {
-      const n = $('gd-show'); if (!n || !el.classList.contains('edge')) return;
+    const blocked = () => {
+      const n = $('gd-show'); if (!n) return false;
       const r = n.getBoundingClientRect(), w = r.width, x0 = innerWidth - parseFloat(getComputedStyle(el).right) - w, y0 = r.top;
       const pts = [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85], [0, 0.5], [0.5, 0], [0.5, 1]];
       const hit = pts.some(([a, b]) => tappable(x0 + a * w, y0 + b * w));
       // his bubble comes back with him while he talks, so its spot has to be clear too
       const bb = el.matches('.open, .speaking') && $('gd-bubble').getBoundingClientRect();
       const bHit = bb && bb.width && [0.1, 0.5, 0.9].some((a) => [0.2, 0.8].some((b) => tappable(bb.left + a * bb.width, bb.top + b * bb.height)));
-      if (!hit && !bHit) el.classList.remove('edge');
+      return hit || bHit;
     };
-    document.addEventListener('scroll', () => {
+    const settle = () => { if (el.classList.contains('edge') && !blocked()) el.classList.remove('edge'); };
+    const dodge = () => {
       if (!phone.matches || document.body.classList.contains('ingame') || el.hidden || el.matches(':not(.nocap):is(.open, .speaking)')) return;   // not while his words are showing
       el.classList.add('edge');
       clearTimeout(tm); tm = setTimeout(settle, 650);
-    }, { capture: true, passive: true });
+    };
+    document.addEventListener('scroll', dodge, { capture: true, passive: true });
+    // a new screen can put a button right under his spot before anything scrolls: look once he is
+    // shown and quiet (a pop-up or his words can be up first), and again once pictures have come in
+    guideSt.dodge = () => {
+      let tries = 0, looks = 0;
+      const check = () => {
+        const n = $('gd-show'), away = !n || !n.getBoundingClientRect().width || el.matches(':not(.nocap):is(.open, .speaking)');
+        if (away) { if (++tries < 40) tm = setTimeout(check, 1000); return; }
+        if (el.classList.contains('edge')) return;
+        if (blocked()) dodge();
+        else if (++looks < 3) tm = setTimeout(check, 1200);
+      };
+      clearTimeout(tm); tm = setTimeout(check, 700);
+    };
   }
   // the bubble shows for a while (ms), or until the pointer or focus leaves (0)
   function guidePeek(ms) {
@@ -1410,6 +1426,7 @@
     current = SCREENS[name](arg) || {};
     guideScreen(name);
     applyInsets();
+    if (guideSt.dodge) guideSt.dodge();
     const scr = $('screens').querySelector('.screen');
     if (scr) scr.classList.add('enter');
     routeWrite(state.screen, state.screenArg);
@@ -1442,6 +1459,9 @@
       const sheet = side && side.top > H * 0.4 && side.width > W * 0.6;   // phone: a sheet along the bottom
       let top = 0;
       document.querySelectorAll('#screens .hud-top > *, #screens .player-card').forEach((el) => {
+        // with the sheet the status chip sits just above it, in the bottom room (on short phones it
+        // used to count as a top bar and shrink the board to its least size)
+        if (sheet && el.classList.contains('status-chip')) return;
         const r = el.getBoundingClientRect();
         if (r.width && r.bottom < H * 0.5 && (sheet || r.left < W * 0.5)) top = Math.max(top, r.bottom);
       });

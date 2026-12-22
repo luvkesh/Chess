@@ -953,7 +953,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .cbtn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 0; background: transparent; color: var(--gold-2); cursor: pointer; padding: 0; }
 .cbtn:hover { background: rgba(232, 194, 122, 0.12); } .cbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .cbtn .ico { width: 17px; height: 17px; }
-.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; }
+.coach .ctext { display: block; width: 100%; text-align: left; margin: 4px 0 8px; min-height: 24px; padding: 0; border: 0; background: none; color: var(--ink); font: 14.5px/1.5 var(--body); cursor: pointer; }
 .coach .ctext[tabindex="-1"] { cursor: default; }
 .coach .ctext strong { font-weight: 600; color: #fff3dc; }
 .coach:not(.open) .ctext { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1636,6 +1636,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .side.min .moves-wrap, .side.min .move-form, .side.min .rv-body { display: none; }
   .side.min > header { border-bottom-color: transparent; }
   .side.min #coach-slot:not(:empty) { border-top: 1px solid var(--line); }
+  .side.min #coach-slot { flex: 0 1 auto; min-height: 0; }   /* the folded sheet has no set height: the card scrolls inside it instead of losing its buttons past its edge */
   .lesson { bottom: calc(var(--safe-b) + 10px); height: 42vh; }
   .lesson header { padding: 10px 14px 9px; gap: 12px; } .lesson header img { width: 42px; height: 42px; } .lesson header h3 { font-size: 20px; margin-top: 4px; }
   .lesson .content { padding: 12px 14px; } .lesson .say { font-size: 17px; } .lesson .prompt { font-size: 19px; }
@@ -1894,7 +1895,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .hud-top .pz-streak.hot .ico { color: #ff9a3c; filter: drop-shadow(0 0 6px rgba(255, 140, 50, 0.7)); }
 .hud-top .pz-streak .faint { color: var(--muted); font-size: 12px; }
 .hud-top .pz-streak .short { display: none; }
-@media (max-width: 420px) { .hud-top:has(.pz-streak) .title { display: none; } .hud-top .pz-streak .full { display: none; } .hud-top .pz-streak .short { display: inline; } .hud-top .pz-streak { gap: 5px; } }
+/* up to 480 px: at 421-470 px (430 px phones) the full "Streak" label pushed the settings button off the right edge */
+@media (max-width: 480px) { .hud-top:has(.pz-streak) .title { display: none; } .hud-top .pz-streak .full { display: none; } .hud-top .pz-streak .short { display: inline; } .hud-top .pz-streak { gap: 5px; } }
 /* 320-360 px phones: the rating pill keeps its star and number, so the full-screen and settings buttons fit */
 @media (max-width: 360px) { .hud-top #pz-rating { font-size: 0; } .hud-top #pz-rating b, .hud-top #pz-rating span { font-size: 13px; } }
 .hud-top .pz-streak.bump { animation: pzBump .6s var(--ease); }
@@ -1954,6 +1956,9 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 }
 .actionbar.tight .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out by screen readers */
 .actionbar.tight .btn { padding: 0 12px; }
+/* phones on their side (667 x 375): when the icons alone still run past the bar, they sit closer so Resign is not hidden past its end */
+@media (max-width: 900px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .actionbar.tight .btn { padding: 0 7px; } }
+@media (max-width: 600px) and (orientation: landscape) { .actionbar.tight .btn { padding: 0 3px; } }   /* 568 x 320 */
 /* Landscape phones: an item's picture sits beside its words (stacked, the picture filled the whole window) */
 @media (max-height: 500px) and (orientation: landscape) {
   .museum { grid-template-columns: minmax(0, 0.85fr) 1fr; gap: 16px; }
@@ -1996,7 +2001,8 @@ body.ingame .guide.up.open .gd-bubble, body.ingame .guide.up.speaking .gd-bubble
 .board2d { position: fixed; z-index: 1; display: none; }
 body.ingame .board2d { display: block; }
 .board2d.away { visibility: hidden; }
-.b2-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden;
+/* the squares keep a-to-h order in Arabic and Urdu too (a right-to-left grid mirrored the board and put arrows on the wrong squares) */
+.b2-board { direction: ltr; display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden;
   box-shadow: 0 0 0 3px #3a2416, 0 0 0 4px rgba(232, 194, 122, 0.55), 0 24px 60px rgba(0, 0, 0, 0.55); touch-action: none; user-select: none; }
 .b2-sq { position: relative; display: grid; place-items: center; border: 0; padding: 0; margin: 0; min-width: 0; aspect-ratio: 1; cursor: pointer; font: inherit; color: inherit; }
 .b2-sq.lt { background: #ecd9b8; } .b2-sq.dk { background: #a8744a; }
