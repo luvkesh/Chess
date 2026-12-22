@@ -391,3 +391,81 @@ console.log('deep rules ok');
   }
 }
 console.log('levels finish mates ok');
+
+// Fuzz invariants (from a deep fuzz of 22 Dec 2026, kept small so the test stays fast): random games
+// in every variation from random legal starts. make/unmake restores FEN and hash, the incremental
+// hash equals a fresh one, every legal move round-trips through SAN and UCI, Chess960 castling
+// matches a reference written from the rules, three-check counts every check, King of the Hill
+// ends exactly when a king reaches the centre, and the PGN plays back to the same position.
+{
+  let fs = 2026; const frnd = () => (fs = (fs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const on = (s) => !(s & 0x88);
+  const attackedRef = (b, sq, by) => {
+    for (const d of [15, 17]) { const s = sq - d * by; if (on(s) && b[s] === E.P * by) return true; }
+    for (const d of E.KNIGHT_DIRS) { const s = sq + d; if (on(s) && b[s] === E.N * by) return true; }
+    for (const d of E.KING_DIRS) { const s = sq + d; if (on(s) && b[s] === E.K * by) return true; }
+    for (const [dirs, kinds] of [[E.BISHOP_DIRS, [E.B, E.Q]], [E.ROOK_DIRS, [E.R, E.Q]]]) for (const d of dirs) {
+      let s = sq + d; while (on(s)) { if (b[s]) { if (kinds.includes(b[s] * by)) return true; break; } s += d; }
+    }
+    return false;
+  };
+  const castles960 = (p) => {
+    const us = p.side, rank = us === 1 ? 0 : 0x70, ci = us === 1 ? 0 : 2, k = p.kings[us === 1 ? 0 : 1], out = [];
+    for (const ks of [true, false]) {
+      if (!(p.castle & ((ks ? 1 : 2) << ci))) continue;
+      const rs = rank + p.crf[ci + (ks ? 0 : 1)], kd = rank + (ks ? 6 : 2), rd = rank + (ks ? 5 : 3);
+      let ok = true;
+      for (const [a, z] of [[k, kd], [rs, rd]]) for (let t = Math.min(a, z); t <= Math.max(a, z); t++) if (t !== k && t !== rs && p.b[t]) ok = false;
+      const bb = Int8Array.from(p.b); bb[k] = 0; bb[rs] = 0;
+      for (let t = Math.min(k, kd); t <= Math.max(k, kd) && ok; t++) if (attackedRef(bb, t, -us)) ok = false;
+      bb[kd] = E.K * us; bb[rd] = E.R * us;
+      if (ok && !attackedRef(bb, kd, -us)) out.push(ks ? 'O-O' : 'O-O-O');
+    }
+    return out.sort();
+  };
+  const starts = ['koth:' + E.START_FEN, E.VARIANTS.threecheck.start, 'chess960:4k3/8/8/8/8/8/8/R3K2R w HA - 0 1',
+    'chess960:1r2k1r1/pppppppp/8/8/8/8/PPPPPPPP/1R2K1R1 w GBgb - 0 1', 'chess960:rk2r3/8/8/8/8/8/8/RK2R3 b EAea - 0 1'];
+  for (let n = 0; n < 6; n++) starts.push(E.chess960Fen(Math.floor(frnd() * 960)));
+  for (const sf of starts) for (let gi = 0; gi < 3; gi++) {
+    const g = new E.Game(sf), p = g.pos;
+    while (!g.outcome && g.moves.length < 120) {
+      const fen = p.fen(), hl = p.hl, hh = p.hh;
+      p.rehash(); assert.ok(p.hl === hl && p.hh === hh, 'incremental hash ' + fen);
+      for (const m of g.legal) {
+        assert.ok(p.make(m)); p.unmake();
+        assert.ok(p.fen() === fen && p.hl === hl && p.hh === hh, 'make/unmake ' + E.uci(m) + ' ' + fen);
+        assert.strictEqual(p.parseMove(p.san(m, g.legal), g.legal), m, 'SAN round trip ' + fen);
+        assert.strictEqual(p.parseMove(E.uci(m), g.legal), m, 'UCI round trip ' + fen);
+      }
+      if (p.v.fr) assert.deepStrictEqual(g.legal.filter((m) => E.mFlags(m) & E.F_CASTLE).map((m) => p.san(m, g.legal).replace(/[+#]$/, '')).sort(), castles960(p), 'Chess960 castling ' + fen);
+      const special = g.legal.filter((m) => E.mFlags(m) & (E.F_CASTLE | E.F_EP | E.F_PROMO));
+      const m = special.length && frnd() < 0.6 ? special[Math.floor(frnd() * special.length)] : g.legal[Math.floor(frnd() * g.legal.length)];
+      const checks = p.checks.slice(), mover = p.side === E.WHITE ? 0 : 1;
+      const res = g.play(m);
+      if (p.v.checks) { if (res.check && checks[mover] < 3) checks[mover]++; assert.deepStrictEqual(p.checks, checks, 'three-check count ' + fen); }
+      if (p.v.hill) assert.strictEqual([0x33, 0x34, 0x43, 0x44].some((s) => p.kings.includes(s)), !!(g.outcome && g.outcome.reason === 'hill'), 'hill ' + p.fen());
+      if (!g.legal.length) assert.ok(g.outcome, 'no legal move ends the game');
+    }
+    const pgn = g.pgn(), back = new E.Game(sf);
+    for (const t of pgn.split('\n\n')[1].split(/\s+/)) if (t && !/^\d+\.+$|^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)) assert.ok(back.playText(t), 'PGN move ' + t);
+    assert.strictEqual(back.pos.fen(), p.fen(), 'PGN plays back');
+    assert.strictEqual(E.positionFrom(g.startFen, g.uciMoves()).fen(), p.fen(), 'UCI history plays back');
+    while (g.undo());
+    assert.strictEqual(p.fen(), g.startFen, 'undo all');
+  }
+  // Every Chess960 start castles both ways once the back rank is cleared (and the other rook gone).
+  for (let n = 0; n < 960; n++) {
+    const row = E.chess960Fen(n).split(':')[1].split('/')[0].replace(/[nbq]/g, '.').split('');
+    for (const ks of [true, false]) {
+      const r = row.slice(), ri = ks ? r.lastIndexOf('r') : r.indexOf('r'); r[ks ? r.indexOf('r') : r.lastIndexOf('r')] = '.';
+      const one = r.join('').replace(/\.+/g, (x) => x.length), L = 'abcdefgh'[ri];
+      const gm = new E.Game('chess960:' + one + '/pppppppp/8/8/8/8/PPPPPPPP/' + one.toUpperCase() + ' w ' + L.toUpperCase() + L + ' - 0 1');
+      assert.ok(gm.playText(ks ? 'O-O' : 'O-O-O'), 'Chess960 ' + n + (ks ? ' O-O' : ' O-O-O'));
+      assert.ok(gm.playText(ks ? 'O-O' : 'O-O-O'), 'Chess960 ' + n + (ks ? ' O-O' : ' O-O-O') + ' black');
+      for (const [rank, s] of [[0, 1], [0x70, -1]]) {
+        assert.strictEqual(gm.pos.b[rank + (ks ? 6 : 2)], E.K * s); assert.strictEqual(gm.pos.b[rank + (ks ? 5 : 3)], E.R * s);
+      }
+    }
+  }
+}
+console.log('variant fuzz ok');
