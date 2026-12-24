@@ -67,7 +67,10 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB website page). Those
 limits shaped some code (packs served as `.wasm`, voice as base64 `bundle/*.txt` parts). On
 Cloudflare Pages the limits are 20,000 files and 25 MiB a file, so files over 25 MiB are left out
-when deploying (three voice MP3s). The last game preview (18 Dec) holds the packs of the 20 web
+when deploying (the priya, dev and nicole voice MP3s). Those three are served instead from the R2
+bucket `chackmate-voices` at `https://voices.chacklate.com/voice/<id>-<hash>.mp3`: `encode.js`
+writes that URL into `voice/index.json` for any pack over 25 MiB, and `tools/voice/r2-upload.py`
+uploads it (R2 keys from the owner's Cloudflare account, never in the repo). The last game preview (18 Dec) holds the packs of the 20 web
 sets plus Royal Army (`india2`): the other `KEEP` packs did not fit in its 256 MB, so those sets
 show their coded pieces there only. The public site has no such limit and gets every pack.
 
@@ -222,6 +225,7 @@ room tone, no hard cuts). Recorders: `tools/voice/record.py` (lesson voices),
 `record-guide.py`, `record-tales.py`, `record-words.py`, `record-rooky.py` (Rooky's lines in all
 42 English coach voices), `record-lang.py` + `lang-lines.js` (other languages, speakers in
 `tools/voice/langs.json`), `apps/website/tools/record-guide.py`. They resume where they stopped.
+After `encode.js`, run `tools/voice/r2-upload.py` if any pack is over 25 MiB (see section 2).
 Long runs take hours on 4 CPUs.
 
 ## 7. The 3D chess sets: the hardest open problem
