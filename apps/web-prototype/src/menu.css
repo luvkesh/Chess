@@ -286,14 +286,17 @@ html[dir="rtl"] .rivals .nav.prev .ico { transform: none; } html[dir="rtl"] .riv
 .hero.home2 { padding-top: 18px; }
 .hero.home2::before { display: none; }
 .home2 .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 36px; width: min(1440px, 100%); padding-inline: clamp(0px, 3vw, 60px); }
-.home2 .brandblock { display: grid; justify-items: center; text-align: center; }
+.home2 .brandblock { position: relative; display: grid; justify-items: center; text-align: center; }
+/* The room fades towards the corner behind the title, so the words read against a white sky as well as against dark panelling. */
+.home2 .brandblock::before { content: ""; position: absolute; z-index: -1; inset-block: -34px -64px; inset-inline: -50vw -72px; background: linear-gradient(90deg, rgba(16, 7, 3, 0.72), rgba(16, 7, 3, 0.68) 66%, transparent); -webkit-mask: linear-gradient(180deg, #000 62%, transparent); mask: linear-gradient(180deg, #000 62%, transparent); pointer-events: none; }
+html[dir="rtl"] .home2 .brandblock::before { background: linear-gradient(270deg, rgba(16, 7, 3, 0.72), rgba(16, 7, 3, 0.68) 66%, transparent); }
 .home2 .brandblock .crest { width: clamp(64px, 8vh, 88px); margin-bottom: 6px; }
 .home2 .wordmark { font-size: clamp(40px, 4.4vw, 72px); margin: 0; }
-.home2 .tagline { display: flex; align-items: center; gap: 16px; margin: 4px 0 0; font: italic 500 clamp(19px, 1.6vw, 26px)/1.2 var(--serif); color: var(--m-sub); letter-spacing: 0; text-transform: none; }
+.home2 .tagline { display: flex; align-items: center; gap: 16px; margin: 4px 0 0; font: italic 500 clamp(19px, 1.6vw, 26px)/1.2 var(--serif); color: var(--m-sub); letter-spacing: 0; text-transform: none; text-shadow: 0 1px 2px rgba(16, 7, 3, 0.7); }
 .home2 .tagline::before, .home2 .tagline::after { content: ""; width: 80px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--m-gold)); }
 .home2 .tagline::after { background: linear-gradient(270deg, transparent, var(--m-gold)); }
-.home2 .welcome { margin: 10px 0 0; font: 700 clamp(26px, 2.6vw, 40px)/1.1 var(--serif); color: var(--m-cream); }
-.home2 .welcome em { font-style: normal; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; }
+.home2 .welcome { margin: 10px 0 0; font: 700 clamp(26px, 2.6vw, 40px)/1.1 var(--serif); color: var(--m-cream); text-shadow: 0 1px 2px rgba(16, 7, 3, 0.7); }
+.home2 .welcome em { font-style: normal; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.1em; text-shadow: none; }
 .rankcard { display: grid; gap: 0; padding: 16px 24px 12px; border-radius: 22px; border: 1.5px solid var(--m-rim); background: var(--m-card); box-shadow: var(--m-halo); color: var(--m-cream); text-align: start; }
 .rankcard .head { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 42%); align-items: center; gap: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--m-rim-soft); }
 .rankcard .head img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); }
@@ -456,6 +459,7 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
 }
 @media (max-width: 1100px) {
   .home2 .top { grid-template-columns: 1fr; gap: 18px; }
+  .home2 .brandblock::before, html[dir="rtl"] .home2 .brandblock::before { inset-inline: -50vw; background: rgba(16, 7, 3, 0.68); }
   .home2 .foot { grid-template-columns: 1fr; }
   .jprog { grid-template-columns: auto minmax(0, 1fr); }
   .jprog .trail { grid-column: 1 / -1; }
@@ -495,6 +499,8 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, #000 55%
   .ac-grid.four { grid-template-columns: 1fr; }
   .egrid { grid-template-columns: 1fr; }
   .rivals .track { grid-auto-columns: calc((100% - 18px) / 2); }
+  .home2 .tagline { gap: 10px; }
+  .home2 .tagline::before, .home2 .tagline::after { width: 34px; }   /* room for the words on one line */
   .home2 .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .home2 .grid .g-cont, .home2 .grid .g-quick, .home2 .grid .g-journey { grid-column: 1 / -1; }
   .home2 .grid .g-daily { grid-column: 1; } .home2 .grid .g-friend { grid-column: 2; } .home2 .grid .g-minis { grid-column: 1 / -1; }

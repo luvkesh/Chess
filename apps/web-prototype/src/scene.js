@@ -35,9 +35,14 @@ function ChacklateScene(canvas, options) {
     };
   }
   const opts = Object.assign({ onSquare() {}, canDrag() { return false; }, onDrop() { return false; }, onContextLost() {}, onContextRestored() {}, onPerf() {}, onExplore() {} }, options);
+  // Edges are smoothed once. Frames are drawn into the composer's target, which smooths them; a
+  // canvas that smoothed its edges too kept four more copies of every pixel on the GPU for
+  // nothing. Only a table that starts on low graphics is drawn straight into the canvas, so only
+  // that one asks for a smoothed canvas.
+  const straight = opts.quality === 'low';
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__SHOT });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: straight, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__SHOT });
   } catch (e) { return null; }
   if (!renderer.getContext()) return null;
   const K = ChacklateKit(THREE), P = ChacklatePieces(THREE, K), W = ChacklateWorld(THREE, K);
@@ -163,7 +168,7 @@ function ChacklateScene(canvas, options) {
   const bloomOn = () => hq() && lvl() < 4;
 
   // ------------------------------------------------------------------ post-processing
-  let composer = null, bloom = null, quality = 'high', animations = true;
+  let composer = null, bloom = null, quality = straight ? 'low' : 'high', animations = true;
   function disposeComposer() {
     if (!composer) return;
     composer.passes.forEach((p) => { if (p.dispose) p.dispose(); });
@@ -172,17 +177,17 @@ function ChacklateScene(canvas, options) {
   }
   function buildComposer() {
     disposeComposer();
-    if (!bloomOn()) return;
-    // The scene is drawn into the composer's second target (its read buffer), so only that
-    // one needs MSAA; the first only ever holds the graded copy.
+    if (straight && !bloomOn()) return;
+    // Every pass works on the composer's second target (its read buffer); the first is never
+    // drawn into, so it never takes any memory.
     const rt = new THREE.WebGLRenderTarget(1, 1, { samples: lvl() >= 2 ? 2 : 4, type: THREE.HalfFloatType });
     composer = new THREE.EffectComposer(renderer, rt);
-    composer.renderTarget1.samples = 0;
     composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.55, 1.25);
-    composer.addPass(bloom);
-    composer.addPass(new THREE.ShaderPass(GRADE));
-    composer.addPass(new THREE.OutputPass());
+    if (bloomOn()) {
+      bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.55, 1.25);
+      composer.addPass(bloom);
+    }
+    composer.addPass(finalPass());
     sizeComposer();
   }
   // Render targets are resized in place: making new ones on every resize (and browser zoom
@@ -194,17 +199,16 @@ function ChacklateScene(canvas, options) {
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(sizeV.x, sizeV.y);
   }
-  // Warm grade and vignette, in linear light before tone mapping.
-  const GRADE = {
-    uniforms: { tDiffuse: { value: null }, vignette: { value: 0.42 }, warmth: { value: new THREE.Vector3(1.03, 1.0, 0.95) } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float vignette; uniform vec3 warmth; varying vec2 vUv;
-      void main() {
-        vec4 c = texture2D(tDiffuse, vUv);
-        vec2 d = vUv - 0.5; float v = 1.0 - vignette * smoothstep(0.25, 0.85, dot(d, d) * 2.2);
-        gl_FragColor = vec4(c.rgb * warmth * v, c.a);
-      }`,
-  };
+  // The last pass takes the frame to the canvas: a warm grade and a vignette in linear light, then
+  // tone mapping. All in one go, as a pass of its own for the grade cost one more trip over every
+  // pixel and a second full-size target.
+  function finalPass() {
+    const pass = new THREE.OutputPass(), read = 'gl_FragColor = texture2D( tDiffuse, vUv );';
+    pass.material.fragmentShader = pass.material.fragmentShader.replace(read, read + `
+      vec2 fromMiddle = vUv - 0.5;
+      gl_FragColor.rgb *= vec3(1.03, 1.0, 0.95) * (1.0 - 0.42 * smoothstep(0.25, 0.85, dot(fromMiddle, fromMiddle) * 2.2));`);
+    return pass;
+  }
 
   // ------------------------------------------------------------------ planar reflection of the pieces
   const REFLECT = 2;
@@ -278,7 +282,9 @@ function ChacklateScene(canvas, options) {
     chandLight.intensity = room.lights.chand; chandLight.color.set(room.lights.color);
     scene.environment = W.environment(renderer, room.env);
     W.trimEnvironments(renderer, 2, [scene.environment]);
-    scene.environmentIntensity = 0.9;
+    // the glow of the room's sky and lamps on everything. Twice this laid a pale veil over the
+    // polished boards: in bright rooms the dark squares came out almost as light as the light ones
+    scene.environmentIntensity = 0.45;
     // flames are reflected in the board too
     room.flames.forEach((f) => { f.m.layers.enable(REFLECT); f.halo.layers.enable(REFLECT); });
     placeTrays();
@@ -323,8 +329,13 @@ function ChacklateScene(canvas, options) {
     if (compiling) return true;
     if (!warmWanted || !renderer.compileAsync) return false;
     warmWanted = false;
+    // a shader depends on what it draws into: made for the canvas it would not fit the composer's
+    // target, and the first frame would stop to make every one of them again
+    if (composer) renderer.setRenderTarget(composer.readBuffer);
+    const made = renderer.compileAsync(scene, camera).catch(() => {});
+    renderer.setRenderTarget(null);
     // never waits more than a few seconds (a lost context can leave it unfinished)
-    const mine = compiling = Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((r) => setTimeout(r, 4000))])
+    const mine = compiling = Promise.race([made, new Promise((r) => setTimeout(r, 4000))])
       .then(() => { if (compiling === mine) { compiling = null; requestRender(); } });
     return true;
   }
@@ -1663,6 +1674,7 @@ function ChacklateScene(canvas, options) {
       let hide = false;
       if (fly.on || fly.glide) hide = Math.hypot(c.x, c.z) < 3.6 && c.y > cy - 3.2;
       else if (cam.free > 0.15 || lookUpNow() > 0.15) hide = true;   // out of the way of the opening view
+      else if (attract && layoutPortrait) hide = true;   // it would hang right behind the title of the home screen
       else if (c.y > cy - 1.2) {
         for (const [x, z] of [[0, 0], [4, 4], [-4, 4], [4, -4], [-4, -4], [0, 6.6], [0, -6.6], [2.7, 6.6], [-2.7, -6.6]]) {
           for (const h of [cy - 0.9, cy + 1]) {
@@ -2320,7 +2332,7 @@ function ChacklateScene(canvas, options) {
       // the glass piece sets refract a copy of the table drawn at half size: it is seen bent
       // and softened through the glass, and at full size it cost as much as the table itself
       renderer.transmissionResolutionScale = fullDetail || window.__SHOT ? 1 : 0.5;
-      if (composer) sizeComposer(); else if (bloomOn()) buildComposer();
+      if (composer) sizeComposer(); else buildComposer();
       const rw = Math.max(1, Math.round(w * dpr / 2)), rh = Math.max(1, Math.round(h * dpr / 2));
       if (!reflectOn()) { if (reflRT) { reflRT.dispose(); reflRT = null; } }
       else if (reflRT) reflRT.setSize(rw, rh);
@@ -3112,7 +3124,7 @@ function ChacklateScene(canvas, options) {
     },
     setQuality(q) {
       q = q === 'low' ? 'low' : 'high';
-      if (q === quality && (composer || !bloomOn())) return;   // settings are re-applied on every change
+      if (q === quality) return;   // settings are re-applied on every change
       quality = q;
       buildComposer();
       shadowQuality();
