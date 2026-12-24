@@ -1,0 +1,31 @@
+<script data-chk="hostmap">/* chk-hostmap v2 (deploy/tools/hostmap.js, injected by assemble.py right after <meta charset> in every page).
+   The same files serve beta and prod. Links are written with the live (prod) addresses; on a beta address
+   this sends each one to its beta twin: chacklate.com -> beta.chacklate.com, nibbland.chacklate.com ->
+   beta-nibbland.chacklate.com (same for jongclub and chackmate). On Cloudflare's own beta preview addresses
+   (<project>-beta.pages.dev, before the chacklate.com beta names exist) the twins are the other
+   <project>-beta.pages.dev addresses. Nothing changes on prod. */
+(function(){try{
+var h=location.hostname;
+var dev=/(^|\.)[a-z0-9-]+-beta\.pages\.dev$/.test(h);
+var beta=dev||/^beta[.-]/.test(h);
+window.CHK_ENV=beta?"beta":(/(^|\.)chacklate\.com$/.test(h)?"prod":"local");
+if(!beta) return;
+var map=function(u){ if(!u||typeof u!=="string"||u.indexOf("chacklate.com")<0) return u; try{
+  var x=new URL(u,location.href), n=x.hostname;
+  if(n==="chacklate.com"||n==="www.chacklate.com"||n==="beta.chacklate.com") x.hostname=dev?"chacklate-beta.pages.dev":"beta.chacklate.com";
+  else { var m=/^(?:beta-)?(nibbland|jongclub|chackmate)\.chacklate\.com$/.exec(n); if(!m) return u; x.hostname=dev?m[1]+"-beta.pages.dev":"beta-"+m[1]+".chacklate.com"; }
+  return x.href; }catch(e){ return u; } };
+window.CHK_MAP=map;
+var fix=function(el){ if(!el||el.nodeType!==1) return;
+  var a=el.tagName==="IFRAME"?"src":(el.tagName==="FORM"?"action":"href"); var v=el.getAttribute&&el.getAttribute(a);
+  if(v&&v.indexOf("chacklate.com")>=0){ var n=map(v); if(n!==v) el.setAttribute(a,n); } };
+var sweep=function(root){ try{ (root||document).querySelectorAll("a[href*='chacklate.com'],area[href*='chacklate.com'],iframe[src*='chacklate.com'],form[action*='chacklate.com']").forEach(fix); }catch(e){} };
+var wo=window.open; window.open=function(u){ var a=[].slice.call(arguments); a[0]=map(u); return wo.apply(window,a); };
+document.addEventListener("click",function(e){ var a=e.target&&e.target.closest&&e.target.closest("a[href]"); if(a) fix(a); },true);
+document.addEventListener("auxclick",function(e){ var a=e.target&&e.target.closest&&e.target.closest("a[href]"); if(a) fix(a); },true);
+var go=function(){ sweep(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i];
+  if(m.type==="attributes") fix(m.target); else for(var j=0;j<m.addedNodes.length;j++){ var nd=m.addedNodes[j]; if(nd.nodeType===1){ fix(nd); if(nd.firstElementChild) sweep(nd); } } } })
+  .observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["href","src","action"]}); }catch(e){} };
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",go); else go();
+}catch(e){}})();
+</script>

@@ -53,12 +53,14 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 - Game: `chackmate.chacklate.com` (Pages project `chackmate`, branch `prod`) and
   `beta-chackmate.chacklate.com` (project `chackmate-beta`, branch `beta`). The owner wants
   **both updated together**.
-- Story website: `chacklate.com/chackmate/` and `beta.chacklate.com/chackmate/`, inside Pages
-  projects `chacklate` / `chacklate-beta`. The hub around it is assembled by an `assemble.py` +
-  `deploy/tools/hostmap.js` that are **not in this repo** (nor in the owner's other repos, nor on
-  the owner's Mac: searched on 19 Dec); ask the owner for them before redeploying the hub. A direct
-  upload replaces every file of a Pages project, so never redeploy the hub without them. The
-  Chackmate part is `apps/website/build.py --preview` output.
+- Story website: `chacklate.com/chackmate/` and `beta.chacklate.com/chackmate/`. Since 24 Dec it is
+  served by its own Workers, `chackmate-story` (routes `chacklate.com/chackmate*`,
+  `www.chacklate.com/chackmate*`) and `chackmate-story-beta` (`beta.chacklate.com/chackmate*`), which
+  run in front of the Chacklate main site (Pages projects `chacklate` / `chacklate-beta`, which also
+  serve the Nibbland and Jong Club pages). Publish with `apps/website/deploy/stage.py` (steps in its
+  docstring): beta first, check, then prod. Never redeploy the main site itself: its builder
+  (`assemble.py`) is in no repo and a direct upload replaces every file of a Pages project. Files the
+  Workers lack fall through to the main site, which still holds an older copy under /chackmate/.
 - Online relay: `wss://chackmate-rt.luvkesh.workers.dev` (`DEFAULT_URL` in `src/wsroom.js`; only
   https pages use it). In the Claude-hosted preview, online play used the artifact "room"
   capability instead (`src/relay.js`); on the public site it uses the Worker.
@@ -343,8 +345,6 @@ A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as t
 The playable tables zoom (the − / + pill, the wheel over the board, a pinch). The puzzle also has
 a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
 bar move into a layer over the table, which takes the whole screen, and move back on Esc.
-The public story site was last deployed before 17 Dec, so it lacks the zoom, the full screen and
-the tighter Progress chapter until the hub is redeployed (section 2: its scripts are missing).
 Also open: the owner was asked whether Section II should use the mock-up's chestnut Rooky
 instead of the "Trainer" Rooky; no answer yet.
 
