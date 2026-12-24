@@ -15,6 +15,8 @@ const V = require('../../packages/content/voice.json');
 const wavDir = process.argv[2];
 const cache = path.join(wavDir, '.mp3');
 const out = path.join(__dirname, '..', '..', 'apps', 'web-prototype', 'public', 'voice');
+const PAGES_MAX = 25 * 1024 * 1024;
+const R2_VOICES = 'https://voices.chacklate.com/voice/';
 const only = process.argv[3] ? new Set(process.argv[3].split(',')) : null;
 const index = { version: 2, engine: 'Kokoro-82M (Apache-2.0)', keys: {}, voices: {} };
 if (only) Object.assign(index.voices, JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).voices);
@@ -56,6 +58,9 @@ for (const v of V.voices) {
   fs.writeFileSync(path.join(out, v.id + '.mp3'), pack);
   // v: a hash of the pack, so its URL changes whenever it is re-recorded and can be cached for good.
   index.voices[v.id] = { lang: v.lang, v: crypto.createHash('sha1').update(pack).digest('hex').slice(0, 10), sizes: parts.map((p) => p.length) };
+  // Cloudflare Pages refuses files over 25 MiB, so a bigger pack is served from R2 storage instead
+  // (upload it with tools/voice/r2-upload.py; the key carries the hash, so it can be cached for good).
+  if (pack.length > PAGES_MAX) index.voices[v.id].parts = [{ url: R2_VOICES + v.id + '-' + index.voices[v.id].v + '.mp3', n: parts.length }];
 }
 // Packs of voices that are no longer in voice.json are deleted.
 for (const f of fs.readdirSync(out)) {
