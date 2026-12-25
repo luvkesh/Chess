@@ -53,7 +53,11 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
     fs.writeFileSync(path.join(out, 'knight.png'), Buffer.from(url.split(',')[1], 'base64'));
     console.log('crest done');
   }
-  for (const e of C.eras) {
+  // the eras, and the room, board and set every player starts with (the page's puzzles are solved there)
+  const catalog = require(path.join(root, 'packages/content/catalog.json'));
+  const first = (k) => catalog.items.find((i) => i.id === catalog.defaults[k]).data;
+  const home = { id: first('room').room, room: first('room').room, board: first('board').board, set: first('pieces').set, home: true };
+  for (const e of C.eras.concat([home])) {
     if (only && !only.includes(e.id)) continue;
     for (const v of VIEWS) {
       await page.evaluate(([e, v]) => {
@@ -71,6 +75,7 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
       await page.waitForTimeout(1200);
       await page.screenshot({ path: path.join(out, `${e.id}-${v.name}.png`) });
     }
+    if (e.home) { console.log(e.id, 'done'); continue; }
     // The era set on a velvet pedestal, as on the game's collection cards (transparent background).
     const [felt, sheen] = FELT[e.id] || ['#5c1428', '#ff9cb8'];
     const url = await page.evaluate(([set, felt, sheen]) => window.__view.snapshot({ kind: 'vignette', felt, sheen, items: [
@@ -79,13 +84,25 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
     fs.writeFileSync(path.join(out, `set-${e.id}.png`), Buffer.from(url.split(',')[1], 'base64'));
     console.log(e.id, 'done');
   }
+  if (!only || only.includes('ranks')) {
+    // The Progress chapter's rank road: each rank's emblem as the game draws it (app.js rankEmblem, RANK_METAL),
+    // the starting set's white piece gilded: in bronze, as on the day the rank is reached (its first step),
+    // and the Grandmaster, which has no steps, in gold.
+    const RANKS = [['pawn', 'p', '#c8875a'], ['knight', 'n', '#c8875a'], ['bishop', 'b', '#c8875a'], ['rook', 'r', '#c8875a'],
+      ['queen', 'q', '#c8875a'], ['king', 'k', '#c8875a'], ['grandmaster', 'k', '#ffcf5a']];
+    for (const [rank, type, gild] of RANKS) {
+      const url = await page.evaluate(([set, type, gild]) => window.__view.snapshot({ kind: 'piece', set, type, side: 'w', gild, floor: false }, 480, 480),
+        [first('pieces').set, type, gild]);
+      fs.writeFileSync(path.join(out, `ic-rank-${rank}.png`), Buffer.from(url.split(',')[1], 'base64'));
+      console.log('rank', rank, 'done');
+    }
+  }
   if (!only || only.includes('items')) {
     // A thumbnail of every set, board and place for the Collect showroom, drawn as its stage
     // draws it (the page's spec()): a set in the stage's studio light on the era's velvet (a warm
     // brown for the rest), here four of its pieces (both knights, the black queen and the white
     // king) so they read at strip size; a board with its suite's pieces at full detail; a place.
     // Drawn at twice the size and halved by to-webp.py, for clean edges.
-    const catalog = require(path.join(root, 'packages/content/catalog.json'));
     const eraOf = {}; C.eras.forEach((e) => { eraOf[e.set] = e.id; });
     const CAT = { pieces: 'sets', board: 'boards', room: 'places' };
     for (const it of catalog.items) {
