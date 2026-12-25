@@ -25769,7 +25769,7 @@ function ChacklateScene(canvas, options) {
   const LOOK_UP = 0.34, PITCH_MIN = 0.02, ZOOM_MAX = 2.3;
   const lookUpOf = (pitch) => { const u = clamp01((LOOK_UP - pitch) / (LOOK_UP - PITCH_MIN)); return u * u * (3 - 2 * u); };
   const lookUpNow = () => (cam.intro || attract ? 0 : lookUpOf(cam.pitch));
-  const orbitV = new THREE.Vector3();
+  const orbitV = new THREE.Vector3(), SEAT_TOP = 15.5;
   function orbitCamera() {
     const W = canvas.clientWidth || 1, H = canvas.clientHeight || 1;
     const up = lookUpNow();
@@ -25780,14 +25780,16 @@ function ChacklateScene(canvas, options) {
     // lookZ slides the point the camera turns around toward the near side of the table
     const tx = Math.sin(cam.yaw) * cam.lookZ + cam.panX, tz = Math.cos(cam.yaw) * cam.lookZ + cam.panZ;
     camera.position.set(tx + Math.sin(cam.yaw) * cp * d, Math.sin(cam.pitch) * d + lookY, tz + Math.cos(cam.yaw) * cp * d);
-    // indoors the camera stays inside the walls and under the ceiling, however far it backs off
+    // indoors the camera stays inside the walls and under the ceiling, however far it backs off.
+    // A finished room's own bounds are the free camera's and may end lower, clear of lamps and
+    // beams; the seat keeps its height there too, or a phone cuts off the board's outer files
     if (room && room.bounds && !room.outdoor && !attract) {
-      const b = room.bounds, lim = b.r + 2.4, h = Math.hypot(camera.position.x, camera.position.z);
-      if (h > lim || camera.position.y > b.y1) {
+      const b = room.bounds, lim = b.r + 2.4, top = Math.max(b.y1, SEAT_TOP), h = Math.hypot(camera.position.x, camera.position.z);
+      if (h > lim || camera.position.y > top) {
         orbitV.set(tx, lookY, tz);
         let k = 1;
         if (h > lim) { const dx = camera.position.x - tx, dz = camera.position.z - tz, a = dx * dx + dz * dz, bb = 2 * (tx * dx + tz * dz), c = tx * tx + tz * tz - lim * lim; k = Math.min(k, (-bb + Math.sqrt(Math.max(0, bb * bb - 4 * a * c))) / (2 * a)); }
-        if (camera.position.y > b.y1 && camera.position.y > lookY) k = Math.min(k, (b.y1 - lookY) / (camera.position.y - lookY));
+        if (camera.position.y > top && camera.position.y > lookY) k = Math.min(k, (top - lookY) / (camera.position.y - lookY));
         camera.position.lerpVectors(orbitV, camera.position, Math.max(0.1, k));
       }
     }

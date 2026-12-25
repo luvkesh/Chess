@@ -1,13 +1,14 @@
 // The numbers a finished room must keep to: node tools/room/check.js ROOM [pose...]
 //   per pose: triangles and parts in view, of the room and of all that is drawn, and the time a picture takes
-//   from the seat: how much brighter the light squares are than the dark ones (at least 3 times)
+//   from the seat: how much brighter the light squares are than the dark ones (at least 3 times), and on a phone
+//   with a message open, how much of the screen's width the board takes (all of it means its outer files are cut off)
 //   memory on the graphics card (pictures and shapes) and the size of the pack
 // SIZE, SET, BOARD as for shots.js. Times are rough without a graphics card: compare them, OLD=1 beside the new.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { open, dress, pose } = require('./shots.js');
 const [room, ...want] = process.argv.slice(2);
-const LIMIT = { triangles: 150000, parts: 60, memory: 45, download: 6, contrast: 3 };
+const LIMIT = { triangles: 150000, parts: 60, memory: 45, download: 6, contrast: 3, phone: 0.92 };
 const say = (name, value, limit, more) => console.log(`${(more ? value >= limit : value <= limit) ? 'ok  ' : 'OVER'} ${name}: ${typeof value === 'number' && value % 1 ? value.toFixed(2) : value} (${more ? 'at least' : 'at most'} ${limit})`);
 
 // what is in the camera's view now
@@ -36,6 +37,12 @@ const contrast = async () => {
   }
   const m = sums.map((l) => l.reduce((a, b) => a + b, 0) / l.length); return { ratio: (Math.max(...m) + 0.05) / (Math.min(...m) + 0.05), light: Math.max(...m), dark: Math.min(...m) };
 };
+// the near edge of the board, as a share of the screen's width
+const width = async () => {
+  const v = window.__view, { camera } = v.three, P = new window.THREE.Vector3(), x = (a) => P.set(a, 0, 4).project(camera).x;
+  v.setInsets({ top: 96, bottom: 380 }, true); v.setView('white', 'player', true); v.requestRender(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return (x(4) - x(-4)) / 2;
+};
 // the time one picture takes, start to finish: the middle of nine
 const time = () => {
   const v = window.__view, { renderer, scene, camera } = v.three, gl = renderer.getContext(), px = new Uint8Array(4), t = [];
@@ -54,6 +61,7 @@ const time = () => {
     console.log(`     ${s}: room ${n.room[0]} triangles in ${n.room[1]} parts, the whole picture ${n.all[0]} in ${n.all[1]}, ${ms.toFixed(0)} ms`);
     if (s === 'seat') { const c = await page.evaluate(contrast); say('light squares over dark ones', c.ratio, LIMIT.contrast, true); console.log(`     light ${c.light.toFixed(3)}, dark ${c.dark.toFixed(3)}`); }
   }
+  if (!want.length || want.includes('seat')) { await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600); await pose(page, 'seat'); say("the board on a phone, of the screen's width", await page.evaluate(width), LIMIT.phone); }
   say('triangles in view', most[0], LIMIT.triangles); say('parts in view', most[1], LIMIT.parts); say('whole table, triangles', all[0], 330000); say('whole table, parts', all[1], 100);
   const pack = path.join(__dirname, '../../meshes', `room-${room}.bin`);
   if (fs.existsSync(pack)) {

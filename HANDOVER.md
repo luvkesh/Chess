@@ -371,12 +371,10 @@ best effort basis... so close everything and submit"):
   section 7 lists what shipped and the known limits of each. None of it is yet at the owner's
   bar (the reference picture, about 99%): the next step for any set is the owner's look at
   picture | model | in-game, then refinement.
-- The public game (`chackmate.chacklate.com` and beta) was deployed on 22 Dec from `main`
-  804e26aa (both deep-test rounds, look id 58968915cfc3). It does not update itself:
-  deploy it again from the owner's Mac as below after later merges.
-- Three voice packs are over Pages' 25 MiB file limit (`voice/priya.mp3`, `voice/dev.mp3`,
-  `voice/nicole.mp3`), so those three voices do not load on the public game. Splitting or
-  re-encoding them would fix it.
+- The public game (`chackmate.chacklate.com` and beta) and the story website were deployed on
+  25 Dec from `main` with the two finished rooms, the clearer boards and the three voices on R2
+  (look id 7861341af566). They do not update themselves: deploy again from the owner's Mac as
+  below after later merges.
 - Owner to pick designs for the seven unshipped colour sets (A, B or C); Ming Porcelain waits on
   the owner's note on its design changes.
 - Rooky's voiced website line for Cocoa & Gilt (`item-sets-cocoa-gilt` in `apps/website/guide.json`,

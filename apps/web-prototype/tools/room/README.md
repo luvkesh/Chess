@@ -18,7 +18,8 @@ Finished so far: `salon` (Grand Cocoa Salon) and `nile` (Giza Plateau).
 - Good from every side: Home turns once all round (on phones from 14 to 20 units away), the seat, black's
   seat, the free camera after a game, the card in the Collection.
 
-`check.js` measures the first two in the real game; `test/looks.test.js` keeps every pack within them.
+`check.js` measures the first two in the real game, and that a phone shows the whole board from the seat;
+`test/looks.test.js` keeps every pack within them.
 
 ## Making one
 
@@ -91,6 +92,9 @@ dense one's detail as pictures (`detail.cpp` works them out).
 
 ## Learned the hard way
 
+- Play a game in the room on a phone's size as well (`UI=1 SIZE=390x844 shots.js ID OUT home game`): with a
+  message open the seat backs far off, and a room that holds it lower than `SEAT_TOP` in `scene.js` cuts off
+  the board's outer files.
 - Look at pictures after every change, from every pose, at the size a player sees. A light that is right on
   a ball in a test is often wrong in a room.
 - Long streaks in stone read as wood. Ripples, grain and cracks need three sizes at once, and none may repeat
