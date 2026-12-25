@@ -705,3 +705,30 @@ console.log('progress ok');
   assert(!r2.unlocked.some((i) => i.id === lumen.id), 'no second reveal for a kept world');
   console.log('level road ok');
 }
+
+// Stars (wave 2): a win, no undo or hint, and a quick win, against each friend and champion; three on
+// a champion open the Golden Rematch, whose clean win wins the trophy once.
+{
+  const T = Date.parse('2026-12-26T12:00:00');
+  const s = PG.fresh(); s.earned.date = '2026-12-26';
+  const win = (o) => PG.gameFinished(s, Object.assign({ mode: 'ai', level: 2, won: true, plies: 90, sans: [] }, o), T);
+  let r = win({ undos: 1 });
+  assert.deepStrictEqual(r.stars.have, [1, 0, 0]); assert.deepStrictEqual(r.stars.got, [0]);
+  r = win({}); assert.deepStrictEqual(r.stars.got, [1], 'the clean win adds the second star');
+  r = win({ plies: 50 }); assert.deepStrictEqual(r.stars.have, [1, 1, 1]);
+  r = win({ plies: 50 }); assert.deepStrictEqual(r.stars.got, [], 'a star is earned once');
+  assert(!PG.gameFinished(s, { mode: 'ai', level: 2, lost: true, plies: 40, sans: [] }, T).stars, 'no stars for a loss');
+  assert(!win({ dojo: true, level: 7 }).stars && !win({ custom: true, level: 6 }).stars, 'no stars for dojo or set-up positions');
+  // a champion: three stars open the rematch, and its clean win brings the trophy once
+  r = win({ champion: true, era: 'egypt', plies: 50 });
+  assert.strictEqual(r.goldenOpen, 'egypt'); assert(PG.goldenOpen(s, 'egypt'));
+  assert.deepStrictEqual(PG.starsOf(s, 'friend:2'), [1, 1, 1], 'a champion keeps its own stars');
+  assert(!win({ champion: true, era: 'egypt', golden: true, hints: 1 }).trophy, 'no trophy with a hint');
+  r = win({ champion: true, era: 'egypt', golden: true });
+  assert.strictEqual(r.trophy, 'egypt'); assert(s.trophies.egypt);
+  assert(!win({ champion: true, era: 'egypt', golden: true }).trophy, 'one trophy an era');
+  assert.strictEqual(PG.starTotal(s), 6);
+  const back = PG.migrate(JSON.parse(JSON.stringify(s)));
+  assert.deepStrictEqual(back.stars, s.stars); assert.deepStrictEqual(back.trophies, s.trophies);
+  console.log('stars ok');
+}
