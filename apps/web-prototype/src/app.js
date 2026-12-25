@@ -270,7 +270,32 @@
   // i18n/content.json holds the other languages, and the test keeps its English in step.
   const tx = (key, en) => (I18N.lang !== 'en' && I18N.has(key) ? t(key) : I18N.text(en));
   const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const levelTitle = (lv) => tx('content.title.' + slug(lv.title), lv.title);
+  // The chess rank of a level (Pawn I ... King III, Grandmaster), in the player's language.
+  const RANK_ROMAN = ['', 'I', 'II', 'III'];
+  const levelTitle = (lv) => tx('content.rank.' + lv.rank, PG.rankAt(lv.level).title.replace(/ I+$/, '')) + (lv.step ? ' ' + RANK_ROMAN[lv.step] : '');
+  // The rank's 3D emblem: its chess piece in bronze (step I), silver (II) or gold (III, Grandmaster).
+  const RANK_METAL = ['#ffcf5a', '#c8875a', '#d9dee8', '#ffd27a'];
+  const rankEmblem = (lv, w, h, cls) => snap({ kind: 'piece', set: 'regency', type: lv.piece, side: 'w', gild: RANK_METAL[lv.step], floor: false }, w, h || w, medal('piece:' + lv.piece, RANK_METAL[lv.step], '#3a2410'), 'fit' + (cls ? ' ' + cls : ''));
+  // The next prize on the level road and how near it is, for the Home rank card and the game's end.
+  function nextPrize() {
+    const P = state.progress, nr = PG.nextReward(P);
+    if (!nr) return null;
+    const wins = Math.max(1, Math.ceil(nr.xpLeft / PG.winXp(PG.personalLevel(P, P.premium ? 7 : 3))));
+    const it = nr.items[0] || null;
+    const name = it ? it.name : nr.rank ? t('home.next.rank', { rank: levelTitle(PG.levelFor(PG.xpFor(nr.level))) }) : t('home.next.star');
+    return { nr, it, name, wins, away: t(wins === 1 ? 'home.next.wins1' : 'home.next.winsN', { n: I18N.num(wins) }) };
+  }
+  // One line under the XP bar at a game's end: what the next level brings.
+  function nextPrizeLine() {
+    const np = nextPrize();
+    return np ? '<div class="np-line"><span>' + t('home.next.title') + ' · ' + t('common.level', { n: np.nr.level }) + '</span><b>' + esc(np.name) + '</b></div>' : '';
+  }
+  function nextPrizeHtml(cls) {
+    const np = nextPrize();
+    if (!np) return '<span class="nextprize ' + (cls || '') + '"><span class="np-tx"><b>' + t('home.road.done') + '</b></span></span>';
+    const pic = np.it ? itemArt(np.it) : rankEmblem(PG.levelFor(PG.xpFor(np.nr.level)), 120, 120);
+    return '<span class="nextprize ' + (cls || '') + '"><span class="np-pic">' + pic + '</span><span class="np-tx"><small>' + t('home.next.title') + ' · ' + t('common.level', { n: np.nr.level }) + '</small><b>' + esc(np.name) + '</b><small>' + esc(np.away) + '</small></span></span>';
+  }
   const achName = (a) => tx('content.ach.' + a.id + '.name', a.name), achDesc = (a) => tx('content.ach.' + a.id + '.desc', a.desc);
   const missionText = (m) => tx('content.mission.' + m.id, m.text);
   const seasonName = (s) => tx('content.season.' + s.id + '.name', s.name);
@@ -718,12 +743,14 @@
     const imgs = [...(root || $('screens')).querySelectorAll('img[data-snap]')];
     const run = (img) => {
       if (!img.dataset.snap) return;
-      const [spec, w, h] = JSON.parse(img.dataset.snap);
+      const raw = img.dataset.snap, [spec, w, h] = JSON.parse(raw);
       delete img.dataset.snap;
       // small menu-card art doesn't need the full sculpt (and building it slows the first screen)
       if (w <= 240 && !spec.detail) spec.detail = 'play';
       const k = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
       view.snapshot(spec, Math.round(w * k), Math.round(h * k), () => img.isConnected).then((url) => {
+        // a picture asked for while the game is still starting can come back empty: it is asked once more
+        if (!url && img.isConnected && !img.dataset.again) { img.dataset.again = '1'; setTimeout(() => { if (img.isConnected) { img.dataset.snap = raw; run(img); } }, 3000); return; }
         if (!url || !img.isConnected) return;
         // if the browser cannot show the picture, keep the drawn medal rather than a broken image
         const before = img.src;
@@ -1833,8 +1860,8 @@
       '<div class="top"><div class="brandblock"><img class="crest" src="' + ART.crestUri() + '" alt="">' +
       '<h1 class="wordmark">Chackmate</h1><p class="tagline">' + t('home.tagline') + '</p>' +
       '<p class="welcome">' + (named ? t('menu.welcomeBack', { name: '<em>' + esc(myName()) + '</em>' }) : t('menu.welcome')) + '</p></div>' +
-      '<button class="rankcard" id="h-rank"><span class="head">' + uiPic('rank') + '<span><span class="lvl">' + t('common.level', { n: lv.level }) + '</span><span class="name block">' + esc(levelTitle(lv)) + '</span><span class="what">' + t('menu.rank') + '</span></span>' +
-      '<span class="xp"><span>' + t('menu.xpOf', { n: I18N.num(lv.into), of: I18N.num(lv.need) }) + '</span><span class="mbar"><i style="width:' + Math.round(lv.into / Math.max(1, lv.need) * 100) + '%"></i></span></span></span>' +
+      '<button class="rankcard" id="h-rank"><span class="head">' + rankEmblem(lv, 240, 240, 'rk-emb') + '<span><span class="lvl">' + t('common.level', { n: lv.level }) + '</span><span class="name block">' + esc(levelTitle(lv)) + '</span><span class="what">' + t('menu.rank') + '</span></span>' +
+      '<span class="xp"><span>' + t('menu.xpOf', { n: I18N.num(lv.into), of: I18N.num(lv.need) }) + '</span><span class="mbar"><i style="width:' + Math.round(lv.into / Math.max(1, lv.need) * 100) + '%"></i></span></span></span>' + nextPrizeHtml('rk-next') +
       '<span class="stats"><span>' + icon('flame') + '<span><b>' + I18N.num(P.streak.count) + '</b><small>' + t('menu.streak') + '</small></span></span>' +
       '<span>' + icon('puzzle') + '<span><b>' + I18N.num(P.stats.puzzles.rating) + '</b><small>' + t('menu.rating') + '</small></span></span>' +
       '<span>' + icon('book') + '<span><b>' + I18N.num(lessonsDone) + ' / ' + I18N.num(LESSONS.lessons.length) + '</b><small>' + t('menu.lessons') + '</small></span></span>' +
@@ -1972,13 +1999,23 @@
 
   // ---------------------------------------------------------------- play
   // ---------------------------------------------------------------- play
+  // The three stars after a win against a friend or a champion: which are earned, which are new,
+  // and the Golden Rematch or trophy they lead to.
+  const STAR_TEXT = ['play.star.win', 'play.star.clean', 'play.star.fast'];
+  function starBlock(res) {
+    const st = res.stars;
+    return '<div class="starblock">' + [0, 1, 2].map((i) => '<span class="sb' + (st.have[i] ? ' on' : '') + (st.got.includes(i) ? ' new' : '') + '"><i>★</i><small>' + t(STAR_TEXT[i], { n: PG.STAR_MOVES }) + '</small></span>').join('') + '</div>' +
+      (st.got.length ? '<p class="sb-line">' + t(st.got.length === 1 ? 'play.star.new1' : 'play.star.newN', { n: st.got.length, xp: PG.STAR_XP * st.got.length }) + '</p>' : '') +
+      (res.goldenOpen ? '<p class="sb-line gold">' + icon('trophy') + ' ' + t('journey.goldenOpen') + '</p>' : '') +
+      (res.trophy ? '<p class="sb-line gold">' + icon('trophy') + ' ' + t('journey.trophyWon') + '</p>' : '');
+  }
   // A rival's card in Play vs AI: the portrait, name, rating band and how strong they are.
   const TIER_TINT = ['#2f9a4a', '#1e78c8', '#d89a20', '#8a3ad0', '#159e8e', '#c2395f', '#3d4fc4', '#b8261c'];
   function rivalCard(o, pick) {
     const P = state.progress, lv = LEVELS[o.level], locked = lv.premium && !P.premium;
     return '<button type="button" class="rival' + (locked ? ' locked' : '') + '" data-rival="' + o.level + '" aria-pressed="' + (pick === o.level) + '" style="--tint:' + o.colors[1] + '">' +
       '<img src="' + face(o) + '" alt="">' + (locked ? '<span class="lock">' + icon('lock') + t('common.premium') + '</span>' : '') +
-      '<b>' + esc(o.name) + '</b><i>' + esc(speciesName(o)) + '</i><span class="rt">' + icon('chart') + esc(bandName(o.level)) + '</span>' +
+      '<b>' + esc(o.name) + '</b><i>' + esc(speciesName(o)) + '</i>' + stars(PG.starsOf(P, 'friend:' + o.level).filter(Boolean).length) + '<span class="rt">' + icon('chart') + esc(bandName(o.level)) + '</span>' +
       '<span class="lv" style="--tint:' + TIER_TINT[o.level] + '">' + t('menu.tier.' + o.level) + '</span></button>';
   }
   SCREENS.play = function () {
@@ -2447,7 +2484,7 @@
         '<h2 class="result-title">' + esc(title) + '</h2>' +
         (who ? '<p class="quote"><b>' + esc(fullName(who)) + '</b>“' + esc(sayLine(who, youWon ? 'win' : youLost ? 'lose' : 'draw')) + '”</p>' : '') +
         '<p class="sub">' + esc(why(o, winner)) + '</p>' +
-        (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div></div>' : '') +
+        (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div>' + nextPrizeLine() + '</div>' : '') +
         '<div class="row mid"><button class="btn" data-close>' + t('play.end.look') + '</button><button class="btn" id="xr-home">' + icon('back') + ' ' + esc(varName(v)) + '</button>' +
         '<button class="btn primary" id="xr-again">' + icon('refresh') + ' ' + t('play.end.rematch') + '</button></div></div>';
       setTimeout(() => {
@@ -2742,8 +2779,8 @@
         return '<button class="stage' + (done ? ' done' : '') + (next ? ' next' : '') + '" data-stage="' + k + '"' + (locked ? ' disabled' : '') + '>' +
           '<span class="badge-ic">' + (s.kind === 'champion' ? '<img src="' + face(co) + '" alt="">' : icon(STAGE[s.kind])) + '</span>' +
           '<span><span class="k">' + t('journey.stageN', { n: k + 1 }) + ' · ' + t('journey.stage.' + s.kind) + '</span><h4>' + esc(stageTitle(e, k)) + '</h4><small>' + esc(locked ? t('journey.lockedDesc', { name: co.name }) : desc) + '</small></span>' +
-          (done ? '<span class="pill ok">' + icon('check') + ' ' + t('home.missions.done') + '</span>' : '<span class="go">' + icon(locked ? 'lock' : 'arrow') + '</span>') + '</button>';
-      }).join('') + '</div>' +
+          (done ? (k === champ ? '<span class="st-end">' + stars(PG.starsOf(P, 'champ:' + e.id).filter(Boolean).length) : '') + '<span class="pill ok">' + icon('check') + ' ' + t('home.missions.done') + '</span>' + (k === champ ? '</span>' : '') : '<span class="go">' + icon(locked ? 'lock' : 'arrow') + '</span>') + '</button>';
+      }).join('') + goldenTile(e, co) + '</div>' +
       '<aside class="reward-card glass"><div class="eyebrow">' + t(info.done ? 'journey.keep' : 'journey.thePrize') + '</div>' +
       '<div class="vign">' + snap(VIGN.trio(e.set, felt, sheen), 320, 200, medal('piece:k', e.colors[0], e.colors[1])) + '</div>' +
       '<h3>' + esc(set.name) + '</h3><p class="muted">' + esc(set.story) + '</p>' +
@@ -2754,9 +2791,26 @@
     wireLinks();
     document.querySelectorAll('[data-era-variant]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); go('variant', b.dataset.eraVariant); }; });
     document.querySelectorAll('[data-stage]').forEach((b) => { b.onclick = () => { AU.unlock(); AU.play('tap'); runStage(e, +b.dataset.stage); }; });
+    const gb = $('era-golden'); if (gb) gb.onclick = () => { AU.unlock(); AU.play('tap'); goldenRematch(e); };
     guideSay(eraGuideKey(e));
     return {};
   };
+  // The Golden Rematch: open once all three stars against the era's champion are earned. The other
+  // colour, a level stronger where the plan allows; won with no undo or hint, it wins the gold trophy.
+  function goldenTile(e, co) {
+    const P = state.progress, champ = e.stages.length - 1;
+    if (!PG.journeyInfo(P, e.id).stages[champ]) return '';
+    const open = PG.goldenOpen(P, e.id), won = (P.trophies || {})[e.id];
+    return '<button class="stage golden' + (won ? ' done' : open ? ' next' : '') + '" id="era-golden"' + (open ? '' : ' disabled') + '>' +
+      '<span class="badge-ic">' + icon('trophy') + '</span>' +
+      '<span><span class="k">' + t('journey.golden') + '</span><h4>' + esc(t('journey.goldenTitle', { name: co.name })) + '</h4><small>' + esc(open ? t('journey.goldenDesc', { name: co.name }) : t('journey.goldenLocked')) + '</small></span>' +
+      (won ? '<span class="pill gold">' + icon('trophy') + ' ' + t('journey.trophy') + '</span>' : '<span class="go">' + icon(open ? 'arrow' : 'lock') + '</span>') + '</button>';
+  }
+  function goldenRematch(e) {
+    const s = e.stages[e.stages.length - 1], P = state.progress;
+    const level = Math.max(s.level, Math.min(s.level + 1, P.premium ? 7 : 3));
+    startGame({ mode: 'ai', color: (s.color || 'white') === 'white' ? 'black' : 'white', level, tc: 'none', fen: '', rival: eraCoach(e), look: { set: e.set, board: e.board, room: e.room }, journey: { era: e.id, stage: e.stages.length - 1 }, golden: true });
+  }
   function runStage(e, k) {
     const s = e.stages[k];
     const journey = { era: e.id, stage: k };
@@ -3640,7 +3694,8 @@
       '<div class="who"><div class="eyebrow">' + esc(levelTitle(lv)) + ' · ' + t('common.level', { n: lv.level }) + '</div><h1' + (myName().length > 12 ? ' class="long"' : '') + '><span class="nm">' + esc(myName()) + '</span> <button class="round sm" id="pf-name" aria-label="' + t('profile.changeName') + '">' + icon('edit') + '</button></h1>' +
       '<div class="xp"><div class="bar"><i style="width:' + Math.round(lv.into / lv.need * 100) + '%"></i></div><small>' + t('profile.xpTo', { n: I18N.num(lv.into), of: I18N.num(lv.need), level: lv.level + 1 }) + '</small></div>' +
       '<div class="chips">' + (P.streak.count > 1 ? '<span class="pill gold">' + icon('flame') + ' ' + t('profile.streak', { n: P.streak.count }) + '</span>' : '') +
-      '<span class="pill">' + icon('journey') + ' ' + t('profile.eras', { n: eras, of: CAMPAIGN.eras.length }) + '</span>' + (P.premium ? '<span class="pill gold">' + icon('crown') + ' ' + t('common.premium') + '</span>' : '') + '</div></div></section>' +
+      '<span class="pill">' + icon('journey') + ' ' + t('profile.eras', { n: eras, of: CAMPAIGN.eras.length }) + '</span>' + '<span class="pill">' + icon('star') + ' ' + t('profile.stars', { n: I18N.num(PG.starTotal(P)), of: I18N.num(3 * (LEVELS.length + CAMPAIGN.eras.length)) }) + '</span>' +
+        (Object.keys(P.trophies || {}).length ? '<span class="pill gold">' + icon('trophy') + ' ' + t('profile.trophies', { n: I18N.num(Object.keys(P.trophies).length) }) + '</span>' : '') + (P.premium ? '<span class="pill gold">' + icon('crown') + ' ' + t('common.premium') + '</span>' : '') + '</div></div></section>' +
       '<section class="stats glass"><div class="stat big"><span class="ic">' + icon('star') + '</span><small>' + t('profile.stat.rating') + '</small><b>' + I18N.num(Math.round(st.puzzles.rating)) + '</b></div>' +
       stat('swords', t('profile.stat.games'), I18N.num(st.games)) + stat('trophy', t('profile.stat.wins'), I18N.num(st.wins)) + stat('percent', t('profile.stat.rate'), rate) + stat('flame', t('profile.stat.streak'), I18N.num(P.streak.count)) +
       stat('learn', t('profile.stat.lessons'), I18N.num(Object.keys(P.lessons).length)) + stat('puzzle', t('profile.stat.puzzles'), I18N.num(st.puzzles.solved)) + stat('chart', t('profile.stat.accuracy'), acc) + stat('collection', t('profile.stat.collected'), I18N.num(CATALOG.items.filter((i) => PG.isUnlocked(P, i)).length)) +
@@ -4326,18 +4381,34 @@
 
   let luOpen = null;
   // from: the level before (when known). "You are now ..." is said only when the rank's title is new,
-  // so levels 2 to 4 do not announce the Cocoa Bean the player already was.
+  // so levels 2 and 4 do not announce the Pawn rank the player already had.
   function levelUpModal(level, unlocked, from) {
     if (luOpen && luOpen.isConnected) { if (luOpen.level >= level) return; unlocked = luOpen.unlocked.concat(unlocked); from = Math.min(from || 0, luOpen.from || 0) || undefined; luOpen.close(); }
     AU.play('levelUp');
     const lv = PG.levelFor(PG.xpFor(level));
     const newTitle = !from || PG.levelFor(PG.xpFor(from)).title !== lv.title;
-    const m = modal('<div class="result-hero">' + avatarHtml('xl') + '<span class="result-badge win">' + t('home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
-      (unlocked.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="unlocks">' + unlocked.map((u) => '<span class="pill gold">' + esc(u.name) + '</span>').join('') + '</div>' : '') +
-      '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
+    // a world (room, board, set) is shown once, by its piece set; other items by their own picture
+    const shown = [], seen = new Set();
+    for (const u of unlocked) { const su = PG.suiteOf(u), k = su ? su.pieces : u.id; if (seen.has(k)) continue; seen.add(k); shown.push(su ? PG.item(su.pieces) || u : u); }
+    const gift = (from ? Array.from({ length: Math.max(0, level - from) }, (_, i) => PG.levelGift(from + 1 + i)) : [PG.levelGift(level)]).reduce((a, b) => a + b, 0);
+    // a new world is unveiled: its room, board and set under a silk cloth that lifts away
+    const world = shown.find((u) => u.category === 'pieces' && PG.suiteOf(u));
+    const worldRoom = world && PG.item(PG.suiteOf(world).room);
+    const reveal = worldRoom ? '<div class="reveal" aria-hidden="true"><span class="rv-pic">' + itemArt(worldRoom, true, true) + '</span><span class="rv-cloth"></span></div>' : '';
+    const m = modal('<div class="result-hero lvup">' + reveal + (newTitle ? rankEmblem(lv, 240, 240, 'lu-emb') : reveal ? '' : avatarHtml('xl')) + '<span class="result-badge win">' + t(newTitle && from ? 'home.rankUp' : 'home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
+      (shown.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="lu-items">' + shown.map((u) => '<span class="lu-item"><span class="lu-pic">' + itemArt(u) + '</span><b>' + esc(u.name) + '</b><small>' + esc(catName(u.category)) + '</small></span>').join('') + '</div>' : '') +
+      (gift ? '<p class="lu-gift">' + icon('coin') + ' ' + t('home.next.gift', { coins: coinCount(gift) }) + '</p>' : '') +
+      '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + (world ? '<button class="btn gold" id="lu-use">' + icon('check') + ' ' + t('journey.useSet') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
     m.level = level; m.unlocked = unlocked; m.from = from; luOpen = m;
+    hydrate(m);
     if (KIND[state.screen] === 'hud') view.celebrate('win', -1, null, -1);
     const b = m.querySelector('#lu-col'); if (b) b.onclick = () => { m.close(); go('collection', unlocked[0].category); };
+    // Use now: the new world's set, board and room together, at once
+    const use = m.querySelector('#lu-use');
+    if (use) use.onclick = () => { if (PG.equip(state.progress, world, ['board', 'room'])) { save(); applyLook(); AU.play('select'); renderNav(); toast(t('journey.setToast', { set: esc(world.name) })); } m.close(); };
+    const rv = m.querySelector('.reveal');
+    // the cloth lifts once the room's picture is in (or after a short wait, over the drawn stand-in)
+    if (rv) { const img = rv.querySelector('img'), t0 = Date.now(); const wait = () => { if (!rv.isConnected) return; if ((img && img.classList.contains('in')) || Date.now() - t0 > 2600) setTimeout(() => rv.classList.add('lift'), 250); else setTimeout(wait, 150); }; wait(); }
   }
 
   // ---------------------------------------------------------------- game
@@ -5360,7 +5431,7 @@
     const G = state.game, g = G.g;
     if (G.kind === 'online') { if (ChacklateNet.canUndo && ChacklateNet.canUndo()) ChacklateNet.send({ type: 'undo' }); return; }
     if (!g.moves.length || g.ended || G.busy || !undoable(G)) return;
-    G.request++; G.thinking = false;
+    G.request++; G.thinking = false; G.undos = (G.undos || 0) + 1;
     if (G.kind === 'ai') { g.undo(); if (g.moves.length && g.pos.side !== G.human) g.undo(); } else g.undo();
     // the coach's looks and studies of the moves taken back belong to another game now
     const n = g.moves.length;
@@ -5801,6 +5872,8 @@
         plies: g.moves.length, sans: g.sans, firstIsMine: G.kind === 'local' ? true : (E.positionFrom(g.startFen, []).side === G.human), startFen: g.startFen, ucis: g.uciMoves(),
         enPassant: g.moves.some((m, i) => (E.mFlags(m) & E.F_EP) && (G.kind === 'local' || (i % 2 === 0) === (E.positionFrom(g.startFen, []).side === G.human))),
         pgn: pgn(), color: G.human, variant: g.variant, oppRating: G.online && G.online.opponent ? G.online.opponent.rating : undefined,
+        // for the stars: help used, the era of a champion, a Golden Rematch, and games that start elsewhere
+        undos: G.undos || 0, hints: G.hints || 0, era: G.setup.journey ? G.setup.journey.era : undefined, golden: !!G.setup.golden, dojo: !!G.setup.dojo, custom: !!G.setup.fen,
       });
       // Progress over time: the skills come from Rooky's review of the game, in the background.
       if (res && res.perf) { G.perfAt = res.perf.t; perfReview(G); }
@@ -5823,9 +5896,9 @@
       '<span class="result-badge' + (youWon ? ' win' : youLost ? ' loss' : '') + '">' + esc(badge) + '</span>' +
       '<h2 class="result-title">' + esc(title) + '</h2>' +
       (who ? '<p class="quote"><b>' + esc(fullName(who)) + '</b>“' + esc(sayLine(who, youWon ? 'win' : youLost ? 'lose' : 'draw')) + '”</p>' : '') +
-      '<p class="sub">' + esc(resultSub(G, o, winner)) + '</p>' +
+      '<p class="sub">' + esc(resultSub(G, o, winner)) + '</p>' + (res && res.stars ? starBlock(res) : '') +
       (coachOn(G) && CFG().post && g.moves.length >= 4 && !G.setup.dojo && g.variant === 'standard' ? '<div class="rc" id="r-coach"></div>' : '') +
-      (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div></div>' : '') +
+      (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div>' + nextPrizeLine() + '</div>' : '') +
       (G.online && G.online.ratingDelta !== undefined ? '<p class="sub">' + t('play.end.rating', { n: '<b>' + G.online.rating + '</b>', delta: (G.online.ratingDelta >= 0 ? '+' : '') + G.online.ratingDelta }) + '</p>' : '') +
       '<div class="row mid"><button class="btn" data-close>' + t('play.end.look') + '</button>' +
       (era ? '<button class="btn" id="r-era">' + icon('journey') + ' ' + esc(eraName(era)) + '</button>' : '<button class="btn" id="r-home">' + icon('home') + ' ' + t('common.nav.home') + '</button>') +

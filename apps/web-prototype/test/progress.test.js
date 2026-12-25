@@ -661,3 +661,74 @@ console.log('progress ok');
   assert.strictEqual(ms.xp, 640); assert.strictEqual(ms.seasons.s1, 640, 'season XP from both tabs');
   console.log('two tabs ok');
 }
+
+// The level road (December 2026): something new at every level from 2 to 50, at most one world
+// (room, board and set) a level, chess ranks, a coin gift with each level, the next prize, and
+// nothing a save already had is taken away by the re-pacing.
+{
+  const levelItems = catalog.items.filter((i) => i.unlock.type === 'level');
+  for (let lv = 2; lv <= PG.ROAD_END; lv++) {
+    const at = levelItems.filter((i) => i.unlock.level === lv);
+    const worlds = new Set(at.map((i) => (PG.suiteOf(i) || {}).id).filter(Boolean));
+    assert(worlds.size <= 1, 'level ' + lv + ' opens ' + worlds.size + ' worlds');
+    assert(at.length || PG.rankAt(lv).title !== PG.rankAt(lv - 1).title, 'level ' + lv + ' brings nothing new');
+  }
+  assert(levelItems.every((i) => i.unlock.level <= PG.ROAD_END), 'every level item sits on the road');
+  for (const k of [10, 20, 30, 40, 50]) assert(levelItems.some((i) => i.unlock.level === k && PG.suiteOf(i)), 'milestone ' + k + ' opens a world');
+  // ranks
+  assert.strictEqual(PG.levelFor(0).title, 'Pawn I');
+  assert.strictEqual(PG.levelFor(PG.xpFor(7)).rank, 'knight');
+  assert.strictEqual(PG.levelFor(PG.xpFor(50)).title, 'Grandmaster');
+  assert.strictEqual(PG.levelFor(PG.xpFor(61)).stars, 2, 'a gold star every five levels past 50');
+  // the gift: each level pays, milestones more, and the coins land in the purse
+  const g = PG.fresh(); g.xp = PG.xpFor(9) + 5; g.earned.date = '2026-12-25';
+  const before = g.coins;
+  const r = PG.gameFinished(g, { mode: 'ai', level: 7, won: true, plies: 40, sans: [] }, Date.parse('2026-12-25T12:00:00'));
+  assert.strictEqual(r.levelUp, 10);
+  assert.strictEqual(r.levelCoins, PG.LEVEL_GIFT.milestone);
+  assert.strictEqual(g.coins - before, r.levelCoins + r.coins, 'the gift and the game pay apart');
+  // the next prize
+  const n = PG.fresh(); const nr = PG.nextReward(n);
+  assert.strictEqual(nr.level, 2); assert(nr.items.length && nr.xpLeft === PG.xpFor(2));
+  n.xp = PG.xpFor(PG.ROAD_END); assert(PG.nextReward(n).star && PG.nextReward(n).level === PG.ROAD_END + PG.STAR_EVERY, 'past the road, the next gold star');
+  // an old save keeps what it had reached under the old road; a new one does not get it early
+  const lumen = catalog.items.find((i) => i.id === 'pieces.lumen.v1');
+  assert(lumen.unlock.level > 22);
+  const old = PG.migrate({ v: 1, xp: PG.xpFor(22) });
+  assert(PG.isUnlocked(old, lumen) && PG.isUnlocked(old, catalog.items.find((i) => i.id === 'room.citadel.v1')), 'a level 22 save keeps Light and Void');
+  const fresh22 = PG.migrate(Object.assign(PG.fresh(), { xp: PG.xpFor(22) }));
+  assert(!PG.isUnlocked(fresh22, lumen), 'a save made on the new road waits for level ' + lumen.unlock.level);
+  assert.strictEqual(PG.migrate(JSON.parse(JSON.stringify(old))).kept.length, old.kept.length, 'kept once');
+  // reaching the level later does not announce a kept item again
+  old.xp = PG.xpFor(lumen.unlock.level) - 1;
+  const r2 = PG.gameFinished(old, { mode: 'ai', level: 7, won: true, plies: 40, sans: [] }, Date.parse('2026-12-26T12:00:00'));
+  assert(!r2.unlocked.some((i) => i.id === lumen.id), 'no second reveal for a kept world');
+  console.log('level road ok');
+}
+
+// Stars (wave 2): a win, no undo or hint, and a quick win, against each friend and champion; three on
+// a champion open the Golden Rematch, whose clean win wins the trophy once.
+{
+  const T = Date.parse('2026-12-26T12:00:00');
+  const s = PG.fresh(); s.earned.date = '2026-12-26';
+  const win = (o) => PG.gameFinished(s, Object.assign({ mode: 'ai', level: 2, won: true, plies: 90, sans: [] }, o), T);
+  let r = win({ undos: 1 });
+  assert.deepStrictEqual(r.stars.have, [1, 0, 0]); assert.deepStrictEqual(r.stars.got, [0]);
+  r = win({}); assert.deepStrictEqual(r.stars.got, [1], 'the clean win adds the second star');
+  r = win({ plies: 50 }); assert.deepStrictEqual(r.stars.have, [1, 1, 1]);
+  r = win({ plies: 50 }); assert.deepStrictEqual(r.stars.got, [], 'a star is earned once');
+  assert(!PG.gameFinished(s, { mode: 'ai', level: 2, lost: true, plies: 40, sans: [] }, T).stars, 'no stars for a loss');
+  assert(!win({ dojo: true, level: 7 }).stars && !win({ custom: true, level: 6 }).stars, 'no stars for dojo or set-up positions');
+  // a champion: three stars open the rematch, and its clean win brings the trophy once
+  r = win({ champion: true, era: 'egypt', plies: 50 });
+  assert.strictEqual(r.goldenOpen, 'egypt'); assert(PG.goldenOpen(s, 'egypt'));
+  assert.deepStrictEqual(PG.starsOf(s, 'friend:2'), [1, 1, 1], 'a champion keeps its own stars');
+  assert(!win({ champion: true, era: 'egypt', golden: true, hints: 1 }).trophy, 'no trophy with a hint');
+  r = win({ champion: true, era: 'egypt', golden: true });
+  assert.strictEqual(r.trophy, 'egypt'); assert(s.trophies.egypt);
+  assert(!win({ champion: true, era: 'egypt', golden: true }).trophy, 'one trophy an era');
+  assert.strictEqual(PG.starTotal(s), 6);
+  const back = PG.migrate(JSON.parse(JSON.stringify(s)));
+  assert.deepStrictEqual(back.stars, s.stars); assert.deepStrictEqual(back.trophies, s.trophies);
+  console.log('stars ok');
+}

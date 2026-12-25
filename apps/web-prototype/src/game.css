@@ -1968,3 +1968,43 @@ body.flat #stage canvas { visibility: hidden; }
 .codeline { margin: 4px 0 16px; }
 .progress-ring .bar { width: 180px; }
 #evalfill { height: 50%; }
+
+/* ---- Progression: level-up and rank-up with pictures, the next prize under the XP bar ---- */
+.result-hero.lvup .lu-emb { display: block; width: 168px; height: 168px; margin: 0 auto; object-fit: contain; }
+.lu-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; }
+.lu-item { display: grid; justify-items: center; gap: 4px; width: 148px; }
+.lu-item .lu-pic { display: block; width: 148px; height: 102px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line-2); background: var(--glass); }
+.lu-item .lu-pic img { width: 100%; height: 100%; object-fit: cover; }
+.lu-item .lu-pic img.fit, .lu-item .lu-pic img.port { object-fit: contain; }
+.lu-item b { font: 600 15px/1.2 var(--serif); color: var(--ink); text-align: center; }
+.lu-item small { font-size: 12.5px; color: var(--muted); }
+.lu-gift { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; color: var(--gold); font-weight: 600; }
+.np-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.np-line b { color: var(--ink); font-weight: 600; text-align: end; }
+@media (max-width: 420px) { .lu-item, .lu-item .lu-pic { width: 128px; } .lu-item .lu-pic { height: 88px; } }
+
+/* ---- Progression: three stars after a win, the Golden Rematch ---- */
+.starblock { display: flex; justify-content: center; gap: 10px; margin: 12px 0 4px; flex-wrap: wrap; }
+.starblock .sb { display: grid; justify-items: center; gap: 2px; min-width: 104px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); color: var(--faint); }
+.starblock .sb i { font-style: normal; font-size: 26px; line-height: 1; }
+.starblock .sb small { font-size: 12px; text-align: center; }
+.starblock .sb.on { color: var(--gold); border-color: var(--line-2); }
+.starblock .sb.on small { color: var(--muted); }
+.starblock .sb.new { box-shadow: var(--gold-glow); }
+@media (prefers-reduced-motion: no-preference) { .starblock .sb.new i { animation: sb-pop 0.7s ease-out both; } }
+@keyframes sb-pop { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+.sb-line { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); text-align: center; }
+.sb-line.gold { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--gold); font-weight: 600; }
+.sb-line .ico { width: 18px; height: 18px; }
+.stage.golden .badge-ic { color: var(--gold); }
+.stage .st-end { display: grid; justify-items: end; gap: 6px; }
+.rival .stars { font-size: 13px; letter-spacing: 1px; }
+
+/* ---- Progression: a new world unveiled in the level-up card (silk cloth lifts off its room) ---- */
+.reveal { position: relative; width: min(100%, 440px); aspect-ratio: 13 / 9; margin: 0 auto 14px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line-2); background: var(--glass); }
+.reveal .rv-pic, .reveal .rv-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reveal .rv-cloth { position: absolute; inset: -2px; background: var(--m-card); border-bottom: 2px solid var(--gold); box-shadow: var(--gold-glow); transform-origin: top center; transition: transform 1.4s cubic-bezier(0.7, 0, 0.2, 1), opacity 1.4s ease; }
+.reveal .rv-cloth::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 22px, var(--line) 22px 23px); opacity: 0.6; }
+.reveal.lift .rv-cloth { transform: translateY(-104%) scaleY(0.6); opacity: 0.2; }
+.result-hero.lvup .reveal + .lu-emb { width: 120px; height: 120px; margin-top: -70px; position: relative; }
+@media (prefers-reduced-motion: reduce) { .reveal .rv-cloth { display: none; } }

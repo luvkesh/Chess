@@ -33,7 +33,49 @@ function ChacklateProgress(catalog, extras) {
   for (const su of SUITES) for (const k of ['room', 'board', 'pieces']) SUITE_OF[su[k]] = su;
   const suiteOf = (it) => SUITE_OF[typeof it === 'string' ? it : it && it.id] || null;
   const suiteIds = (it) => { const su = suiteOf(it); return su ? [su.room, su.board, su.pieces] : [typeof it === 'string' ? it : it.id]; };
-  const TITLES = [[1, 'Cocoa Bean'], [5, 'Apprentice'], [10, 'Chocolatier'], [15, 'Maître'], [20, 'Grand Maître']];
+  // Chess ranks, each in three steps (I, II, III): [first level, rank, step]. Grandmaster has no
+  // steps; past level 50 it gains a gold star every STAR_EVERY levels.
+  const RANKS = [[1, 'pawn', 1], [3, 'pawn', 2], [5, 'pawn', 3], [7, 'knight', 1], [9, 'knight', 2], [11, 'knight', 3],
+    [14, 'bishop', 1], [16, 'bishop', 2], [18, 'bishop', 3], [21, 'rook', 1], [24, 'rook', 2], [26, 'rook', 3],
+    [29, 'queen', 1], [32, 'queen', 2], [35, 'queen', 3], [38, 'king', 1], [42, 'king', 2], [46, 'king', 3], [50, 'grandmaster', 0]];
+  const RANK_NAME = { pawn: 'Pawn', knight: 'Knight', bishop: 'Bishop', rook: 'Rook', queen: 'Queen', king: 'King', grandmaster: 'Grandmaster' };
+  const RANK_PIECE = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q', king: 'k', grandmaster: 'k' };
+  const ROAD_END = 50, STAR_EVERY = 5;
+  // Choco Coins handed out with every level reached: a small gift each level, more at the
+  // milestones (every 10th level) and at each Grandmaster star past the end of the road.
+  const LEVEL_GIFT = { each: 25, milestone: 100, star: 250 };
+  const levelGift = (lv) => (lv > ROAD_END ? ((lv - ROAD_END) % STAR_EVERY === 0 ? LEVEL_GIFT.star : LEVEL_GIFT.each) : lv % 10 === 0 ? LEVEL_GIFT.milestone : LEVEL_GIFT.each);
+  function rankAt(level) {
+    const r = RANKS.filter(([l]) => level >= l).pop();
+    const stars = level >= ROAD_END ? Math.floor((level - ROAD_END) / STAR_EVERY) : 0;
+    const roman = ['', 'I', 'II', 'III'][r[2]];
+    return { rank: r[1], step: r[2], stars, piece: RANK_PIECE[r[1]], from: r[0], title: RANK_NAME[r[1]] + (roman ? ' ' + roman : '') };
+  }
+  // The level road was re-paced in December 2026 (one world every two levels up to 50). Items that
+  // moved to a later level are listed here by the level they used to open at: a save that had
+  // already reached that level keeps them (state.kept), so nothing a player had is taken away.
+  const ROAD_V1 = {
+    3: ['capture.fire-burst.v1', 'victory.sparks.v1'],
+    4: ['victory.fire-storm.v1'],
+    5: ['capture.ruby-petals.v1'],
+    6: ['victory.fireworks.v1'],
+    7: ['trail.bubbles.v1'],
+    8: ['capture.lightning.v1', 'trail.lightning.v1'],
+    9: ['board.sunbrick.v1', 'capture.ink.v1', 'pieces.sunshadow.v1', 'room.skyisles.v1', 'victory.lightning-storm.v1'],
+    10: ['victory.ink-vortex.v1'],
+    11: ['capture.petal-burst.v1', 'clock.gold.v1', 'trail.petals.v1'],
+    12: ['board.pearl.v1', 'pieces.ocean.v1', 'room.reef.v1', 'victory.petal-storm.v1'],
+    13: ['trail.mint.v1', 'victory.chocolate-fountain.v1'],
+    14: ['board.mirage.v1', 'pieces.falcon.v1', 'room.burj.v1', 'trail.stardust.v1'],
+    15: ['board.rosewood-gold.v1', 'capture.stone-shatter.v1', 'pieces.peacock.v1', 'room.mysore.v1'],
+    16: ['board.meteor.v1', 'pieces.astro.v1', 'room.saturn.v1', 'victory.stone-storm.v1'],
+    17: ['board.fossil.v1', 'board.starglass.v1', 'pieces.astral.v1', 'pieces.dino.v1', 'room.dinoval.v1', 'room.observatory.v1', 'trail.frost.v1'],
+    18: ['board.agora.v1', 'board.gearwood.v1', 'board.glade.v1', 'pieces.clockwork.v1', 'pieces.forest.v1', 'pieces.sounion.v1', 'room.clocktower.v1', 'room.forest.v1', 'room.sounion.v1'],
+    19: ['board.fjord.v1', 'board.lavaice.v1', 'pieces.elemental.v1', 'pieces.jarl.v1', 'room.fjord.v1', 'room.rift.v1'],
+    20: ['board.moonslate.v1', 'board.neongrid.v1', 'board.nero.v1', 'board.runeoak.v1', 'pieces.elves.v1', 'pieces.fantasy.v1', 'pieces.neon.v1', 'pieces.rune.v1', 'room.longhouse.v1', 'room.neonroof.v1', 'room.studio.v1', 'room.twinrealms.v1'],
+    22: ['board.stargrid.v1', 'board.voidmarble.v1', 'pieces.galactic.v1', 'pieces.lumen.v1', 'room.citadel.v1', 'room.starbridge.v1'],
+    24: ['board.verdant.v1', 'pieces.opulent.v1', 'room.emeraldhall.v1'],
+  };
   const ACHIEVEMENTS = [
     { id: 'first-game', name: 'First move', desc: 'Finish your first game.', xp: 20 },
     { id: 'first-win', name: 'First win', desc: 'Beat a computer opponent.', xp: 40 },
@@ -85,15 +127,15 @@ function ChacklateProgress(catalog, extras) {
     xp = Number.isFinite(+xp) ? Math.max(0, +xp) : 0;
     let level = 1;
     while (xpFor(level + 1) <= xp && level < MAX_LEVEL) level++;
-    const title = TITLES.filter(([l]) => level >= l).pop()[1];
+    const rk = rankAt(level);
     const need = xpFor(level + 1) - xpFor(level);
     // the top level has no next one: its bar stays full rather than running past 100%
-    return { level, title, into: Math.min(xp - xpFor(level), need), need, next: xpFor(level + 1), max: level >= MAX_LEVEL };
+    return { level, title: rk.title, rank: rk.rank, step: rk.step, stars: rk.stars, piece: rk.piece, into: Math.min(xp - xpFor(level), need), need, next: xpFor(level + 1), max: level >= MAX_LEVEL };
   }
 
   function fresh() {
     return {
-      v: 1, lessonsV: 2, xp: 0, premium: false, passes: [], season: '', seasons: {}, missions: { date: '', list: [], bonus: false },
+      v: 1, lessonsV: 2, road: 2, kept: [], xp: 0, premium: false, passes: [], season: '', seasons: {}, missions: { date: '', list: [], bonus: false },
       stats: { games: 0, wins: 0, draws: 0, losses: 0, byLevel: {}, variants: {}, puzzles: { solved: 0, failed: 0, rating: 800, seen: [], streak: 0, bestStreak: 0 }, accuracy: [] },
       lessons: {}, openings: {}, dojo: {}, achievements: {}, streak: { count: 0, last: '' }, daily: { date: '', done: false },
       equipped: Object.assign({}, catalog.defaults), history: [], seen: {}, journey: {}, placement: null, variantLessons: {},
@@ -104,6 +146,8 @@ function ChacklateProgress(catalog, extras) {
       trainers: {},   // skill trainers: { id: { best, rounds, log: [{ d, s }] } }
       mates: {},      // checkmate in N puzzles: { N: { solved: [ids], log: [{ d, n, ok }] } }
       mistakes: [],   // moments from the player's own reviewed games, for Retry mistakes
+      stars: {},      // three stars per animal friend and era champion: { 'friend:3': [1, 0, 1], 'champ:egypt': [...] }
+      trophies: {},   // Golden Rematch wins: { era: date }
       perf: { r: 0, n: 0, games: [] },   // performance over time (see perfGame)
     };
   }
@@ -123,6 +167,13 @@ function ChacklateProgress(catalog, extras) {
     for (const k of Object.keys(d)) if (obj(d[k]) && !obj(out[k])) out[k] = d[k];
     for (const k of ['passes', 'history', 'bought', 'mistakes']) if (!Array.isArray(out[k])) out[k] = d[k];
     out.xp = Math.floor(num(s.xp, 0, 0));
+    // a save from before the re-paced level road keeps every level item it had reached (ROAD_V1)
+    out.kept = arr(s.kept).filter((id) => typeof id === 'string');
+    if (s.road !== 2) {
+      const had = levelFor(out.xp).level;
+      for (const [lv, ids] of Object.entries(ROAD_V1)) if (+lv <= had) for (const id of ids) if (!out.kept.includes(id)) out.kept.push(id);
+    }
+    out.road = 2;
     out.premium = !!s.premium;
     out.lessonsV = s.lessonsV || 1;   // saved before Learn was regrouped
     const st = obj(s.stats) ? s.stats : {};
@@ -175,6 +226,8 @@ function ChacklateProgress(catalog, extras) {
     out.mates = recs(s.mates);
     for (const r of Object.values(out.mates)) { r.solved = arr(r.solved); r.log = objs(r.log); }
     out.mistakes = arr(s.mistakes).slice(0, MISTAKES_KEPT);
+    out.stars = {}; for (const [k, v] of Object.entries(obj(s.stars) ? s.stars : {})) if (Array.isArray(v)) out.stars[k] = [0, 1, 2].map((i) => (v[i] ? 1 : 0));
+    out.trophies = o(s.trophies);
     out.perf = o(s.perf, d.perf);
     // a damaged entry (no time, no result, no rating) would draw NaN on the charts: it is dropped
     out.perf.games = objs(out.perf.games).filter((e) => Number.isFinite(e.t) && e.res in { w: 1, d: 1, l: 1 } && Number.isFinite(e.r) && e.r >= 100).slice(-PERF_KEEP);
@@ -207,7 +260,17 @@ function ChacklateProgress(catalog, extras) {
     state.xp += xp;
     out.xp += xp;
     const after = levelFor(state.xp).level;
-    if (after > before) { out.levelUp = after; out.unlocked.push(...unlocksBetween(state, before, after)); }
+    if (after > before) {
+      out.levelUp = after; out.unlocked.push(...unlocksBetween(state, before, after));
+      if (rankAt(after).title !== rankAt(before).title) out.rankUp = rankAt(after);
+      // the level gift goes in the purse and is reported apart (levelCoins), so a game's own pay stays readable
+      // (with no day on the ledger yet the gift simply goes in the purse: it has no limit to count against)
+      for (let lv = before + 1; lv <= after; lv++) {
+        const gift = levelGift(lv);
+        if (state.earned && state.earned.date) earn(state, 'level', gift, { day: state.earned.date }); else state.coins = (state.coins || 0) + gift;
+        out.levelCoins = (out.levelCoins || 0) + gift;
+      }
+    }
     const sid = state.season;
     if (sid && seasonById(sid)) {
       const t0 = tierOf(state, sid);
@@ -228,7 +291,8 @@ function ChacklateProgress(catalog, extras) {
     opts = opts || {};
     // A clock turned back cannot reopen a day already paid: it counts against the latest day seen,
     // so its limits still hold, and a new day starts only going forward.
-    let d = today(opts.now ? new Date(opts.now) : undefined);
+    // opts.day: pay on the ledger's own day (a level gift has no clock of its own: it lands on the day of what earned it)
+    let d = opts.day || today(opts.now ? new Date(opts.now) : undefined);
     if (state.earned.date && d < state.earned.date) d = state.earned.date;
     if (state.earned.date !== d) state.earned = { date: d, by: {}, n: {}, xp: {} };
     const e = state.earned, had = e.by[source] || 0, n = e.n[source] || 0;
@@ -278,7 +342,11 @@ function ChacklateProgress(catalog, extras) {
     out.seasons = Object.assign({}, theirs.seasons);
     for (const [id, v] of Object.entries(mine.seasons || {})) { const add = v - ((b.seasons || {})[id] || 0); if (add > 0) out.seasons[id] = (out.seasons[id] || 0) + add; }
     out.bought = [...new Set([...theirs.bought, ...mine.bought])];
-    for (const k of ['lessons', 'achievements', 'granted', 'openings', 'dojo', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    out.kept = [...new Set([...(theirs.kept || []), ...(mine.kept || [])])];
+    for (const k of ['lessons', 'achievements', 'granted', 'openings', 'dojo', 'trainers', 'variantLessons', 'trophies']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    // stars: every star either tab earned
+    out.stars = Object.assign({}, theirs.stars);
+    for (const [k, v] of Object.entries(mine.stars || {})) { const o2 = out.stars[k] || [0, 0, 0]; out.stars[k] = [0, 1, 2].map((i) => (v[i] || o2[i] ? 1 : 0)); }
     // a line or an endgame played in both tabs keeps the better record of the two
     for (const id in mine.openings || {}) {
       const a = mine.openings[id], b = theirs.openings && theirs.openings[id];
@@ -401,9 +469,28 @@ function ChacklateProgress(catalog, extras) {
     if (state.streak.count >= 7) achieve(state, 'streak-7', out);
   }
   function unlocksBetween(state, from, to) {
-    return catalog.items.filter((i) => i.unlock.type === 'level' && i.unlock.level > from && i.unlock.level <= to);
+    // an item kept from the old road (or bought with coins) is not announced again
+    return catalog.items.filter((i) => i.unlock.type === 'level' && i.unlock.level > from && i.unlock.level <= to && !suiteIds(i).some((id) => (state.kept || []).includes(id) || (state.bought || []).includes(id)));
   }
-  const result = () => ({ xp: 0, coins: 0, levelUp: 0, achievements: [], unlocked: [], missions: [], seasonTier: 0 });
+  // The next prize on the level road: the first level above the player's with something new on it,
+  // its items (a world is shown by its piece set, then board and room), the XP still to go, the
+  // rank that level brings if it is a new one, and the coin gift. Past the road, the next gold star.
+  function nextReward(state) {
+    const lv = levelFor(state.xp).level;
+    if (lv >= MAX_LEVEL) return null;
+    const ORDER = { pieces: 0, board: 1, room: 2 };
+    for (let at = lv + 1; at <= MAX_LEVEL; at++) {
+      const items = unlocksBetween(state, at - 1, at).sort((a, b) => (ORDER[a.category] ?? 9) - (ORDER[b.category] ?? 9));
+      const rk = rankAt(at), newRank = rk.title !== rankAt(at - 1).title;
+      if (items.length || newRank || (at > ROAD_END && (at - ROAD_END) % STAR_EVERY === 0)) {
+        return { level: at, items, rank: newRank ? rk : null, star: at > ROAD_END && rk.stars > rankAt(at - 1).stars, xpLeft: Math.max(0, xpFor(at) - state.xp), coins: levelGift(at) };
+      }
+    }
+    return null;
+  }
+  // The XP a win against the player's usual opponent brings, to say how far the next prize is.
+  const winXp = (level) => 40 + 15 * Math.max(0, level || 0);
+  const result = () => ({ xp: 0, coins: 0, levelUp: 0, rankUp: null, achievements: [], unlocked: [], missions: [], seasonTier: 0 });
 
   // A finished game. g = { mode, level, won, drawn, lost, reason, moves (plies), sans, startFen, accuracy, online }
   function gameFinished(state, g, now) {
@@ -447,9 +534,39 @@ function ChacklateProgress(catalog, extras) {
     state.history.unshift({ date: new Date(now || Date.now()).toISOString(), mode: g.mode, level: g.level, result: g.won ? 'win' : g.drawn ? 'draw' : g.lost ? 'loss' : '-', reason: g.reason, plies: g.plies, pgn: g.pgn || '', start: g.startFen, ucis: g.ucis || [], color: g.color, variant: variant || undefined });
     state.history = state.history.slice(0, 30);
     out.perf = variant ? null : perfGame(state, g, now);
+    if (g.mode === 'ai' && !variant && !g.dojo && !g.custom && g.won && g.plies >= 6) starsEarned(state, g, now, out);
     touchStreak(state, now ? new Date(now) : undefined, out);
     return out;
   }
+
+  // ------------------------------------------------------------ stars
+  // Three stars against every animal friend and every era champion: a win; a win with no undo and
+  // no hint; a win in STAR_MOVES moves or fewer. Each new star brings XP. Three stars on a champion
+  // open its Golden Rematch (the other colour, no undo or hint, a level stronger where the plan
+  // allows); winning it puts the champion's gold trophy on the Profile.
+  const STAR_MOVES = 30, STAR_XP = 25, GOLDEN = { xp: 200, coins: 150 };
+  const starKey = (g) => (g.champion && g.era ? 'champ:' + g.era : 'friend:' + (g.level || 0));
+  const starsOf = (state, key) => ((state.stars || {})[key] || [0, 0, 0]).slice();
+  function starsEarned(state, g, now, out) {
+    if (!state.stars) state.stars = {};
+    const key = starKey(g), had = starsOf(state, key);
+    const met = [1, !(g.undos || g.hints) ? 1 : 0, Math.ceil(g.plies / 2) <= STAR_MOVES ? 1 : 0];
+    const got = [0, 1, 2].filter((i) => met[i] && !had[i]);
+    const now3 = [0, 1, 2].map((i) => (had[i] || met[i] ? 1 : 0));
+    state.stars[key] = now3;
+    out.stars = { key, have: now3, got, met };
+    if (got.length) grant(state, STAR_XP * got.length, out);
+    if (g.champion && g.era && got.length && now3.every(Boolean)) out.goldenOpen = g.era;
+    if (g.golden && g.era && !(g.undos || g.hints) && !(state.trophies || {})[g.era]) {
+      if (!state.trophies) state.trophies = {};
+      state.trophies[g.era] = PG_today(now);
+      out.trophy = g.era;
+      grant(state, GOLDEN.xp, out);
+      earn(state, 'golden', GOLDEN.coins, { now }, out);
+    }
+  }
+  const goldenOpen = (state, era) => starsOf(state, 'champ:' + era).every(Boolean);
+  const starTotal = (state) => Object.values(state.stars || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
 
   // ------------------------------------------------------------ performance over time
   // Kept on the device only, like the rest of progress: one small entry per finished chess game
@@ -914,7 +1031,7 @@ function ChacklateProgress(catalog, extras) {
     const u = item.unlock;
     const ids = suiteIds(item);
     if (u.type === 'free' || (state.granted && ids.some((id) => state.granted[id]))) return true;
-    if (u.type === 'level') return levelFor(state.xp).level >= u.level || ids.some((id) => (state.bought || []).includes(id));
+    if (u.type === 'level') return levelFor(state.xp).level >= u.level || ids.some((id) => (state.bought || []).includes(id) || (state.kept || []).includes(id));
     if (u.type === 'achievement') return !!state.achievements[u.achievement];
     if (u.type === 'premium') return !!state.premium;
     if (u.type === 'season') return tierOf(state, u.season) >= u.tier && (u.track === 'free' || hasPass(state, u.season));
@@ -977,7 +1094,7 @@ function ChacklateProgress(catalog, extras) {
   }
 
   return { SUITES, suiteOf, COIN_NAME, COIN_ONE, COINS, COIN_REACH, COIN_PRICE, earn, dailyBonus, coinPrice, coinOffer, buyWithCoins,
-    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, fresh, migrate, mergeTabs, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
+    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, STAR_MOVES, STAR_XP, GOLDEN, starsOf, goldenOpen, starTotal, RANKS, rankAt, ROAD_END, STAR_EVERY, LEVEL_GIFT, levelGift, nextReward, winXp, fresh, migrate, mergeTabs, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
     setSeason, activeSeason, seasonInfo, SKILLS, SKILL_LINES, PRACTICE_FOR, FRIEND_RATING, perfGame, perfSkills, perfView, skillScores, perfOf, tierOf, hasPass, missionList, ensureMissions, eraOpen, journeyInfo, journeyStage, miniFinished, miniToday };
 }
 
