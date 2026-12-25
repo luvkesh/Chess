@@ -51,47 +51,47 @@
   "lines": {
     "home.first": {
       "who": "rooky",
-      "text": "Hi, I'm Rooky! Tap The Journey to travel through time with me, or tap Quick Play for a game with an animal friend."
+      "text": "Hi, I'm Rooky, your chess coach. Tap Journey to travel through the ages with me, or Quick Play for a game right now."
     },
     "home": {
       "who": "rooky",
-      "text": "Welcome back! Tap The Journey to carry on your adventure, or tap Quick Play for a fun game."
+      "text": "Welcome back! Your Journey is right where you left it. Or tap Quick Play for a fresh game."
     },
     "home.resume": {
       "who": "rooky",
-      "text": "Your game is waiting for you! Tap Resume Game, and carry on where you left off."
+      "text": "Your game is still on the board. Tap Resume, and pick up right where you stopped."
     },
     "play": {
       "who": "rooky",
-      "text": "Pick an animal friend to play with. If you're new, start with Truffle the bunny. Each friend is a little stronger than the last."
+      "text": "Choose your rival. New to chess? Start with Truffle the bunny. Each friend plays a little stronger than the one before."
     },
     "journey": {
       "who": "rooky",
-      "text": "Every era is a new adventure! Tap an open era, and meet the friend who lives there."
+      "text": "Nine eras, nine champions. Tap an open era, and meet the friend who lives there."
     },
     "learn": {
       "who": "rooky",
-      "text": "Pick a lesson, and I'll teach you, step by step. Start at the top, and work your way down."
+      "text": "Here's your learning path. Start at the top, and I'll teach you, step by step."
     },
     "puzzles": {
       "who": "rooky",
-      "text": "Puzzles are little treasure hunts. Pick one, then find the best move."
+      "text": "Every puzzle hides one great move. Pick a set, and go find it."
     },
     "training": {
       "who": "rooky",
-      "text": "Let's practise! Pick a skill, and we'll work on it together."
+      "text": "Let's sharpen up. Pick a skill, and we'll work on it together."
     },
     "progress": {
       "who": "rooky",
-      "text": "Here is your progress! Every game you play adds to these lines. Tap Practice on a skill to make it stronger."
+      "text": "This is your progress. Every game you play moves these lines. Tap Practise on a skill to make it stronger."
     },
     "minis": {
       "who": "rooky",
-      "text": "Mini-games are quick! Pick one, and beat your best score."
+      "text": "Quick games, one to three minutes each. Pick one, and beat your best score."
     },
     "mini": {
       "who": "rooky",
-      "text": "Tap the scroll if you need the rules. Have fun!"
+      "text": "The rules are on the scroll if you need them. Good luck!"
     },
     "openings": {
       "who": "rooky",
@@ -99,243 +99,243 @@
     },
     "dojo": {
       "who": "rooky",
-      "text": "Endgames are the end of a game, when only a few pieces are left. Pick one, and win it, step by step."
+      "text": "Endgames are where games are won. Only a few pieces are left, so every move counts. Pick one, and finish it."
     },
     "collection": {
       "who": "rooky",
-      "text": "This is your collection! Tap anything to see it up close, and I will tell you all about it. Then tap Equip, to put it on your table."
+      "text": "Welcome to your collection. Tap anything to see it up close, and I'll tell you its story. Then tap Equip, to put it on your table."
     },
     "profile": {
       "who": "rooky",
-      "text": "This is you! Here you can see your level, your games, and your badges."
+      "text": "This is you: your level, your games and every badge you've earned."
     },
     "club": {
       "who": "rooky",
-      "text": "Welcome to the Club! See how you rank, climb the leagues, and find the friends you play with a code."
+      "text": "Welcome to the Club. See where you rank, climb the leagues, and add friends with a code."
     },
     "season": {
       "who": "rooky",
-      "text": "Play games, learn, and solve puzzles to climb the season. Every tier has a prize!"
+      "text": "Play, learn and solve puzzles to climb the season. Every tier has a prize waiting."
     },
     "store": {
       "who": "rooky",
-      "text": "Here you can see Premium and the Season Pass. Everything you earn by playing stays yours."
+      "text": "Here's Premium and the Season Pass. Everything you earn by playing stays yours, always."
     },
     "review": {
       "who": "rooky",
-      "text": "Let's look back at your game. Tap the arrows, and step through it, one move at a time."
+      "text": "Let's look back at your game. Use the arrows to step through it, one move at a time."
     },
     "game.white": {
       "who": "rooky",
-      "text": "You go first! Tap one of your pieces, then tap the square where you want it to go."
+      "text": "You're White, so you move first. Tap a piece, then tap the square you want it on."
     },
     "game.black": {
       "who": "rooky",
-      "text": "Your friend moves first. Watch their move, and then it's your turn!"
+      "text": "You're Black, so your rival moves first. Watch their move, then it's your turn."
     },
     "game.check": {
       "who": "rooky",
-      "text": "Uh oh, your king is in check! Move it to safety, block the attack, or take the attacker."
+      "text": "Check! Your king is under attack. Move it, block the attack, or take the attacker."
     },
     "game.idle": {
       "who": "rooky",
-      "text": "Take your time. If you're stuck, tap Hint, and I'll show you a good idea."
+      "text": "Take your time. If you're stuck, tap Hint, and I'll point you to a good idea."
     },
     "game.over": {
       "who": "rooky",
-      "text": "Good game! Tap Review with Rooky to see your best moves, or play again."
+      "text": "Good game! Tap Review with Rooky to see your best moments, or play again."
     },
     "lesson.steps": {
       "who": "rooky",
-      "text": "Let's learn! Listen, and watch the board. Then tap Next, when you're ready."
+      "text": "Listen, and watch the board. Tap Next whenever you're ready."
     },
     "lesson.open.board": {
       "who": "rooky",
-      "text": "Hello, explorer! Every chess adventure starts on the board. Listen, then tap Next to move on."
+      "text": "Every game starts here, on sixty-four squares. Let's learn their names."
     },
     "lesson.open.setup": {
       "who": "rooky",
-      "text": "Time to wake the army up! Let's put every piece in its home."
+      "text": "Let's set up the armies, every piece on its home square."
     },
     "lesson.open.rook-bishop": {
       "who": "rooky",
-      "text": "Straight lines, slanty lines, and one very careful king. Ready? Here we go!"
+      "text": "Straight lines, diagonals and one very careful king. Let's see how they move."
     },
     "lesson.open.knight": {
       "who": "rooky",
-      "text": "Boing! The knight is the only piece that jumps. Watch it hop!"
+      "text": "The knight is the only piece that can jump. Watch its shape."
     },
     "lesson.open.pawns": {
       "who": "rooky",
-      "text": "Little pawns, big dreams! Reach the far side, and you become a queen."
+      "text": "Pawns are small, but they dream big. Reach the far side, and a pawn becomes a queen."
     },
     "lesson.open.values": {
       "who": "rooky",
-      "text": "Which piece is worth the most? Let's weigh them up, like treasure."
+      "text": "Which piece is worth the most? Let's weigh them up, so you always know a good trade."
     },
     "lesson.open.check": {
       "who": "rooky",
-      "text": "Uh oh, the king is in danger! Let's learn three ways to save him."
+      "text": "Your king is under attack. Let's learn the three ways to save him."
     },
     "lesson.open.checkmate": {
       "who": "rooky",
-      "text": "This is the big one! Checkmate wins the whole game."
+      "text": "This is the big one. Checkmate wins the game."
     },
     "lesson.open.castling": {
       "who": "rooky",
-      "text": "A secret move for the king and rook! Let's see how it works."
+      "text": "One special move lets the king and rook move together. Let's see how it works."
     },
     "lesson.open.stalemate": {
       "who": "rooky",
-      "text": "Not every game has a winner. Let's find out why!"
+      "text": "Not every game has a winner. Let's find out why."
     },
     "lesson.open.centre": {
       "who": "rooky",
-      "text": "The middle of the board is the best spot in town. Let's grab it!"
+      "text": "The middle of the board is the best place to be. Let's take it."
     },
     "lesson.open.king-safety": {
       "who": "rooky",
-      "text": "Tuck the king in safe, and watch out for a sneaky queen!"
+      "text": "Keep your king safe, and keep an eye on the enemy queen."
     },
     "lesson.open.traps": {
       "who": "rooky",
-      "text": "Some games end super fast! Let's learn the traps, so they never catch you."
+      "text": "Some games are over in a few moves. Learn these traps, and they'll never catch you."
     },
     "lesson.open.three-phases": {
       "who": "rooky",
-      "text": "Every game is a journey in three parts! Let's see how the masters build a win."
+      "text": "Every game has three parts. Let's see how the masters build a win."
     },
     "lesson.open.forks": {
       "who": "rooky",
-      "text": "One piece, two targets! Forks are my favourite trick."
+      "text": "One piece, two targets. The fork is my favourite trick."
     },
     "lesson.open.pins": {
       "who": "rooky",
-      "text": "Some pieces get stuck, and can't move! Let's pin and skewer."
+      "text": "Some pieces can't move without losing something behind them. Let's learn pins and skewers."
     },
     "lesson.open.discovered": {
       "who": "rooky",
-      "text": "Move one piece, and surprise! Another one attacks."
+      "text": "Move one piece, and another one attacks. That's a discovered attack."
     },
     "lesson.open.mates": {
       "who": "rooky",
-      "text": "Let's collect some famous checkmates, like shiny stickers!"
+      "text": "Some checkmates come up again and again. Let's learn the famous ones."
     },
     "lesson.open.scan": {
       "who": "rooky",
-      "text": "Detective time! What is your opponent planning?"
+      "text": "Before every move, ask one question: what is my opponent planning?"
     },
     "lesson.open.blocking": {
       "who": "rooky",
-      "text": "Put up a wall, and keep your king cosy and safe!"
+      "text": "When an attack comes, put a piece in the way."
     },
     "lesson.open.counter": {
       "who": "rooky",
-      "text": "Under attack? Sometimes the best answer is a bigger attack!"
+      "text": "Under attack? Sometimes the best answer is a bigger threat of your own."
     },
     "lesson.open.pawn-islands": {
       "who": "rooky",
-      "text": "Pawns like to stick together. Let's see which ones get lonely."
+      "text": "Pawns are strongest together. Let's see which ones get left alone."
     },
     "lesson.open.passed": {
       "who": "rooky",
-      "text": "A pawn with a clear road ahead is a superstar. Let's push!"
+      "text": "A pawn with nothing in its way can win the game. Let's push it home."
     },
     "lesson.open.outposts": {
       "who": "rooky",
-      "text": "Let's find a perfect home for your knight, where nobody can chase it."
+      "text": "Let's find your knight a square where no pawn can ever chase it away."
     },
     "lesson.open.open-files": {
       "who": "rooky",
-      "text": "Rooks love open roads, and bishops love open skies!"
+      "text": "Rooks love open files, and bishops love open diagonals."
     },
     "lesson.open.when-to-trade": {
       "who": "rooky",
-      "text": "Swap or keep? Let's learn when a trade helps you win."
+      "text": "Swap or keep? Let's learn when a trade helps you."
     },
     "lesson.open.three-questions": {
       "who": "rooky",
-      "text": "Every great player has a plan. Let's make yours!"
+      "text": "Every strong player has a plan. Three questions will give you yours."
     },
     "lesson.open.initiative": {
       "who": "rooky",
-      "text": "Keep the threats coming, and march on the king!"
+      "text": "Keep the threats coming, and your opponent never gets a moment to breathe."
     },
     "lesson.open.activity": {
       "who": "rooky",
-      "text": "Happy pieces work as a team. Let's give them room to play!"
+      "text": "Pieces win games when they have room to work. Let's free them up."
     },
     "lesson.open.king-activity": {
       "who": "rooky",
-      "text": "Surprise! In the endgame, the king turns into a hero."
+      "text": "In the endgame, the king stops hiding and starts fighting."
     },
     "lesson.open.opposition": {
       "who": "rooky",
-      "text": "Two kings, face to face! Who blinks first?"
+      "text": "Two kings, face to face. Whoever has to step aside first usually loses."
     },
     "lesson.open.lucena": {
       "who": "rooky",
-      "text": "Rook endings are tricky, but I know two magic positions!"
+      "text": "Rook endings are the most common endings of all. Two positions will win you most of them."
     },
     "lesson.open.candidates": {
       "who": "rooky",
-      "text": "Before you move, pick a few ideas, then test them."
+      "text": "Before you move, list a few good ideas, then test each one."
     },
     "lesson.open.visualise": {
       "who": "rooky",
-      "text": "Close your eyes, and picture the board. Let's see ahead!"
+      "text": "Let's practise seeing moves in your head, before you play them."
     },
     "lesson.open.blunder-check": {
       "who": "rooky",
-      "text": "One quick look before you move can save the whole game!"
+      "text": "One quick check before every move can save the whole game."
     },
     "lesson.open.combinations": {
       "who": "rooky",
-      "text": "Now let's mix tricks together, for some real fireworks!"
+      "text": "Now we put the tricks together. This is where the fireworks are."
     },
     "lesson.open.clock": {
       "who": "rooky",
-      "text": "Tick tock! Let's learn to use your time wisely."
+      "text": "Time is a piece too. Let's learn to spend it well."
     },
     "lesson.open.repertoire": {
       "who": "rooky",
-      "text": "Pick your favourite openings, and learn from every game!"
+      "text": "Pick openings you enjoy, and learn something from every game."
     },
     "lesson.open.etiquette": {
       "who": "rooky",
-      "text": "Good players are good friends too. Let's play fair and stay calm."
+      "text": "Great players are good sports. Let's play fair, and stay calm."
     },
     "lesson.open.table-words": {
       "who": "rooky",
-      "text": "Let's learn the special words chess players say, all around the world!"
+      "text": "Chess players share their own words all over the world. Let's learn them."
     },
     "lesson.ex": {
       "who": "rooky",
-      "text": "Now it's your turn! Move a piece on the board, to answer."
+      "text": "Your turn. Answer by making a move on the board."
     },
     "lesson.idle": {
       "who": "rooky",
-      "text": "Need some help? Tap Hint, and I'll give you a clue."
+      "text": "Need a nudge? Tap Hint, and I'll give you a clue."
     },
     "lesson.done": {
       "who": "rooky",
-      "text": "Well done, you finished the lesson! Tap the gold button to carry on."
+      "text": "Lesson complete, nicely done! Tap Next lesson to keep going."
     },
     "puzzle.start": {
       "who": "rooky",
-      "text": "Find the best move! Look for checks, captures, and threats."
+      "text": "Find the best move. Look at every check, every capture and every threat."
     },
     "puzzle.mate": {
       "who": "rooky",
-      "text": "Find the checkmate! Check the king, and leave it no way out."
+      "text": "Find the checkmate. Check the king, and leave it nowhere to go."
     },
     "puzzle.mateN": {
       "who": "rooky",
-      "text": "Plan your checkmate! Each move should leave the king fewer ways out."
+      "text": "Plan the checkmate. Each move should take one more square away from the king."
     },
     "puzzle.wrong": {
       "who": "rooky",
-      "text": "Good try! Have another look, or tap Hint for a clue."
+      "text": "Not quite. Have another look, or tap Hint for a clue."
     },
     "puzzle.idle": {
       "who": "rooky",
@@ -343,195 +343,195 @@
     },
     "puzzle.solved": {
       "who": "rooky",
-      "text": "You did it! Tap Next puzzle, to keep going."
+      "text": "Solved! Tap Next puzzle to keep the streak going."
     },
     "era.egypt.tale": {
       "who": "miu",
-      "text": "Welcome to Ancient Egypt! I'm Miu. Tap the first stage, Games of the pharaohs, and I'll tell you a story."
+      "text": "Welcome to Ancient Egypt. I'm Miu. Tap Games of the pharaohs, and I'll tell you a story."
     },
     "era.egypt.lesson": {
       "who": "miu",
-      "text": "Great listening! Now tap the lesson, The chariot race, and learn something new."
+      "text": "Now for the lesson. Tap The chariot race, and I'll show you how my horses move."
     },
     "era.egypt.puzzles": {
       "who": "miu",
-      "text": "Well done! Next, tap Tomb treasure, and solve my puzzles."
+      "text": "Nicely done. Tap Tomb treasure, and find the pieces left lying about."
     },
     "era.egypt.champion": {
       "who": "miu",
-      "text": "You're ready! Tap Miu's challenge, and play me. Win, and the Pharaoh's Treasure set is yours!"
+      "text": "You're ready for me. Tap Miu's challenge. Win, and the Pharaoh's Treasure set is yours."
     },
     "era.egypt.done": {
       "who": "miu",
-      "text": "You beat me! The Pharaoh's Treasure set is yours. Tap All eras, and travel on to Ancient Greece."
+      "text": "You beat me! The Pharaoh's Treasure set is yours. Tap All eras, and sail on to Ancient Greece."
     },
     "era.greece.tale": {
       "who": "sophie",
-      "text": "Welcome to Ancient Greece! I'm Sophie. Tap the first stage, Thinkers and their games, and I'll tell you a story."
+      "text": "Welcome to Ancient Greece. I'm Sophie. Tap Thinkers and their games, and I'll tell you a story."
     },
     "era.greece.lesson": {
       "who": "sophie",
-      "text": "Great listening! Now tap the lesson, The agora market, and learn something new."
+      "text": "Now let's learn. Tap The agora market, and count before you capture."
     },
     "era.greece.puzzles": {
       "who": "sophie",
-      "text": "Well done! Next, tap The owl's eyes, and solve my puzzles."
+      "text": "Very wise. Tap The owl's eyes, and see what you can spot."
     },
     "era.greece.champion": {
       "who": "sophie",
-      "text": "You're ready! Tap Sophie's challenge, and play me. Win, and the Olympian Marble set is yours!"
+      "text": "Now, show me what you've learned. Tap Sophie's challenge. Win, and the Olympian Marble set is yours."
     },
     "era.greece.done": {
       "who": "sophie",
-      "text": "You beat me! The Olympian Marble set is yours. Tap All eras, and travel on to Ancient Rome."
+      "text": "Well played, you've outwitted an owl! The Olympian Marble set is yours. Tap All eras, and march on to Ancient Rome."
     },
     "era.rome.tale": {
       "who": "marcus",
-      "text": "Welcome to Ancient Rome! I'm Marcus. Tap the first stage, The game of little soldiers, and I'll tell you a story."
+      "text": "Ave, traveller. I'm Marcus. Tap The game of little soldiers, and hear how Rome played."
     },
     "era.rome.lesson": {
       "who": "marcus",
-      "text": "Great listening! Now tap the lesson, The legion's wall, and learn something new."
+      "text": "Now, to training. Tap The legion's wall, and learn how two rooks hunt a king."
     },
     "era.rome.puzzles": {
       "who": "marcus",
-      "text": "Well done! Next, tap Trap the general, and solve my puzzles."
+      "text": "Good. Tap Trap the general, and finish each battle in one move."
     },
     "era.rome.champion": {
       "who": "marcus",
-      "text": "You're ready! Tap Marcus's challenge, and play me. Win, and the Imperial Rome set is yours!"
+      "text": "The arena is ready. Tap Marcus's challenge. Win, and the Imperial Rome set is yours."
     },
     "era.rome.done": {
       "who": "marcus",
-      "text": "You beat me! The Imperial Rome set is yours. Tap All eras, and travel on to Mughal India."
+      "text": "Victory is yours, and so is the Imperial Rome set. Tap All eras, and travel on to Mughal India."
     },
     "era.mughal.tale": {
       "who": "moti",
-      "text": "Welcome to Mughal India! I'm Moti. Tap the first stage, Chaturanga, and I'll tell you a story."
+      "text": "Namaste, and welcome to Mughal India. I'm Moti. Tap Chaturanga, and I'll tell you where chess began."
     },
     "era.mughal.lesson": {
       "who": "moti",
-      "text": "Great listening! Now tap the lesson, Elephants to the middle, and learn something new."
+      "text": "Now, a lesson. Tap Elephants to the middle, and learn why the centre matters."
     },
     "era.mughal.puzzles": {
       "who": "moti",
-      "text": "Well done! Next, tap The elephant's fork, and solve my puzzles."
+      "text": "Shabash! Tap The elephant's fork, and attack two pieces at once."
     },
     "era.mughal.champion": {
       "who": "moti",
-      "text": "You're ready! Tap Moti's challenge, and play me. Win, and the Maharaja's Jade set is yours!"
+      "text": "The court is waiting. Tap Moti's challenge. Win, and the Maharaja's Jade set is yours."
     },
     "era.mughal.done": {
       "who": "moti",
-      "text": "You beat me! The Maharaja's Jade set is yours. Tap All eras, and travel on to Ming China."
+      "text": "You beat me, fair and square! The Maharaja's Jade set is yours. Tap All eras, and journey on to Ming China."
     },
     "era.ming.tale": {
       "who": "bao",
-      "text": "Welcome to Ming China! I'm Bao. Tap the first stage, Elephants, cannons and a river, and I'll tell you a story."
+      "text": "Ni hao, welcome to Ming China. I'm Bao. Tap Elephants, cannons and a river, and I'll tell you a story."
     },
     "era.ming.lesson": {
       "who": "bao",
-      "text": "Great listening! Now tap the lesson, Bao's bamboo spear, and learn something new."
+      "text": "Now, a lesson. Tap Bao's bamboo spear, and learn the skewer."
     },
     "era.ming.puzzles": {
       "who": "bao",
-      "text": "Well done! Next, tap The panda's skewer, and solve my puzzles."
+      "text": "Well done. Tap The panda's skewer, and find the piece hiding behind."
     },
     "era.ming.champion": {
       "who": "bao",
-      "text": "You're ready! Tap Bao's challenge, and play me. Win, and the Ming Porcelain set is yours!"
+      "text": "Patience brought you here. Tap Bao's challenge. Win, and the Ming Porcelain set is yours."
     },
     "era.ming.done": {
       "who": "bao",
-      "text": "You beat me! The Ming Porcelain set is yours. Tap All eras, and travel on to Venice."
+      "text": "You beat me! The Ming Porcelain set is yours. Tap All eras, and sail on to Venice."
     },
     "era.venice.tale": {
       "who": "marco",
-      "text": "Welcome to Venice! I'm Marco. Tap the first stage, The queen gets her power, and I'll tell you a story."
+      "text": "Benvenuto to Venice! I'm Marco. Tap The queen gets her power, and hear how chess changed for ever."
     },
     "era.venice.lesson": {
       "who": "marco",
-      "text": "Great listening! Now tap the lesson, The doge's warning, and learn something new."
+      "text": "Now, a lesson. Tap The doge's warning, and learn why the queen shouldn't rush out."
     },
     "era.venice.endgame": {
       "who": "marco",
-      "text": "Well done! Next, tap Crown a new queen, and win the endgame."
+      "text": "Bravo. Tap Crown a new queen, and race your pawn to the far side."
     },
     "era.venice.champion": {
       "who": "marco",
-      "text": "You're ready! Tap Marco's challenge, and play me. Win, and the Murano Glass set is yours!"
+      "text": "The palazzo is ready. Tap Marco's challenge. Win, and the Murano Glass set is yours."
     },
     "era.venice.done": {
       "who": "marco",
-      "text": "You beat me! The Murano Glass set is yours. Tap All eras, and travel on to Paris."
+      "text": "Bravissimo, you beat me! The Murano Glass set is yours. Tap All eras, and travel on to Paris."
     },
     "era.paris.tale": {
       "who": "gaston",
-      "text": "Welcome to Paris! I'm Gaston. Tap the first stage, The soul of chess, and I'll tell you a story."
+      "text": "Bonjour, and welcome to Paris! I'm Gaston. Tap The soul of chess, and I'll tell you a story."
     },
     "era.paris.lesson": {
       "who": "gaston",
-      "text": "Great listening! Now tap the lesson, Pawns on the march, and learn something new."
+      "text": "Now, a lesson. Tap Pawns on the march, and see what pawns can really do."
     },
     "era.paris.puzzles": {
       "who": "gaston",
-      "text": "Well done! Next, tap Café puzzles, and solve my puzzles."
+      "text": "Magnifique. Tap Café puzzles, and find the clever trick in each one."
     },
     "era.paris.champion": {
       "who": "gaston",
-      "text": "You're ready! Tap Gaston's challenge, and play me. Win, and the Ruby and Pearl set is yours!"
+      "text": "The table is set. Tap Gaston's challenge. Win, and the Ruby and Pearl set is yours."
     },
     "era.paris.done": {
       "who": "gaston",
-      "text": "You beat me! The Ruby and Pearl set is yours. Tap All eras, and travel on to Imperial Russia."
+      "text": "Formidable, you beat me! The Ruby and Pearl set is yours. Tap All eras, and travel on to Imperial Russia."
     },
     "era.russia.tale": {
       "who": "mishka",
-      "text": "Welcome to Imperial Russia! I'm Mishka. Tap the first stage, The endgame school, and I'll tell you a story."
+      "text": "Privet, and welcome to Imperial Russia. I'm Mishka. Tap The endgame school, and I'll tell you a story."
     },
     "era.russia.lesson": {
       "who": "mishka",
-      "text": "Great listening! Now tap the lesson, Kings in the snow, and learn something new."
+      "text": "Now, a lesson. Tap Kings in the snow, and learn the opposition."
     },
     "era.russia.endgame": {
       "who": "mishka",
-      "text": "Well done! Next, tap March of the pawn, and win the endgame."
+      "text": "Molodets. Tap March of the pawn, and walk your pawn all the way home."
     },
     "era.russia.champion": {
       "who": "mishka",
-      "text": "You're ready! Tap Mishka's challenge, and play me. Win, and the Tsarina's Treasure set is yours!"
+      "text": "Can you beat a bear in the endgame? Tap Mishka's challenge. Win, and the Tsarina's Treasure set is yours."
     },
     "era.russia.done": {
       "who": "mishka",
-      "text": "You beat me! The Tsarina's Treasure set is yours. Tap All eras, and travel on to New York."
+      "text": "You beat me! The Tsarina's Treasure set is yours. Tap All eras, and fly on to New York."
     },
     "era.deco.tale": {
       "who": "skye",
-      "text": "Welcome to New York! I'm Skye. Tap the first stage, The city of chess clubs, and I'll tell you a story."
+      "text": "Welcome to New York! I'm Skye. Tap The city of chess clubs, and I'll tell you a story."
     },
     "era.deco.lesson": {
       "who": "skye",
-      "text": "Great listening! Now tap the lesson, Rooftop mates, and learn something new."
+      "text": "Now, a lesson. Tap Rooftop mates, and learn the checkmates every New York player knew by heart."
     },
     "era.deco.puzzles": {
       "who": "skye",
-      "text": "Well done! Next, tap Skyline finish, and solve my puzzles."
+      "text": "Nice moves. Tap Skyline finish, and force each checkmate."
     },
     "era.deco.champion": {
       "who": "skye",
-      "text": "You're ready! Tap Skye's challenge, and play me. Win, and the Manhattan Deco set is yours!"
+      "text": "This is the final challenge. Tap Skye's challenge. Win, and the Manhattan Deco set is yours."
     },
     "era.deco.done": {
       "who": "skye",
-      "text": "You beat me! The Manhattan Deco set is yours. What a journey, all the way through chess history!"
+      "text": "You beat me! The Manhattan Deco set is yours. Nine eras, nine champions. What a journey!"
     },
     "placement.offer": {
       "who": "rooky",
-      "text": "Have you played chess before? Take my short test, and I'll pick your first lesson and a friend to play. Or skip it, and we'll start at the beginning."
+      "text": "Played chess before? Take my short test, and I'll find the right first lesson and the right rival for you. Or skip it, and we'll start at the very beginning."
     },
     "placement.q01": {
       "who": "rooky",
-      "text": "Tap every square the rook can reach. Remember, it can take a black piece, but not jump over one."
+      "text": "Tap every square the rook can reach. It can take a black piece, but it can't jump over one."
     },
     "placement.q02": {
       "who": "rooky",
@@ -543,7 +543,7 @@
     },
     "placement.q04": {
       "who": "rooky",
-      "text": "Give check with your queen, on a square where she cannot be taken."
+      "text": "Give check with your queen, on a square where she can't be taken."
     },
     "placement.q05": {
       "who": "rooky",
@@ -551,19 +551,19 @@
     },
     "placement.q06": {
       "who": "rooky",
-      "text": "The black king is stuck behind his pawns. Find checkmate in one move."
+      "text": "The black king is boxed in by his own pawns. Find checkmate in one move."
     },
     "placement.q07": {
       "who": "rooky",
-      "text": "Find a knight move that attacks the king and the rook at once."
+      "text": "Find a knight move that attacks the king and the rook at the same time."
     },
     "placement.q08": {
       "who": "rooky",
-      "text": "White moves first. Can the black king catch the pawn before it becomes a queen?"
+      "text": "White to move. Can the black king catch the pawn before it becomes a queen?"
     },
     "placement.q09": {
       "who": "rooky",
-      "text": "Your opponent has just moved. Find the best move, then keep going."
+      "text": "Your opponent has just moved. Find the best reply, then keep going."
     },
     "placement.q10": {
       "who": "rooky",
@@ -571,7 +571,7 @@
     },
     "placement.r1": {
       "who": "rooky",
-      "text": "Thanks for trying! We'll start at the very beginning, with how the pieces move. You'll pick it up in no time!"
+      "text": "Thanks for trying! We'll start at the beginning, with how the pieces move. You'll pick it up fast."
     },
     "placement.r2": {
       "who": "rooky",
@@ -583,23 +583,23 @@
     },
     "placement.r4": {
       "who": "rooky",
-      "text": "Wow, you spotted the fork! You're ready for tactics, like forks and pins."
+      "text": "You spotted the fork! You're ready for tactics, like forks and pins."
     },
     "placement.r5": {
       "who": "rooky",
-      "text": "Amazing, you found nearly everything! You're ready to learn defence and king safety."
+      "text": "You found nearly everything! You're ready for defence and king safety."
     },
     "variants": {
       "who": "rooky",
-      "text": "Chess has cousins from all over the world! Pick one to learn its rules, then play it."
+      "text": "Chess has cousins all over the world. Pick one, learn its rules, then play it."
     },
     "variant": {
       "who": "rooky",
-      "text": "Here are the rules on one page. The gold ones are not like chess. Try my short lesson, then pick a friend to play."
+      "text": "Here are the rules on one page. The gold ones are different from chess. Try my short lesson, then pick a rival."
     },
     "variant.chaturanga.hello": {
       "who": "rooky",
-      "text": "Long ago in India, chess had another name: chaturanga. It means the four parts of an army. Let's play it the old way!"
+      "text": "Long ago in India, chess had another name: chaturanga, the four parts of an army. Let's play it the old way."
     },
     "variant.chaturanga.same": {
       "who": "rooky",
@@ -607,11 +607,11 @@
     },
     "variant.chaturanga.mantri": {
       "who": "rooky",
-      "text": "Next to the king stands the Mantri, his wise counsellor. He takes one small step, on a slant. Much later, he grew into the queen!"
+      "text": "Next to the king stands the Mantri, his wise counsellor. He takes one small step on a diagonal. Centuries later, he grew into the queen."
     },
     "variant.chaturanga.gaja": {
       "who": "rooky",
-      "text": "The Gaja is a war elephant. It jumps exactly two squares on a slant, right over anything in the way. It grew into the bishop."
+      "text": "The Gaja is a war elephant. It jumps exactly two squares on a diagonal, right over anything in the way. It grew into the bishop."
     },
     "variant.chaturanga.soldier": {
       "who": "rooky",
@@ -619,11 +619,11 @@
     },
     "variant.chaturanga.castle": {
       "who": "rooky",
-      "text": "There is no castling in chaturanga. Walk your king to safety, one step at a time."
+      "text": "There's no castling in chaturanga. Walk your king to safety, one step at a time."
     },
     "variant.chaturanga.win": {
       "who": "rooky",
-      "text": "Checkmate still wins. You also win if you capture every enemy piece except the king. And a king with no move at all loses too!"
+      "text": "Checkmate still wins. You also win by capturing every enemy piece except the king. And a king left with no move at all loses too."
     },
     "variant.chaturanga.ex.mantri": {
       "who": "rooky",
@@ -639,31 +639,31 @@
     },
     "variant.chaturanga.ex.promote": {
       "who": "rooky",
-      "text": "This foot soldier is about to reach the far side. What will he become?"
+      "text": "This foot soldier is about to reach the far side. What does he become?"
     },
     "variant.chaturanga.ex.stuck": {
       "who": "rooky",
-      "text": "Find a move that leaves Black with no move at all. In chaturanga, that wins!"
+      "text": "Find a move that leaves Black with no move at all. In chaturanga, that wins."
     },
     "variant.chess960.hello": {
       "who": "rooky",
-      "text": "A world champion called Bobby Fischer had a fun idea: shuffle the back row before every game! It is called Chess960."
+      "text": "World champion Bobby Fischer had a bold idea: shuffle the back row before every game. It's called Chess960."
     },
     "variant.chess960.mirror": {
       "who": "rooky",
-      "text": "Look closely. Black's pieces copy White's, file by file, like a mirror. The pawns stay right where they always are."
+      "text": "Look closely. Black's pieces mirror White's, file by file. The pawns stay exactly where they always are."
     },
     "variant.chess960.order": {
       "who": "rooky",
-      "text": "There are only two rules for the shuffle. The bishops stand on different colours, and the king stands between the rooks."
+      "text": "The shuffle has just two rules. The bishops stand on different colours, and the king stands between the rooks."
     },
     "variant.chess960.castle": {
       "who": "rooky",
-      "text": "Castling ends just like in chess: the king on the g-file or the c-file, the rook right beside it. To castle, move your king onto your rook."
+      "text": "Castling ends just like in chess: the king on the g-file or the c-file, with the rook right beside it. To castle, move your king onto your rook."
     },
     "variant.chess960.think": {
       "who": "rooky",
-      "text": "Nobody knows the openings here, so think from your very first move. Bring out your pieces and keep your king safe."
+      "text": "Nobody knows the openings here, so think from your very first move. Bring out your pieces, and keep your king safe."
     },
     "variant.chess960.ex.short": {
       "who": "rooky",
@@ -683,23 +683,23 @@
     },
     "variant.koth.hello": {
       "who": "rooky",
-      "text": "Welcome to King of the Hill! The four squares in the middle are the hill. Get your king up there and you win."
+      "text": "Welcome to King of the Hill! The four centre squares are the hill. Get your king up there, and you win."
     },
     "variant.koth.hill": {
       "who": "rooky",
-      "text": "See the glowing squares? d4, e4, d5 and e5. One step onto any of them wins the game at once."
+      "text": "See the glowing squares? d4, e4, d5 and e5. One step onto any of them wins the game on the spot."
     },
     "variant.koth.safe": {
       "who": "rooky",
-      "text": "But a king can never step onto a square an enemy guards. This rook guards the fourth row, so those hill squares are closed."
+      "text": "But a king can never step onto a square the enemy guards. This rook guards the fourth rank, so those hill squares are closed."
     },
     "variant.koth.block": {
       "who": "rooky",
-      "text": "So watch the enemy king too! If it gets close to the hill, guard the hill squares before it climbs."
+      "text": "So watch the enemy king too. If it gets close to the hill, guard the hill squares before it climbs."
     },
     "variant.koth.same": {
       "who": "rooky",
-      "text": "Checkmate still wins, and every piece moves just like in chess. Now, let's climb!"
+      "text": "Checkmate still wins, and every piece moves just like in chess. Now, let's climb."
     },
     "variant.koth.ex.climb": {
       "who": "rooky",
@@ -711,11 +711,11 @@
     },
     "variant.koth.ex.guarded": {
       "who": "rooky",
-      "text": "The bishop guards one hill square. Find the safe one and climb."
+      "text": "The bishop guards one hill square. Find the safe one, and climb."
     },
     "variant.threecheck.hello": {
       "who": "rooky",
-      "text": "In Three-check, every check counts! Give check three times and you win, even without checkmate."
+      "text": "In Three-check, every check counts. Give check three times, and you win, even without checkmate."
     },
     "variant.threecheck.count": {
       "who": "rooky",
@@ -723,15 +723,15 @@
     },
     "variant.threecheck.safe": {
       "who": "rooky",
-      "text": "So keep your king tucked away. Don't open lines toward it too early, or the checks pile up fast."
+      "text": "So keep your king tucked away. Open lines towards it too early, and the checks pile up fast."
     },
     "variant.threecheck.same": {
       "who": "rooky",
-      "text": "Checkmate still wins, and every piece moves just like in chess. Let's practise!"
+      "text": "Checkmate still wins, and every piece moves just like in chess. Let's practise."
     },
     "variant.threecheck.ex.third": {
       "who": "rooky",
-      "text": "You have given two checks. Give the third and win."
+      "text": "You've given two checks. Give the third, and win."
     },
     "variant.threecheck.ex.knight": {
       "who": "rooky",
@@ -747,35 +747,35 @@
     },
     "variant.xiangqi.points": {
       "who": "rooky",
-      "text": "Look closely: the pieces stand on the points where the lines cross, not in the squares. The band across the middle is the river."
+      "text": "Look closely: the pieces stand where the lines cross, not inside the squares. The band across the middle is the river."
     },
     "variant.xiangqi.palace": {
       "who": "rooky",
-      "text": "These nine points with the cross are the palace. The general and his two advisors never leave it. The general steps along the lines, the advisors on the slant."
+      "text": "These nine points with the cross are the palace. The general and his two advisors never leave it. The general steps along the lines, the advisors on the diagonal."
     },
     "variant.xiangqi.horse": {
       "who": "rooky",
-      "text": "The horse moves like a knight: one step along a line, then one on a slant. But a piece right next to it blocks that way. See how the soldier below stops two moves?"
+      "text": "The horse moves like a knight: one step along a line, then one on a diagonal. But a piece right next to it blocks the way. See how the soldier below stops two of its moves?"
     },
     "variant.xiangqi.elephant": {
       "who": "rooky",
-      "text": "The elephant jumps exactly two points on a slant. It is a home guard: it can never cross the river."
+      "text": "The elephant jumps exactly two points on a diagonal. It guards the home side, and it can never cross the river."
     },
     "variant.xiangqi.cannon": {
       "who": "rooky",
-      "text": "Here is a piece chess doesn't have: the cannon! It moves like a chariot, but to capture it must jump over exactly one piece, called the screen."
+      "text": "Here's a piece chess doesn't have: the cannon. It moves like a chariot, but to capture, it must jump over exactly one piece, called the screen."
     },
     "variant.xiangqi.soldier": {
       "who": "rooky",
-      "text": "Soldiers march one step forward. Once they cross the river, they may also step sideways. They never move back."
+      "text": "Soldiers march one step forward. Once they cross the river, they can step sideways too. They never move back."
     },
     "variant.xiangqi.generals": {
       "who": "rooky",
-      "text": "A special rule: the two generals may never face each other on an open line. So your general guards his whole line, all the way up the board!"
+      "text": "One special rule: the two generals may never face each other on an open line. So your general guards his whole line, all the way up the board."
     },
     "variant.xiangqi.win": {
       "who": "rooky",
-      "text": "Checkmate wins. And a side with no legal move at all loses too. Let's practise!"
+      "text": "Checkmate wins. And a side with no legal move at all loses too. Let's practise."
     },
     "variant.xiangqi.ex.horse": {
       "who": "rooky",
@@ -791,7 +791,7 @@
     },
     "variant.xiangqi.ex.mate": {
       "who": "rooky",
-      "text": "Checkmate in one move. Your general can help!"
+      "text": "Checkmate in one move. Your general can help."
     },
     "variant.xiangqi.ex.river": {
       "who": "rooky",
@@ -799,75 +799,75 @@
     },
     "trainers": {
       "who": "rooky",
-      "text": "Thirteen trainers, one for each chess skill. Pick one and play a quick round!"
+      "text": "Thirteen trainers, one for each chess skill. Pick one, and play a quick round."
     },
     "lesson.open.openings": {
       "who": "rooky",
-      "text": "Ready, set, develop! Let's start every game like a champion."
+      "text": "Develop your pieces, take the centre, castle early. Let's start every game like a pro."
     },
     "lesson.open.time": {
       "who": "rooky",
-      "text": "Tick, tock! Let's make friends with the clock."
+      "text": "The clock is ticking. Let's learn to make every second count."
     },
     "lesson.open.resourcefulness": {
       "who": "rooky",
-      "text": "Never give up! Let's find the secret escape in tricky spots."
+      "text": "Never give up. Even in tricky spots, there's often a way out."
     },
     "lesson.open.advantage": {
       "who": "rooky",
-      "text": "You're winning? Brilliant! Now let's finish the job."
+      "text": "You're ahead? Great. Now let's learn to finish the job."
     },
     "lesson.open.endgame": {
       "who": "rooky",
-      "text": "Just a few pieces left. This is where kings become heroes!"
+      "text": "Just a few pieces left. This is where every move counts."
     },
     "lesson.open.tactics": {
       "who": "rooky",
-      "text": "Trick time! Let's catch pieces with forks, pins and skewers."
+      "text": "Forks, pins and skewers. Let's go win some pieces."
     },
     "lesson.open.blunders": {
       "who": "rooky",
-      "text": "Let's build a magic shield against silly slips."
+      "text": "Let's build a habit that stops careless slips before they happen."
     },
     "lesson.open.intuition": {
       "who": "rooky",
-      "text": "Let's train that chess sixth sense of yours!"
+      "text": "Let's train your feel for the right move, at a glance."
     },
     "lesson.open.three-sixty": {
       "who": "rooky",
-      "text": "Let's spin the board around and peek at your opponent's plans."
+      "text": "A mixed round of everything. Let's see what you've got."
     },
     "lesson.open.retry": {
       "who": "rooky",
-      "text": "Oops moments are learning moments. Let's fix them together!"
+      "text": "Every mistake is a lesson. Let's play your tricky positions again."
     },
     "lesson.open.defences": {
       "who": "rooky",
-      "text": "Shields up! Let's learn to stand strong under attack."
+      "text": "Under attack? Let's learn to hold firm."
     },
     "lesson.open.blindfold": {
       "who": "rooky",
-      "text": "Close your eyes... just kidding! Let's train your chess memory."
+      "text": "No peeking! Let's train your board memory."
     },
     "lesson.open.patterns": {
       "who": "rooky",
-      "text": "Some checkmates are so famous they have names. Let's meet them!"
+      "text": "Some checkmates are so famous, they have names. Let's meet them."
     },
     "lesson.open.notation": {
       "who": "rooky",
-      "text": "Chess has its own secret code! Let's learn to read it, letter by letter."
+      "text": "Chess has its own language. Let's learn to read it, one letter at a time."
     },
     "lesson.open.notation-signs": {
       "who": "rooky",
-      "text": "Plus, hash and a little O! Every sign tells a story."
+      "text": "A plus, a hash, a little O. Every sign tells you something."
     },
     "lesson.open.chess-words": {
       "who": "rooky",
-      "text": "Players all over the world share the same words. Let's learn the first ones!"
+      "text": "Players all over the world share the same words. Let's learn the first ones."
     },
     "lesson.open.tactic-words": {
       "who": "rooky",
-      "text": "Forks, pins and skewers! These words sound funny, but they win games."
+      "text": "Forks, pins and skewers. Funny names, but they win games."
     }
   }
 }
