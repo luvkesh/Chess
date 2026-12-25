@@ -1,6 +1,6 @@
 // Records the details showcase's clips from the game's own 3D table: each extra plays the way the
 // Collection's "Try on the table" preview plays it, frame by frame on a fake clock, so SwiftShader's
-// slowness never shows. Needs Playwright with Chromium and ffmpeg; about 10 minutes a clip.
+// slowness never shows. Needs Playwright with Chromium and ffmpeg; two to five minutes a clip (two at a time work well).
 //   node apps/website/tools/record-fx.js capture.frost.v1 [more ids]   (default: every id in build.py's FX_DEMOS)
 // Writes apps/website/fx/<id>.mp4, <id>.jpg (the poster) and, for sound packs, <id>.lands.json.
 const { chromium } = require('playwright');
@@ -17,16 +17,27 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fx-'));
 const built = fs.readFileSync(path.join(root, 'apps/web-prototype/dist/chackmate.html'), 'utf8');
 const hook = 'view = ChacklateScene(canvas, {';
 if (!built.includes(hook)) throw new Error('the game no longer makes its table with ' + hook);
-const camHook = 'if (window.__SHOT) { window.__cam = cam; window.__scene = scene; }';
+const camHook = 'if (window.__SHOT) { window.__cam = cam; window.__scene = scene;';
 if (!built.includes(camHook)) throw new Error('the table no longer hands out its camera with ' + camHook);
-fs.writeFileSync(path.join(tmp, 'game.html'), built.replace(hook, 'view = window.__rv = ChacklateScene(canvas, {').replace(camHook, '{ window.__cam = cam; window.__scene = scene; }'));
+const game = built.replace(hook, 'view = window.__rv = ChacklateScene(canvas, {').replace(camHook, '{ window.__cam = cam; window.__scene = scene;');
+// served over http, not opened as a file: the modelled sets and the finished rooms fetch their packs
+// (dist/meshes) beside the page, and a file page may not fetch
+const packs = path.join(root, 'apps/web-prototype/dist/meshes');
+const server = require('http').createServer((q, r) => {
+  const f = path.join(packs, path.basename(q.url.split('?')[0]));
+  if (q.url === '/game.html') { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(game); return; }
+  if (!q.url.startsWith('/meshes/') || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'Content-Type': 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
 const ids = process.argv.slice(2).length ? process.argv.slice(2)
   : [...fs.readFileSync(path.join(root, 'apps/website/build.py'), 'utf8').match(/FX_DEMOS = \{([\s\S]*?)\n\}/)[1].matchAll(/'([a-z]+\.[\w-]+\.v\d+)'/g)].map((m) => m[1]).filter((i) => !/^(avatar|frame)\./.test(i));
 const t0 = Date.now();
 let id = '';
 const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', id, ...a);
 (async () => {
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   for (id of ids) await record(id);
+  server.close();
 })();
 async function record(id) {
   const it = CAT.items.find((i) => i.id === id);
@@ -40,9 +51,11 @@ async function record(id) {
     const g = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (k, o) { if (/webgl/.test(k)) o = Object.assign({}, o, { preserveDrawingBuffer: true }); return g.call(this, k, o); };
   });
-  await p.goto('file://' + path.join(tmp, 'game.html'));
+  await p.goto('http://127.0.0.1:' + server.address().port + '/game.html');
   await p.waitForFunction(() => window.__rv && window.__rv.ready, null, { polling: 1000 });
   await p.evaluate(() => window.__rv.ready());
+  // the room's finished version and the pieces' own shapes are in (a snapshot waits for the set's pack)
+  await p.evaluate(() => Promise.all([window.__rv.roomReady(), window.__rv.snapshot({ kind: 'piece', set: 'regency', type: 'p', side: 'w' }, 64, 64)]));
   await p.waitForTimeout(8000);
   await p.clock.install();
   await p.clock.pauseAt(Date.now() + 2000);
