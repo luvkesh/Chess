@@ -60,7 +60,7 @@ Put the page's card colour close to the mock-up's ground under each icon: the se
 
 ## The details showcase's clips
 
-Each tab plays two items from `FX_DEMOS` in `build.py`. Effects, trails, clocks and sound packs are real footage of the game: `tools/record-fx.js` opens the built game in Chromium, sets the table up the way the Collection's "Try on the table" preview does, and saves every frame on a fake clock, so SwiftShader's slowness never shows (about 10 minutes a clip). Avatars and frames are the game's medal art, drawn on the page.
+Each tab plays two items from `FX_DEMOS` in `build.py`. Effects, trails, clocks and sound packs are real footage of the game: `tools/record-fx.js` opens the built game in Chromium, sets the table up the way the Collection's "Try on the table" preview does, and saves every frame on a fake clock, so SwiftShader's slowness never shows (two to five minutes a clip). Avatars and frames are the game's medal art, drawn on the page.
 
 ```sh
 python3 apps/web-prototype/build.py
