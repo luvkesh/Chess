@@ -687,6 +687,9 @@
     const follow = () => { if (state.settings.scheme === 'auto') applyScheme(true); };
     if (LIGHT_MQ.addEventListener) LIGHT_MQ.addEventListener('change', follow); else if (LIGHT_MQ.addListener) LIGHT_MQ.addListener(follow);
   }
+  // A slider is gold up to its knob: kit.css draws the fill from --fill, kept here in step with the value.
+  const sliderFill = (el) => el.style.setProperty('--fill', ((el.value - el.min) / ((el.max - el.min) || 1)) * 100 + '%');
+  document.addEventListener('input', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'range') sliderFill(e.target); });
   function applySettings() {
     const s = state.settings;
     applyScheme();
@@ -4078,6 +4081,7 @@
     if (m.querySelector('#s-labs')) m.querySelector('#s-labs').onclick = () => { m.close(); labsModal(); };
     show(cur, !!sec);
     const on = (id, ev, fn) => { const el = m.querySelector(id); if (el) el.addEventListener(ev, fn); };
+    m.querySelectorAll('input[type=range]').forEach(sliderFill);
     wireSchemeTiles(m, 's-scheme');
     m.querySelectorAll('input[name=q]').forEach((r) => r.addEventListener('change', () => { s.quality = r.value; applySettings(); save(); }));
     // A new language: Hindi brings Priya for the game calls; the coach voice stays. The menus redraw.
