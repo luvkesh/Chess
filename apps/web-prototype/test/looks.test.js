@@ -35,6 +35,23 @@ for (const it of catalog.items) {
   assert.ok(f[1].has(it.data[f[0]]), it.id + ': no ' + it.category + ' called ' + it.data[f[0]]);
   n++;
 }
+// Finished rooms (src/rooms3d.js, made by tools/room/): every pack belongs to a room of the game, is
+// whole, has a picture for its card, and stays within what a phone can take: 6 MB to fetch, 45 MB on
+// its graphics card, and few enough meshes (60 in view, which tools/room/check.js measures).
+const MESHES = path.join(__dirname, '../meshes');
+let finished = 0;
+for (const f of fs.readdirSync(MESHES).filter((x) => /^room-.*\.bin$/.test(x))) {
+  const id = f.slice(5, -4), b = fs.readFileSync(path.join(MESHES, f)), at = 8 + b.readUInt32LE(4);
+  assert.strictEqual(b.toString('latin1', 0, 4), 'CRM1', f + ' is not a room');
+  const h = JSON.parse(b.toString('utf8', 8, at)), blobs = [h.geo, ...Object.values(h.pics).map((p) => p.at)];
+  assert.ok(ROOMS.has(id) && h.id === id, f + ': no room called ' + h.id);
+  assert.strictEqual(at + Math.max(...blobs.map(([from, n]) => from + n)), b.length, f + ' is not whole');
+  assert.ok(b.length <= 6e6, f + ': ' + b.length + ' bytes to fetch');
+  assert.ok(h.memory[0] + h.memory[1] <= 45e6, f + ': ' + h.memory + ' bytes on the graphics card');
+  assert.ok(h.groups.length <= 75, f + ': ' + h.groups.length + ' meshes');
+  assert.ok(fs.existsSync(path.join(MESHES, 'room-' + id + '.webp')), f + ': no picture for its card (tools/room/card.js)');
+  finished++;
+}
 // Captures play one of five sequences by the piece taken: the queen's (4 s), two for a rook,
 // bishop or knight (2 s each) and two for a pawn (1 s each), and every one has its moment of impact.
 const scene = src('scene.js'), SCENES = keysOf(scene, 'SCENES');
@@ -115,4 +132,4 @@ for (const [name, ms] of [['STRIKES', 3000], ['STORMS', 10000]]) {
   }
   performance.now = realNow; delete g.THREE; Object.assign(g, keep);
 }
-console.log('looks ok:', n, 'catalog looks,', SETS.size, 'sets,', BOARDS.size, 'boards,', ROOMS.size, 'rooms');
+console.log('looks ok:', n, 'catalog looks,', SETS.size, 'sets,', BOARDS.size, 'boards,', ROOMS.size, 'rooms,', finished, 'of them finished');
