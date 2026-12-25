@@ -39,7 +39,7 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 | Code | this repo, `main` branch. Monorepo: see `README.md` |
 | Web game (single HTML file) | `apps/web-prototype` → `dist/chackmate.html` (committed; CI fails if stale) |
 | Story website | `apps/website` → `index.html` (committed; CI fails if stale) |
-| Shared style guide | `packages/style` (tokens, components, i18n rules, utilities) |
+| Shared style guide | `packages/style`: tokens (light and dark looks), components, the game's UI kit `kit.css`, i18n rules, utilities, and `guide/` (a page that draws every part in both looks) |
 | Engine, coach, puzzles | `packages/chess-core` (in-house engine, no Stockfish, no licence needed) |
 | Content (lessons, puzzles, catalog, translations, voice lines) | `packages/content` |
 | Game server (accounts, ratings, store) | `services/game-server` (built and tested, **not deployed**) |
@@ -106,13 +106,17 @@ check for both builds, the server tests, Docker and Unity core. Most important C
   (the website reads `CHACKLATE_PACKS`/`CHACKLATE_OFF` from the built game), and commits both.
 - **Every new string in all 10 languages** (section 5).
 - **One style guide**: no styles in `shell.html`/page templates, no fixed `style=""`, a token is
-  defined once, no byte-identical duplicate files (`packages/style/test/style.test.js`).
+  defined once, no colour written out in the game's stylesheets (only `tokens.css` holds colours),
+  every themed token has a light and a dark value, no byte-identical duplicate files
+  (`packages/style/test/style.test.js`).
 - **Voice clips must match their text**: changing a guide line, coach line or translation means
   re-recording it, or `voice.test.js`/`guide.test.js` fail.
 
 Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 27
 sizes × 10 languages: overlap, clipped text, sideways scroll), `tools/puzzle-flow.js`,
-`tools/button-contrast.js`, `test/online.e2e.js`.
+`tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and the contrast check in both
+looks (`--scheme=light`). The style guide page: `python3 packages/style/guide/build.py` writes
+`packages/style/guide/dist/style-guide.html` (not committed).
 
 **Merging (owner's standing approval):** PRs merge on their own once CI is green. The owner
 reviews the finished version. Exception: a chess-set PR merges only after the owner has seen a
@@ -139,6 +143,14 @@ These were each said, often several times. Treat them as requirements.
   icon or picture, CSS in the shared stylesheets, not in-page or inline. The owner picked the
   website's look for the gold button, gold lettering, card corners (22 px), small grey text and
   outline buttons everywhere; only the page background differs (game `#0d0806`, site `#120c0a`).
+- **Light and dark** (owner's ask of 25 Dec 2026: "Enhance the game's menus and UI UX significantly
+  in both light and dark mode entirely. Also it should all come from a CSS Styled guide. The same
+  should be used from onboarding onwards."). The game has two looks, set on `<html data-scheme>`
+  from Settings, Look (Light, Dark, Match device; new players match the device, older saves stay
+  dark) and asked once at first launch, before the placement offer. Every colour is a token in
+  `packages/style/tokens.css` with a value for each look; shared parts live in `kit.css` and the
+  screens' stylesheets only place them. The website stays dark and loads only tokens and
+  components.
 - Showcase demos use the **real renderer or real in-game clips**, never flat mock-ups.
 - Respect `prefers-reduced-motion`.
 - **Before every release, check desktop, iPad and a 390 px phone** for overlap, clipped text and

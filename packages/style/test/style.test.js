@@ -2,6 +2,8 @@
 // - the game page template carries no styles of its own; styles live in .css files
 // - the game's scripts set style="" only for values computed at run time
 // - colour, font and spacing tokens are defined once, in tokens.css
+// - the game's stylesheets take every colour from a token, and every colour token has a value
+//   in both looks, light and dark; every token they read is set somewhere
 // - no picture, sound or mesh is committed twice under a different name
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +16,7 @@ let failed = 0;
 const fail = (msg) => { failed++; console.error('FAIL ' + msg); };
 
 // 1. No styles in the page templates.
-for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index.html']) {
+for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index.html', 'packages/style/guide/index.html']) {
   const html = read(page);
   const blocks = html.match(/<style[^>]*>[\s\S]*?<\/style>/g) || [];
   for (const b of blocks) if (b.replace(/<\/?style[^>]*>/g, '').replace(/\/\*[A-Z]+\*\//g, '').trim()) fail(page + ' has styles in the page: move them to a .css file');
@@ -36,7 +38,7 @@ for (const f of scripts) {
 const tokens = new Set([...read('packages/style/tokens.css').matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 // The page background is deliberately different on the website (the user's choice, README).
 const PENDING = { 'apps/website/src/site.css': new Set(['--bg']) };
-for (const f of ['apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css', 'apps/website/src/site.css']) {
+for (const f of ['packages/style/kit.css', 'packages/style/guide/guide.css', 'apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css', 'apps/website/src/site.css']) {
   for (const m of read(f).matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:/g)) if (tokens.has(m[1]) && !(PENDING[f] && PENDING[f].has(m[1]))) fail(f + ' redefines the token ' + m[1] + ' (it lives in packages/style/tokens.css)');
 }
 
@@ -63,5 +65,41 @@ for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index
   }
 }
 
+// 6. The game's colours come from the tokens, so both looks reach every part: no colour is written
+// out in these stylesheets (a picture inside url() may draw with its own colours).
+const COLOURED = ['packages/style/components.css', 'packages/style/kit.css', 'packages/style/utilities.css', 'packages/style/i18n.css', 'packages/style/guide/guide.css', 'apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css'];
+const NAMED = /\b(white|black|red|green|blue|yellow|orange|purple|pink|brown|gr[ae]y|silver|gold|ivory|beige|wheat|tan|maroon|navy|teal|crimson)\b/;
+for (const f of COLOURED) {
+  // comments and pictures blanked out character for character, so line numbers stay true
+  const blank = (c) => c.replace(/[^\n]/g, ' ');
+  const css = read(f).replace(/\/\*[\s\S]*?\*\//g, blank).replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, blank).replace(/var\(--[\w-]+/g, blank);
+  for (const d of css.matchAll(/(^|[;{}])\s*([\w-]+)\s*:([^;{}]*)(?=[;}])/g)) {   // a declaration ends at ; or }, a selector at {
+    if (d[2].startsWith('--')) continue;
+    const lit = d[3].match(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(\s*[\d.]/i) || (!/mask/.test(d[2]) && d[3].match(NAMED));
+    if (lit) fail(f + ':' + (css.slice(0, d.index).split('\n').length + (d[0].match(/^[;{}]?\s*/)[0].split('\n').length - 1)) + ' writes the colour ' + lit[0] + ' in ' + d[2] + ': use a token from packages/style/tokens.css (add one, with a dark and a light value)');
+  }
+}
+
+// 7. Two looks: every token the dark look sets, the light look sets too, and the other way round.
+const tokcss = read('packages/style/tokens.css').replace(/\/\*[\s\S]*?\*\//g, '');
+const block = (sel) => { const at = tokcss.indexOf(sel + ' {'); if (at < 0) { fail('tokens.css has no ' + sel + ' block'); return new Set(); } const body = tokcss.slice(at, tokcss.indexOf('\n}', at)); return new Set([...body.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])); };
+const dark = block(':root, [data-scheme="dark"]'), light = block('[data-scheme="light"]');
+for (const k of dark) if (!light.has(k)) fail('tokens.css: ' + k + ' has a dark value but no light one');
+for (const k of light) if (!dark.has(k)) fail('tokens.css: ' + k + ' has a light value but no dark one');
+
+// 8. Every var(--x) the game's stylesheets read is set somewhere: in a stylesheet, or by a script
+// (style.setProperty, or a computed style="--x: ..."). A token that is not there draws nothing.
+const sheets = COLOURED.concat('packages/style/tokens.css', 'apps/website/src/site.css');
+const set = new Set(sheets.flatMap((f) => [...read(f).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
+const code = scripts.map((f) => read('apps/web-prototype/src/' + f)).join('\n') + read('apps/web-prototype/src/shell.html');
+for (const m of code.matchAll(/['"`;\s{](--[\w-]+)\s*:|setProperty\(\s*['"](--[\w-]+)/g)) set.add(m[1] || m[2]);
+let reads = 0;
+for (const f of COLOURED) {
+  for (const m of read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(\s*(--[\w-]+)\s*(,)?/g)) {
+    reads++;
+    if (!m[2] && !set.has(m[1])) fail(f + ' reads ' + m[1] + ', which nothing sets');
+  }
+}
+
 if (failed) { console.error(failed + ' style guide problem(s)'); process.exit(1); }
-console.log('style guide: page has no styles, ' + tokens.size + ' tokens defined once, ' + files.length + ' asset files with no copies');
+console.log('style guide: page has no styles, ' + tokens.size + ' tokens defined once, ' + dark.size + ' in both looks, no colour written out in ' + COLOURED.length + ' stylesheets, ' + reads + ' token reads all set, ' + files.length + ' asset files with no copies');
