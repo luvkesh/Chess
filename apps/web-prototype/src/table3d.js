@@ -181,7 +181,7 @@ function ChacklateTable(THREE, rooms, o) {
   const PAGE = [
     ['#include <common>', `#include <common>
       ${TWO}
-      uniform vec4 uWood, uMetal; varying vec2 vMade; float mGold, mCloth, shade;`],
+      uniform vec4 uWood, uMetal; centroid varying vec2 vMade; float mGold, mCloth, shade;`],
     ['#include <map_fragment>', `
       vec3 c = texture2D(map, vMapUv).rgb; vec2 q = TWO(texture2D(roughnessMap, vRoughnessMapUv)); c *= c * vMade.x; shade = q.y * q.y;
       mGold = smoothstep(0.64, 0.83, q.x); mCloth = 1.0 - smoothstep(0.07, 0.15, q.x);
@@ -202,7 +202,7 @@ function ChacklateTable(THREE, rooms, o) {
       outgoingLight += mCloth * diffuseColor.rgb * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5) * 1.6 * reflectedLight.indirectDiffuse;
       #include <opaque_fragment>`],
   ];
-  const PAGE_CORNERS = [['#include <common>', '#include <common>\nattribute vec4 made; varying vec2 vMade;'], ['#include <uv_vertex>', '#include <uv_vertex>\nvMade = made.xy;']];
+  const PAGE_CORNERS = [['#include <common>', '#include <common>\nattribute vec4 made; centroid varying vec2 vMade;'], ['#include <uv_vertex>', '#include <uv_vertex>\nvMade = made.xy;']];
   function pageSkin(tex) {
     const none = () => ({ value: new THREE.Vector4(0, 0, 0, 0) }), u = { uWood: none(), uMetal: none() };
     const m = new THREE.MeshStandardMaterial({ map: tex.colour, normalMap: tex.turn, roughnessMap: tex.polish, roughness: 1, metalness: 1 });

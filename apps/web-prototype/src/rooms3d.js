@@ -156,13 +156,15 @@ function ChacklateRooms(THREE, renderer, o) {
   const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
   const NOISE = `float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }`;
+  // (centroid: at the rim of a thin triangle a pixel's middle can lie far outside it, and light carried on
+  // to there came out a thousand times too bright)
   const VERT = `attribute vec2 aN; attribute vec4 aT;
     uniform vec3 uB0, uB1; uniform vec4 uUv; uniform float uTk, uTime, uSway, uWater;
-    varying vec2 vUv; varying vec3 vN, vW; varying vec4 vT;
+    varying vec2 vUv; varying vec3 vN, vW; centroid varying vec4 vT;
     #ifdef LMAP
       attribute vec2 aL; varying vec2 vL;
     #else
-      attribute vec4 aE, aD; varying vec3 vE; varying vec4 vD;
+      attribute vec4 aE, aD; centroid varying vec3 vE; centroid varying vec4 vD;
     #endif
     void main() {
       vec4 w = modelMatrix * vec4(uB0 + position * uB1, 1.0);
@@ -189,11 +191,11 @@ function ChacklateRooms(THREE, renderer, o) {
   // what every surface of the room is drawn with
   const FRAG = `uniform sampler2D tC, tN, tR, tL, tD; uniform samplerCube tE;
     uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater;
-    varying vec2 vUv; varying vec3 vN, vW; varying vec4 vT;
+    varying vec2 vUv; varying vec3 vN, vW; centroid varying vec4 vT;
     #ifdef LMAP
       varying vec2 vL;
     #else
-      varying vec3 vE; varying vec4 vD;
+      centroid varying vec3 vE; centroid varying vec4 vD;
     #endif
     #ifdef ASTC
       #define TWO(t) (t).ra

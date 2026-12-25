@@ -689,6 +689,14 @@ function ChacklateScene(canvas, options) {
   });
   const contactGeo = new THREE.PlaneGeometry(1, 1); contactGeo.rotateX(-Math.PI / 2);
   const contactMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.8 });
+  // the contact shadows of all pieces are drawn as one mesh
+  const contacts = new THREE.InstancedMesh(contactGeo, contactMat, 64), standing = new Set(), contactM = new THREE.Matrix4();
+  contacts.frustumCulled = false; contacts.renderOrder = 2; fxGroup.add(contacts);
+  function layContacts() {
+    let n = 0;
+    for (const { contact: c } of standing) if (c.r && n < 64) contacts.setMatrixAt(n++, contactM.makeScale(c.r, 1, c.r).setPosition(c.x, c.y, c.z));
+    contacts.count = n; contacts.instanceMatrix.needsUpdate = true;
+  }
   // A set whose figures are already posed in the model (riders on camels, horses and elephants
   // standing side on) is not turned again: its knights and bishops stand like the other pieces.
   // A set made to be seen from the front (face: 'viewer': the sculpted sets, true 3D figures
@@ -718,11 +726,11 @@ function ChacklateScene(canvas, options) {
     obj.traverse((m) => { m.layers.enable(REFLECT); });
     s.obj = obj;
     pieceGroup.add(obj);
-    if (!s.contact) { s.contact = new THREE.Mesh(contactGeo, contactMat); s.contact.renderOrder = 2; fxGroup.add(s.contact); }
+    if (!s.contact) { s.contact = { r: 0, x: 0, y: 0, z: 0 }; standing.add(s); }
     s.placed = '';
     placeSprite(s);
   }
-  function dropSprite(s) { if (s.obj) pieceGroup.remove(s.obj); if (s.contact) fxGroup.remove(s.contact); s.obj = null; s.contact = null; dirtyShadows(); }
+  function dropSprite(s) { if (s.obj) pieceGroup.remove(s.obj); standing.delete(s); s.obj = null; s.contact = null; dirtyShadows(); }
   const poseQ = new THREE.Quaternion(), poseV = new THREE.Vector3();
   function placeSprite(s) {
     const o = s.obj;
@@ -743,7 +751,7 @@ function ChacklateScene(canvas, options) {
       o.position.set(P.p[0] + poseV.x, base + P.p[1] + poseV.y, P.p[2] + poseV.z);
       o.quaternion.copy(poseQ);
       o.scale.setScalar(1);
-      if (s.contact) s.contact.visible = false;
+      if (s.contact) s.contact.r = 0;
       return;
     }
     o.position.set(s.x, base + lift + Math.sin(Math.abs(s.tilt)) * 0.3 * s.scale, s.z);
@@ -752,11 +760,9 @@ function ChacklateScene(canvas, options) {
     // squash flattens a piece (melting, a bounce); below zero it stretches tall
     if (q) o.scale.set(s.scale * (1 + q * 0.6), s.scale * (1 - q), s.scale * (1 + q * 0.6)); else o.scale.setScalar(s.scale);
     if (s.contact) {
-      const r = (kindOf(s.piece) === 1 ? 0.62 : 0.78) * s.scale * (1 + lift * 0.8);
-      s.contact.scale.set(r, 1, r);
-      s.contact.position.set(s.x, base + 0.004, s.z);
-      s.contact.visible = !s.tilt && Math.abs(s.bow || 0) < 0.3;
-      s.contact.material = contactMat;
+      const flat = !s.tilt && Math.abs(s.bow || 0) < 0.3;
+      s.contact.r = flat ? (kindOf(s.piece) === 1 ? 0.62 : 0.78) * s.scale * (1 + lift * 0.8) : 0;
+      s.contact.x = s.x; s.contact.y = base + 0.004; s.contact.z = s.z;
     }
   }
 
@@ -2201,6 +2207,7 @@ function ChacklateScene(canvas, options) {
     drawClock();
     uploadParticles(now);
     const lent = EL && EL.active() ? lendLights() : null;
+    layContacts();
     // finished pieces that stand large in the picture show their fine shape; their blurred mirror images never do
     if (TB) TB.levels(pieceGroup, null);
     renderReflection();
