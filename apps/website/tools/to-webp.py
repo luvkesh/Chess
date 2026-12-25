@@ -41,6 +41,15 @@ for png in sorted((here / 'out').glob('*.png')):
         # picture until its live 3D starts (or instead of it without WebGL); drawn at 960 x 720
         im.resize((480, 360), Image.LANCZOS).save(img / (png.stem + '.webp'), quality=72, method=6)
         continue
+    if png.stem.startswith('ic-rank-'):
+        # the rank emblems: the piece alone on a clear ground, cut to a square round it, shown at up to 120 px
+        box = im.getbbox()
+        side = max(box[2] - box[0], box[3] - box[1]) + 24
+        cx, cy = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+        im = im.crop((cx - side // 2, cy - side // 2, cx - side // 2 + side, cy - side // 2 + side))
+        im.resize((240, 240), Image.LANCZOS).save(img / (png.stem + '.webp'), quality=84, method=6)
+        print(png.stem)
+        continue
     if png.stem.startswith('set-'):
         im = im.crop((70, 50, 570, 480))                     # the pedestal, without the empty margins
         im.save(img / (png.stem + '.webp'), quality=82, method=6)

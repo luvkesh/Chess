@@ -69,7 +69,9 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 
 **Claude-only previews (will not carry over):** the game and website were also published as
 claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB website page). Those
-limits shaped some code (packs served as `.wasm`, voice as base64 `bundle/*.txt` parts). On
+limits shaped some code (packs served as `.wasm`, the game's voice as base64 `bundle/*.txt` parts,
+the website's voices as raw `audio/*/part-*.wasm` parts, and `build.py --preview D --max-mib 256`,
+which leaves out the finished rooms the website's story does not stand in once it would pass 256 MB). On
 Cloudflare Pages the limits are 20,000 files and 25 MiB a file, so files over 25 MiB are left out
 when deploying (the priya, dev and nicole voice MP3s). Those three are served instead from the R2
 bucket `chackmate-voices` at `https://voices.chacklate.com/voice/<id>-<hash>.mp3`: `encode.js`

@@ -28,6 +28,8 @@ python3 apps/website/build.py --preview /tmp/site  # stand-alone copy (index, pr
 
 The modelled piece sets load their meshes from `meshes/<pack>.txt` beside the page (the game's `apps/web-prototype/meshes`). `--preview` copies the packs; a served site must host them there too, or those sets fall back to their coded pieces. The finished rooms (the game's `src/rooms3d.js`) come the same way, as `meshes/room-<id>.wasm`, and fall back to their coded rooms.
 
+Rooky's pitches in other languages and the characters' voices go beside the page as their own bytes joined into a few parts (`audio/<lang>/part-<n>.wasm`, `audio/voices/<lang>.wasm`; the page plays a clip as its bytes of a part), since the Claude preview's host caps how many files a page may serve. That host also takes 256 MiB a version: build its copy with `--max-mib 256`. Should the copy outgrow that as more finished rooms arrive, the build leaves out the finished rooms the story does not stand in, largest first (they show as the game draws them without their pack), and keeps the three it does: the hero's, the Grand Cocoa Salon of the puzzles and the first world's. The story site's copy (`deploy/stage.py`) is built without it and keeps every room.
+
 ## New pictures
 
 The era pictures are rendered from the game itself, so they always match it. After changing a set, board or room, rebuild the game and run:
@@ -38,7 +40,7 @@ python3 apps/website/tools/to-webp.py                 # into img/
 python3 apps/website/build.py
 ```
 
-`shoot.js` sets `window.__SHOT`, hides the menus and uses the table directly: the home-screen camera with the board pushed down (`hero`), `__view.snapshot` for the set on its pedestal, and the black gold-and-silver knight alone for the crest (`to-webp.py` puts it on the ruby disc). Keep each picture under about 140 KB; the whole page is about 8 MB, of which the pictures are about 4 MB and the 3D renderer about 1.1 MB.
+`shoot.js` sets `window.__SHOT`, hides the menus and uses the table directly: the home-screen camera with the board pushed down (`hero`, for each era and for the Grand Cocoa Salon, the room every player starts in: `salon`), `__view.snapshot` for the set on its pedestal, the black gold-and-silver knight alone for the crest (`to-webp.py` puts it on the ruby disc), and the rank emblems of the Progress chapter's rank road (`ranks`: the starting set's white piece of each rank in its first step's bronze, the Grandmaster in gold, as the game's `rankEmblem` draws them). Re-shoot `ranks` when the starting set changes. Keep each picture under about 140 KB; the whole page is about 8 MB, of which the pictures are about 4 MB and the 3D renderer about 1.1 MB.
 
 The icons are rendered the same way, from `ICONS` in `tools/icons3d.js` (the shapes, their materials and the camera's angle for each):
 
