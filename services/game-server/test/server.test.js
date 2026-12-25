@@ -937,11 +937,13 @@ test('the game\'s other recordings and its mesh packs are served beside the page
     // A pack is served from the build (dist/meshes/<pack>.wasm) or, without one, from meshes/<pack>.bin.
     const pack = fs.readdirSync(path.join(__dirname, '../../../apps/web-prototype/meshes')).find((f) => /^[a-z0-9-]+\.bin$/.test(f));
     want.push('/meshes/' + pack.replace(/\.bin$/, '.wasm'));
+    // A finished room brings a picture for its card.
+    want.push('/meshes/room-salon.webp');
     assert.ok(want.length >= 4, 'found recordings to ask for');
     for (const p of want) {
       const r = await fetch('http://127.0.0.1:' + port + p);
       assert.strictEqual(r.status, 200, p);
-      assert.match(r.headers.get('content-type'), p.endsWith('.mp3') ? /audio\/mpeg/ : p.endsWith('.wasm') ? /application\/wasm/ : /json/, p);
+      assert.match(r.headers.get('content-type'), p.endsWith('.mp3') ? /audio\/mpeg/ : p.endsWith('.wasm') ? /application\/wasm/ : p.endsWith('.webp') ? /image\/webp/ : /json/, p);
       await r.arrayBuffer();
     }
     for (const p of ['/meshes/../src/server.js', '/guide/../../package.json', '/rooky/%2e%2e/x.mp3', '/tale/egypt', '/meshes/x.wasm']) {

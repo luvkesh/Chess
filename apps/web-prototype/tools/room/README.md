@@ -36,6 +36,9 @@ Finished so far: `salon` (Grand Cocoa Salon) and `nile` (Giza Plateau).
 | `env.js` | takes the reflections in the game itself, so the pack must have been built once before | `env.f32`, `envtable.f32` |
 | `card.js` | takes the picture of its card, `meshes/room-<id>.webp` | |
 
+After that, build the game and the website; the website's own pictures of the room come from
+`apps/website/tools/shoot.js` (README there).
+
 Never run `layout.js` for a room between its bake and its `write.py`: the light belongs to that layout.
 
 Python needs numpy and Pillow, the modelled parts Blender's Python (bpy 5), the bakers g++ with OpenMP.

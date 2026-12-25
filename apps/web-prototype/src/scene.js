@@ -3079,7 +3079,14 @@ function ChacklateScene(canvas, options) {
       if (asp) aspect = asp;
       const nth = ++asked;
       if (sp.kind === 'room' && !sp.made && finished(sp.room)) {
-        // the picture on its card stays up until the finished room and its pieces are in
+        // the picture on its card stays up until the finished room and its pieces are in; on a stage that
+        // goes from item to item (the website's) the one before steps aside for that picture
+        if (built) {
+          if (loop) { cancelAnimationFrame(loop); loop = 0; }
+          drop(built); built = null; stageScene.clear();
+          r.setClearColor(0x000000, 0); r.clear();   // (a room's own backdrop colour would stay set)
+          shown = false; host.classList.remove('live');
+        }
         Promise.all([RF.load(sp.room, coarse ? 1 : 0)].concat(setsOf(sp).map((x) => P.pending(x) && P.ready(x)))).then(([kit]) => {
           if (stopped || nth !== asked) return;
           show(kit ? Object.assign({}, sp, { made: RF.make(kit, W.ROOMS[sp.room]) }) : sp);

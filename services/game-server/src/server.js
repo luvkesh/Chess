@@ -309,10 +309,11 @@ function createServer(opts) {
     // Everything else the game fetches beside the page: guide lines, item pitches and era stories in
     // other languages (guide/es/<key>.mp3, pitch/hi/..., tale/<era>/..., tale/fr/<era>/...), lesson
     // words in other languages (words/es/rooky/...), Rooky's lines in each coach voice
-    // (rooky/<voice>/<key>.mp3 and rooky/index.json), and the chess sets' mesh packs from the game's
-    // build (meshes/<pack>.wasm or .txt). Folder names are letters, digits and '-' only, so no '..'.
+    // (rooky/<voice>/<key>.mp3 and rooky/index.json), and the chess sets' and rooms' packs from the
+    // game's build (meshes/<pack>.wasm or .txt; meshes/room-<id>.webp is a room's picture). Folder
+    // names are letters, digits and '-' only, so no '..'.
     const am = url.pathname.match(/^\/(guide|pitch|tale|words|rooky)\/((?:[a-z0-9-]+\/){0,3}[a-z0-9][a-z0-9.-]*\.(mp3|json))$/);
-    const mm = !am && url.pathname.match(/^\/meshes\/([a-z0-9][a-z0-9_-]*\.(wasm|txt))$/);
+    const mm = !am && url.pathname.match(/^\/meshes\/([a-z0-9][a-z0-9_-]*\.(wasm|txt|webp))$/);
     if ((am || mm) && (req.method === 'GET' || req.method === 'HEAD')) {
       let af = am ? path.join(PUBLIC, am[1], am[2]) : path.join(ROOT, 'apps/web-prototype/dist/meshes', mm[1]);
       let st = fs.statSync(af, { throwIfNoEntry: false });
@@ -320,7 +321,7 @@ function createServer(opts) {
       // build.py copies meshes/<pack>.bin to dist/meshes/<pack>.wasm and .txt packs as they are.
       if (!st && mm) { af = path.join(ROOT, 'apps/web-prototype/meshes', mm[1].replace(/\.wasm$/, '.bin')); st = fs.statSync(af, { throwIfNoEntry: false }); }
       if (st && st.isFile()) {
-        const type = { mp3: 'audio/mpeg', json: 'application/json', wasm: 'application/wasm', txt: 'text/plain; charset=utf-8' }[am ? am[3] : mm[2]];
+        const type = { mp3: 'audio/mpeg', json: 'application/json', wasm: 'application/wasm', txt: 'text/plain; charset=utf-8', webp: 'image/webp' }[am ? am[3] : mm[2]];
         res.writeHead(200, Object.assign({ 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-cache' }, SECURITY_HEADERS));
         return req.method === 'HEAD' ? res.end() : pipeFile(res, af);
       }

@@ -328,8 +328,9 @@ Two rooms are finished this way, the Grand Cocoa Salon and Giza; the other 46 ar
 of `world3d.js`, and the owner decides whether and in which order they follow. Every finished room keeps
 within 150,000 triangles and 60 meshes in view, 45 MB on the graphics card and 6 MB to fetch
 (`test/looks.test.js`), and its board reads at 3 to 1 or better from the seat (`tools/room/check.js`).
-The owner sees pictures of a room before it goes live. The website still shows the coded rooms: its
-page carries no `rooms3d.js`.
+The owner sees pictures of a room before it goes live. The website shows the same finished rooms (its
+Worlds chapter and the Collect showroom load the same packs), so a new one also needs its website
+pictures: `shoot.js <era>` for an era's room and `shoot.js items room.<id>.v1`, then `to-webp.py`.
 
 ## 8. Characters
 

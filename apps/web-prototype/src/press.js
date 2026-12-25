@@ -189,14 +189,17 @@ function ChacklatePress(target, only) {
 
   // pic: an ImageBitmap, image or canvas. o.srgb: its colours are sRGB (smaller copies are averaged in
   // light, not in code values); o.bands: two grey bands, pressed as two channels; o.levels: how many
-  // sizes to make, each half the one before (all of them when left out); o.skip drops that many of the
-  // largest ones (weak devices).
+  // sizes to make, each half the one before (all of them when left out); o.skip drops up to that many of
+  // the largest ones (weak devices).
   async function run(pic, o) {
     o = o || {};
     if (!open()) throw new Error('press: no context');
     clearTimeout(idle);
     const W = pic.width, H = o.bands ? pic.height / 2 : pic.height, full = Math.floor(Math.log2(Math.max(W, H))) + 1;
-    const skip = Math.min(o.skip || 0, full - 3), levels = Math.min(full, (o.levels || full) + skip);
+    // (the largest size kept has to be a multiple of 4 each way, or a graphics card refuses the picture)
+    let skip = Math.min(o.skip || 0, full - 3);
+    while (skip && ((W >> skip) % 4 || (H >> skip) % 4)) skip--;
+    const levels = Math.min(full, (o.levels || full) + skip);
     const fb = gl.createFramebuffer(), rb = gl.createRenderbuffer();
     let src;
     if (o.bands) {

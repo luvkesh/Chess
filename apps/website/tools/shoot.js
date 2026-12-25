@@ -62,6 +62,8 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
         w.setInsets(v.ins, true);
         if (v.attract) w.setAttract(true, true); else w.setView('white', v.view, true);
       }, [e, v]);
+      // the room's finished version, where it has one, comes in a pack of its own
+      await page.evaluate(() => window.__view.roomReady());
       // a snapshot waits for a modelled set's pack, so the table's own pieces are in by the screenshot
       await page.evaluate((set) => window.__view.snapshot({ kind: 'piece', set, type: 'p', side: 'w' }, 64, 64), e.set);
       await page.waitForTimeout(3500);
