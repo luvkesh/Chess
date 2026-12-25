@@ -1,0 +1,18 @@
+azimuth -118
+height 1.4
+power 25
+dust 0.45
+cover 0.26
+thick 13
+size 0.55
+tower 1.1
+ragged 1.2
+comb 0.42
+rich 0.4
+seed 71
+under 0.95 0.62 0.50
+samples 4
+wide 4096
+turn 0
+room 1.1
+belt 0.78 0.88 1.70 2.6 1.45 1.62 14
