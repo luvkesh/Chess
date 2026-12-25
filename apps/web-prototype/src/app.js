@@ -3496,7 +3496,7 @@
     }
     if (it.category === 'avatar') return '<img class="port" src="' + medal(d.art, d.from, d.to) + '" alt="">';
     if (it.category === 'frame') return avatarHtml(big ? 'xl' : 'lg', PG.equipped(state.progress, 'avatar').id, it.id);
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="cover" src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="cover fx" src="' + fxArt(it) + '" alt="">';
     if (it.category === 'clock') return '<img class="cover" src="' + ART.clockUri(d) + '" alt="">';
     return '<img class="cover" src="' + soundArt(d.pack) + '" alt="">';
   }
@@ -3912,7 +3912,7 @@
     if (it.category === 'pieces' || it.category === 'board' || it.category === 'room') return itemArt(it);
     if (it.category === 'frame') return ART.frameUri(it.id) ? '<img src="' + ART.frameUri(it.id) + '" alt="">' : '<span class="ringdot" style="background:' + d.ring + '"></span>';
     if (it.category === 'clock') return '<img src="' + ART.clockUri(d) + '" alt="">';
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="fx" src="' + fxArt(it) + '" alt="">';
     return icon(CAT_ICON[it.category] || 'star');
   }
   SCREENS.season = function () {

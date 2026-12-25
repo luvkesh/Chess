@@ -3,7 +3,7 @@
 // - the game's scripts set style="" only for values computed at run time
 // - colour, font and spacing tokens are defined once, in tokens.css
 // - the game's stylesheets take every colour from a token, and every colour token has a value
-//   in both looks, light and dark
+//   in both looks, light and dark; every token they read is set somewhere
 // - no picture, sound or mesh is committed twice under a different name
 const fs = require('fs');
 const path = require('path');
@@ -87,5 +87,19 @@ const dark = block(':root, [data-scheme="dark"]'), light = block('[data-scheme="
 for (const k of dark) if (!light.has(k)) fail('tokens.css: ' + k + ' has a dark value but no light one');
 for (const k of light) if (!dark.has(k)) fail('tokens.css: ' + k + ' has a light value but no dark one');
 
+// 8. Every var(--x) the game's stylesheets read is set somewhere: in a stylesheet, or by a script
+// (style.setProperty, or a computed style="--x: ..."). A token that is not there draws nothing.
+const sheets = COLOURED.concat('packages/style/tokens.css', 'apps/website/src/site.css');
+const set = new Set(sheets.flatMap((f) => [...read(f).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
+const code = scripts.map((f) => read('apps/web-prototype/src/' + f)).join('\n') + read('apps/web-prototype/src/shell.html');
+for (const m of code.matchAll(/['"`;\s{](--[\w-]+)\s*:|setProperty\(\s*['"](--[\w-]+)/g)) set.add(m[1] || m[2]);
+let reads = 0;
+for (const f of COLOURED) {
+  for (const m of read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(\s*(--[\w-]+)\s*(,)?/g)) {
+    reads++;
+    if (!m[2] && !set.has(m[1])) fail(f + ' reads ' + m[1] + ', which nothing sets');
+  }
+}
+
 if (failed) { console.error(failed + ' style guide problem(s)'); process.exit(1); }
-console.log('style guide: page has no styles, ' + tokens.size + ' tokens defined once, ' + dark.size + ' in both looks, no colour written out in ' + COLOURED.length + ' stylesheets, ' + files.length + ' asset files with no copies');
+console.log('style guide: page has no styles, ' + tokens.size + ' tokens defined once, ' + dark.size + ' in both looks, no colour written out in ' + COLOURED.length + ' stylesheets, ' + reads + ' token reads all set, ' + files.length + ' asset files with no copies');

@@ -407,6 +407,7 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 .item .sw img.port { width: 108px; height: 108px; filter: drop-shadow(0 10px 18px rgb(var(--shadow-rgb) / 0.55)); }
 .item .sw .fx { font-size: 44px; filter: drop-shadow(0 6px 14px rgb(var(--shadow-rgb) / 0.6)); }
 .item .sw::after { content: ""; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(180deg, transparent, rgb(var(--shade-rgb) / 0.75)); pointer-events: none; }
+.item .sw:has(> img.fx)::after { background: linear-gradient(180deg, transparent, var(--fx-fade)); }   /* an effect keeps its night stage clear */
 .item .rar { position: absolute; top: 10px; right: 10px; z-index: 2; font: 600 10px/1 var(--caps); letter-spacing: 0.18em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: rgb(var(--shade-rgb) / 0.7); border: 1px solid currentColor; }
 .rar.common { color: var(--rar-common); } .rar.rare { color: var(--rar-rare); } .rar.epic { color: var(--rar-epic); } .rar.legendary { color: var(--gold-2); }
 .item .ib { padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }

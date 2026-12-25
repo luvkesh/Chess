@@ -86,6 +86,8 @@ screen's layout).
   `i18n.css`, `guide/guide.css`, `src/game.css`, `src/menu.css`) take every colour from a token. A
   picture inside `url()` may draw with its own colours, and a mask may use black.
 - **Both looks.** Every token the dark look sets, the light look sets too, and the other way round.
+- **Every token read is set.** A `var(--x)` without a fallback must name a token or a variable a
+  stylesheet or script sets (a slider's `--fill`, say); a name that nothing sets draws nothing.
 - **One file per picture.** The same picture, sound or mesh is committed once and referenced by
   both apps (for example the crest: `apps/web-prototype/src/crest.webp`, inlined by both builds;
   the mesh packs: `apps/web-prototype/meshes/`, copied to `dist/` by the build, not committed
