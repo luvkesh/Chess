@@ -146,6 +146,8 @@ function ChacklateProgress(catalog, extras) {
       trainers: {},   // skill trainers: { id: { best, rounds, log: [{ d, s }] } }
       mates: {},      // checkmate in N puzzles: { N: { solved: [ids], log: [{ d, n, ok }] } }
       mistakes: [],   // moments from the player's own reviewed games, for Retry mistakes
+      stars: {},      // three stars per animal friend and era champion: { 'friend:3': [1, 0, 1], 'champ:egypt': [...] }
+      trophies: {},   // Golden Rematch wins: { era: date }
       perf: { r: 0, n: 0, games: [] },   // performance over time (see perfGame)
     };
   }
@@ -224,6 +226,8 @@ function ChacklateProgress(catalog, extras) {
     out.mates = recs(s.mates);
     for (const r of Object.values(out.mates)) { r.solved = arr(r.solved); r.log = objs(r.log); }
     out.mistakes = arr(s.mistakes).slice(0, MISTAKES_KEPT);
+    out.stars = {}; for (const [k, v] of Object.entries(obj(s.stars) ? s.stars : {})) if (Array.isArray(v)) out.stars[k] = [0, 1, 2].map((i) => (v[i] ? 1 : 0));
+    out.trophies = o(s.trophies);
     out.perf = o(s.perf, d.perf);
     // a damaged entry (no time, no result, no rating) would draw NaN on the charts: it is dropped
     out.perf.games = objs(out.perf.games).filter((e) => Number.isFinite(e.t) && e.res in { w: 1, d: 1, l: 1 } && Number.isFinite(e.r) && e.r >= 100).slice(-PERF_KEEP);
@@ -339,7 +343,10 @@ function ChacklateProgress(catalog, extras) {
     for (const [id, v] of Object.entries(mine.seasons || {})) { const add = v - ((b.seasons || {})[id] || 0); if (add > 0) out.seasons[id] = (out.seasons[id] || 0) + add; }
     out.bought = [...new Set([...theirs.bought, ...mine.bought])];
     out.kept = [...new Set([...(theirs.kept || []), ...(mine.kept || [])])];
-    for (const k of ['lessons', 'achievements', 'granted', 'openings', 'dojo', 'trainers', 'variantLessons']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    for (const k of ['lessons', 'achievements', 'granted', 'openings', 'dojo', 'trainers', 'variantLessons', 'trophies']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    // stars: every star either tab earned
+    out.stars = Object.assign({}, theirs.stars);
+    for (const [k, v] of Object.entries(mine.stars || {})) { const o2 = out.stars[k] || [0, 0, 0]; out.stars[k] = [0, 1, 2].map((i) => (v[i] || o2[i] ? 1 : 0)); }
     // a line or an endgame played in both tabs keeps the better record of the two
     for (const id in mine.openings || {}) {
       const a = mine.openings[id], b = theirs.openings && theirs.openings[id];
@@ -527,9 +534,39 @@ function ChacklateProgress(catalog, extras) {
     state.history.unshift({ date: new Date(now || Date.now()).toISOString(), mode: g.mode, level: g.level, result: g.won ? 'win' : g.drawn ? 'draw' : g.lost ? 'loss' : '-', reason: g.reason, plies: g.plies, pgn: g.pgn || '', start: g.startFen, ucis: g.ucis || [], color: g.color, variant: variant || undefined });
     state.history = state.history.slice(0, 30);
     out.perf = variant ? null : perfGame(state, g, now);
+    if (g.mode === 'ai' && !variant && !g.dojo && !g.custom && g.won && g.plies >= 6) starsEarned(state, g, now, out);
     touchStreak(state, now ? new Date(now) : undefined, out);
     return out;
   }
+
+  // ------------------------------------------------------------ stars
+  // Three stars against every animal friend and every era champion: a win; a win with no undo and
+  // no hint; a win in STAR_MOVES moves or fewer. Each new star brings XP. Three stars on a champion
+  // open its Golden Rematch (the other colour, no undo or hint, a level stronger where the plan
+  // allows); winning it puts the champion's gold trophy on the Profile.
+  const STAR_MOVES = 30, STAR_XP = 25, GOLDEN = { xp: 200, coins: 150 };
+  const starKey = (g) => (g.champion && g.era ? 'champ:' + g.era : 'friend:' + (g.level || 0));
+  const starsOf = (state, key) => ((state.stars || {})[key] || [0, 0, 0]).slice();
+  function starsEarned(state, g, now, out) {
+    if (!state.stars) state.stars = {};
+    const key = starKey(g), had = starsOf(state, key);
+    const met = [1, !(g.undos || g.hints) ? 1 : 0, Math.ceil(g.plies / 2) <= STAR_MOVES ? 1 : 0];
+    const got = [0, 1, 2].filter((i) => met[i] && !had[i]);
+    const now3 = [0, 1, 2].map((i) => (had[i] || met[i] ? 1 : 0));
+    state.stars[key] = now3;
+    out.stars = { key, have: now3, got, met };
+    if (got.length) grant(state, STAR_XP * got.length, out);
+    if (g.champion && g.era && got.length && now3.every(Boolean)) out.goldenOpen = g.era;
+    if (g.golden && g.era && !(g.undos || g.hints) && !(state.trophies || {})[g.era]) {
+      if (!state.trophies) state.trophies = {};
+      state.trophies[g.era] = PG_today(now);
+      out.trophy = g.era;
+      grant(state, GOLDEN.xp, out);
+      earn(state, 'golden', GOLDEN.coins, { now }, out);
+    }
+  }
+  const goldenOpen = (state, era) => starsOf(state, 'champ:' + era).every(Boolean);
+  const starTotal = (state) => Object.values(state.stars || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
 
   // ------------------------------------------------------------ performance over time
   // Kept on the device only, like the rest of progress: one small entry per finished chess game
@@ -1057,7 +1094,7 @@ function ChacklateProgress(catalog, extras) {
   }
 
   return { SUITES, suiteOf, COIN_NAME, COIN_ONE, COINS, COIN_REACH, COIN_PRICE, earn, dailyBonus, coinPrice, coinOffer, buyWithCoins,
-    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, RANKS, rankAt, ROAD_END, STAR_EVERY, LEVEL_GIFT, levelGift, nextReward, winXp, fresh, migrate, mergeTabs, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
+    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, STAR_MOVES, STAR_XP, GOLDEN, starsOf, goldenOpen, starTotal, RANKS, rankAt, ROAD_END, STAR_EVERY, LEVEL_GIFT, levelGift, nextReward, winXp, fresh, migrate, mergeTabs, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
     setSeason, activeSeason, seasonInfo, SKILLS, SKILL_LINES, PRACTICE_FOR, FRIEND_RATING, perfGame, perfSkills, perfView, skillScores, perfOf, tierOf, hasPass, missionList, ensureMissions, eraOpen, journeyInfo, journeyStage, miniFinished, miniToday };
 }
 

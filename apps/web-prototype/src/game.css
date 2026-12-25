@@ -2090,3 +2090,20 @@ body.flat #stage canvas { visibility: hidden; }
 .np-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
 .np-line b { color: var(--ink); font-weight: 600; text-align: end; }
 @media (max-width: 420px) { .lu-item, .lu-item .lu-pic { width: 128px; } .lu-item .lu-pic { height: 88px; } }
+
+/* ---- Progression: three stars after a win, the Golden Rematch ---- */
+.starblock { display: flex; justify-content: center; gap: 10px; margin: 12px 0 4px; flex-wrap: wrap; }
+.starblock .sb { display: grid; justify-items: center; gap: 2px; min-width: 104px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); color: var(--faint); }
+.starblock .sb i { font-style: normal; font-size: 26px; line-height: 1; }
+.starblock .sb small { font-size: 12px; text-align: center; }
+.starblock .sb.on { color: var(--gold); border-color: var(--line-2); }
+.starblock .sb.on small { color: var(--muted); }
+.starblock .sb.new { box-shadow: var(--gold-glow); }
+@media (prefers-reduced-motion: no-preference) { .starblock .sb.new i { animation: sb-pop 0.7s ease-out both; } }
+@keyframes sb-pop { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+.sb-line { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); text-align: center; }
+.sb-line.gold { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--gold); font-weight: 600; }
+.sb-line .ico { width: 18px; height: 18px; }
+.stage.golden .badge-ic { color: var(--gold); }
+.stage .st-end { display: grid; justify-items: end; gap: 6px; }
+.rival .stars { font-size: 13px; letter-spacing: 1px; }
