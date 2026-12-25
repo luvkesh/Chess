@@ -9,6 +9,7 @@ The repo's own READMEs stay the source for *how the code works*:
 `README.md`, `apps/web-prototype/README.md`, `apps/website/README.md`,
 `apps/web-prototype/tools/model/README.md` (the 3D set pipeline, the longest and most important),
 `apps/web-prototype/tools/room/README.md` (how a finished room is made),
+`apps/web-prototype/tools/table/README.md` (finished sets, boards and clocks),
 `packages/style/README.md`, `services/realtime/README.md`, `deploy/README.md`, `apps/unity/README.md`.
 
 Reference pictures (mock-ups, character sheets, set designs and photos) are **not** in the repo.
@@ -47,6 +48,7 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 | Unity native clients | `apps/unity` (starter only: C# rules + online client, never opened in the editor) |
 | 3D set pipeline | `apps/web-prototype/tools/model` (Blender `bl.py`, TRELLIS and TripoSG runners, packer) |
 | Finished rooms | `apps/web-prototype/tools/room` (its README is the guide), packs `meshes/room-<id>.bin`, loader `src/rooms3d.js` |
+| Finished sets, boards and clocks | `apps/web-prototype/tools/table` (its README is the guide), packs `meshes/set-<id>.bin` and `meshes/board-<id>.bin`, loader `src/table3d.js` |
 | Mesh packs | `apps/web-prototype/meshes/<pack>.bin` (older ones `.txt`) |
 | Voice recording | `tools/voice`, `apps/website/tools/record-guide.py` (Kokoro-82M, offline) |
 
@@ -304,6 +306,8 @@ full detail (~7 MB each). Only **20 sets get true 3D on the web** (`WEB` in `bui
 regency, staunton, pharaoh, olympian, imperial, maharaja, dynasty, murano, ruby-pearl, tsarina,
 manhattan, sarsen, marble, norse, robots, harappa, inca, sunshadow, cocoa-gilt, forest. Others
 show coded pieces on the web; the future app gets every set. `KEEP` lists older live packs.
+Regency Gilt and Classic Staunton are finished sets now (next heading) and no longer in `WEB`; their
+older packs `regency2` and `staunton2` stay in the repo and are switched off.
 
 **Sets by group and state at handover:**
 
@@ -315,7 +319,7 @@ show coded pieces on the web; the future app gets every set. `KEEP` lists older 
 | G3 | astral, elemental (Fire and Ice), lumen (Light and Void), clockwork, neon (packs clockwork1, astral1, neon1, elemental1, lumen1; glass1 retired) | All five shipped best effort 18 Dec (PR #301), none in the web 20 (`KEEP` carries them). Clockwork is the closest match; Light and Void has Blender rook and pawns with TRELLIS figures; Astral's white army looks darker in the game; Neon is the weakest (its cyan army reads milky, not clear glass). Some skins packed with `LEAK_OK=1` (flakes inside the body: clockwork br/bp, elemental wk/wq, lumen wr/bk, neon bk). Next step: the `glass` slot for the Neon, Astral and ice armies (`_vc.finish` makes one material a piece, so glass faces need their own slot) |
 | G4 | dino, jarl, rune (figures2), elves, sunshadow, galactic (figures3) | Sun Kingdom and Shadow Legion (pack `sunshadow2`, web) and Dino (`dino2`, app only) shipped 18 Dec (PR #295): every piece a TRELLIS figure on a lathed plinth, painted in Blender from the approved design pictures, outline match .88–.96. Limits: TRELLIS softens faces, gems and small carvings; painted edges rough in places; sunshadow w-b, w-p, b-b packed with `LEAK_OK`. Jarl, Rune, Elves and Galactic keep their older packs; the owner's redraw request for the franchise-mood sets (closer to their pictures, still original) is open |
 | G5 | olympian, imperial, sounion, harappa, inca, sarsen, norse | Shipped 18 Dec (PR #305), meshLook `{metal: 1, baked: 0}`: Olympian (Blender kit for turned pieces, TRELLIS horses on turned plinths); Imperial (Blender kit, TRELLIS horses; rook niches plain, dark horse head a little gold); Sounion, app only (TRELLIS statues, Blender Doric column rook; the column's gold band has no pattern, patchy gold on horse and hoplite); Harappa (TRELLIS figures, horses and seal pillar, Blender rook and pawn; buff clay reads yellow in the game light, the dark king uses the light king's shape); Sarsen (all TRELLIS, shaded from its own colours; bluestone a bit too black, the dark rook uses the light rook's shape); Norse (TRELLIS carvings, Blender toadstool pawns; pawn caps plainer than the picture); Inca (TRELLIS masonry, gold and turquoise; sun and moon thin side-on) |
-| G6 | regency, staunton, tsarina, falcon, crystal, celestial, peacock | Regency Gilt (`regency2`), Classic Staunton (`staunton2`) and Tsarina's Treasure (`tsarina2`) shipped 18 Dec (PR #297, supersedes #270): Blender turned parts, TRELLIS knights, figures and carved crowns. Falcon, Crystal, Celestial and Peacock have modules (`sets/<set>_bl.py`) but no pack yet: run `blpack.py` next; their TRELLIS models are in the project files, not the repo. Gaps: Peacock's dark stained-glass patterns missing and its queen weak; Celestial's enamel only partly there; Falcon's dark bodies plain; Falcon dark bishop's picture cut off at the top; Crystal white bishop's picture has gaps |
+| G6 | regency, staunton, tsarina, falcon, crystal, celestial, peacock | Regency Gilt and Classic Staunton rebuilt on 25 Dec as finished sets (above; before that `regency2`, `staunton2`). Tsarina's Treasure (`tsarina2`) shipped 18 Dec with them (PR #297, supersedes #270): Blender turned parts, TRELLIS knights, figures and carved crowns. Falcon, Crystal, Celestial and Peacock have modules (`sets/<set>_bl.py`) but no pack yet: run `blpack.py` next; their TRELLIS models are in the project files, not the repo. Gaps: Peacock's dark stained-glass patterns missing and its queen weak; Celestial's enamel only partly there; Falcon's dark bodies plain; Falcon dark bishop's picture cut off at the top; Crystal white bishop's picture has gaps |
 | G7 | army, maharaja, chaturanga, dynasty, murano, robots, astro | Shipped 18 Dec (PR #299): The Royal Army (`india2`, owner approved its sheet; every figure TRELLIS, finished in Blender), Maharaja's Jade (`maharaja1`, owner approved; turned marble and jade, gold rope feet, TRELLIS knights in profile), Space Explorers (`astro1`, app only, owner approved design C). Best effort: Robot Squad (`robots1`, design B2, model not separately approved; knights from side-view redraws) and Murano Glass (`murano1`, design A3 approved, model not; glass-slot bodies read more porcelain than glass, the dark king leans purple). Not done: Ming Porcelain (`dynasty`: the owner asked for design changes and never sent the note) and Chaturanga (hidden, never redesigned). Modules `sets/{army,maharaja,astro,robots,murano}_bl.py` and `sets/_figset.py` |
 | Colour sets | ruby-pearl, marble, cocoa-gilt, jade-onyx, gold-silver, ruby-chocolate, milk-dark, caramel-cream | Cocoa & Gilt modelled from its design C (Vienna 1900: crisp turned cocoa bodies, metal gilt crowns, TripoSG knight head; `sets/cocoagilt_c.py`, pack `cocoagilt1`) and shipped 18 Dec on the owner's close-out (PR #303). The other seven keep their coded pieces: the owner never picked between designs A, B and C (the sets lead advised C for seven, A for Ruby Chocolate). Their C drawings are in `chackmate-colour-sets.zip` (section 11); Ruby & Pearl C and Marble C were modelled once but lost with a cloud machine before they were committed |
 
@@ -330,6 +334,21 @@ README section 6, worked example `sets/cocoagilt_c.py`), `tsg.py` and
 `shots.js` (in-game shots and turntables), `sheet.py`, `hero.py`/`sam.py`/`remask.py` (cut-outs
 with Segment Anything), `setup.sh` (pins). Blender runs as `pip install bpy` (5.3, Python 3.13)
 on CPU; render one piece per process (several at once ran out of memory on 15 GB).
+
+### Finished sets and boards (since 25 Dec 2026)
+
+On 24 Dec the owner asked for "a plan to significantly upscale all the pieces and assets in the game",
+said of the sample king "Much better. But can be better. Closer to the design.", and approved the first
+wave: Regency Gilt and Classic Staunton with their boards. A set is now modelled once in full detail, every
+ornament traced from the owner's design picture, and corrected until the game's picture lies on the design;
+that detail is drawn into pictures on a light shape with two levels, one for the table and one for a close
+look. Each board (Walnut & Maple, Tournament Green) comes with its own trays and chess clock, which the
+clock skins stain and plate. Guide, limits and traps: `tools/table/README.md`; the modelling programs and
+the design pictures are kept outside this public repository, in the project's shared folder.
+Limits: 180,000 triangles and 60 MB on the graphics card for everything on the table, 5 MB a set and 1 MB
+a board to fetch (`test/looks.test.js`); light squares at least 3 times as bright as dark ones from the seat.
+The owner sees pictures before a set goes live. The further waves (the nine Journey sets first) wait for
+the owner's word.
 
 ### Rooms (since 24 Dec 2026)
 

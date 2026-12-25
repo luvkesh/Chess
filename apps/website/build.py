@@ -46,7 +46,7 @@ LANDMARKS = {'egypt': 'The Pyramids of Giza', 'greece': 'The Parthenon', 'rome':
 FELT = {'egypt': ('#1d2f7a', '#7f9cff'), 'greece': ('#2a5a7a', '#9cd2ff'), 'rome': ('#4a1840', '#ff9cd8'), 'mughal': ('#0e5a52', '#9fe0cc'),
         'ming': ('#8a1e16', '#ffb09c'), 'venice': ('#14506a', '#9cdcff'), 'paris': ('#4a1426', '#ffb0c4'), 'russia': ('#13563a', '#9fe0bc'), 'deco': ('#2a2a36', '#c8c8e0')}
 # The game's own 3D renderer, so the page shows the real tables, sets and rooms live.
-SCENE = [game / 'vendor' / 'three.bundle.js'] + [game / 'src' / n for n in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'suites3d.js', 'world3d.js', 'press.js', 'rooms3d.js', 'fall3d.js', 'scene.js')]
+SCENE = [game / 'vendor' / 'three.bundle.js'] + [game / 'src' / n for n in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'suites3d.js', 'world3d.js', 'press.js', 'rooms3d.js', 'table3d.js', 'fall3d.js', 'scene.js')]
 EXPORTS = re.compile(r"^if \(typeof module !== 'undefined'\) module\.exports = \w+;\s*$", re.M)
 # The two items each tab of the details showcase plays, one after the other. None of them is
 # the item on the tab's own medal, and no item shows twice.
@@ -200,15 +200,15 @@ def web_packs():
     """The game's web list (apps/web-prototype/build.py; the owner gave the web about 20 sets in true
     3D on 2026-12-10, and every other set shows its coded pieces there): the mesh packs the web
     game's page carries, the packs it leaves off (CHACKLATE_OFF), and the packs of its finished
-    rooms (CHACKLATE_ROOMS). Read from that built page, so the site shows each set and room as the
-    web game does; build the game first."""
+    rooms (CHACKLATE_ROOMS) and of its finished sets and boards (CHACKLATE_TABLE). Read from that
+    built page, so the site shows each set, board and room as the web game does; build the game first."""
     page = (game / 'dist' / 'chackmate.html').read_text()
 
     def const(name):
         m = re.search(r'\bconst %s = ([^;]*);' % name, page)
         assert m, '%s is not in the game page: run python3 apps/web-prototype/build.py first' % name
         return json.loads(m.group(1))
-    return set(const('CHACKLATE_PACKS')), const('CHACKLATE_OFF'), const('CHACKLATE_ROOMS')
+    return set(const('CHACKLATE_PACKS')), const('CHACKLATE_OFF'), const('CHACKLATE_ROOMS'), const('CHACKLATE_TABLE')
 
 
 def preview_packs(out):
@@ -217,7 +217,8 @@ def preview_packs(out):
     since artifacts serve no .bin), with each texture 2048 px wide or more at half size. The
     preview's host caps a published version at 256 MB, and the sculpted sets' maps (4096 x 2048
     colour, 2048 x 1024 normal, roughness and glow) are most of each pack; the game and the site
-    the game server serves keep the full maps. A finished room's pack goes along as it is."""
+    the game server serves keep the full maps. The packs of finished rooms, sets and boards go along
+    as they are."""
     import io
     import sys
     from PIL import Image   # the preview alone needs Pillow and numpy
@@ -235,8 +236,8 @@ def preview_packs(out):
         return buf.getvalue(), 'image/webp'
 
     (out / 'meshes').mkdir(exist_ok=True)
-    web, _, rooms = web_packs()
-    for name in rooms.values():
+    web, _, rooms, table = web_packs()
+    for name in list(rooms.values()) + table:
         (out / 'meshes' / (name + '.wasm')).write_bytes((game / 'meshes' / (name + '.bin')).read_bytes())
     files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
     for f in sorted({f.stem: f for f in files if f.stem in web}.values()):
@@ -477,9 +478,9 @@ def build(target):
            'aertrip': 'data:image/svg+xml;base64,' + base64.b64encode((ads_dir / 'aertrip-logo.svg').read_bytes()).decode()}
     scene = 'const CHACKLATE_ADS = %s;\n' % json.dumps(ads, separators=(',', ':')) + scene
     # the sets the web game shows in their coded pieces, so the live table does not ask for their packs,
-    # and the rooms it has a finished version of (rooms3d.js)
-    _, off, rooms = web_packs()
-    scene = 'const CHACKLATE_OFF = %s;\nconst CHACKLATE_ROOMS = %s;\n' % tuple(json.dumps(x, separators=(',', ':')) for x in (off, rooms)) + scene
+    # and the rooms (rooms3d.js), sets and boards (table3d.js) it has a finished version of
+    _, off, rooms, table = web_packs()
+    scene = 'const CHACKLATE_OFF = %s;\nconst CHACKLATE_ROOMS = %s;\nconst CHACKLATE_TABLE = %s;\n' % tuple(json.dumps(x, separators=(',', ':')) for x in (off, rooms, table)) + scene
     assert '</script' not in scene.lower()
     # Tooltips are the game's own, so the site's bubbles look and behave the same.
     tips = EXPORTS.sub('', (game / 'src' / 'tips.js').read_text())

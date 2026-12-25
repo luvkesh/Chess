@@ -48,6 +48,9 @@ function ChacklateScene(canvas, options) {
   const K = ChacklateKit(THREE), P = ChacklatePieces(THREE, K), W = ChacklateWorld(THREE, K);
   // rooms made ahead of time, which take the place of world3d.js's own (rooms3d.js)
   const RF = typeof ChacklateRooms === 'function' ? ChacklateRooms(THREE, renderer) : null;
+  // ... and the sets and boards made the same way, with their trays and clocks (table3d.js)
+  const TB = RF && typeof ChacklateTable === 'function' ? ChacklateTable(THREE, RF, { skip: (kind) => lessDetail() || (kind === 'set' && handheld ? 1 : 0) }) : null;
+  if (TB) P.finishedBy(TB);
   // the 3D avatars (the game has them; the website's table does without)
   const AV = typeof ChacklateAvatars === 'function' ? ChacklateAvatars(THREE, K) : null;
   const TAU = Math.PI * 2;
@@ -96,8 +99,12 @@ function ChacklateScene(canvas, options) {
   // The same for the meshes' buffers. The pieces' geometries live in the set caches and were
   // never let go, so each set shown on the table or drawn for a menu picture (the collection
   // draws dozens) stayed in GPU memory for good. A geometry used again is simply uploaded again.
+  // (a finished piece has two shapes over the same corners, table3d.js: they go together)
   function geometriesOf(root, out = new Set()) {
-    root.traverse((m) => { if (m.geometry && m.geometry.isBufferGeometry) out.add(m.geometry); });
+    root.traverse((m) => {
+      const g = m.geometry; if (!g || !g.isBufferGeometry) return;
+      if (g.userData.levels) out.add(g.userData.levels.near).add(g.userData.levels.play); else out.add(g);
+    });
     return out;
   }
   function releaseGeometries(old, now) {
@@ -105,7 +112,7 @@ function ChacklateScene(canvas, options) {
   }
   // what the pieces hold on the GPU, before they are rebuilt; release(...) lets go of what the
   // table no longer draws
-  const heldBy = (root) => ({ tex: texturesOf(root), geo: geometriesOf(root) });
+  const heldBy = (...roots) => { const was = { tex: new Set(), geo: new Set() }; for (const r of roots) if (r) { texturesOf(r, was.tex); geometriesOf(r, was.geo); } return was; };
   // (what the museum's live stage shows stays too: a dispose frees it in both renderers)
   function releaseHeld(was) {
     releaseTextures(was.tex, texturesOf(stageScene, texturesOf(scene)));
@@ -179,6 +186,10 @@ function ChacklateScene(canvas, options) {
   // the view is mostly still, and a soft, blocky preview sells the item short.
   let fullDetail = false;
   const lvl = () => (fullDetail ? 0 : perf);
+  // finished rooms, sets and boards leave out the largest size of their pictures on weak devices, and
+  // sets on phones, where a piece is never drawn that large
+  const lessDetail = () => (perf >= 3 || quality === 'low' ? 1 : 0);
+  const handheld = coarse && Math.min(screen.width, screen.height) < 700;
   const hq = () => fullDetail || quality === 'high';
   const reflectOn = () => hq() && lvl() < 3;
   const bloomOn = () => hq() && lvl() < 4;
@@ -298,6 +309,7 @@ function ChacklateScene(canvas, options) {
     if (id !== roomId || isRoom(id) || glLost) return;
     fadeOver(); showRoom(W.room(id)); requestRender();
   }
+  const around = (sc) => [sc.environment, sc.userData.around];   // the reflection maps a scene needs
   // sets a room round the table in place of the one that is there
   function showRoom(next) {
     const before = texturesOf(roomGroup);
@@ -312,7 +324,8 @@ function ChacklateScene(canvas, options) {
     chandLight.intensity = room.lights.chand; chandLight.color.set(room.lights.color);
     sun = room.key || null; placeLights(labelSide);
     scene.environment = room.finished ? room.environment(renderer) : W.environment(renderer, room.env);
-    W.trimEnvironments(renderer, 2, [scene.environment]);
+    scene.userData.around = W.environment(renderer, room.env);   // what the finished sets mirror (table3d.js)
+    W.trimEnvironments(renderer, 2, around(scene));
     // the glow of the room's sky and lamps on everything. Twice this laid a pale veil over the
     // polished boards: in bright rooms the dark squares came out almost as light as the light ones
     scene.environmentIntensity = room.glow === undefined ? 0.45 : room.glow;
@@ -330,7 +343,7 @@ function ChacklateScene(canvas, options) {
   // would stop the table for a moment), and then the view fades from the one into the other.
   const finished = (id) => !!RF && RF.has(id);
   let coming = null;   // { id, kit }: the one on its way to the table
-  const loadFinished = (id) => { if (!coming || coming.id !== id) coming = { id, kit: RF.load(id, perf >= 3 || quality === 'low' ? 1 : 0) }; return coming.kit; };
+  const loadFinished = (id) => { if (!coming || coming.id !== id) coming = { id, kit: RF.load(id, lessDetail()) }; return coming.kit; };
   async function finishRoom(id) {
     if (!finished(id)) return;
     const wanted = () => id === roomId && !(isRoom(id) && room.finished) && !glLost;
@@ -339,7 +352,7 @@ function ChacklateScene(canvas, options) {
     if (!kit) standIn(id);
     const next = wanted() ? RF.make(kit, W.ROOMS[id]) : null;
     if (!next) return;
-    for (const t of next.textures) { if (!wanted()) break; renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
+    await upload(next.textures, wanted);
     if (wanted()) await compileNow(next.group);
     if (!wanted()) { next.dispose(); return; }
     fadeOver();
@@ -364,7 +377,7 @@ function ChacklateScene(canvas, options) {
   // The picture as it stands is laid over the table and fades out once the next one has been drawn.
   let afterDraw = null;
   function fadeOver() {
-    if (!animations || !drawnOnce || paused || document.hidden || window.__SHOT) return;
+    if (!animations || !drawnOnce || paused || glLost || document.hidden || window.__SHOT) return;
     render(performance.now());   // a drawn picture can only be copied in the same moment
     const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.className = 'table-fade';
     c.getContext('2d').drawImage(canvas, 0, 0);
@@ -373,15 +386,58 @@ function ChacklateScene(canvas, options) {
     afterDraw = () => { c.addEventListener('transitionend', gone); setTimeout(gone, 2000); requestAnimationFrame(() => c.classList.add('gone')); };
     setTimeout(gone, 8000);
   }
+  // A finished board (table3d.js) comes with its own trays and clock. Like a room it takes a moment to
+  // arrive: the board before it stays until then, or gives way to the coded one after 2.5 s.
+  let boardKit = null, boardAsked = false;   // the finished board on the table, or null
+  const isBoard = (id) => !!boardMesh && boardMesh.userData.boardId === id;
+  const finishedBoard = (id) => !!TB && TB.has('board', id);
   function loadBoard(id) {
-    if (boardMesh && id === boardId) return;
-    boardId = id;
-    if (boardMesh) { boardGroup.remove(boardMesh); boardMesh.userData.dispose(); }
-    boardMesh = W.board(id, labelSide);
+    if (id === boardId && boardAsked) return;
+    boardId = id; boardAsked = true;
+    if (isBoard(id) && (boardKit || !finishedBoard(id))) return;   // gone back to before the next had come
+    if (!finishedBoard(id)) { layBoard(W.board(id, labelSide), null); return; }
+    const wanted = () => id === boardId && !(isBoard(id) && boardKit);
+    const standIn = () => { if (wanted() && !isBoard(id)) { fadeOver(); layBoard(W.board(id, labelSide), null); requestRender(); } };
+    const kit = TB.load('board', id);
+    kit.then(async (it) => {
+      if (!it) { standIn(); return; }
+      await upload(it.textures, wanted);
+      if (wanted()) { fadeOver(); layBoard(it.lay(labelSide), it); requestRender(); }
+    });
+    openWith(kit);
+    setTimeout(standIn, 2500);
+  }
+  // puts a board on the table in place of the one that is there, and with it the trays and the clock
+  function layBoard(next, kit) {
+    const was = heldBy(boardGroup, trays, clock), before = boardMesh, changed = kit !== boardKit;
+    if (before) { boardGroup.remove(before); before.userData.dispose(); }
+    boardMesh = next; boardKit = kit;
     softGlints(boardMesh);
     boardGroup.add(boardMesh);
+    if (changed) { placeTrays(); relayoutGrave(); setOutClock(); }
+    releaseHeld(was);
+    trimTable();
     dirtyShadows();
     warm();
+  }
+  // pictures go onto the graphics card one at a time: all at once would stop the table for a moment
+  async function upload(textures, wanted) {
+    for (const t of textures) { if (!wanted()) break; renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
+  }
+  // the finished sets and boards nobody looks at any more (table3d.js keeps the last few)
+  const trimTable = () => { if (TB) TB.trim(['set-' + setId, 'set-' + nextSet, 'board-' + boardId, 'board-' + (boardMesh && boardMesh.userData.boardId)]); };
+  // The first picture waits a little for the finished board and set too, as it does for the room.
+  let opening = 0;
+  function openWith(coming) {
+    if (drawnOnce) return;
+    let waits = true; opening++;
+    const go = () => {
+      if (!waits) return;
+      waits = false; opening--;
+      if (!opening && sprites.some((s) => s.obj && !s.obj.children.length)) remake();   // (left empty until now, rebuildSprite)
+      requestRender();
+    };
+    coming.then(() => setTimeout(go, 0)); setTimeout(go, 2500);
   }
   // A lamp over a polished board is mirrored in it as a hard white dot, right where the pieces
   // stand. The board and the trays keep their gloss, but a lamp's image in them stays a soft sheen.
@@ -397,22 +453,36 @@ function ChacklateScene(canvas, options) {
   function softGlints(mesh) {
     mesh.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && !{}.hasOwnProperty.call(m, 'onBeforeCompile')) m.onBeforeCompile = softenGlints; });
   }
+  // The pieces on the table stay until a finished set is in, or for 2.5 s.
+  let nextSet = null;
   function loadSet(id) {
-    if (id === setId && sprites.length && sprites[0].obj && sprites[0].obj.userData.set === id) return;
+    if (!P.SETS[id]) id = 'regency';
+    if (id === (nextSet || setId) && sprites.length && sprites[0].obj && (nextSet || sprites[0].obj.userData.set === id)) return;
+    nextSet = null;
+    if (!TB || !TB.has('set', id) || !P.pending(id) || !sprites.length) { showSet(id); return; }
+    nextSet = id;
+    const go = () => { if (nextSet === id) { nextSet = null; fadeOver(); showSet(id); requestRender(); } };
+    TB.load('set', id).then((it) => it && upload(it.textures, () => nextSet === id && !glLost)).then(go);
+    setTimeout(go, 2500);
+  }
+  function showSet(id) {
     const turned = stance(setId) !== stance(id);
-    setId = P.SETS[id] ? id : 'regency';
+    setId = id;
     if (turned) for (const s of sprites) if (!s.anim && !s.grave) s.yaw = baseYaw(s.piece, s.sq);
     const before = heldBy(pieceGroup);
     for (const s of sprites.concat(graveyard)) rebuildSprite(s);
     // the old set's painted textures and meshes come off the GPU (they upload again if it comes back)
     releaseHeld(before);
+    trimTable();
     warm();
-    // a set modelled in Blender swaps its meshes in once its pack has arrived
+    // a finished set, or one modelled in Blender, swaps its meshes in once its pack has arrived
     if (P.pending(setId)) {
       const want = setId;
-      P.ready(want).then((ok) => { if (ok && setId === want) { const was = heldBy(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseHeld(was); warm(); requestRender(); } });
+      P.ready(want).then((ok) => { if (ok && setId === want) { if (finishedSet()) fadeOver(); remake(); } });
     }
   }
+  const finishedSet = () => !!TB && TB.has('set', setId);
+  function remake() { const was = heldBy(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseHeld(was); warm(); requestRender(); }
   // New materials have their shaders compiled before they are drawn. Drawing first would
   // compile them on the page's thread and freeze it for seconds on a phone; compileAsync lets
   // the GPU driver compile them in the background, and the table keeps its last frame (or
@@ -422,7 +492,7 @@ function ChacklateScene(canvas, options) {
   function warm() { warmWanted = true; }
   // called by frame(): true while the next frame has to wait for its shaders
   function compileFirst() {
-    if (compiling || holding) return true;
+    if (compiling || holding || opening) return true;
     if (!warmWanted || !renderer.compileAsync) return false;
     warmWanted = false;
     const mine = compiling = compileNow(scene).then(() => { if (compiling === mine) { compiling = null; requestRender(); } });
@@ -470,16 +540,20 @@ function ChacklateScene(canvas, options) {
       .concat([-1, 1].map((k) => { const b = new THREE.BoxGeometry(0.028, 0.028, 2.08); b.translate(k * 0.72, 0.158, 0); return b; })));
     return { frameG, bedG, rimG, long: 2.2 };
   })();
+  const shortAt = () => (boardKit ? 1.99 : 1.85);   // how far from the middle the short trays lie (a finished board's clock is larger)
   function placeTrays() {
     if (trays) scene.remove(trays);
     trays = new THREE.Group();
     for (const s of [-1, 1]) {
       const split = !layoutPortrait && s === clockSign();
-      for (const z of split ? [-1.85, 1.85] : [0]) {
+      for (const z of split ? [-shortAt(), shortAt()] : [0]) {
         const t = new THREE.Group(), P = split ? shortTray : trayParts;
-        const frame = new THREE.Mesh(P.frameG, trayParts.wood); frame.castShadow = true; frame.receiveShadow = true;
-        const bed = new THREE.Mesh(P.bedG, trayParts.velvet); bed.receiveShadow = true;
-        t.add(frame, bed, new THREE.Mesh(P.rimG, K.MAT.gold())); t.userData.long = P.long;
+        if (boardKit) t.add(boardKit.tray(!split)); else {
+          const frame = new THREE.Mesh(P.frameG, trayParts.wood); frame.castShadow = true; frame.receiveShadow = true;
+          const bed = new THREE.Mesh(P.bedG, trayParts.velvet); bed.receiveShadow = true;
+          t.add(frame, bed, new THREE.Mesh(P.rimG, K.MAT.gold()));
+        }
+        t.userData.long = P.long;
         if (layoutPortrait) { t.rotation.y = Math.PI / 2; t.position.set(0, TABLE_Y, s * 6.3); } else t.position.set(s * 6.1, TABLE_Y, z);
         trays.add(t);
       }
@@ -493,7 +567,7 @@ function ChacklateScene(canvas, options) {
   function layShade() {
     if (!room || !room.standing) return;
     const on = trays.children.map((t) => ({ x: t.position.x, z: t.position.z, w: 1.6, d: t.userData.long, h: 0.15, turn: t.rotation.y }));
-    if (clock && clock.visible) on.push({ x: clock.position.x, z: clock.position.z, w: 1.76, d: 0.56, h: 0.72, turn: clock.rotation.y });
+    if (clock && clock.visible) on.push(Object.assign({ x: clock.position.x, z: clock.position.z, turn: clock.rotation.y }, clock.userData.size));
     room.standing(on);
   }
   const TRAY_Y = TABLE_Y + 0.152;
@@ -502,7 +576,7 @@ function ChacklateScene(canvas, options) {
     if (layoutPortrait) return capturer > 0 ? [-2.31 + row * 0.66, 5.98 + col * 0.64] : [2.31 - row * 0.66, -5.98 - col * 0.64];
     if (capturer === clockSign()) {
       // the clock's side: three places in each short tray, the near one filled first
-      const c = Math.floor(i / 6), r = i % 6, z = [2.62, 1.96, 1.3, -1.3, -1.96, -2.62][r];
+      const c = Math.floor(i / 6), r = i % 6, z = r < 3 ? shortAt() + [0.77, 0.11, -0.55][r] : -shortAt() - [-0.55, 0.11, 0.77][r - 3];
       return capturer > 0 ? [5.78 + c * 0.64, z] : [-5.78 - c * 0.64, -z];
     }
     return capturer > 0 ? [5.78 + col * 0.64, 2.31 - row * 0.66] : [-5.78 - col * 0.64, -2.31 + row * 0.66];
@@ -521,7 +595,6 @@ function ChacklateScene(canvas, options) {
     const k = clockSign();
     clock.rotation.y = k > 0 ? -Math.PI / 2 + 0.85 : Math.PI / 2 + 0.85;
     clock.position.set(k * 6.1, TABLE_Y, 0);
-    clock.scale.setScalar(0.8);
     clock.visible = !!clockState && !layoutPortrait;
     layShade();
     dirtyShadows();
@@ -529,6 +602,7 @@ function ChacklateScene(canvas, options) {
   // Chess clock: a walnut case with two brass-rimmed faces and plungers. A clock skin dresses the
   // whole clock (its case, rims and plungers, and the faces), so two skins never look alike
   // (user, 2026-11-06: "the clock skins have no difference").
+  // A finished board has a clock of its own (table3d.js), and the skins stain and plate that one.
   let clock = null, clockState = null, clockSkin = null, clockKey = '';
   const clockCanvas = document.createElement('canvas'); clockCanvas.width = 1024; clockCanvas.height = 384;
   const clockTex = new THREE.CanvasTexture(clockCanvas); clockTex.colorSpace = THREE.SRGBColorSpace;
@@ -545,12 +619,15 @@ function ChacklateScene(canvas, options) {
       g.userData.metals = (g.userData.metals || []).concat([b.material, bez.material]);
     }
     g.userData.wood = wood;
+    g.userData.size = { w: 1.76, d: 0.56, h: 0.72 };
+    g.scale.setScalar(0.8);
     g.visible = false;
     return g;
   }
   // the skin's case and metal on the clock itself
   function dressClock() {
     if (!clock || !clockSkin) return;
+    if (clock.userData.dress) { clock.userData.dress(clockSkin); return; }
     if (clockSkin.body) clock.userData.wood.color.set(clockSkin.body);
     if (clockSkin.metal) for (const m of clock.userData.metals) m.color.set(clockSkin.metal);
   }
@@ -566,6 +643,7 @@ function ChacklateScene(canvas, options) {
     const k = clockShows();
     if (k === clockKey) return;
     clockKey = k;
+    if (clock.userData.show) { if (clock.userData.show(clockState, flip, fmt)) dirtyShadows(); return; }
     const g = clockCanvas.getContext('2d');
     const sk = clockSkin || { face: '#f4ead8', ink: '#2a1a10', glow: '#b8862e', accent: '#d2466f' };
     const FACE = { w: { face: sk.face, ink: sk.ink }, b: { face: '#231510', ink: '#f1cf86' } };
@@ -590,7 +668,15 @@ function ChacklateScene(canvas, options) {
     }
     clockTex.needsUpdate = true;
   }
-  clock = buildClock(); scene.add(clock); placeClock();
+  const codedClock = buildClock();
+  // the clock that goes with the board
+  function setOutClock() {
+    if (clock) scene.remove(clock);
+    clock = boardKit ? boardKit.clock() : codedClock;
+    scene.add(clock); clockKey = '';
+    dressClock(); placeClock();
+  }
+  setOutClock();
 
   // ------------------------------------------------------------------ sprites (pieces)
   let sprites = [], graveyard = [], particles = [], arrows = [];
@@ -603,6 +689,14 @@ function ChacklateScene(canvas, options) {
   });
   const contactGeo = new THREE.PlaneGeometry(1, 1); contactGeo.rotateX(-Math.PI / 2);
   const contactMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.8 });
+  // the contact shadows of all pieces are drawn as one mesh
+  const contacts = new THREE.InstancedMesh(contactGeo, contactMat, 64), standing = new Set(), contactM = new THREE.Matrix4();
+  contacts.frustumCulled = false; contacts.renderOrder = 2; fxGroup.add(contacts);
+  function layContacts() {
+    let n = 0;
+    for (const { contact: c } of standing) if (c.r && n < 64) contacts.setMatrixAt(n++, contactM.makeScale(c.r, 1, c.r).setPosition(c.x, c.y, c.z));
+    contacts.count = n; contacts.instanceMatrix.needsUpdate = true;
+  }
   // A set whose figures are already posed in the model (riders on camels, horses and elephants
   // standing side on) is not turned again: its knights and bishops stand like the other pieces.
   // A set made to be seen from the front (face: 'viewer': the sculpted sets, true 3D figures
@@ -611,6 +705,7 @@ function ChacklateScene(canvas, options) {
   const facesViewer = (id) => !!(P.SETS[id] && P.SETS[id].face === 'viewer');
   const posedSet = (id) => !!(P.SETS[id] && (P.SETS[id].posed || P.SETS[id].face === 'viewer'));
   const stance = (id) => (facesViewer(id) ? 'viewer' : posedSet(id) ? 'posed' : 'turned');
+  const LOOK_AHEAD = new Set(['imperial', 'murano', 'robots', 'ocean', 'astro', 'pagoda']);   // sculpted sets whose knights look out at the viewer
   function baseYaw(piece, sq) {
     if (facesViewer(setId)) return labelSide === 'black' ? Math.PI : 0;
     if (!posedSet(setId)) {
@@ -626,16 +721,17 @@ function ChacklateScene(canvas, options) {
   }
   function rebuildSprite(s) {
     if (s.obj) pieceGroup.remove(s.obj);
-    // table pieces use the lighter build, except while an item is shown off close up
-    const obj = P.make(setId, TYPE[kindOf(s.piece)], s.piece > 0 ? 'w' : 'b', fullDetail ? 'show' : 'play');
+    // table pieces use the lighter build, except while an item is shown off close up. (While the first
+    // picture still waits for a finished set nothing stands in for it.)
+    const obj = opening && finishedSet() && P.pending(setId) ? new THREE.Group() : P.make(setId, TYPE[kindOf(s.piece)], s.piece > 0 ? 'w' : 'b', fullDetail ? 'show' : 'play');
     obj.traverse((m) => { m.layers.enable(REFLECT); });
     s.obj = obj;
     pieceGroup.add(obj);
-    if (!s.contact) { s.contact = new THREE.Mesh(contactGeo, contactMat); s.contact.renderOrder = 2; fxGroup.add(s.contact); }
+    if (!s.contact) { s.contact = { r: 0, x: 0, y: 0, z: 0 }; standing.add(s); }
     s.placed = '';
     placeSprite(s);
   }
-  function dropSprite(s) { if (s.obj) pieceGroup.remove(s.obj); if (s.contact) fxGroup.remove(s.contact); s.obj = null; s.contact = null; dirtyShadows(); }
+  function dropSprite(s) { if (s.obj) pieceGroup.remove(s.obj); standing.delete(s); s.obj = null; s.contact = null; dirtyShadows(); }
   const poseQ = new THREE.Quaternion(), poseV = new THREE.Vector3();
   function placeSprite(s) {
     const o = s.obj;
@@ -656,7 +752,7 @@ function ChacklateScene(canvas, options) {
       o.position.set(P.p[0] + poseV.x, base + P.p[1] + poseV.y, P.p[2] + poseV.z);
       o.quaternion.copy(poseQ);
       o.scale.setScalar(1);
-      if (s.contact) s.contact.visible = false;
+      if (s.contact) s.contact.r = 0;
       return;
     }
     o.position.set(s.x, base + lift + Math.sin(Math.abs(s.tilt)) * 0.3 * s.scale, s.z);
@@ -665,11 +761,9 @@ function ChacklateScene(canvas, options) {
     // squash flattens a piece (melting, a bounce); below zero it stretches tall
     if (q) o.scale.set(s.scale * (1 + q * 0.6), s.scale * (1 - q), s.scale * (1 + q * 0.6)); else o.scale.setScalar(s.scale);
     if (s.contact) {
-      const r = (kindOf(s.piece) === 1 ? 0.62 : 0.78) * s.scale * (1 + lift * 0.8);
-      s.contact.scale.set(r, 1, r);
-      s.contact.position.set(s.x, base + 0.004, s.z);
-      s.contact.visible = !s.tilt && Math.abs(s.bow || 0) < 0.3;
-      s.contact.material = contactMat;
+      const flat = !s.tilt && Math.abs(s.bow || 0) < 0.3;
+      s.contact.r = flat ? (kindOf(s.piece) === 1 ? 0.62 : 0.78) * s.scale * (1 + lift * 0.8) : 0;
+      s.contact.x = s.x; s.contact.y = base + 0.004; s.contact.z = s.z;
     }
   }
 
@@ -2114,7 +2208,11 @@ function ChacklateScene(canvas, options) {
     drawClock();
     uploadParticles(now);
     const lent = EL && EL.active() ? lendLights() : null;
+    layContacts();
+    // finished pieces that stand large in the picture show their fine shape; their blurred mirror images never do
+    if (TB) TB.levels(pieceGroup, null);
     renderReflection();
+    if (TB && lvl() < 3) TB.levels(pieceGroup, camera, renderer.domElement.height, clock.visible ? 157000 : 165000);
     // set after the reflection pass: that one only sees the pieces' layer, and a shadow map
     // drawn there would be missing the board and the clock
     // during a capture scene slow devices refresh the shadows at about 12 fps
@@ -2431,7 +2529,7 @@ function ChacklateScene(canvas, options) {
     glLost = false;
     // a finished room let go of its pictures once they were on the card: it is unpacked again, and the
     // stand-in fills the moment until then
-    if (room && room.finished) { showRoom(W.room(roomId)); finishRoom(roomId); } else if (room) scene.environment = W.environment(renderer, room.env);
+    if (room && room.finished) { showRoom(W.room(roomId)); finishRoom(roomId); } else if (room) scene.environment = scene.userData.around = W.environment(renderer, room.env);
     clockKey = '';
     if (!window.__SHOT) perf = Math.min(MAX_PERF, perf + 1);
     buildComposer();
@@ -2501,10 +2599,21 @@ function ChacklateScene(canvas, options) {
   // buildSpec picks it) and a vignette's.
   const setsOf = (spec) => [spec.set || (spec.kind === 'board' ? (W.SUITES[W.suiteOf({ board: spec.board })] || {}).set || setId
     : spec.kind === 'room' ? (W.SUITES[spec.room] || {}).set || setId : null)].concat((spec.items || []).map((it) => it.set));
+  const boardOf = (spec) => (spec.kind === 'board' ? spec.board : spec.kind === 'room' ? spec.board || (W.SUITES[spec.room] || {}).board || boardId : null);
+  // the finished and modelled sets and the finished board a picture shows that are not in yet: a promise for each
+  const awaited = (spec) => {
+    const b = boardOf(spec);
+    return setsOf(spec).filter((x) => x && P.pending(x)).map((x) => P.ready(x)).concat(b && finishedBoard(b) && !TB.now('board', b) ? TB.load('board', b) : []);
+  };
+  // whether anything in it was made ahead of time (tools/table/)
+  const madeAhead = (spec) => !!TB && (TB.has('board', boardOf(spec)) || setsOf(spec).some((x) => TB.has('set', x)));
+  // a board for a picture or the stage; what a finished one holds on the graphics card is freed with the pieces' (releaseHeld)
+  const boardFor = (id) => { const it = TB && TB.now('board', id); return it ? it.lay('white') : W.board(id, 'white'); };
   function snapshot(spec, w, h, wanted) {
-    // pictures of a modelled set wait for its meshes, so a card never keeps the stand-in pieces
-    const sets = setsOf(spec).filter((x) => x && P.pending(x));
-    if (sets.length) return Promise.all(sets.map((x) => P.ready(x))).then(() => snapshot(spec, w, h, wanted));
+    // Pictures of a modelled set wait for its meshes, so a card never keeps the stand-in pieces. (A
+    // finished room's card is a picture already: roomCard.)
+    const wait = spec.kind === 'room' && finished(spec.room) ? [] : awaited(spec);
+    if (wait.length) return Promise.all(wait).then(() => snapshot(spec, w, h, wanted));
     const keyS = JSON.stringify([spec, w, h]);
     if (snapCache.has(keyS)) return Promise.resolve(snapCache.get(keyS));
     if (snapPending.has(keyS)) return snapPending.get(keyS);
@@ -2522,7 +2631,7 @@ function ChacklateScene(canvas, options) {
       if (blob) return keep(blob);
       const turn = snapQueue.then(() => (wanted && !wanted() ? null : new Promise((res) => {
         let made;
-        try { made = spec.kind === 'room' && finished(spec.room) ? roomCard(spec.room, w, h).catch(() => renderSnapshot(spec, w, h)) : renderSnapshot(spec, w, h); } catch (e) { made = Promise.resolve(null); }
+        try { made = spec.kind === 'room' && finished(spec.room) ? roomCard(spec.room, w, h).catch(() => Promise.all(awaited(spec)).then(() => renderSnapshot(spec, w, h))) : renderSnapshot(spec, w, h); } catch (e) { made = Promise.resolve(null); }
         made.then((b) => { if (b) snapPut(keyS, b); if (b) keep(b).then(res); else res(null); }, () => res(null));
       })));
       snapQueue = turn.then(breath, breath);
@@ -2908,7 +3017,7 @@ function ChacklateScene(canvas, options) {
       // The room from a seat at the table, with the board set up, for the collection.
       const rm = spec.made || W.room(spec.room);
       s2.add(rm.group); disposeList.push({ userData: { dispose: rm.dispose } });
-      s2.environment = envFor(rm.finished ? rm : rm.env);
+      s2.environment = envFor(rm.finished ? rm : rm.env); s2.userData.around = envFor(rm.env);
       if (rm.finished) {   // the board and the pieces are lit as on the table in the game (showRoom, placeLights)
         const k = rm.key || { from: [-6, 14, 7], color: '#ffeedd', power: 2.0 };
         l.position.set(...k.from); l.color.set(k.color); l.intensity = k.power;
@@ -2922,7 +3031,7 @@ function ChacklateScene(canvas, options) {
       // a room is always shown with its own board and set (its suite)
       const su = W.SUITES[spec.room] || {};
       const rs = spec.set || su.set || setId;
-      const b = W.board(spec.board || su.board || boardId, 'white'); s2.add(b); disposeList.push(b);
+      const b = boardFor(boardOf(spec)); s2.add(b); disposeList.push(b);
       let men = [['r', 'w', -3.5, 3.5], ['k', 'w', 0.5, 3.5], ['q', 'w', -0.5, 3.5], ['n', 'w', 1.5, 1.5], ['k', 'b', 0.5, -3.5], ['q', 'b', -0.5, -3.5], ['r', 'b', 3.5, -3.5], ['b', 'b', -1.5, -2.5]];
       if (rm.finished) {   // set for a game, as on the picture of its card
         softGlints(b);
@@ -2934,11 +3043,12 @@ function ChacklateScene(canvas, options) {
       const v = cardView(rm);
       c2.fov = spec.fov || v.fov; c2.position.set(...v.eye); look.set(...v.at);
     } else if (spec.kind === 'board') {
-      const b = W.board(spec.board, 'white'); s2.add(b); disposeList.push(b);
+      const b = boardFor(spec.board); s2.add(b); disposeList.push(b);
       // a board is always shown with the pieces of its own suite
       const bs = spec.set || (W.SUITES[W.suiteOf({ board: spec.board })] || {}).set || setId;
       const g = P.make(bs, 'k', 'w', spec.detail || 'play'); g.position.set(-0.5, 0, 0.5); s2.add(g);
-      const g2 = P.make(bs, 'n', 'b', spec.detail || 'play'); g2.position.set(0.5, 0, -0.5); g2.rotation.y = -0.9; s2.add(g2);
+      // the knight shows its side and looks to the left, across to the king; the horses of most sculpted sets look to the right in their models
+      const g2 = P.make(bs, 'n', 'b', spec.detail || 'play'); g2.position.set(0.5, 0, -0.5); g2.rotation.y = posedSet(bs) && !LOOK_AHEAD.has(bs) ? -2.5 : -0.9; s2.add(g2);
       // back far enough that both pieces fit, with the frame and its letters in front
       c2.position.set(3.0, 5.6, 11.2); look.set(0, 0.35, 1.6);
     }
@@ -2950,7 +3060,7 @@ function ChacklateScene(canvas, options) {
     s2.add(spin);
     const dispose = () => {
       disposeList.forEach((o) => {
-        if (o.userData && o.userData.dispose) o.userData.dispose();
+        if (o.userData && o.userData.dispose) o.userData.dispose();   // (nothing to do for a finished board)
         else o.traverse((m) => { if (m.geometry) m.geometry.dispose(); });
       });
       // a light that cast shadows (the live stage's key light) owns a shadow map on the GPU
@@ -2971,7 +3081,7 @@ function ChacklateScene(canvas, options) {
   const snapCam = new THREE.PerspectiveCamera(), snapScene = new THREE.Scene();
   // puts a built scene inside a long-lived one, with its sky, fog and reflections
   function holdIn(outer, inner) {
-    outer.environment = inner.environment; outer.environmentIntensity = inner.environmentIntensity;
+    outer.environment = inner.environment; outer.environmentIntensity = inner.environmentIntensity; outer.userData.around = inner.userData.around;
     outer.background = inner.background; outer.fog = inner.fog;
     outer.add(inner);
   }
@@ -2993,7 +3103,8 @@ function ChacklateScene(canvas, options) {
     const held = heldBy(s2);
     dispose();
     releaseHeld(held);
-    W.trimEnvironments(renderer, 2, [scene.environment]);
+    W.trimEnvironments(renderer, 2, around(scene));
+    trimTable();
     // The pixels are read back without waiting on the GPU where WebGL 2 allows it: the plain
     // read stops the page until the picture is drawn, a long freeze on a slow phone.
     const px = new Uint8Array(w * h * 4);
@@ -3086,8 +3197,9 @@ function ChacklateScene(canvas, options) {
     function show(sp, asp) {
       if (asp) aspect = asp;
       const nth = ++asked;
-      if (sp.kind === 'room' && !sp.made && finished(sp.room)) {
-        // the picture on its card stays up until the finished room and its pieces are in; on a stage that
+      const kitted = sp.kind === 'room' && !sp.made && finished(sp.room), due = kitted || madeAhead(sp) ? awaited(sp) : [];
+      if (kitted || due.length) {
+        // the picture on its card stays up until the finished room, board or set is in; on a stage that
         // goes from item to item (the website's) the one before steps aside for that picture
         if (built) {
           if (loop) { cancelAnimationFrame(loop); loop = 0; }
@@ -3095,7 +3207,7 @@ function ChacklateScene(canvas, options) {
           r.setClearColor(0x000000, 0); r.clear();   // (a room's own backdrop colour would stay set)
           shown = false; host.classList.remove('live');
         }
-        Promise.all([RF.load(sp.room, coarse ? 1 : 0)].concat(setsOf(sp).map((x) => P.pending(x) && P.ready(x)))).then(([kit]) => {
+        Promise.all([kitted ? RF.load(sp.room, coarse ? 1 : 0) : null].concat(due)).then(([kit]) => {
           if (stopped || nth !== asked) return;
           show(kit ? Object.assign({}, sp, { made: RF.make(kit, W.ROOMS[sp.room]) }) : sp);
         });
@@ -3124,12 +3236,12 @@ function ChacklateScene(canvas, options) {
       // a set of reliefs sways a little either side instead of turning round (see buildSpec)
       sway = built.scene.userData.sway || 0; phase = 0;
       size();
-      // a modelled set whose pack is still on its way stands in coded pieces; once it is in, the
-      // item is built again, seen from where the visitor left it
-      const waiting = setsOf(sp).filter((x) => x && P.pending(x));
-      if (waiting.length && !built.room) {
+      // a set or a board whose pack is still on its way has its coded version stand in; once it is in,
+      // the item is built again, seen from where the visitor left it
+      const waiting = built.room ? [] : awaited(sp);
+      if (waiting.length) {
         const was = built;
-        Promise.all(waiting.map((x) => P.ready(x))).then(() => {
+        Promise.all(waiting).then(() => {
           if (built !== was || stopped) return;
           const y = yaw, z = zoom; show(sp); zoom = z; yaw = sway ? Math.max(-sway, Math.min(sway, y)) : y;
         });
@@ -3150,7 +3262,8 @@ function ChacklateScene(canvas, options) {
         const keep = { tex: texturesOf(scene), geo: geometriesOf(scene) };
         if (built && built !== b) { texturesOf(built.scene, keep.tex); geometriesOf(built.scene, keep.geo); }
         releaseTextures(old.tex, keep.tex); releaseGeometries(old.geo, keep.geo);
-        W.trimEnvironments(r, 1, built && built !== b ? [built.scene.environment] : []);
+        W.trimEnvironments(r, 1, built && built !== b ? around(built.scene) : []);
+        trimTable();
       };
       if (b.compiling) b.compiling.then(free); else free();
     }
@@ -3237,6 +3350,7 @@ function ChacklateScene(canvas, options) {
   const look0 = opts.look || {};
   if (look0.set && P.SETS[look0.set]) setId = look0.set;
   firstRoom(look0.room || 'salon');
+  if (finishedSet()) openWith(P.ready(setId));
   loadBoard(look0.board || 'walnut');
   shadowQuality();
   resize();
@@ -3280,12 +3394,17 @@ function ChacklateScene(canvas, options) {
       look = look || {};
       try {
         if (look.room && look.room !== roomId) { if (finished(look.room)) RF.ahead(look.room); else W.room(look.room).dispose(); }
-        if (look.board && look.board !== boardId) W.board(look.board, labelSide).userData.dispose();
-        if (look.set && P.SETS[look.set]) for (const t of ['k', 'q', 'r', 'b', 'n', 'p']) for (const sd of (P.SETS[look.set].piecesB || P.SETS[look.set].sided || P.SETS[look.set].bySide) ? ['w', 'b'] : ['w']) P.geometry(look.set, t, fullDetail ? 'show' : 'play', sd);
+        if (look.board && look.board !== boardId) { if (finishedBoard(look.board)) TB.load('board', look.board); else W.board(look.board, labelSide).userData.dispose(); }
+        if (look.set && TB && TB.has('set', look.set)) TB.load('set', look.set);
+        else if (look.set && P.SETS[look.set]) for (const t of ['k', 'q', 'r', 'b', 'n', 'p']) for (const sd of (P.SETS[look.set].piecesB || P.SETS[look.set].sided || P.SETS[look.set].bySide) ? ['w', 'b'] : ['w']) P.geometry(look.set, t, fullDetail ? 'show' : 'play', sd);
       } catch (e) { /* a look that fails here fails again, visibly, when it is shown */ }
     },
-    // resolves once the room shown is the best there is of it (its finished version, where it has one)
-    roomReady: async () => { for (let i = 0; i < 400 && (holding || !isRoom(roomId) || (finished(roomId) && !room.finished)); i++) await new Promise((r) => setTimeout(r, 50)); return !!(room && room.finished); },
+    // resolves once room, board and pieces are the best there is of them (the finished ones, where there are)
+    roomReady: async () => {
+      const best = () => !holding && !opening && isRoom(roomId) && (room.finished || !finished(roomId)) && isBoard(boardId) && (boardKit || !finishedBoard(boardId)) && !nextSet && !(sprites.length && P.pending(setId));
+      for (let i = 0; i < 400 && !best(); i++) await new Promise((r) => setTimeout(r, 50));
+      return !!(room && room.finished);
+    },
     setRoom(r) { if (r && EL && (r.room || 'salon') !== roomId) EL.clear(); if (r) loadRoom(r.room || 'salon'); particles = particles.filter((p) => p.kind !== 'mote'); requestRender(); },
     setFx(f) { fx = Object.assign({}, fx, f); },
     setCaptureEffects(on) { captureFxOn = on; },

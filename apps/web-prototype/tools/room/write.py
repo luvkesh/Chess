@@ -238,4 +238,5 @@ def main():
     print('%s: %.2f MB' % (out, len(data) / 1e6))
 
 
-main()
+if __name__ == '__main__':
+    main()

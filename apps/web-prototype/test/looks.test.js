@@ -52,6 +52,26 @@ for (const f of fs.readdirSync(MESHES).filter((x) => /^room-.*\.bin$/.test(x))) 
   assert.ok(fs.existsSync(path.join(MESHES, 'room-' + id + '.webp')), f + ': no picture for its card (tools/room/card.js)');
   finished++;
 }
+// Finished sets and boards (src/table3d.js, made by tools/table/): the same, with both armies or with
+// trays and a clock. A set and a board together stay under 6 MB to fetch and 60 MB on the graphics card,
+// and what lies on the table under 150,000 triangles (a few pieces near the eye show their fine shape on top).
+const onTable = { set: 0, board: 0 }, ARMY = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
+for (const f of fs.readdirSync(MESHES).filter((x) => /^(set|board)-.*\.bin$/.test(x))) {
+  const kind = f.split('-')[0], id = f.slice(kind.length + 1, -4), b = fs.readFileSync(path.join(MESHES, f)), at = 8 + b.readUInt32LE(4);
+  assert.strictEqual(b.toString('latin1', 0, 4), 'CRM1', f + ' is not a ' + kind);
+  const h = JSON.parse(b.toString('utf8', 8, at)), blobs = [h.geo, ...Object.values(h.pics).map((p) => p.at)], card = h.memory[0] + h.memory[1];
+  assert.ok({ set: SETS, board: BOARDS }[kind].has(id) && h.id === id, f + ': no ' + kind + ' called ' + h.id);
+  assert.strictEqual(at + Math.max(...blobs.map(([from, n]) => from + n)), b.length, f + ' is not whole');
+  let triangles = 0;
+  if (kind === 'set') {
+    for (const side of ['w', 'b']) for (const [type, n] of Object.entries(ARMY)) { const s = h.sides[side].parts[type]; assert.ok(s, f + ': no ' + side + type); triangles += n * s.np / 3; }
+    assert.ok(b.length <= 5e6 && card <= 42e6 && triangles <= 125000, f + ': ' + [b.length, card, triangles]);
+  } else {
+    for (const k of ['board', 'w', 'b', 'long', 'short', 'clock', 'button', 'hand', 'flag', 'dials', 'glass']) { assert.ok(h.parts[k], f + ': no ' + k); triangles += h.parts[k].ni / 3; }
+    assert.ok(b.length <= 1e6 && card <= 18e6 && triangles <= 25000, f + ': ' + [b.length, card, triangles]);
+  }
+  onTable[kind]++;
+}
 // Captures play one of five sequences by the piece taken: the queen's (4 s), two for a rook,
 // bishop or knight (2 s each) and two for a pawn (1 s each), and every one has its moment of impact.
 const scene = src('scene.js'), SCENES = keysOf(scene, 'SCENES');
@@ -132,4 +152,4 @@ for (const [name, ms] of [['STRIKES', 3000], ['STORMS', 10000]]) {
   }
   performance.now = realNow; delete g.THREE; Object.assign(g, keep);
 }
-console.log('looks ok:', n, 'catalog looks,', SETS.size, 'sets,', BOARDS.size, 'boards,', ROOMS.size, 'rooms,', finished, 'of them finished');
+console.log('looks ok:', n, 'catalog looks,', SETS.size, 'sets,', BOARDS.size, 'boards,', ROOMS.size, 'rooms; finished:', onTable.set, 'sets,', onTable.board, 'boards,', finished, 'rooms');
