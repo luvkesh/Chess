@@ -25280,36 +25280,113 @@ function ChacklateScene(canvas, options) {
     for (const t of h.captures || []) { hl(t, '#1a0d04', 0.35, 3, 1.02); hl(t, '#ff8aa0', 0.85, 3, 0.96, true); }
     for (let i = hlUsed; i < hlPool.length; i++) hlPool[i].visible = false;
   }
-  const arrowMeshes = [];
+  // Move arrows are painted, not built from triangles: one canvas the size of the board, laid on
+  // it just above the squares. That gives what flat triangles could not: soft edges, a shaft that
+  // swells from tail to head, a knight's path that turns on a curve, a ring round the piece that
+  // moves (the shaft starts at its edge, never hidden under the piece), a dark enamel rim so the
+  // colour reads on cream and walnut alike, a gloss line and a soft shadow that lifts it off the
+  // wood. The coach's colour is a warm amber that sits with gold, ivory and wood; green (right)
+  // and red (wrong) keep their meaning in calmer tones.
+  const ARROW_TONE = { '#2fd8ff': '#f2a93b', '#3ee07a': '#3fbf6f', '#ff4a40': '#e4524a' };
+  const arrowTone = (c) => ARROW_TONE[(c || '#2fd8ff').toLowerCase()] || c;
+  const arrowLayer = { mesh: null, canvas: null, size: 0, shownAt: 0 };
+  function arrowPath(a) {
+    const x0 = sqX(a.from), z0 = sqZ(a.from), x1 = sqX(a.to), z1 = sqZ(a.to);
+    const df = Math.abs((a.from & 7) - (a.to & 7)), dr = Math.abs((a.from >> 3) - (a.to >> 3));
+    const pts = [];
+    if (df * dr === 2) {
+      // a knight: the long leg first, then a rounded turn into the short one
+      const c = df > dr ? [x1, z0] : [x0, z1], r = 0.42, N = 28;
+      const toward = (p, q, d) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) * d / l, p[1] + (q[1] - p[1]) * d / l]; };
+      const p1 = toward(c, [x0, z0], r), p2 = toward(c, [x1, z1], r);
+      pts.push([x0, z0]);
+      for (let i = 0; i <= N; i++) { const t = i / N, u = 1 - t; pts.push([u * u * p1[0] + 2 * u * t * c[0] + t * t * p2[0], u * u * p1[1] + 2 * u * t * c[1] + t * t * p2[1]]); }
+      pts.push([x1, z1]);
+    } else pts.push([x0, z0], [x1, z1]);
+    return pts;
+  }
+  // walks a polyline and returns points every `step`, from distance d0 to (length - d1)
+  function resample(pts, d0, d1, step) {
+    const seg = []; let L = 0;
+    for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(l); L += l; }
+    const at = (d) => { let i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const t = seg[i] ? Math.min(1, d / seg[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t, (pts[i + 1][0] - pts[i][0]) / (seg[i] || 1), (pts[i + 1][1] - pts[i][1]) / (seg[i] || 1)]; };
+    const out = [], end = L - d1, n = Math.max(2, Math.ceil((end - d0) / step));
+    for (let i = 0; i <= n; i++) out.push(at(d0 + (end - d0) * i / n));
+    return { out, L };
+  }
+  function paintArrow(g, a, S) {
+    const px = S / 8, P = (x, z) => [(x + 4) * px, (z + 4) * px];
+    const col = new THREE.Color(arrowTone(a.color)), wk = a.width || 1;
+    const hex = (c) => '#' + c.getHexString();
+    const deep = hex(col.clone().lerp(new THREE.Color('#1a0d04'), 0.72));
+    const lite = hex(col.clone().lerp(new THREE.Color('#fff6e4'), 0.55));
+    const body = hex(col), tail = hex(col.clone().lerp(new THREE.Color('#1a0d04'), 0.18));
+    const RING = 0.34, w0 = 0.075 * wk, w1 = 0.12 * wk, HL = 0.44 * wk, HW = 0.3 * wk, STOP = 0.12;
+    const { out, L } = resample(arrowPath(a), RING + 0.02, STOP + HL * 0.82, 0.04);
+    const n = out.length - 1;
+    // outline: left edge out, head, right edge back
+    const left = [], right = [];
+    out.forEach(([x, z, ux, uz], i) => { const t = i / n, w = w0 + (w1 - w0) * t * t * (3 - 2 * t); left.push(P(x - uz * w, z + ux * w)); right.push(P(x + uz * w, z - ux * w)); });
+    const [ex, ez, ux, uz] = out[n];
+    const tip = P(ex + ux * HL * 0.82 + ux * 0, ez + uz * HL * 0.82);
+    const back = 0.1;   // the head's back edge sweeps forward a little: a crisper, less clip-art head
+    const hl = P(ex - uz * HW - ux * back * HL, ez + ux * HW - uz * back * HL), hr = P(ex + uz * HW - ux * back * HL, ez - ux * HW - uz * back * HL);
+    const outline = () => {
+      g.beginPath(); g.moveTo(...left[0]);
+      for (const p of left) g.lineTo(...p);
+      g.lineTo(...hl); g.lineTo(...tip); g.lineTo(...hr);
+      for (let i = right.length - 1; i >= 0; i--) g.lineTo(...right[i]);
+      g.closePath();
+    };
+    const [sx, sz] = P(sqX(a.from), sqZ(a.from));
+    g.save();
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    // 1. soft shadow under everything
+    g.shadowColor = 'rgba(12,6,2,0.55)'; g.shadowBlur = px * 0.12; g.shadowOffsetY = px * 0.035;
+    g.fillStyle = deep; g.strokeStyle = deep;
+    outline(); g.lineWidth = px * 0.05; g.fill(); g.stroke();
+    g.beginPath(); g.arc(sx, sz, RING * px, 0, TAU); g.lineWidth = px * 0.075; g.stroke();
+    g.shadowColor = 'transparent';
+    // 2. the ring round the moving piece
+    g.beginPath(); g.arc(sx, sz, RING * px, 0, TAU); g.lineWidth = px * 0.038; g.strokeStyle = tail; g.stroke();
+    // 3. the body: deeper at the tail, full colour at the head
+    const [ax, az] = P(out[0][0], out[0][1]);
+    const grad = g.createLinearGradient(ax, az, tip[0], tip[1]);
+    grad.addColorStop(0, tail); grad.addColorStop(0.6, body); grad.addColorStop(1, body);
+    outline(); g.fillStyle = grad; g.fill();
+    // 4. a gloss line down the middle, fading out before the tip
+    g.beginPath();
+    out.forEach(([x, z], i) => { const p = P(x, z); if (i) g.lineTo(...p); else g.moveTo(...p); });
+    g.lineTo(...P(ex + ux * HL * 0.35, ez + uz * HL * 0.35));
+    const gl = g.createLinearGradient(ax, az, tip[0], tip[1]);
+    gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.5, lite); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = gl; g.globalAlpha = 0.55; g.lineWidth = px * w0 * 0.55; g.stroke();
+    g.restore();
+    return L;
+  }
   function drawArrows() {
-    arrowMeshes.forEach((m) => { fxGroup.remove(m); m.geometry.dispose(); m.material.dispose(); });
-    arrowMeshes.length = 0;
-    for (const a of arrows) {
-      const x0 = sqX(a.from), z0 = sqZ(a.from), x1 = sqX(a.to), z1 = sqZ(a.to);
-      const knight = Math.abs((a.from & 7) - (a.to & 7)) * Math.abs((a.from >> 3) - (a.to >> 3)) === 2;
-      const pts = knight ? [[x0, z0], Math.abs(x1 - x0) > Math.abs(z1 - z0) ? [x1, z0] : [x0, z1], [x1, z1]] : [[x0, z0], [x1, z1]];
-      // drawn twice: a wider dark outline first, so a bright arrow still reads on cream squares
-      for (const [k, col, op] of [[1.9, '#0b0603', 0.55], [1, null, a.alpha || 0.92]]) {
-        const w = 0.085 * k * (a.width || 1), hw = 0.24 * (1 + (k - 1) * 0.35) * (a.width || 1), hlen = 0.36 + (k - 1) * 0.06;
-        const pos = [];
-        const tri = (ax, az, bx, bz, cx, cz) => pos.push(ax, 0, az, bx, 0, bz, cx, 0, cz);
-        for (let i = 0; i < pts.length - 1; i++) {
-          let [ax, az] = pts[i]; let [bx, bz] = pts[i + 1];
-          const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz, nz = ux;
-          if (i === 0) { ax += ux * (0.25 - (k - 1) * 0.04); az += uz * (0.25 - (k - 1) * 0.04); }
-          const last = i === pts.length - 2;
-          if (last) { bx -= ux * 0.36; bz -= uz * 0.36; } else { bx += ux * w; bz += uz * w; }
-          tri(ax + nx * w, az + nz * w, ax - nx * w, az - nz * w, bx - nx * w, bz - nz * w);
-          tri(ax + nx * w, az + nz * w, bx - nx * w, bz - nz * w, bx + nx * w, bz + nz * w);
-          if (last) tri(bx + nx * hw, bz + nz * hw, bx - nx * hw, bz - nz * hw, bx + ux * hlen, bz + uz * hlen);
-        }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        const color = col ? new THREE.Color(col) : new THREE.Color(a.color || '#2fd8ff').multiplyScalar(1.15);
-        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-        m.position.y = col ? 0.011 : 0.012; m.renderOrder = col ? 3.5 : 4;
-        fxGroup.add(m); arrowMeshes.push(m);
-      }
+    const lay = arrowLayer;
+    if (!arrows.length) { if (lay.mesh) lay.mesh.visible = false; return; }
+    const S = lvl() >= 3 ? 1024 : 2048;
+    if (!lay.mesh || lay.size !== S) {
+      if (lay.mesh) { fxGroup.remove(lay.mesh); lay.mesh.geometry.dispose(); lay.mesh.material.map.dispose(); lay.mesh.material.dispose(); }
+      lay.canvas = document.createElement('canvas'); lay.canvas.width = lay.canvas.height = S; lay.size = S;
+      const tex = new THREE.CanvasTexture(lay.canvas);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      const geo = new THREE.PlaneGeometry(8, 8); geo.rotateX(-Math.PI / 2);
+      lay.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, premultipliedAlpha: false }));
+      lay.mesh.position.y = 0.012; lay.mesh.renderOrder = 4;
+      fxGroup.add(lay.mesh);
     }
+    const g = lay.canvas.getContext('2d');
+    g.clearRect(0, 0, S, S);
+    for (const a of arrows) { g.globalAlpha = a.alpha || 0.94; paintArrow(g, a, S); }
+    g.globalAlpha = 1;
+    lay.mesh.material.map.needsUpdate = true;
+    lay.mesh.visible = true;
+    // a new set of arrows fades in (a quarter second) unless motion is off
+    lay.shownAt = reducedMotion() || window.__SHOT ? 0 : performance.now();
+    lay.mesh.material.opacity = lay.shownAt ? 0 : 1;
   }
 
   // ------------------------------------------------------------------ particles
@@ -26639,6 +26716,11 @@ function ChacklateScene(canvas, options) {
     if (EL && EL.active()) {
       busy = EL.step(now, dt) || busy;
       if (stormHint && !celebrating()) { stormHint = false; if (!cine) showSkip(false); }
+    }
+    if (arrowLayer.shownAt && arrowLayer.mesh) {
+      const k = Math.min(1, (now - arrowLayer.shownAt) / 260);
+      arrowLayer.mesh.material.opacity = 1 - (1 - k) * (1 - k);
+      if (k >= 1) arrowLayer.shownAt = 0; else busy = true;
     }
     if (particles.length || motesOn()) { stepParticles(now, dt); busy = busy || particles.some((p) => p.kind !== 'mote'); }
     // another game's table: a moving piece moves its shadow; a pulsing mark casts none
