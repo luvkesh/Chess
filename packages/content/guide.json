@@ -63,7 +63,7 @@
     },
     "play": {
       "who": "rooky",
-      "text": "Choose your rival. New to chess? Start with Truffle the bunny. Each friend plays a little stronger than the one before."
+      "text": "Choose your rival. If you're new to chess, start with Truffle the bunny. Each friend plays a little stronger than the one before."
     },
     "journey": {
       "who": "rooky",
@@ -145,10 +145,6 @@
       "who": "rooky",
       "text": "Good game! Tap Review with Rooky to see your best moments, or play again."
     },
-    "lesson.steps": {
-      "who": "rooky",
-      "text": "Listen, and watch the board. Tap Next whenever you're ready."
-    },
     "lesson.open.board": {
       "who": "rooky",
       "text": "Every game starts here, on sixty-four squares. Let's learn their names."
@@ -179,7 +175,7 @@
     },
     "lesson.open.checkmate": {
       "who": "rooky",
-      "text": "This is the big one. Checkmate wins the game."
+      "text": "This is the big one: how to win the game."
     },
     "lesson.open.castling": {
       "who": "rooky",
@@ -267,11 +263,11 @@
     },
     "lesson.open.king-activity": {
       "who": "rooky",
-      "text": "In the endgame, the king stops hiding and starts fighting."
+      "text": "Endgames need a brave king. Let's see why."
     },
     "lesson.open.opposition": {
       "who": "rooky",
-      "text": "Two kings, face to face. Whoever has to step aside first usually loses."
+      "text": "This small idea decides a lot of endgames. It's called the opposition."
     },
     "lesson.open.lucena": {
       "who": "rooky",
@@ -311,7 +307,7 @@
     },
     "lesson.ex": {
       "who": "rooky",
-      "text": "Your turn. Answer by making a move on the board."
+      "text": "Now let's practise."
     },
     "lesson.idle": {
       "who": "rooky",
@@ -320,6 +316,18 @@
     "lesson.done": {
       "who": "rooky",
       "text": "Lesson complete, nicely done! Tap Next lesson to keep going."
+    },
+    "lesson.done.back": {
+      "who": "rooky",
+      "text": "Lesson complete, nicely done!"
+    },
+    "lesson.again": {
+      "who": "rooky",
+      "text": "Here's another one."
+    },
+    "trainer.done": {
+      "who": "rooky",
+      "text": "Great round! Tap Another round to go again."
     },
     "puzzle.start": {
       "who": "rooky",
@@ -523,7 +531,7 @@
     },
     "era.deco.done": {
       "who": "skye",
-      "text": "You beat me! The Manhattan Deco set is yours. Nine eras, nine champions. What a journey!"
+      "text": "You beat me, so the Manhattan Deco set is yours. Nine eras, nine champions. What a journey!"
     },
     "placement.offer": {
       "who": "rooky",
@@ -835,7 +843,7 @@
     },
     "lesson.open.three-sixty": {
       "who": "rooky",
-      "text": "A mixed round of everything. Let's see what you've got."
+      "text": "See the board from your opponent's side, then stop their plan."
     },
     "lesson.open.retry": {
       "who": "rooky",

@@ -2580,7 +2580,8 @@
     function speak(now) {
       const cur = S.phase === 'steps' ? steps[S.i] : S.phase === 'ex' ? ex[S.i] : null;
       const say = () => { if (cur && state.settings.narration) AU.guide(cur.line, cur.say); };
-      const g = S.phase === 'steps' ? 'lesson.steps' : S.phase === 'ex' ? 'lesson.ex' : null;
+      // the first step introduces the variation itself, so no general opener goes before it
+      const g = S.phase === 'ex' ? 'lesson.ex' : null;
       if (S.phase === 'ex' && !now) guideIdle('lesson.idle', 40000);
       if (!now && g && !guided[g]) { guided[g] = true; guideSay(g, { force: true, then: say }); } else say();
     }
@@ -6822,16 +6823,21 @@
       const cur = S.phase === 'steps' ? L.steps[S.i] : S.phase === 'ex' ? ex[S.i] : null;
       const t = cur ? (S.phase === 'steps' ? cur.say : cur.prompt) : null;
       const w = S.phase === 'steps' && L.steps[S.i].word, run = ++S.talk;
+      // The same instruction twice in a row is said in full once; after that Rooky says "Here's another one"
+      // (the replay button still reads the instruction itself).
+      const again = !now && S.phase === 'ex' && S.i > 0 && ex[S.i - 1] && ex[S.i - 1].prompt === cur.prompt && !cur.line;
       // A lesson with its own speakers: Rooky says the line, then Priya says the word in Hindi.
       const say = () => {
         if (!t || !state.settings.narration) return;
+        if (again) { guideSay('lesson.again', { force: true }); return; }
         if (cur.line) { AU.guide(cur.line, t); return; }   // a variation's lesson: Rooky's recorded guide line
         if (!L.voice) { AU.say(t); return; }
         AU.words(L.voice, t).then(() => { if (w && run === S.talk && state.screen === 'lesson' && state.settings.narration) AU.words('priya', w.hi); });
       };
-      // every Learn lesson opens with its own line from Rooky; era, variation and trainer lessons share the general one
-      const opener = L.id && !own && !vr && GUIDE.lines['lesson.open.' + L.id.split('.').pop()] ? 'lesson.open.' + L.id.split('.').pop() : 'lesson.steps';
-      const g = S.phase === 'steps' ? opener : S.phase === 'ex' ? 'lesson.ex' : null;
+      // every Learn lesson opens with its own line from Rooky; an era or variation lesson's first step
+      // already introduces it, so nothing goes before that (two openers back to back sound like a glitch)
+      const opener = L.id && !own && !vr && GUIDE.lines['lesson.open.' + L.id.split('.').pop()] ? 'lesson.open.' + L.id.split('.').pop() : null;
+      const g = S.phase === 'steps' ? (S.i === 0 ? opener : null) : S.phase === 'ex' ? 'lesson.ex' : null;
       if (S.phase === 'ex' && !now) guideIdle('lesson.idle', 40000);
       if (!now && g && !guided[g]) { guided[g] = true; guideSay(g, { force: true, then: say }); } else say();
     };
@@ -7255,7 +7261,8 @@
       AU.play('win');
       AU.event('lesson.passed');
       guideIdle(null);
-      guideSay('lesson.done', { delay: 2200 });
+      // "Tap Next lesson" only when that is the button on the card
+      guideSay(S.nx ? 'lesson.done' : 'lesson.done.back', { delay: 2200 });
       view.celebrate('win', -1, null, -1);
       dots();
       if (!own) { celebrate(res); if (journey) stageDone(journey); }
@@ -7289,7 +7296,7 @@
       AU.play(score >= 50 ? 'win' : 'correct');
       // "Tap the gold button" only when it plays again ("Tap Next puzzle" pointed at a button this card
       // does not have, and with the free round used the gold button is See Premium)
-      if (score >= 80 && !used) guideSay('lesson.done', { delay: 1600 });
+      if (score >= 80 && !used) guideSay('trainer.done', { delay: 1600 });
       if (score >= 80) view.celebrate('win', -1, null, -1);
       dots();
       celebrate(res);

@@ -1348,7 +1348,6 @@
  "Let's start with a real game.": "لنبدأ بمباراة حقيقية.",
  "Then you take White, and after each move you make, I'll tell you what it does, and why.": "ثم تلعب أنت بالأبيض، وبعد كل نقلة تلعبها، سأخبرك ماذا تفعل، ولماذا.",
  "Now let's train.": "والآن لنتدرّب.",
- "The three sixty trainer mixes everything together, or you can work on one skill at a time.": "مدرّب الثلاثمئة والستين يمزج كل شيء معًا، أو يمكنك العمل على مهارة واحدة في كل مرة.",
  "Puzzle time.": "وقت الألغاز.",
  "Find the checkmate in one move, or pick a theme: forks, pins, skewers and more.": "جد كش مات في نقلة واحدة، أو اختر موضوعًا: الشوكات والتثبيت والسيخ وغيرها.",
  "Ask me for a hint.": "اطلب مني تلميحًا.",
@@ -1629,5 +1628,7 @@
  "A brass telescope points at the sky, and ivy hangs at the windows.": "تلسكوب نحاسي يشير إلى السماء، واللبلاب يتدلّى عند النوافذ.",
  "Opulent Emerald plays here, on Verde Onyx.": "تلعب Opulent Emerald هنا، على Verde Onyx.",
  "A stone lantern glows, and koi circle in a bowl.": "فانوس حجري يتوهّج، وأسماك الكوي تدور في وعاء.",
- "Dragon and Pagoda plays here, on Mountain Scroll.": "تلعب Dragon and Pagoda هنا، على Mountain Scroll."
+ "Dragon and Pagoda plays here, on Mountain Scroll.": "تلعب Dragon and Pagoda هنا، على Mountain Scroll.",
+ "In the three sixty trainer, you see the board from your opponent's side, then stop their plan.": "في مدرّب الثلاثمئة والستين، ترى الرقعة من جهة خصمك، ثم توقف خطته.",
+ "Or work on one skill at a time.": "أو اعمل على مهارة واحدة في كل مرة."
 }

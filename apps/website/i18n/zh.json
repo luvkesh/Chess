@@ -1348,7 +1348,6 @@
  "Let's start with a real game.": "我们先来下一盘真正的棋。",
  "Then you take White, and after each move you make, I'll tell you what it does, and why.": "然后你执白，你每走一步，我都会告诉你这步棋起什么作用，以及为什么。",
  "Now let's train.": "现在我们来训练。",
- "The three sixty trainer mixes everything together, or you can work on one skill at a time.": "三百六十度训练器把所有内容混在一起，你也可以一次只练一项技能。",
  "Puzzle time.": "解谜时间。",
  "Find the checkmate in one move, or pick a theme: forks, pins, skewers and more.": "找出一步将死，或者选一个主题：捉双、牵制、串击等等。",
  "Ask me for a hint.": "可以向我要提示。",
@@ -1629,5 +1628,7 @@
  "A brass telescope points at the sky, and ivy hangs at the windows.": "一架黄铜望远镜指向天空，常春藤垂挂在窗边。",
  "Opulent Emerald plays here, on Verde Onyx.": "Opulent Emerald 在这里下棋，用的是 Verde Onyx 棋盘。",
  "A stone lantern glows, and koi circle in a bowl.": "一盏石灯笼亮着，锦鲤在钵里绕圈游动。",
- "Dragon and Pagoda plays here, on Mountain Scroll.": "Dragon and Pagoda 在这里下棋，用的是 Mountain Scroll 棋盘。"
+ "Dragon and Pagoda plays here, on Mountain Scroll.": "Dragon and Pagoda 在这里下棋，用的是 Mountain Scroll 棋盘。",
+ "In the three sixty trainer, you see the board from your opponent's side, then stop their plan.": "在三百六十度训练器里，你从对手那一边看棋盘，然后阻止他们的计划。",
+ "Or work on one skill at a time.": "或者一次只练一项技能。"
 }

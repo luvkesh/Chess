@@ -136,7 +136,7 @@
       ],
       "steps": [
         {
-          "say": "Welcome to Chackmate. The board has 64 squares in 8 columns and 8 rows. The light square is always in the bottom-right corner.",
+          "say": "They sit in 8 columns and 8 rows. Each player always has a light square in the bottom-right corner.",
           "fen": "7k/8/8/8/8/8/8/K7 w - - 0 1",
           "marks": [
             "h1"
@@ -177,7 +177,7 @@
       "exercises": [
         {
           "type": "square",
-          "prompt": "Click the e4 square.",
+          "prompt": "Tap the e4 square.",
           "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
           "answers": [
             "e4"
@@ -189,7 +189,7 @@
         },
         {
           "type": "square",
-          "prompt": "Click d5.",
+          "prompt": "Tap d5.",
           "fen": "k7/8/8/8/8/8/8/7K w - - 0 1",
           "answers": [
             "d5"
@@ -201,7 +201,7 @@
         },
         {
           "type": "square",
-          "prompt": "Click any one of the four centre squares.",
+          "prompt": "Tap any one of the four centre squares.",
           "fen": "K7/8/8/8/8/8/8/7k w - - 0 1",
           "answers": [
             "d4",
@@ -215,7 +215,7 @@
         },
         {
           "type": "square",
-          "prompt": "Click h8, the top-right corner from White's side.",
+          "prompt": "Tap h8, the top-right corner from White's side.",
           "fen": "8/8/8/8/8/8/k7/6K1 w - - 0 1",
           "answers": [
             "h8"
@@ -323,7 +323,7 @@
       "exercises": [
         {
           "type": "square",
-          "prompt": "The white queen is missing. Click the square where she starts.",
+          "prompt": "The white queen is missing. Tap the square where she starts.",
           "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1",
           "answers": [
             "d1"
@@ -335,7 +335,7 @@
         },
         {
           "type": "square",
-          "prompt": "Click the black king.",
+          "prompt": "Tap the black king.",
           "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2",
           "answers": [
             "e8"
@@ -347,7 +347,7 @@
         },
         {
           "type": "square",
-          "prompt": "White's knights are missing. Click a square where one starts.",
+          "prompt": "White's knights are missing. Tap a square where one starts.",
           "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/R1BQKB1R w KQkq - 0 1",
           "answers": [
             "b1",
@@ -359,7 +359,7 @@
         },
         {
           "type": "square",
-          "prompt": "Black's bishops are missing. Click a square where one starts.",
+          "prompt": "Black's bishops are missing. Tap a square where one starts.",
           "fen": "rn1qk1nr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
           "answers": [
             "c8",
@@ -533,7 +533,7 @@
       "exercises": [
         {
           "type": "targets",
-          "prompt": "Click every square the rook on c3 can move to.",
+          "prompt": "Tap every square the rook on c3 can move to.",
           "fen": "1k6/8/2p5/8/8/2R2P2/8/6K1 w - - 0 1",
           "from": "c3",
           "hints": [
@@ -564,7 +564,7 @@
         },
         {
           "type": "targets",
-          "prompt": "Click every square the queen on e3 can reach.",
+          "prompt": "Tap every square the queen on e3 can reach.",
           "fen": "1k6/8/8/8/8/4Q3/8/K7 w - - 0 1",
           "from": "e3",
           "hints": [
@@ -574,7 +574,7 @@
         },
         {
           "type": "targets",
-          "prompt": "Click every safe square for the king on e2.",
+          "prompt": "Tap every safe square for the king on e2.",
           "fen": "1k6/8/8/8/8/r7/4K3/8 w - - 0 1",
           "from": "e2",
           "hints": [
@@ -693,7 +693,7 @@
       "exercises": [
         {
           "type": "targets",
-          "prompt": "Click every square the knight on e5 can jump to.",
+          "prompt": "Tap every square the knight on e5 can jump to.",
           "fen": "1k6/8/8/4N3/8/8/7K/8 w - - 0 1",
           "from": "e5",
           "hints": [
@@ -703,7 +703,7 @@
         },
         {
           "type": "targets",
-          "prompt": "A knight in the corner is much weaker. Click its squares.",
+          "prompt": "A knight in the corner is much weaker. Tap its squares.",
           "fen": "1k6/8/8/8/8/8/7K/N7 w - - 0 1",
           "from": "a1",
           "hints": [
@@ -833,7 +833,7 @@
       "exercises": [
         {
           "type": "targets",
-          "prompt": "Click every square this pawn can move to.",
+          "prompt": "Tap every square this pawn can move to.",
           "fen": "1k6/8/8/8/8/3n4/2P5/7K w - - 0 1",
           "from": "c2",
           "hints": [
@@ -1348,7 +1348,7 @@
       ],
       "steps": [
         {
-          "say": "Checkmate is check with no escape. The king cannot run, the check cannot be blocked and the attacker cannot be captured. Checkmate wins the game.",
+          "say": "Checkmate is check with no escape. The king cannot run, the check cannot be blocked and the attacker cannot be captured.",
           "fen": "R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1",
           "arrows": [
             [
@@ -1872,7 +1872,7 @@
       ],
       "steps": [
         {
-          "say": "Players everywhere share a few words. Check means the king is attacked. Checkmate means it is attacked and has no way out, so the game is over.",
+          "say": "Check means the king is attacked. Checkmate means it is attacked and has no way out, so the game is over.",
           "fen": "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1",
           "play": [
             "e1e8"
@@ -3157,7 +3157,7 @@
       ],
       "steps": [
         {
-          "say": "Back-rank mates, smothered mates and queen-and-bishop batteries appear again and again. Recognising them saves calculation.",
+          "say": "Back-rank mates, smothered mates and queen-and-bishop batteries are the ones to know. Recognising them saves calculation.",
           "fen": "6k1/5ppp/8/8/8/2B5/5PPP/3Q2K1 w - - 0 1"
         },
         {
@@ -4636,7 +4636,7 @@
       ],
       "steps": [
         {
-          "say": "In the middlegame the king hides. In the endgame, with queens gone, it becomes a strong fighting piece. March it to the centre.",
+          "say": "In the middlegame the king hides. In the endgame, with the queens gone, it is safe to come out, so march it to the centre.",
           "fen": "8/pp3kpp/8/8/8/8/PP3PPP/6K1 w - - 0 1"
         },
         {
@@ -4755,7 +4755,7 @@
       ],
       "steps": [
         {
-          "say": "Two kings face each other with one square between them. The side that does not have to move holds the opposition, and the other king must give way.",
+          "say": "When two kings face each other with one square between them, the side that does not have to move holds the opposition, and the other king must give way.",
           "fen": "8/8/4k3/8/4K3/4P3/8/8 w - - 0 1",
           "arrows": [
             [
@@ -5792,7 +5792,7 @@
       ],
       "steps": [
         {
-          "say": "Chess players all over the world share a few little words. Let's learn what to say at the table, in English and in Hindi! Priya will say each Hindi word for you.",
+          "say": "Let's learn what to say at the table, in English and in Hindi. Priya will say each Hindi word for you.",
           "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4"
         },
         {
@@ -7096,7 +7096,7 @@
       ],
       "steps": [
         {
-          "say": "Every mistake is a little lesson. Rooky saves the moments where your games went wrong.",
+          "say": "I save the moments where your games went wrong, so you can try them again.",
           "fen": "r1bqkr2/Np2pp1p/n4bp1/2ppN3/3P4/7P/PPPBPPP1/R2QKB1R b KQq - 0 10",
           "marks": [
             "a7"
@@ -7458,7 +7458,7 @@
       ],
       "steps": [
         {
-          "say": "Some checkmates happen so often that they have names. Learn the picture, and you will spot it in a flash. The ladder: one rook guards a row, the other checks on the next.",
+          "say": "Learn the picture, and you will spot it in a flash. The ladder: one rook guards a row, the other checks on the next.",
           "fen": "6k1/1R6/8/8/8/8/8/R5K1 w - - 0 1",
           "marks": [
             "a8"
