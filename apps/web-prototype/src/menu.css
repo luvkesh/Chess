@@ -109,8 +109,9 @@ html[dir="rtl"] .mbar i { inset: 0 0 0 auto; }
 .ac .steps i.on + i.on::before { background: var(--done-line); }
 .ac .count { font: 500 18px/1 var(--body); color: var(--m-cream); white-space: nowrap; font-variant-numeric: lining-nums; }
 .ac.season { grid-template-columns: auto minmax(0, 1fr) auto auto; background: radial-gradient(70% 140% at 15% 50%, rgb(var(--violet-rgb) / 0.35), transparent 70%), linear-gradient(160deg, rgb(var(--plum-rgb) / 0.85), rgb(var(--plum-rgb) / 0.9) 60%, rgb(var(--plum-rgb) / 0.94)); border-color: rgb(var(--violet-rgb) / 0.45); }
-.ac.season .sn { display: grid; gap: 4px; }
-.ac.season .sn .lblx { display: flex; align-items: center; gap: 10px; font: var(--m-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--m-gold); }
+.ac.season .sn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }   /* the words keep to their column, clear of the arrow */
+.ac.season .sn .lblx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: var(--m-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--m-gold); }
+.ac.season .sn .lblx .badge { flex: none; margin: 0; }   /* Live goes under Seasons when the two don't fit on one line */
 .ac.season .sn h3 { font-style: italic; color: var(--m-gold-2); }
 .ac.season .meta { display: grid; gap: 8px; min-width: 150px; padding-inline-start: 18px; border-inline-start: 1px solid rgb(var(--violet-rgb) / 0.3); font: 500 15px/1.2 var(--body); color: var(--m-cream); }
 .ac.season .meta span { display: inline-flex; align-items: center; gap: 8px; }
@@ -125,22 +126,23 @@ html[dir="rtl"] .mbar i { inset: 0 0 0 auto; }
 
 /* ------------------------------------------------------------ Chess variations */
 .vgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-.vcard { position: relative; display: grid; grid-template-columns: 46% minmax(0, 1fr); min-height: 172px; border-radius: var(--m-r); overflow: hidden; text-align: start; color: var(--m-cream); background: var(--m-card); border: 1.5px solid var(--m-rim); box-shadow: var(--m-halo); isolation: isolate; transition: transform .35s var(--ease), border-color .3s, box-shadow .3s; }
+.vcard { position: relative; display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 172px; border-radius: var(--m-r); overflow: hidden; text-align: start; color: var(--m-cream); background: var(--m-card); border: 1.5px solid var(--m-rim); box-shadow: var(--m-halo); isolation: isolate; transition: transform .35s var(--ease), border-color .3s, box-shadow .3s; }
 .vcard .art { position: absolute; inset: 0 auto 0 0; width: 62%; z-index: -1; }
 .vcard .art img { width: 100%; height: 100%; object-fit: cover; -webkit-mask: linear-gradient(90deg, black 55%, transparent); mask: linear-gradient(90deg, black 55%, transparent); }
 .vcard .art img.medal { object-fit: contain; padding: 18px 30px 18px 12px; -webkit-mask: none; mask: none; filter: drop-shadow(0 8px 14px rgb(var(--black-rgb) / 0.5)); }
 html[dir="rtl"] .vcard .art { inset: 0 0 0 auto; }
 html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, black 55%, transparent); mask: linear-gradient(270deg, black 55%, transparent); }
-.vcard .tx { grid-column: 2; display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 16px 4px; }
+.vcard .tx { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 8px 4px; }
 .vcard h3 { margin: 0; font: 700 clamp(22px, 1.8vw, 28px)/1.05 var(--serif); }
 .vcard h3 small { display: block; font: 600 0.72em/1.2 var(--serif); color: var(--m-sub); }
 .vcard p { margin: 4px 0 0; font: 400 14.5px/1.35 var(--body); color: var(--m-sub); }
-.vcard .go2 { position: absolute; bottom: 14px; inset-inline-end: 14px; width: 36px; height: 36px; }
+/* the arrow (or Coming soon) has its own row under the words, so a long line never runs beneath it */
+.vcard .go2, .vcard .soonpill { grid-column: 2; grid-row: 2; justify-self: end; align-self: end; margin: 0 14px 14px; }
+.vcard .go2 { width: 36px; height: 36px; }
 .vcard .go2 .ico { width: 18px; height: 18px; }
 .vcard .when { position: absolute; top: 12px; inset-inline-start: 12px; }
 .vcard.soon { cursor: default; }
 .vcard.soon .art img { filter: grayscale(0.5) brightness(0.65); }
-.vcard .soonpill { position: absolute; bottom: 14px; inset-inline-end: 14px; }
 @media (hover: hover) { .vcard:hover:not(.soon) { transform: translateY(-3px); border-color: var(--m-rim-hi); box-shadow: var(--m-halo-hi); } }
 .vhead { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 22px; padding-inline-end: 34%; margin: 0 0 18px; min-height: 150px; }
 .vhead .banner { position: absolute; inset: -30px -36px auto auto; width: 52%; height: calc(100% + 30px); z-index: -1; border-start-end-radius: 28px; overflow: hidden; }
@@ -224,6 +226,7 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, black 55
   .ac.tall { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto; text-align: start; justify-items: start; align-items: center; }
   .ac.tall .pic { width: 200px; height: 170px; grid-row: 1 / span 2; }
   .ac.tall .cta { margin-top: 10px; }
+  .ac.tall .badge { position: static; }   /* above the title, never over a long one (Continuar en la Academia) */
 }
 @media (max-width: 1100px) {
   .home2 .top { grid-template-columns: 1fr; gap: 18px; }
@@ -296,12 +299,14 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, black 55
   .ac.stack p { font-size: 15.5px; }
   .ac.char { grid-template-columns: 96px minmax(0, 1fr) auto; }
   .ac.char .pic { height: 104px; }
+  .ac .badge { padding-inline: 10px; font-size: 11px; letter-spacing: 0.08em; }   /* long labels (Следующий соперник) keep one line on a phone */
   .ac.strip2 { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   .ac.strip2 .steps, .ac.season .meta { display: none; }
   .ac.strip2 .pic { width: 76px; height: 64px; }
   .ac.season { grid-template-columns: auto minmax(0, 1fr) auto; }
   .goalbar { grid-template-columns: auto minmax(0, 1fr) auto; }
   .goalbar .mbar { grid-column: 1 / -1; grid-row: 2; }
+  .goalbar b small { display: block; margin: 4px 0 0; }   /* the goal sits under its title, not folded beside it */
   .vgrid { grid-template-columns: 1fr; }
   .vcard { min-height: 140px; }
   .mh { gap: 14px; }
@@ -331,11 +336,32 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, black 55
   .facts > div + div { border-inline-start: 0; border-top: 1px solid var(--m-rim-soft); }
 }
 @media (max-width: 420px) {
+  /* a long page title (Amigos, clasificaciones y ligas; Parcours d'apprentissage) keeps to the screen:
+     a smaller picture, a title that scales with the width, and a hyphen where a word still will not fit */
+  .mh .medal { width: 52px; }
+  .mh h1, .ph h1 { font-size: clamp(30px, 9.4vw, 40px); hyphens: auto; overflow-wrap: break-word; }
+  /* Home's strips: a smaller picture, the missions count under the words and the season's Live badge
+     under its label, so the words keep their width (Today's missions folded to a letter a line at 320) */
+  .ac.strip2 { column-gap: 12px; padding-inline: 12px 14px; }
+  .ac.strip2 .pic { width: 60px; height: 56px; }
+  .ac.strip2:not(.season) { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic tx go" "pic count go"; row-gap: 6px; }
+  .ac.strip2:not(.season) .pic { grid-area: pic; }
+  .ac.strip2:not(.season) .tx { grid-area: tx; align-self: end; }
+  .ac.strip2:not(.season) .count { grid-area: count; justify-self: start; align-self: start; font-size: 16px; color: var(--m-gold-2); }
+  .ac.strip2:not(.season) .go2 { grid-area: go; }
+  .ac.season .sn .lblx { font-size: 12px; letter-spacing: 0.1em; }   /* Temporadas fits a 320 px phone */
+  .ac .badge { padding-inline: 8px; font-size: 11px; letter-spacing: 0.04em; }   /* Coming soon, Muy pronto fit a half-width card */
+  .ac.char { grid-template-columns: 84px minmax(0, 1fr) auto; column-gap: 12px; }   /* a smaller face leaves the words room for Next rival */
+  .ac.char .pic { height: 92px; }
+  .ac.char .pic img.face { width: 84px; height: 84px; }   /* the face keeps to its column, clear of the title */
   .picktabs button { font-size: 16px; }
   .picktabs button img { height: 60px; }
   .ac h3 { font-size: 22px; }
-  .rival { min-height: 230px; }
+  .rival { min-height: 230px; padding-inline: 6px; }
   .rival b { font-size: 24px; }
+  .rival .rt { gap: 5px; font-size: 13px; }   /* the band name keeps its line on a half-width card (Сильнейший) */
+  .rival .rt .ico { width: 14px; height: 14px; }
+  .rival .lv { min-width: 0; max-width: 100%; padding-inline: 8px; font-size: 14px; }   /* Гроссмейстер, Grandmaster stay inside the card */
   /* "Continue" (Продолжить, Continuer...) fits beside a smaller picture */
   .ac.tall { gap: 12px; }
   .ac.tall .pic { width: 84px; height: 104px; }
@@ -344,6 +370,11 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, black 55
 @media (max-width: 359px) {
   .ac.tall { grid-template-columns: minmax(0, 1fr); }
   .ac.tall .pic { grid-row: auto; width: 100%; height: 110px; }
+  .home2 .grid .g-daily, .home2 .grid .g-friend { grid-column: 1 / -1; }   /* a row each, like Mini-games: titles and badges keep their line */
+  .ac:not(.tall, .stack, .strip2) { gap: 10px; }   /* Play's cards: a smaller picture, so Quick match and Coming soon keep one line */
+  .ac:not(.tall, .stack, .strip2) .pic { width: 64px; height: 72px; }
+  .ac.char { grid-template-columns: 68px minmax(0, 1fr) auto; column-gap: 10px; }
+  .ac.char .pic img.face { width: 68px; height: 68px; }
 }
 
 /* small shared bits */
@@ -367,7 +398,7 @@ details.more .field { margin-top: 8px; }
 /* labels inside pop-ups keep the label type, not the card heading type */
 .modal .card .lbl { font: var(--m-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--m-gold); margin: 0 0 14px; }
 .modal .card .lbl small { font: italic 500 17px/1.2 var(--serif); }
-.seg span img, .chip img { height: 30px; width: auto; max-width: 48px; object-fit: contain; flex: none; }
+.seg span img, .chip img { height: 30px; width: auto; max-width: 48px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.45)); }   /* a soft edge: the ivory pawn still reads on a light chip */
 .picktabs button:focus-visible { outline: 2px dashed rgb(var(--honey-rgb) / 0.6); outline-offset: 3px; }
 .opt > .k { white-space: nowrap; }
 .vbody .rivals { max-width: 1060px; margin-inline: auto; }
@@ -393,7 +424,6 @@ details.more .field { margin-top: 8px; }
 .page .node small { font: italic 500 15px/1.3 var(--serif); color: var(--m-sub); }
 .page .node.next { border-color: var(--m-rim-hi); box-shadow: var(--m-halo-hi); }
 @media (max-width: 760px) {
-  .ac.tall .badge { position: static; justify-self: start; }
   .subnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px 4px; }
   .subnav::-webkit-scrollbar { display: none; }
   .subnav button { flex: none; min-height: 40px; padding: 0 16px; font-size: 16.5px; }

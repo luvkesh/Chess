@@ -100,7 +100,8 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 /* a section scrolled to (the store's Premium plans or coin shop) stops below the top bar, not under it */
 .page .sec, .page .panel { scroll-margin-top: calc(var(--nav-h) + var(--safe-t) + 14px); }
 .page-in { max-width: 1140px; margin: 0 auto; }
-.meter { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--line-2); background: rgb(var(--shade-rgb) / 0.55); min-width: 280px; }
+.meter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 20px; border-radius: 26px; border: 1px solid var(--line-2); background: rgb(var(--shade-rgb) / 0.55); min-width: 280px; }
+.meter > span { white-space: nowrap; }   /* "Streak 0 · best 0" wraps as one piece, never word by word */
 .meter b { font: 500 15px/1 var(--body); white-space: nowrap; } .meter b em { font-style: normal; color: var(--gold-2); }
 .meter .bar { flex: 1; min-width: 80px; }
 
@@ -252,7 +253,8 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 .parch .head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 .parch .head img { width: 64px; height: 64px; flex: none; }
 .parch .k { font: 600 11px/1 var(--caps); letter-spacing: 0.22em; color: var(--parchment-gold); text-transform: uppercase; }
-.parch h2 { font: 600 30px/1.05 var(--serif); color: var(--parchment-ink); }
+/* the story's title is ink on the parchment: it outranks the pop-up title (.modal .card h2), which drew it cream */
+.parch h2, .modal .card .parch h2 { font: 600 30px/1.05 var(--serif); color: var(--parchment-ink); }
 .parch .text { font: 500 21px/1.55 var(--serif); margin: 8px 0 18px; min-height: 9.5em; }
 .parch .text::first-letter { float: left; font: 700 62px/0.8 var(--deco); color: var(--parchment-red); margin: 8px 10px 0 0; }
 .parch .text.q::first-letter { float: none; font: inherit; color: inherit; margin: 0; }
@@ -486,14 +488,14 @@ body:has(.museum-card) .guide, body.peeking .guide { display: none; }
 .stat.big { grid-row: span 2; flex-direction: column; justify-content: center; text-align: center; border-color: rgb(var(--gold-rgb) / 0.55); background: radial-gradient(circle at 50% 30%, rgb(var(--gold-rgb) / 0.14), rgb(var(--shade-rgb) / 0.6)); }
 .stat.big .ic { width: 64px; height: 64px; } .stat.big .ic .ico { width: 26px; height: 26px; }
 .stat.big b { font-size: 46px; }
-.ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.badge { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgb(var(--umber-rgb) / 0.6); }
-.badge i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 17px; border: 1px solid var(--line-2); color: var(--faint); flex: none; }
-.badge.got { border-color: rgb(var(--gold-rgb) / 0.4); }
-.badge.got i { background: var(--gold-medal); border-color: var(--gold-rim); color: var(--gold-ink); box-shadow: 0 0 18px rgb(var(--gold-rgb) / 0.35); }
-.badge b { display: block; font-size: 14px; font-weight: 500; }
-.badge small { color: var(--muted); font-size: 12px; line-height: 1.35; display: block; }
-.badge:not(.got) { opacity: 0.62; }
+.ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }   /* a profile achievement; the rules stay inside .ach, so a card badge (.ac .badge) is never dimmed by them */
+.ach .badge { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgb(var(--umber-rgb) / 0.6); }
+.ach .badge i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 17px; border: 1px solid var(--line-2); color: var(--faint); flex: none; }
+.ach .badge.got { border-color: rgb(var(--gold-rgb) / 0.4); }
+.ach .badge.got i { background: var(--gold-medal); border-color: var(--gold-rim); color: var(--gold-ink); box-shadow: 0 0 18px rgb(var(--gold-rgb) / 0.35); }
+.ach .badge b { display: block; font-size: 14px; font-weight: 500; }
+.ach .badge small { color: var(--muted); font-size: 12px; line-height: 1.35; display: block; }
+.ach .badge:not(.got) { opacity: 0.62; }
 .hero-card { display: flex; gap: 18px; align-items: center; padding: 18px; border-radius: 18px; background: rgb(var(--gold-rgb) / 0.05); border: 1px solid var(--line); margin-bottom: 16px; }
 .sg { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; border: 1px solid var(--gold); color: var(--gold-2); background: radial-gradient(circle at 35% 30%, rgb(var(--gold-hi-rgb) / 0.22), rgb(var(--shade-rgb) / 0.85)); }
 .sg.gold { background: var(--gold-medal); color: var(--gold-ink); border-color: var(--gold-rim); }
@@ -1533,7 +1535,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .chapter { padding: 16px; } .chapter header .bar { display: none; }
   .card { padding: 22px 18px; border-radius: 20px; }
   .card h2 { font-size: 28px; }
-  .parch { padding: 26px 22px 20px; } .parch .text { font-size: 18.5px; min-height: 0; } .parch h2 { font-size: 25px; }
+  .parch { padding: 26px 22px 20px; } .parch .text { font-size: 18.5px; min-height: 0; } .parch h2, .modal .card .parch h2 { font-size: 25px; }
   .museum .pieces { grid-template-columns: repeat(3, 1fr); }
   .tier { grid-template-columns: 30px 1fr 1fr; } .tcell .sw { width: 36px; height: 36px; }
 }
@@ -1907,7 +1909,13 @@ body.ingame:has(#modals .modal) .guide { display: none; }
 @media (max-width: 400px) {
   .parch .nav { flex-wrap: wrap; row-gap: 12px; }
   .parch .pdots { flex-basis: 100%; justify-content: center; }
-  .parch .nav .btn { padding-inline: 14px; }
+  .parch .nav .btn { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 12px; }   /* Back and Next share their line */
+  .parch .nav .grow { display: none; }
+  /* the head (picture, era and title, voice buttons) ran the card past the screen in ru and bn:
+     the title takes the room beside the picture and the voice buttons drop to their own line */
+  .parch .head { flex-wrap: wrap; row-gap: 8px; }
+  .parch .head > div:not(.tl-tools) { flex: 1 1 140px; min-width: 0; }
+  .parch h2 { overflow-wrap: break-word; hyphens: auto; }
 }
 /* Small landscape phones (568 x 320) take the landscape layout (panel at the right, full height) like bigger ones,
    not the portrait one that cut panels to a strip over the board; the panel is a little narrower */
