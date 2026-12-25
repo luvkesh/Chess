@@ -216,10 +216,10 @@ served = lambda f: f.stem + ('.wasm' if f.suffix == '.bin' else f.suffix)
 for stale in sorted((out.parent / 'meshes').glob('*')) if (out.parent / 'meshes').exists() else []:
     if stale.stem not in every or stale.name != served(every[stale.stem]):
         stale.unlink()      # a pack that moved from .txt to .bin, or left the web: only what the page asks for stays
+(out.parent / 'meshes').mkdir(exist_ok=True)
 for f in sorted((here / 'meshes').glob('room-*.webp')):          # a finished room's card
     if f.stem in every:
         shutil.copyfile(f, out.parent / 'meshes' / f.name)
 for f in (every[k] for k in sorted(every)):
-    (out.parent / 'meshes').mkdir(exist_ok=True)
     shutil.copyfile(f, out.parent / 'meshes' / served(f))
     print(out.parent / 'meshes' / served(f), f.stat().st_size)
