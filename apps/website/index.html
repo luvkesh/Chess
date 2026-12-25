@@ -23552,8 +23552,9 @@ function ChacklateScene(canvas, options) {
         clearcoatSpecularDirect /= 1.0 + clearcoatSpecularDirect / ${SHEEN.toFixed(3)};
       #endif`);
   }
+  // (a material that brings a shader of its own sees to this itself)
   function softGlints(mesh) {
-    mesh.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) m.onBeforeCompile = softenGlints; });
+    mesh.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && !{}.hasOwnProperty.call(m, 'onBeforeCompile')) m.onBeforeCompile = softenGlints; });
   }
   function loadSet(id) {
     if (id === setId && sprites.length && sprites[0].obj && sprites[0].obj.userData.set === id) return;
