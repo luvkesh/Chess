@@ -365,6 +365,16 @@ instead of the "Trainer" Rooky; no answer yet.
 
 ## 10. Open work at handover
 
+Progression (owner's ask of 25 Dec 2026, "more exciting, challenging... more fun"): the plan has three
+waves. Wave 1 (this note): the level road runs 1 to 50 with one world every two levels and something
+new at every level, chess ranks (Pawn I ... King III, Grandmaster, gold stars past 50) with 3D
+emblems, a Choco Coin gift at each level, the next prize on the Home rank card and after each game,
+and level-up with pictures. Saves from before keep every item their level had opened
+(`ROAD_V1` and `state.kept` in `progress.js`). Next: Season 2 "Nile Nights" from 15 Jan 2027 (its
+rewards need Rooky's voiced pitches and four new trail styles), then the 3D world reveal, three stars
+per friend and champion with a Golden Rematch, a weekly quest, a streak calendar and tiered and hidden
+achievements.
+
 Where things stood when the Claude work closed on 18 Dec ("complete all the chess pieces on
 best effort basis... so close everything and submit"):
 - Sets (section 7): every group finished best effort with the free method; the table in

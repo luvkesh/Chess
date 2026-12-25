@@ -265,7 +265,32 @@
   // i18n/content.json holds the other languages, and the test keeps its English in step.
   const tx = (key, en) => (I18N.lang !== 'en' && I18N.has(key) ? t(key) : I18N.text(en));
   const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const levelTitle = (lv) => tx('content.title.' + slug(lv.title), lv.title);
+  // The chess rank of a level (Pawn I ... King III, Grandmaster), in the player's language.
+  const RANK_ROMAN = ['', 'I', 'II', 'III'];
+  const levelTitle = (lv) => tx('content.rank.' + lv.rank, PG.rankAt(lv.level).title.replace(/ I+$/, '')) + (lv.step ? ' ' + RANK_ROMAN[lv.step] : '');
+  // The rank's 3D emblem: its chess piece in bronze (step I), silver (II) or gold (III, Grandmaster).
+  const RANK_METAL = ['#ffcf5a', '#c8875a', '#d9dee8', '#ffd27a'];
+  const rankEmblem = (lv, w, h, cls) => snap({ kind: 'piece', set: 'regency', type: lv.piece, side: 'w', gild: RANK_METAL[lv.step], floor: false }, w, h || w, medal('piece:' + lv.piece, RANK_METAL[lv.step], '#3a2410'), 'fit' + (cls ? ' ' + cls : ''));
+  // The next prize on the level road and how near it is, for the Home rank card and the game's end.
+  function nextPrize() {
+    const P = state.progress, nr = PG.nextReward(P);
+    if (!nr) return null;
+    const wins = Math.max(1, Math.ceil(nr.xpLeft / PG.winXp(PG.personalLevel(P, P.premium ? 7 : 3))));
+    const it = nr.items[0] || null;
+    const name = it ? it.name : nr.rank ? t('home.next.rank', { rank: levelTitle(PG.levelFor(PG.xpFor(nr.level))) }) : t('home.next.star');
+    return { nr, it, name, wins, away: t(wins === 1 ? 'home.next.wins1' : 'home.next.winsN', { n: I18N.num(wins) }) };
+  }
+  // One line under the XP bar at a game's end: what the next level brings.
+  function nextPrizeLine() {
+    const np = nextPrize();
+    return np ? '<div class="np-line"><span>' + t('home.next.title') + ' · ' + t('common.level', { n: np.nr.level }) + '</span><b>' + esc(np.name) + '</b></div>' : '';
+  }
+  function nextPrizeHtml(cls) {
+    const np = nextPrize();
+    if (!np) return '<span class="nextprize ' + (cls || '') + '"><span class="np-tx"><b>' + t('home.road.done') + '</b></span></span>';
+    const pic = np.it ? itemArt(np.it) : rankEmblem(PG.levelFor(PG.xpFor(np.nr.level)), 120, 120);
+    return '<span class="nextprize ' + (cls || '') + '"><span class="np-pic">' + pic + '</span><span class="np-tx"><small>' + t('home.next.title') + ' · ' + t('common.level', { n: np.nr.level }) + '</small><b>' + esc(np.name) + '</b><small>' + esc(np.away) + '</small></span></span>';
+  }
   const achName = (a) => tx('content.ach.' + a.id + '.name', a.name), achDesc = (a) => tx('content.ach.' + a.id + '.desc', a.desc);
   const missionText = (m) => tx('content.mission.' + m.id, m.text);
   const seasonName = (s) => tx('content.season.' + s.id + '.name', s.name);
@@ -690,12 +715,14 @@
     const imgs = [...(root || $('screens')).querySelectorAll('img[data-snap]')];
     const run = (img) => {
       if (!img.dataset.snap) return;
-      const [spec, w, h] = JSON.parse(img.dataset.snap);
+      const raw = img.dataset.snap, [spec, w, h] = JSON.parse(raw);
       delete img.dataset.snap;
       // small menu-card art doesn't need the full sculpt (and building it slows the first screen)
       if (w <= 240 && !spec.detail) spec.detail = 'play';
       const k = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
       view.snapshot(spec, Math.round(w * k), Math.round(h * k), () => img.isConnected).then((url) => {
+        // a picture asked for while the game is still starting can come back empty: it is asked once more
+        if (!url && img.isConnected && !img.dataset.again) { img.dataset.again = '1'; setTimeout(() => { if (img.isConnected) { img.dataset.snap = raw; run(img); } }, 3000); return; }
         if (!url || !img.isConnected) return;
         // if the browser cannot show the picture, keep the drawn medal rather than a broken image
         const before = img.src;
@@ -1805,8 +1832,8 @@
       '<div class="top"><div class="brandblock"><img class="crest" src="' + ART.crestUri() + '" alt="">' +
       '<h1 class="wordmark">Chackmate</h1><p class="tagline">' + t('home.tagline') + '</p>' +
       '<p class="welcome">' + (named ? t('menu.welcomeBack', { name: '<em>' + esc(myName()) + '</em>' }) : t('menu.welcome')) + '</p></div>' +
-      '<button class="rankcard" id="h-rank"><span class="head">' + uiPic('rank') + '<span><span class="lvl">' + t('common.level', { n: lv.level }) + '</span><span class="name block">' + esc(levelTitle(lv)) + '</span><span class="what">' + t('menu.rank') + '</span></span>' +
-      '<span class="xp"><span>' + t('menu.xpOf', { n: I18N.num(lv.into), of: I18N.num(lv.need) }) + '</span><span class="mbar"><i style="width:' + Math.round(lv.into / Math.max(1, lv.need) * 100) + '%"></i></span></span></span>' +
+      '<button class="rankcard" id="h-rank"><span class="head">' + rankEmblem(lv, 240, 240, 'rk-emb') + '<span><span class="lvl">' + t('common.level', { n: lv.level }) + '</span><span class="name block">' + esc(levelTitle(lv)) + '</span><span class="what">' + t('menu.rank') + '</span></span>' +
+      '<span class="xp"><span>' + t('menu.xpOf', { n: I18N.num(lv.into), of: I18N.num(lv.need) }) + '</span><span class="mbar"><i style="width:' + Math.round(lv.into / Math.max(1, lv.need) * 100) + '%"></i></span></span></span>' + nextPrizeHtml('rk-next') +
       '<span class="stats"><span>' + icon('flame') + '<span><b>' + I18N.num(P.streak.count) + '</b><small>' + t('menu.streak') + '</small></span></span>' +
       '<span>' + icon('puzzle') + '<span><b>' + I18N.num(P.stats.puzzles.rating) + '</b><small>' + t('menu.rating') + '</small></span></span>' +
       '<span>' + icon('book') + '<span><b>' + I18N.num(lessonsDone) + ' / ' + I18N.num(LESSONS.lessons.length) + '</b><small>' + t('menu.lessons') + '</small></span></span>' +
@@ -2415,7 +2442,7 @@
         '<h2 class="result-title">' + esc(title) + '</h2>' +
         (who ? '<p class="quote"><b>' + esc(fullName(who)) + '</b>“' + esc(sayLine(who, youWon ? 'win' : youLost ? 'lose' : 'draw')) + '”</p>' : '') +
         '<p class="sub">' + esc(why(o, winner)) + '</p>' +
-        (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div></div>' : '') +
+        (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div>' + nextPrizeLine() + '</div>' : '') +
         '<div class="row mid"><button class="btn" data-close>' + t('play.end.look') + '</button><button class="btn" id="xr-home">' + icon('back') + ' ' + esc(varName(v)) + '</button>' +
         '<button class="btn primary" id="xr-again">' + icon('refresh') + ' ' + t('play.end.rematch') + '</button></div></div>';
       setTimeout(() => {
@@ -4266,16 +4293,22 @@
 
   let luOpen = null;
   // from: the level before (when known). "You are now ..." is said only when the rank's title is new,
-  // so levels 2 to 4 do not announce the Cocoa Bean the player already was.
+  // so levels 2 and 4 do not announce the Pawn rank the player already had.
   function levelUpModal(level, unlocked, from) {
     if (luOpen && luOpen.isConnected) { if (luOpen.level >= level) return; unlocked = luOpen.unlocked.concat(unlocked); from = Math.min(from || 0, luOpen.from || 0) || undefined; luOpen.close(); }
     AU.play('levelUp');
     const lv = PG.levelFor(PG.xpFor(level));
     const newTitle = !from || PG.levelFor(PG.xpFor(from)).title !== lv.title;
-    const m = modal('<div class="result-hero">' + avatarHtml('xl') + '<span class="result-badge win">' + t('home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
-      (unlocked.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="unlocks">' + unlocked.map((u) => '<span class="pill gold">' + esc(u.name) + '</span>').join('') + '</div>' : '') +
+    // a world (room, board, set) is shown once, by its piece set; other items by their own picture
+    const shown = [], seen = new Set();
+    for (const u of unlocked) { const su = PG.suiteOf(u), k = su ? su.pieces : u.id; if (seen.has(k)) continue; seen.add(k); shown.push(su ? PG.item(su.pieces) || u : u); }
+    const gift = (from ? Array.from({ length: Math.max(0, level - from) }, (_, i) => PG.levelGift(from + 1 + i)) : [PG.levelGift(level)]).reduce((a, b) => a + b, 0);
+    const m = modal('<div class="result-hero lvup">' + (newTitle ? rankEmblem(lv, 240, 240, 'lu-emb') : avatarHtml('xl')) + '<span class="result-badge win">' + t(newTitle && from ? 'home.rankUp' : 'home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
+      (shown.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="lu-items">' + shown.map((u) => '<span class="lu-item"><span class="lu-pic">' + itemArt(u) + '</span><b>' + esc(u.name) + '</b><small>' + esc(catName(u.category)) + '</small></span>').join('') + '</div>' : '') +
+      (gift ? '<p class="lu-gift">' + icon('coin') + ' ' + t('home.next.gift', { coins: coinCount(gift) }) + '</p>' : '') +
       '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
     m.level = level; m.unlocked = unlocked; m.from = from; luOpen = m;
+    hydrate(m);
     if (KIND[state.screen] === 'hud') view.celebrate('win', -1, null, -1);
     const b = m.querySelector('#lu-col'); if (b) b.onclick = () => { m.close(); go('collection', unlocked[0].category); };
   }
@@ -5765,7 +5798,7 @@
       (who ? '<p class="quote"><b>' + esc(fullName(who)) + '</b>“' + esc(sayLine(who, youWon ? 'win' : youLost ? 'lose' : 'draw')) + '”</p>' : '') +
       '<p class="sub">' + esc(resultSub(G, o, winner)) + '</p>' +
       (coachOn(G) && CFG().post && g.moves.length >= 4 && !G.setup.dojo && g.variant === 'standard' ? '<div class="rc" id="r-coach"></div>' : '') +
-      (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div></div>' : '') +
+      (res ? '<div class="xpline"><div class="top"><span>' + t('common.level', { n: lv.level }) + ' · ' + esc(levelTitle(lv)) + '</span><b>+' + t('common.xp', { n: res.xp }) + '</b></div><div class="bar"><i id="xpfill" style="width:0%"></i></div>' + nextPrizeLine() + '</div>' : '') +
       (G.online && G.online.ratingDelta !== undefined ? '<p class="sub">' + t('play.end.rating', { n: '<b>' + G.online.rating + '</b>', delta: (G.online.ratingDelta >= 0 ? '+' : '') + G.online.ratingDelta }) + '</p>' : '') +
       '<div class="row mid"><button class="btn" data-close>' + t('play.end.look') + '</button>' +
       (era ? '<button class="btn" id="r-era">' + icon('journey') + ' ' + esc(eraName(era)) + '</button>' : '<button class="btn" id="r-home">' + icon('home') + ' ' + t('common.nav.home') + '</button>') +
