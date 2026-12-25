@@ -10,6 +10,15 @@
       "ends": "2027-01-15",
       "tiers": 30,
       "blurb": "Thirty tiers of harvest-gold boards, pieces, rooms and effects. Every XP you earn while the season runs moves you up the track."
+    },
+    {
+      "id": "s2",
+      "number": 2,
+      "name": "Nile Nights",
+      "starts": "2027-01-15",
+      "ends": "2027-03-15",
+      "tiers": 30,
+      "blurb": "Thirty tiers of lapis, lotus and desert gold under the stars of the Nile. Every XP you earn while the season runs moves you up the track."
     }
   ]
 }

@@ -290,6 +290,23 @@
     "room.rift.v1": "An ice palace on one side, a volcano on the other. Northern lights over the ice, lava below!",
     "room.clocktower.v1": "The top of a clock tower at sunset, with gears as big as houses. Wave to the airships!",
     "room.neonroof.v1": "A rainy rooftop in a city of towers, glowing pink and blue. Here comes the train!",
-    "room.citadel.v1": "An island floating in the sky, with waterfalls all around. Look at the ring of light ahead!"
+    "room.citadel.v1": "An island floating in the sky, with waterfalls all around. Look at the ring of light ahead!",
+    "frame.lapis.v1": "A ring of deep lapis blue and gold, very pharaoh and very you!",
+    "trail.ripple.v1": "Soft ripples, like a pebble in the Nile, follow every move. So calm!",
+    "clock.lapis.v1": "A night-blue clock with gold numbers, like the stars painted on a tomb ceiling.",
+    "capture.sand-burst.v1": "Whoosh! A gust of golden sand carries the taken piece away.",
+    "trail.scarab.v1": "Gold and turquoise sparks hop behind your pieces, like a jewelled scarab.",
+    "frame.papyrus.v1": "Pale papyrus gold with a reed-green edge, ancient but stylish.",
+    "capture.starfall.v1": "The taken piece shoots up into the night sky and bursts into blue and gold stars!",
+    "clock.sandstone.v1": "Warm sandstone with sun-gold numbers, built to last a few thousand years.",
+    "trail.nile-stars.v1": "Tiny stars drift down behind every move, like a clear night over the river.",
+    "victory.desert-wind.v1": "You won! A warm desert wind sweeps golden sand across the whole table.",
+    "victory.nile-fireworks.v1": "Blue and gold fireworks over the river at night. What a way to win!",
+    "capture.lotus.v1": "A blue lotus opens right where the piece was taken. Beautiful and a bit sneaky.",
+    "trail.lotus.v1": "Blue lotus petals rise and float away behind your pieces. Lovely!",
+    "victory.lotus.v1": "A shower of lotus petals falls over the board when you win. Take a bow!",
+    "frame.pharaoh.v1": "Polished gold with lapis and carnelian, fit for a pharaoh, so fit for you!",
+    "capture.sandstorm.v1": "A spinning sandstorm swallows the taken piece, gone just like that!",
+    "victory.sandstorm.v1": "Win, and a great sandstorm whirls round the table. Dramatic, absolutely!"
   }
 }
