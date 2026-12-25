@@ -395,8 +395,6 @@ details.more .field { margin-top: 8px; }
   .vhead { padding-inline-end: 0; }
   .vhead .banner { inset: -20px -16px auto -16px; width: auto; height: 220px; opacity: 0.4; }
 }
-/* the picture always fits its box, whatever the card's grid does */
-.ac .pic > img:not(.face) { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ------------------------------------------------------------ online tables: drop-downs, lobby, host */
 /* a gold-edged drop-down: one choice shows on the button; ticked filters show how many */

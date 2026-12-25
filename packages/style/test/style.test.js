@@ -16,7 +16,7 @@ let failed = 0;
 const fail = (msg) => { failed++; console.error('FAIL ' + msg); };
 
 // 1. No styles in the page templates.
-for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index.html']) {
+for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index.html', 'packages/style/guide/index.html']) {
   const html = read(page);
   const blocks = html.match(/<style[^>]*>[\s\S]*?<\/style>/g) || [];
   for (const b of blocks) if (b.replace(/<\/?style[^>]*>/g, '').replace(/\/\*[A-Z]+\*\//g, '').trim()) fail(page + ' has styles in the page: move them to a .css file');
@@ -38,7 +38,7 @@ for (const f of scripts) {
 const tokens = new Set([...read('packages/style/tokens.css').matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 // The page background is deliberately different on the website (the user's choice, README).
 const PENDING = { 'apps/website/src/site.css': new Set(['--bg']) };
-for (const f of ['packages/style/kit.css', 'apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css', 'apps/website/src/site.css']) {
+for (const f of ['packages/style/kit.css', 'packages/style/guide/guide.css', 'apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css', 'apps/website/src/site.css']) {
   for (const m of read(f).matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:/g)) if (tokens.has(m[1]) && !(PENDING[f] && PENDING[f].has(m[1]))) fail(f + ' redefines the token ' + m[1] + ' (it lives in packages/style/tokens.css)');
 }
 
@@ -67,7 +67,7 @@ for (const page of ['apps/web-prototype/src/shell.html', 'apps/website/src/index
 
 // 6. The game's colours come from the tokens, so both looks reach every part: no colour is written
 // out in these stylesheets (a picture inside url() may draw with its own colours).
-const COLOURED = ['packages/style/components.css', 'packages/style/kit.css', 'packages/style/utilities.css', 'packages/style/i18n.css', 'apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css'];
+const COLOURED = ['packages/style/components.css', 'packages/style/kit.css', 'packages/style/utilities.css', 'packages/style/i18n.css', 'packages/style/guide/guide.css', 'apps/web-prototype/src/game.css', 'apps/web-prototype/src/menu.css'];
 const NAMED = /\b(white|black|red|green|blue|yellow|orange|purple|pink|brown|gr[ae]y|silver|gold|ivory|beige|wheat|tan|maroon|navy|teal|crimson)\b/;
 for (const f of COLOURED) {
   // comments and pictures blanked out character for character, so line numbers stay true

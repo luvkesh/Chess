@@ -31,6 +31,9 @@ build/
 apps/website/tools/out/
 apps/web-prototype/tools/out/
 
+# The living style guide page, built from packages/style when needed (packages/style/guide/build.py)
+packages/style/guide/dist/
+
 # Scratch mesh packs for trying a set (apps/web-prototype/tools/model/README.md)
 apps/web-prototype/meshes/tst*.txt
 apps/web-prototype/meshes/tst*.bin

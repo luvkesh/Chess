@@ -6,6 +6,19 @@
    them. Colours come from tokens only (test/style.test.js).
    ===================================================================================== */
 
+/* ------------------------------------------------------------ base: what every element starts from */
+* { box-sizing: border-box; }
+/* Cormorant's old-style 1 looks like a dotless i ("g1" read as "gı"), so every element uses lining
+   figures. Set per element and !important because each `font:` shorthand would otherwise reset it. */
+* { font-feature-settings: 'lnum' 1 !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+img { display: block; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+::selection { background: rgb(var(--gold-rgb) / 0.35); }
+
 /* ------------------------------------------------------------ type */
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 600 11.5px/1 var(--caps); letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold); }
 .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgb(var(--gold-rgb) / 0.7); flex: none; }
@@ -16,8 +29,6 @@
 .btn:hover:not(:disabled) { border-color: var(--line-3); background: rgb(var(--cocoa-rgb) / 0.75); }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.42; cursor: default; }
-.btn.ruby { border-color: var(--ruby-rim); color: var(--on-ruby); background: var(--ruby-grad); box-shadow: 0 10px 26px rgb(var(--ruby-rgb) / 0.32), inset 0 1px 0 rgb(var(--hl-rgb) / 0.3); }
-.btn.ruby:hover:not(:disabled) { border-color: var(--ruby-rim-hi); background: var(--ruby-grad-hi); box-shadow: 0 12px 30px rgb(var(--ruby-rgb) / 0.4), inset 0 1px 0 rgb(var(--hl-rgb) / 0.35); }
 .btn.outline { font: 600 12.5px/1 var(--caps); letter-spacing: 0.14em; text-transform: uppercase; }
 .btn.ghost { background: transparent; border-color: transparent; }
 .btn.ghost:hover:not(:disabled) { background: rgb(var(--gold-rgb) / 0.08); border-color: transparent; }
@@ -187,6 +198,8 @@ html[dir="rtl"] .lbl::after { background: linear-gradient(270deg, var(--m-rim), 
 .ac .pic { position: relative; display: grid; place-items: center; width: clamp(104px, 9.5vw, 160px); height: 118px; }
 .ac .pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 16px rgb(var(--shadow-rgb) / 0.5)); transition: transform .5s var(--ease); }
 .ac .pic img.face { width: 100px; height: 100px; border-radius: 50%; }
+/* the picture always fits its box, whatever the card's grid does */
+.ac .pic > img:not(.face) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ac .tx { min-width: 0; }
 .ac h3 { margin: 0; font: var(--m-title); color: var(--m-cream); overflow-wrap: anywhere; }
 .ac p { margin: 6px 0 0; font: var(--m-line); color: var(--m-sub); }
@@ -274,12 +287,15 @@ html[dir="rtl"] .lbl::after { background: linear-gradient(270deg, var(--m-rim), 
 .sheet.wide { width: min(1160px, 100%) !important; }
 .sh-head { display: grid; justify-items: center; text-align: center; gap: 4px; margin: -6px 0 22px; }
 .sh-head .medals { height: clamp(64px, 9vh, 100px); width: auto; margin-bottom: 2px; filter: drop-shadow(0 10px 18px rgb(var(--shadow-rgb) / 0.55)); }
-.sh-head h2 { display: flex; align-items: center; gap: 22px; width: 100%; justify-content: center; margin: 0 !important; font: 700 clamp(32px, 3.6vw, 52px)/1.05 var(--serif) !important; color: var(--m-cream); }
-.sh-head h2::before, .sh-head h2::after { content: ""; flex: 0 1 110px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--m-gold)); }
-.sh-head h2::after { background: linear-gradient(270deg, transparent, var(--m-gold)); }
+/* the title takes the room it needs first; the rules either side take what is left, up to 110px
+   each and never under a short stroke, so a title wraps only when it could not fit anyway */
+.sh-head h2 { display: grid; grid-template-columns: minmax(18px, 1fr) auto minmax(18px, 1fr); align-items: center; column-gap: 22px; width: 100%; margin: 0 !important; font: 700 clamp(32px, 3.6vw, 52px)/1.05 var(--serif) !important; color: var(--m-cream); }
+.sh-head h2::before, .sh-head h2::after { content: ""; width: 100%; max-width: 110px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--m-gold)); }
+.sh-head h2::before { justify-self: end; }
+.sh-head h2::after { justify-self: start; background: linear-gradient(270deg, transparent, var(--m-gold)); }
 .sh-head .sub { margin: 4px 0 0; max-width: 60ch; }
 .sh-head.left { justify-items: start; text-align: start; }
-.sh-head.left h2 { justify-content: flex-start; }
+.sh-head.left h2 { display: block; }
 .sh-head.left h2::before, .sh-head.left h2::after { display: none; }
 .sh-foot { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-top: 26px; }
 .sh-rule { height: 1.5px; margin: 22px 0; background: linear-gradient(90deg, transparent, var(--m-rim), transparent); }
@@ -414,8 +430,9 @@ html[dir="rtl"] .rivals .nav.prev .ico { transform: none; } html[dir="rtl"] .riv
 
 /* the first-run question: Light or dark? */
 .card.look-card { width: min(560px, 100%); text-align: center; }
-.look-ask h2 { margin: 4px 0 8px; font: 600 clamp(28px, 3.4vw, 36px)/1.1 var(--serif); color: var(--ink); }
-.look-ask .sub { margin: 0 auto 8px; max-width: 40ch; font: 400 var(--fs-l)/1.45 var(--body); color: var(--muted); }
+/* its title and line take the pop-up's own (.modal .card h2, .sub) */
+.look-ask h2 { margin: 4px 0 8px; }
+.look-ask .sub { margin: 0 auto 8px; max-width: 40ch; }
 .look-card .row { justify-content: center; margin-top: 18px; }
 @media (max-width: 420px) {
   .looks { gap: 8px; }

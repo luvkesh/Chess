@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chackmate style guide</title>
+<meta name="claude:search" content="The living style guide of the Chackmate chess game: every colour token, material, type style and interface part, each drawn twice, in the dark cocoa-and-gold look and the light ivory look. Swatches, buttons, chips, switches, cards, pop-ups and the light-or-dark picker, side by side. A design system reference.">
+<meta name="description" content="Every colour, type style and part of the Chackmate game, in its dark and light looks.">
+<style>/*CSS*/</style>
+<script>
+// The page around the specimens follows the viewer's look where it sets one (data-theme), else the
+// device's, like the game does for a new player.
+(function () {
+  var root = document.documentElement;
+  var pick = function () { var t = root.getAttribute('data-theme'); root.setAttribute('data-scheme', t === 'light' || t === 'dark' ? t : (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')); };
+  pick();
+  new MutationObserver(pick).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+</head>
+<!--
+  The living style guide: every part of the game drawn by the game's own stylesheets
+  (packages/style: tokens.css, i18n.css, components.css, kit.css, utilities.css), each one twice,
+  in the dark look and in the light look. Build: python3 packages/style/guide/build.py.
+  The markup of each part copies what apps/web-prototype/src/app.js writes for it (acard, mhead,
+  lbl, shHead, clockChips, clockBox, schemeTiles ...); change both together.
+
+  Build marks: a block between both and /both marks is drawn twice, once in each look; {{pane}}
+  inside it becomes d or l, so radio groups stay apart. {{icon:name}} is the game's own line icon,
+  {{pic:name}} a 3D picture from apps/web-prototype/src/art (ui-<name>.webp), {{crest}} the crest.
+  {{colours}}, {{materials}} and {{scale}} are drawn from tokens.css.
+-->
+<body class="gs">
+<header class="gs-top">
+  <img class="gs-crest" src="{{crest}}" alt="">
+  <div class="gs-title">
+    <h1>Chackmate style guide</h1>
+    <p class="gs-line">Every colour, type style and part of the game, each drawn twice by the game's own stylesheets: in the dark look on the left, in the light look on the right.</p>
+  </div>
+</header>
+<nav class="gs-nav" aria-label="Sections">
+  <a href="#colour">Colour</a><a href="#materials">Materials</a><a href="#type">Type</a><a href="#buttons">Buttons</a><a href="#choices">Choices</a><a href="#controls">Controls</a><a href="#cards">Cards</a><a href="#popups">Pop-ups</a><a href="#notes">Notes</a><a href="#look">Light or dark</a><a href="#shape">Shape</a>
+</nav>
+<main class="gs-main">
+
+<section class="gs-sec" id="colour">
+  <h2 class="gs-h">Colour</h2>
+  <p class="gs-note">One name, two values. A screen asks for <code>var(--gold)</code> and gets bronze-gold on ivory in the light look, warm gold on cocoa in the dark one. Colours with an alpha come from a channel: <code>rgb(var(--gold-rgb) / 0.12)</code>. The game's stylesheets never write a colour of their own; the style test fails if one does.</p>
+  {{colours}}
+</section>
+
+<section class="gs-sec" id="materials">
+  <h2 class="gs-h">Materials</h2>
+  <p class="gs-note">Objects look the same in both looks: the gold button and gold lettering, coins, parchment and the season's plum.</p>
+  {{materials}}
+</section>
+
+<section class="gs-sec" id="type">
+  <h2 class="gs-h">Type</h2>
+  <p class="gs-note">Cormorant Garamond for titles and the italic line under them, Cinzel for short labels and numbers, Jost for body text and controls. Not all capitals everywhere.</p>
+  <!--both-->
+  <div class="page gs-in">
+    <header class="mh"><img class="medal" src="{{pic:academy}}" alt=""><span class="bar-v"></span><div class="tx"><h1>Learning path</h1><p class="line">Short lessons with Rooky, your coach.</p></div></header>
+    <h2 class="lbl">Choose your challenge</h2>
+    <div class="gs-type">
+      <p class="gs-t1">Continue Academy <code>--m-title</code></p>
+      <p class="gs-t2">The board and its squares <code>--m-line</code></p>
+      <p class="gs-t3">Level 7 · 800 rating <code>--caps</code></p>
+      <p class="gs-t4">Drag a piece, or tap it and then tap a square. <code>--body</code></p>
+      <p class="gs-t5">Only you see this. It stays on this device. <code>--faint</code></p>
+    </div>
+    <p class="gs-row"><span class="eyebrow">Level 1</span><span class="eyebrow plain">Placement test</span></p>
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="buttons">
+  <h2 class="gs-h">Buttons</h2>
+  <p class="gs-note">In menus and pop-ups: the gold button for the one main step (<code>.cta</code>, <code>.btn.primary</code>), the glass button beside it (<code>.cta2</code>, <code>.btn</code>). Over the board, the smaller buttons of the game panel. A round gold arrow ends every card.</p>
+  <!--both-->
+  <div class="page gs-in">
+    <div class="gs-row"><button class="cta"><svg class="crown" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 6l6.5 5L15 2l6.5 9L28 6l-2.6 12H4.6z" fill="currentColor"/><rect x="4.4" y="19" width="21.2" height="2.6" rx="1" fill="currentColor"/></svg> Let's play</button><button class="cta2">Cancel</button></div>
+    <div class="gs-row"><button class="btn primary">Take the test</button><button class="btn">Skip, start at the beginning</button><button class="btn outline">{{icon:refresh}} 2 reviews due</button></div>
+    <div class="gs-row"><button class="btn warn">Reset all progress</button><button class="btn primary" disabled>Continue</button><button class="cta2" disabled>Waiting</button></div>
+  </div>
+  <div class="gs-in gs-hud">
+    <span class="gs-cap">Over the board</span>
+    <div class="gs-row"><button class="btn">Let's play!</button><button class="btn primary small">Next</button><button class="btn small ghost">PGN</button><button class="btn small">{{icon:x}} Resign</button></div>
+    <div class="gs-row"><button class="round" aria-label="Settings">{{icon:gear}}</button><button class="round on" aria-label="Music">{{icon:play}}</button><span class="go">{{icon:arrow}}</span><span class="go2">{{icon:arrow}}</span></div>
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="choices">
+  <h2 class="gs-h">Choices</h2>
+  <p class="gs-note">One choice of a few is a row of chips; the chosen one is filled and wears a gold check at its corner. Big picture tabs open the three ways to play a friend. Gold tabs switch a page between its parts.</p>
+  <!--both-->
+  <div class="page gs-in">
+    <div class="opt"><span class="k">{{icon:clock}}Game clock</span><div class="seg"><label><input type="radio" name="tc{{pane}}" value="3+2"><span>{{icon:bolt}}3 + 2</span></label><label><input type="radio" name="tc{{pane}}" value="5+0"><span>{{icon:clock}}5 min</span></label><label><input type="radio" name="tc{{pane}}" value="5+3" checked><span>{{icon:clock}}5 + 3</span></label><label><input type="radio" name="tc{{pane}}" value="10+0" disabled><span>{{icon:clock}}10 min</span></label></div></div>
+    <div class="chips gs-gap"><button class="chip on">All items</button><button class="chip">Owned</button><button class="chip">To unlock</button></div>
+    <div class="picktabs gs-gap" role="tablist"><button type="button" role="tab" aria-selected="false"><img src="{{pic:join}}" alt=""><span>Join a table</span></button><button type="button" role="tab" aria-selected="true"><img src="{{pic:create}}" alt=""><span>Create a table</span></button><button type="button" role="tab" aria-selected="false"><img src="{{pic:turns}}" alt=""><span>Take turns on this device</span></button></div>
+    <div class="tabs2" role="tablist"><button role="tab" aria-selected="true">{{icon:play}}Play</button><button role="tab" aria-selected="false">{{icon:book}}Learn</button></div>
+    <nav class="subnav" aria-label="Academy"><button aria-current="page">{{icon:learn}}Learn</button><button>{{icon:puzzle}}Puzzles</button><button>{{icon:bolt}}Trainers</button><button>{{icon:improve}}Practice</button><button>{{icon:chart}}Progress</button></nav>
+    <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="gs-in gs-hud">
+    <span class="gs-cap">Over the board</span>
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="true">{{icon:pawn}} As White</button><button role="tab" aria-selected="false">{{icon:pawn}} As Black</button></div>
+    <div class="dots"><i class="ok"></i><i class="ok"></i><i class="bad"></i><i class="on"></i><i></i></div>
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="controls">
+  <h2 class="gs-h">Controls</h2>
+  <p class="gs-note">Settings rows: words on the left, the control on the far side. Switches, sliders and drop-downs are real form controls underneath, so keys and screen readers work.</p>
+  <!--both-->
+  <div class="page gs-in">
+    <label class="toggle">Rooky in the corner <input type="checkbox" checked></label>
+    <label class="toggle">Subtitles for Rooky <input type="checkbox"></label>
+    <label class="toggle">Sound effects <input type="range" min="0" max="1" step="0.05" value="0.8"></label>
+    <label class="toggle">Coach voice <select><option>Toby · Young, sweet and upbeat</option><option>Heart · Warm and calm</option><option>George · Clear and steady</option></select></label>
+    <div class="field gs-gap"><label for="gate{{pane}}">What is four times eight?</label><input class="text-in" id="gate{{pane}}" inputmode="numeric" placeholder="Your answer"></div>
+    <input class="codein" placeholder="Enter the code" aria-label="Table code">
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="cards">
+  <h2 class="gs-h">Cards</h2>
+  <p class="gs-note">The action card: a 3D picture on the left, a title with its italic line, a round gold arrow on the right. The tall card stands a big picture over its words and a gold button; the slim one keeps to one line.</p>
+  <!--both-->
+  <div class="page gs-in">
+    <div class="ac-grid gs-cards">
+      <div class="gs-stack">
+        <button class="ac"><span class="pic"><img src="{{pic:quick}}" alt=""></span><span class="tx"><h3>Quick Play</h3><p>Start a match.</p></span><span class="go2">{{icon:arrow}}</span></button>
+        <button class="ac"><span class="pic"><img src="{{pic:friend2}}" alt=""></span><span class="tx"><span class="badge">Coming soon</span><h3>Play a Friend</h3><p>Challenge a friend.</p></span><span class="go2">{{icon:arrow}}</span></button>
+        <button class="ac slim"><span class="pic"><img src="{{pic:missions}}" alt=""></span><span class="tx"><h3>Today's missions</h3><p>Complete daily goals.</p></span><span class="go2">{{icon:arrow}}</span></button>
+      </div>
+      <button class="ac tall"><span class="pic"><img src="{{pic:academy}}" alt=""></span><span class="tx"><span class="badge">Next lesson</span><h3>Continue Academy</h3><p>The board and its squares</p><span class="cta">Continue {{icon:arrow}}</span></span></button>
+    </div>
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="popups">
+  <h2 class="gs-h">Pop-ups</h2>
+  <p class="gs-note">A menu pop-up opens with its medals, the title between two gold rules and an italic line; rows of choices; an explaining box; then its two buttons, centred.</p>
+  <!--both-->
+  <div class="modal gs-static">
+    <div class="card sheet narrow">
+      <button class="round sm x" aria-label="Close">{{icon:x}}</button>
+      <div class="sh-head"><img class="medals" src="{{pic:medals}}" alt=""><h2>Play a Friend</h2><p class="sub">Create a private table, share the code and play a friend.</p></div>
+      <div class="opt"><span class="k">{{icon:clock}}Game clock</span><div class="seg"><label><input type="radio" name="ptc{{pane}}" value="5+0"><span>{{icon:clock}}5 min</span></label><label><input type="radio" name="ptc{{pane}}" value="5+3" checked><span>{{icon:clock}}5 + 3</span></label></div></div>
+      <div class="infobox"><img src="{{pic:watch}}" alt=""><span class="bar-v"></span><div><b>5 + 3<span class="tag">Most popular</span></b><p>Each player gets 5 minutes, and 3 seconds come back with every move.</p></div></div>
+      <div class="sh-foot"><button type="button" class="cta2">Cancel</button><button class="cta">Let's play</button></div>
+    </div>
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="notes">
+  <h2 class="gs-h">Notes, pills and progress</h2>
+  <p class="gs-note">A note slides in under the menu bar and leaves by itself. Pills carry a fact; badges sit on cards.</p>
+  <!--both-->
+  <div class="page gs-in">
+    <div class="gs-row"><div class="toast glass ach gs-still"><i class="coin-i">{{icon:coin}}</i><div><small>Choco Coins</small><b>+20</b> · 20 Choco Coins in all</div></div></div>
+    <div class="gs-row"><div class="toast glass gs-still">Copied</div><div class="toast glass bad gs-still">No connection. Check it and try again.</div></div>
+    <div class="gs-row"><span class="pill">2600 BCE</span><span class="pill gold">{{icon:flame}} 3-day streak</span><span class="pill lock">{{icon:lock}} Premium</span><span class="pill coins">{{icon:coin}} <b>20</b></span></div>
+    <div class="gs-row gs-bars"><div class="bar"><i class="gs-w25"></i></div><div class="bar"><i class="gs-w60"></i></div><div class="bar"><i class="gs-w100"></i></div></div>
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="look">
+  <h2 class="gs-h">Light or dark</h2>
+  <p class="gs-note">Settings, Look and the question a new player answers once, on the way in. Each tile draws a little Home in its own look: an element that carries <code>data-scheme</code> takes that look inside, whatever the page's.</p>
+  <!--both-->
+  <div class="gs-in gs-looks">
+    <div class="looks" role="radiogroup" aria-label="Light or dark">
+      <label class="look"><input type="radio" name="look{{pane}}" value="dark"><span class="look-pic" aria-hidden="true"><span class="look-mini" data-scheme="dark"><i class="lm-bar"></i><i class="lm-crest"></i><i class="lm-title"></i><i class="lm-card"></i><i class="lm-card"></i><i class="lm-btn"></i></span></span><span class="look-name">{{icon:moon}}<span>Dark</span></span></label>
+      <label class="look"><input type="radio" name="look{{pane}}" value="light"><span class="look-pic" aria-hidden="true"><span class="look-mini" data-scheme="light"><i class="lm-bar"></i><i class="lm-crest"></i><i class="lm-title"></i><i class="lm-card"></i><i class="lm-card"></i><i class="lm-btn"></i></span></span><span class="look-name">{{icon:sun}}<span>Light</span></span></label>
+      <label class="look"><input type="radio" name="look{{pane}}" value="auto" checked><span class="look-pic" aria-hidden="true"><span class="look-mini" data-scheme="dark"><i class="lm-bar"></i><i class="lm-crest"></i><i class="lm-title"></i><i class="lm-card"></i><i class="lm-card"></i><i class="lm-btn"></i></span><span class="look-mini" data-scheme="light"><i class="lm-bar"></i><i class="lm-crest"></i><i class="lm-title"></i><i class="lm-card"></i><i class="lm-card"></i><i class="lm-btn"></i></span></span><span class="look-name">{{icon:halves}}<span>Match device</span></span></label>
+    </div>
+  </div>
+  <!--/both-->
+</section>
+
+<section class="gs-sec" id="shape">
+  <h2 class="gs-h">Shape and rhythm</h2>
+  <p class="gs-note">Spacing keeps an 18px rhythm: 9, 18, 27, 36. Cards and sheets round at 22px, small panels at 14 and 10; chips and buttons are fully round. Body text is never under 13px, italic lines never under 16.</p>
+  {{scale}}
+</section>
+
+</main>
+<footer class="gs-foot">Built from <code>packages/style</code>: <code>tokens.css</code>, <code>i18n.css</code>, <code>components.css</code>, <code>kit.css</code> and <code>utilities.css</code>, the same files the game inlines.</footer>
+</body>
+</html>
