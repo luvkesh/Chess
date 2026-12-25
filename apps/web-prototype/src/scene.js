@@ -705,6 +705,7 @@ function ChacklateScene(canvas, options) {
   const facesViewer = (id) => !!(P.SETS[id] && P.SETS[id].face === 'viewer');
   const posedSet = (id) => !!(P.SETS[id] && (P.SETS[id].posed || P.SETS[id].face === 'viewer'));
   const stance = (id) => (facesViewer(id) ? 'viewer' : posedSet(id) ? 'posed' : 'turned');
+  const LOOK_AHEAD = new Set(['imperial', 'murano', 'robots', 'ocean', 'astro', 'pagoda']);   // sculpted sets whose knights look out at the viewer
   function baseYaw(piece, sq) {
     if (facesViewer(setId)) return labelSide === 'black' ? Math.PI : 0;
     if (!posedSet(setId)) {
@@ -2604,6 +2605,8 @@ function ChacklateScene(canvas, options) {
     const b = boardOf(spec);
     return setsOf(spec).filter((x) => x && P.pending(x)).map((x) => P.ready(x)).concat(b && finishedBoard(b) && !TB.now('board', b) ? TB.load('board', b) : []);
   };
+  // whether anything in it was made ahead of time (tools/table/)
+  const madeAhead = (spec) => !!TB && (TB.has('board', boardOf(spec)) || setsOf(spec).some((x) => TB.has('set', x)));
   // a board for a picture or the stage; what a finished one holds on the graphics card is freed with the pieces' (releaseHeld)
   const boardFor = (id) => { const it = TB && TB.now('board', id); return it ? it.lay('white') : W.board(id, 'white'); };
   function snapshot(spec, w, h, wanted) {
@@ -3044,7 +3047,8 @@ function ChacklateScene(canvas, options) {
       // a board is always shown with the pieces of its own suite
       const bs = spec.set || (W.SUITES[W.suiteOf({ board: spec.board })] || {}).set || setId;
       const g = P.make(bs, 'k', 'w', spec.detail || 'play'); g.position.set(-0.5, 0, 0.5); s2.add(g);
-      const g2 = P.make(bs, 'n', 'b', spec.detail || 'play'); g2.position.set(0.5, 0, -0.5); g2.rotation.y = -0.9; s2.add(g2);
+      // the knight shows its side and looks to the left, across to the king; the horses of most sculpted sets look to the right in their models
+      const g2 = P.make(bs, 'n', 'b', spec.detail || 'play'); g2.position.set(0.5, 0, -0.5); g2.rotation.y = posedSet(bs) && !LOOK_AHEAD.has(bs) ? -2.5 : -0.9; s2.add(g2);
       // back far enough that both pieces fit, with the frame and its letters in front
       c2.position.set(3.0, 5.6, 11.2); look.set(0, 0.35, 1.6);
     }
@@ -3193,8 +3197,9 @@ function ChacklateScene(canvas, options) {
     function show(sp, asp) {
       if (asp) aspect = asp;
       const nth = ++asked;
-      if (sp.kind === 'room' && !sp.made && finished(sp.room)) {
-        // the picture on its card stays up until the finished room and its pieces are in; on a stage that
+      const kitted = sp.kind === 'room' && !sp.made && finished(sp.room), due = kitted || madeAhead(sp) ? awaited(sp) : [];
+      if (kitted || due.length) {
+        // the picture on its card stays up until the finished room, board or set is in; on a stage that
         // goes from item to item (the website's) the one before steps aside for that picture
         if (built) {
           if (loop) { cancelAnimationFrame(loop); loop = 0; }
@@ -3202,7 +3207,7 @@ function ChacklateScene(canvas, options) {
           r.setClearColor(0x000000, 0); r.clear();   // (a room's own backdrop colour would stay set)
           shown = false; host.classList.remove('live');
         }
-        Promise.all([RF.load(sp.room, coarse ? 1 : 0)].concat(awaited(sp))).then(([kit]) => {
+        Promise.all([kitted ? RF.load(sp.room, coarse ? 1 : 0) : null].concat(due)).then(([kit]) => {
           if (stopped || nth !== asked) return;
           show(kit ? Object.assign({}, sp, { made: RF.make(kit, W.ROOMS[sp.room]) }) : sp);
         });

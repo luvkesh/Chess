@@ -26,7 +26,7 @@ python3 apps/website/build.py                      # rebuild index.html after ch
 python3 apps/website/build.py --preview /tmp/site  # stand-alone copy (index, privacy, terms) that links to the hosted game
 ```
 
-The modelled piece sets load their meshes from `meshes/<pack>.txt` beside the page (the game's `apps/web-prototype/meshes`). `--preview` copies the packs; a served site must host them there too, or those sets fall back to their coded pieces. The finished rooms (the game's `src/rooms3d.js`) come the same way, as `meshes/room-<id>.wasm`, and fall back to their coded rooms.
+The modelled piece sets load their meshes from `meshes/<pack>.txt` beside the page (the game's `apps/web-prototype/meshes`). `--preview` copies the packs; a served site must host them there too, or those sets fall back to their coded pieces. The finished rooms (the game's `src/rooms3d.js`) come the same way, as `meshes/room-<id>.wasm`, and fall back to their coded rooms; so do the finished sets and boards (`src/table3d.js`), as `meshes/set-<id>.wasm` and `meshes/board-<id>.wasm`.
 
 ## New pictures
 

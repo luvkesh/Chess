@@ -172,6 +172,10 @@ function ChacklateTable(THREE, rooms, o) {
     return m;
   }
 
+  // The board hides much of the table under it, and the table of the room. three.js draws solid things in the
+  // order in which their materials were made, and a pack mostly comes after the room: so that nothing is lit
+  // in vain, what stands on the table is drawn before the room (the pieces even earlier: pieces3d.js).
+  const BEFORE = -1;
   // A board with its trays and its clock: one page of three pictures.
   //   colour   as a square root
   //   turn     which way the surface faces, leaning from the shape's own
@@ -226,7 +230,7 @@ function ChacklateTable(THREE, rooms, o) {
   function boardOf(d, id) {
     const tex = pictures(d), geo = {}, page = pageSkin(tex);
     for (const k of Object.keys(d.head.parts)) geo[k] = shape(d.geo, d.head.parts[k]);
-    const mesh = (k) => { const m = new THREE.Mesh(geo[k], page); m.castShadow = m.receiveShadow = true; return m; };
+    const mesh = (k) => { const m = new THREE.Mesh(geo[k], page); m.castShadow = m.receiveShadow = true; m.renderOrder = BEFORE; return m; };
     let clock = null;
     return {
       id, textures: Object.values(tex),
@@ -251,7 +255,7 @@ function ChacklateTable(THREE, rooms, o) {
   // size is what it covers of the table.
   function clockOf(geo, page) {
     const X = 0.42, Y = 0.55, FRONT = 0.18, TAU = Math.PI * 2, G = new THREE.Group(), skinOf = page.userData.skin;   // the middles of the dials
-    const body = new THREE.Mesh(geo.clock, page); body.castShadow = body.receiveShadow = true;
+    const body = new THREE.Mesh(geo.clock, page); body.castShadow = body.receiveShadow = true; body.renderOrder = BEFORE;
     // button, hand and flag of the left dial, then of the right one
     const src = [geo.button, geo.hand, geo.flag], parts = []; let nv = 0, ni = 0;
     for (let s = 0; s < 2; s++) for (const g of src) { parts.push({ g, v: nv, i: ni }); nv += g.attributes.position.count; ni += g.index.count; }
@@ -268,7 +272,7 @@ function ChacklateTable(THREE, rooms, o) {
         nor[k] = c * nx - s * ny; nor[k + 1] = s * nx + c * ny; nor[k + 2] = n.getZ(i);
       }
     };
-    const moving = new THREE.Mesh(mg, page); moving.castShadow = moving.receiveShadow = true;
+    const moving = new THREE.Mesh(mg, page); moving.castShadow = moving.receiveShadow = true; moving.renderOrder = BEFORE;
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
     const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 8;
     const dials = new THREE.Mesh(geo.dials, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));

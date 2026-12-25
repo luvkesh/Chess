@@ -8032,6 +8032,7 @@ function ChacklatePieces(THREE, K) {
       for (const slot of Object.keys(mg)) {
         const m = new THREE.Mesh(mg[slot], skin(set.id, slot, side));
         m.castShadow = true; m.receiveShadow = true;
+        if (finished(set.id)) m.renderOrder = -2;   // before the board and the room they hide (table3d.js)
         grp.add(m);
       }
       grp.userData = { set: set.id, type, side, modelled: true };
