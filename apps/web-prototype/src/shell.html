@@ -20,6 +20,20 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chackmate">
 <style>/*CSS*/</style>
+<script>
+// The look, light or dark, is set before anything is drawn, so the page never shows the other one
+// first: the choice saved in Settings, Look; for a new player the device's own; for a player from
+// before there was a choice, dark, the look they know. The bar colour of a phone's browser follows
+// the page colour (--bg in packages/style/tokens.css). app.js keeps both in step (applyScheme).
+(function () {
+  var pick = 'auto', root = document.documentElement;
+  try { var s = (JSON.parse(localStorage.getItem('chacklate-chess:v2') || 'null') || {}).settings; if (s && typeof s === 'object') pick = s.scheme || 'dark'; } catch (e) { /* no storage here */ }
+  var light = pick === 'light' || (pick !== 'dark' && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  root.setAttribute('data-scheme', light ? 'light' : 'dark');
+  var m = document.querySelector('meta[name="theme-color"]'), bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+  if (m && bg) m.setAttribute('content', bg);
+})();
+</script>
 
 <!--ROUTE-->
 <noscript><main class="noscript">

@@ -110,6 +110,8 @@
     zoomIn: '<path d="M12 5v14M5 12h14"/>',
     zoomOut: '<path d="M5 12h14"/>',
     sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/>',
+    moon: '<path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/>',
+    halves: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
   };
   // The options of a question in a fresh order each time, so the right answer is never always in the same place.
   const shuffled = (a) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
@@ -210,6 +212,9 @@
     const st = state.settings, vol = (v, def) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(1, Math.max(0, +v)) : def);
     st.sfxVol = vol(st.sfxVol, 0.8); st.musicVol = vol(st.musicVol, 0.35);
     if (!['high', 'low'].includes(st.quality)) st.quality = 'high';
+    // The look: light, dark, or the device's (auto). A new player starts on the device's; a player from
+    // before the light look keeps the dark one they know until they choose (shell.html reads the same).
+    if (!['auto', 'light', 'dark'].includes(st.scheme)) st.scheme = plain(saved.settings) ? 'dark' : 'auto';
     if (!I18N.ALL.some((l) => l.id === st.lang)) st.lang = I18N.guess(navigator.languages || [navigator.language]);
     if (typeof st.name !== 'string' || !st.name.trim()) st.name = 'You';
     if (typeof st.server !== 'string') st.server = '';
@@ -688,8 +693,31 @@
   const equippedSet = () => (lookOverride && lookOverride.set) || PG.equipped(state.progress, 'pieces').data.set;
   // Voices from before the 42-voice set: Mira was Heart and Arthur was George.
   for (const k of ['voiceCoach', 'voiceCalls']) state.settings[k] = ({ mira: 'heart', arthur: 'george' })[state.settings[k]] || state.settings[k];
+  // The look of the menus and panels: light or dark, chosen in Settings, Look (or the device's own).
+  // shell.html sets it before the first paint; this keeps it in step with the setting and the device.
+  const LIGHT_MQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  const schemeNow = () => (state.settings.scheme === 'light' || (state.settings.scheme === 'auto' && LIGHT_MQ && LIGHT_MQ.matches) ? 'light' : 'dark');
+  function applyScheme(fade) {
+    const root = document.documentElement, k = schemeNow();
+    const set = () => {
+      root.setAttribute('data-scheme', k);
+      const m = document.querySelector('meta[name="theme-color"]'), bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+      if (m && bg) m.setAttribute('content', bg);
+    };
+    if (root.getAttribute('data-scheme') === k) return;
+    // a short cross-fade when the player changes it, where the browser can and motion is welcome
+    if (fade && document.startViewTransition && !REDUCED() && !window.__SHOT) document.startViewTransition(set); else set();
+  }
+  if (LIGHT_MQ) {
+    const follow = () => { if (state.settings.scheme === 'auto') applyScheme(true); };
+    if (LIGHT_MQ.addEventListener) LIGHT_MQ.addEventListener('change', follow); else if (LIGHT_MQ.addListener) LIGHT_MQ.addListener(follow);
+  }
+  // A slider is gold up to its knob: kit.css draws the fill from --fill, kept here in step with the value.
+  const sliderFill = (el) => el.style.setProperty('--fill', ((el.value - el.min) / ((el.max - el.min) || 1)) * 100 + '%');
+  document.addEventListener('input', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'range') sliderFill(e.target); });
   function applySettings() {
     const s = state.settings;
+    applyScheme();
     view.setQuality(s.quality);
     view.setAnimations(s.animations && (!window.__SHOT || !!window.__ANIM));   // tooling can ask for motion (the opening shot)
     view.setElements(s.elements !== false);
@@ -1857,7 +1885,10 @@
     $('h-daily').onclick = () => { AU.unlock(); AU.play('tap'); const d = dailyPuzzle(); if (d) go('puzzle', { list: [d], daily: true, title: t('learn.dailyPuzzle') }); else go('puzzles'); };
     $('h-friend').onclick = () => { AU.unlock(); AU.play('tap'); openFriend(); };
     $('h-minis').onclick = () => { AU.unlock(); AU.play('tap'); go('minis'); };
-    if (!P.placement && !P.xp && !P.seen.placementOffer) setTimeout(() => { if (state.screen === 'home' && !document.querySelector('.modal')) placementOffer('home'); }, window.__SHOT ? 0 : 1600);
+    // The first steps, one at a time: light or dark, then the placement offer.
+    const offer = () => { if (!P.placement && !P.xp && !P.seen.placementOffer && state.screen === 'home' && !document.querySelector('.modal')) placementOffer('home'); };
+    if (!state.settings.schemeAsked) setTimeout(() => { if (state.screen === 'home' && !document.querySelector('.modal') && !state.settings.schemeAsked) schemeAsk(() => setTimeout(offer, window.__SHOT ? 0 : 500)); }, window.__SHOT ? 0 : 1100);
+    else if (!P.placement && !P.xp && !P.seen.placementOffer) setTimeout(offer, window.__SHOT ? 0 : 1600);
     return { leave() { view.setAttract(false); } };
   };
 
@@ -1953,7 +1984,8 @@
     const s = state.progress.season && PG.seasonInfo(state.progress, state.progress.season);
     if (!s) return '';
     const total = s.season.tiers;
-    return '<button class="ac strip2 season" id="a-season"><span class="pic">' + uiPic('season') + '</span><span class="sn"><span class="lblx">' + t('menu.seasons') + '<span class="badge live">' + t('menu.live') + '</span></span><h3>' + esc(seasonName(s.season)) + '</h3></span>' +
+    // the season card is a plum evening in both looks (data-scheme: its inside takes the dark look)
+    return '<button class="ac strip2 season" id="a-season" data-scheme="dark"><span class="pic">' + uiPic('season') + '</span><span class="sn"><span class="lblx">' + t('menu.seasons') + '<span class="badge live">' + t('menu.live') + '</span></span><h3>' + esc(seasonName(s.season)) + '</h3></span>' +
       '<span class="meta"><span>' + icon('star') + t('menu.tierOf', { n: s.tier, of: total }) + '</span><span class="mbar violet"><i style="width:' + Math.round(s.tier / Math.max(1, total) * 100) + '%"></i></span><span>' + icon('calendar') + t('menu.endsIn', { n: s.daysLeft }) + '</span></span>' +
       '<span class="go2">' + icon('arrow') + '</span></button>';
   }
@@ -3484,7 +3516,7 @@
     }
     if (it.category === 'avatar') return '<img class="port" src="' + medal(d.art, d.from, d.to) + '" alt="">';
     if (it.category === 'frame') return avatarHtml(big ? 'xl' : 'lg', PG.equipped(state.progress, 'avatar').id, it.id);
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="cover" src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="cover fx" src="' + fxArt(it) + '" alt="">';
     if (it.category === 'clock') return '<img class="cover" src="' + ART.clockUri(d) + '" alt="">';
     return '<img class="cover" src="' + soundArt(d.pack) + '" alt="">';
   }
@@ -3908,7 +3940,7 @@
     if (it.category === 'pieces' || it.category === 'board' || it.category === 'room') return itemArt(it);
     if (it.category === 'frame') return ART.frameUri(it.id) ? '<img src="' + ART.frameUri(it.id) + '" alt="">' : '<span class="ringdot" style="background:' + d.ring + '"></span>';
     if (it.category === 'clock') return '<img src="' + ART.clockUri(d) + '" alt="">';
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="fx" src="' + fxArt(it) + '" alt="">';
     return icon(CAT_ICON[it.category] || 'star');
   }
   SCREENS.season = function () {
@@ -4052,6 +4084,31 @@
       '<label class="toggle" data-tk="settings.vcalls">' + t('settings.calls') + TIP_I + ' <span class="voice-pick"><select id="s-vcalls">' + groups(s.voiceCalls, () => true) + others(s.voiceCalls) + '<option value="off"' + (s.voiceCalls === 'off' ? ' selected' : '') + '>' + t('settings.off') + '</option></select>' + tryBtn('s-vcalls-try') + '</span></label>' +
       '<label class="toggle" data-tk="settings.announce">' + t('settings.announce') + TIP_I + ' <input type="checkbox" id="s-announce"' + (s.announce ? ' checked' : '') + '></label>';
   }
+  // Light, dark or the device's look: three tiles, each with a little Home drawn in its own look
+  // (an element with data-scheme takes that look inside, whatever the page's: tokens.css). Choosing
+  // one changes the page at once, with a short cross-fade.
+  const SCHEMES = [['dark', 'moon'], ['light', 'sun'], ['auto', 'halves']];
+  const lookMini = (k) => '<span class="look-mini" data-scheme="' + k + '"><i class="lm-bar"></i><i class="lm-crest"></i><i class="lm-title"></i><i class="lm-card"></i><i class="lm-card"></i><i class="lm-btn"></i></span>';
+  function schemeTiles(name) {
+    return '<div class="looks" role="radiogroup" aria-label="' + t('settings.scheme') + '">' + SCHEMES.map(([k, ic]) =>
+      '<label class="look"><input type="radio" name="' + name + '" value="' + k + '"' + (state.settings.scheme === k ? ' checked' : '') + '>' +
+      '<span class="look-pic" aria-hidden="true">' + (k === 'auto' ? lookMini('dark') + lookMini('light') : lookMini(k)) + '</span>' +
+      '<span class="look-name">' + icon(ic) + '<span>' + t('settings.scheme.' + k) + '</span></span></label>').join('') + '</div>';
+  }
+  function wireSchemeTiles(root, name) {
+    root.querySelectorAll('input[name="' + name + '"]').forEach((r) => r.addEventListener('change', () => {
+      AU.play('tap'); state.settings.scheme = r.value; state.settings.schemeAsked = true; applyScheme(true); save();
+    }));
+  }
+  // A new player chooses the look once, as the game opens (Home, before the placement offer); a
+  // player from before the light look is asked once too.
+  function schemeAsk(then) {
+    state.settings.schemeAsked = true; save();
+    const m = modal('<div class="look-ask"><h2>' + t('settings.scheme.ask') + '</h2><p class="sub">' + t('settings.scheme.askLine') + '</p>' + schemeTiles('ask-scheme') + '</div>' +
+      '<div class="row"><button class="btn primary" data-close autofocus>' + t('common.continue') + '</button></div>', { cls: 'look-card', onClose() { if (then) then(); } });
+    wireSchemeTiles(m, 'ask-scheme');
+    return m;
+  }
   // Settings come in sections, as on Jong Club: a list of sections on the left (each with a drawn
   // icon and a short note), the chosen section on the right. On a phone the list comes first and a
   // section opens over it, with a way back to the list. Labs (testing tools) has its own button.
@@ -4073,6 +4130,7 @@
         '<label class="toggle" data-tk="settings.music">' + t('settings.music') + TIP_I + ' <input type="range" id="s-musv" min="0" max="1" step="0.05" value="' + s.musicVol + '" aria-label="' + t('settings.musicVol') + '"><input type="checkbox" id="s-mus"' + (s.music ? ' checked' : '') + ' aria-label="' + t('settings.musicOn') + '"></label>' +
         voiceSection(s)) +
       page('look',
+        '<div class="label set-h" data-tk="settings.scheme">' + t('settings.scheme') + TIP_I + '</div>' + schemeTiles('s-scheme') +
         '<div class="label set-h" data-tk="settings.quality" data-radio="q">' + t('settings.graphics') + TIP_I + '</div><div class="seg"><label data-tk="settings.quality.high"><input type="radio" name="q" value="high"' + (s.quality === 'high' ? ' checked' : '') + '><span>' + t('settings.high') + '</span></label><label data-tk="settings.quality.low"><input type="radio" name="q" value="low"' + (s.quality === 'low' ? ' checked' : '') + '><span>' + t('settings.low') + '</span></label></div>' +
         '<label class="toggle" data-tk="settings.anim">' + t('settings.anim') + TIP_I + ' <input type="checkbox" id="s-anim"' + (s.animations ? ' checked' : '') + '></label>' +
         '<label class="toggle" data-tk="settings.cine">' + t('settings.cine') + TIP_I + ' <input type="checkbox" id="s-cine"' + (s.captureScenes ? ' checked' : '') + '></label>' +
@@ -4106,6 +4164,8 @@
     if (m.querySelector('#s-labs')) m.querySelector('#s-labs').onclick = () => { m.close(); labsModal(); };
     show(cur, !!sec);
     const on = (id, ev, fn) => { const el = m.querySelector(id); if (el) el.addEventListener(ev, fn); };
+    m.querySelectorAll('input[type=range]').forEach(sliderFill);
+    wireSchemeTiles(m, 's-scheme');
     m.querySelectorAll('input[name=q]').forEach((r) => r.addEventListener('change', () => { s.quality = r.value; applySettings(); save(); }));
     // A new language: Hindi brings Priya for the game calls; the coach voice stays. The menus redraw.
     on('#s-lang', 'change', (e) => { s.lang = I18N.set(e.target.value); coachLanguage(); s.voiceCalls = callsFor(s.lang, s.voiceCalls); oneVoice(s); applySettings(); save(); m.close(); relocalise(); settingsModal('lang'); });
@@ -8235,7 +8295,7 @@
   window.addEventListener('pagehide', save);
   document.addEventListener('pointerdown', () => AU.unlock(), { once: true });
   if (window.__SHOT) { window.__go = go; window.__hooks = ctlHooks; window.__start = startGame; window.__settings = settingsModal;
-    window.__modal = { labs: labsModal, missions: missionsModal, profile: profileModal, newGame: newGameModal, friend: friendModal, world: worldModal, glossary: glossaryModal, coach: coachSettingsModal, premium: premiumModal, opponent: opponentModal, rules: ruleSheet, levelUp: levelUpModal, placement: placementOffer, xq: startXq, gate: parentGate, pin: askPin, promo: choosePromotion, eraDone: (id) => eraDoneModal(CAMPAIGN.eras.find((e) => e.id === id), { achievements: [], unlocked: [] }), celebrate, tale: (id, k) => taleModal(CAMPAIGN.eras.find((e) => e.id === id), k) }; }   // tooling answers board questions through the hooks
+    window.__modal = { scheme: schemeAsk, labs: labsModal, missions: missionsModal, profile: profileModal, newGame: newGameModal, friend: friendModal, world: worldModal, glossary: glossaryModal, coach: coachSettingsModal, premium: premiumModal, opponent: opponentModal, rules: ruleSheet, levelUp: levelUpModal, placement: placementOffer, xq: startXq, gate: parentGate, pin: askPin, promo: choosePromotion, eraDone: (id) => eraDoneModal(CAMPAIGN.eras.find((e) => e.id === id), { achievements: [], unlocked: [] }), celebrate, tale: (id, k) => taleModal(CAMPAIGN.eras.find((e) => e.id === id), k) }; }   // tooling answers board questions through the hooks
   const bonus = PG.dailyBonus(state.progress);
   startRoute();
   if (bonus.coins) setTimeout(() => celebrate(bonus, true), window.__SHOT ? 0 : 1400);

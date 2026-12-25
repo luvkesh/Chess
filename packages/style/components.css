@@ -10,4 +10,4 @@
 .btn.gold:hover:not(:disabled), .btn.primary:hover:not(:disabled), .cta:hover:not(:disabled) { background: var(--gold-grad); border-color: var(--gold-rim); box-shadow: var(--gold-glow-hi); }
 
 /* The outline button that sits beside a gold one (.line on the website, .outline in the game). */
-.btn.line, .btn.outline { border-color: var(--gold-3); color: var(--gold-2); background: rgba(20, 12, 9, 0.55); }
+.btn.line, .btn.outline { border-color: var(--gold-3); color: var(--gold-2); background: var(--line-btn-bg); }

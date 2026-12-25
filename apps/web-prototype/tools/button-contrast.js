@@ -1,16 +1,19 @@
 // Checks that every button style keeps readable text in every state (rest, hover, focus, active).
 // Builds sample buttons inside each panel the game puts buttons in, forces each state through
 // DevTools, and measures text contrast against the worst-case background stop.
-// Usage: node tools/button-contrast.js [page.html] (default: dist/chackmate.html). Needs Playwright.
+// Usage: node tools/button-contrast.js [--scheme=dark|light] [page.html] (default: dist/chackmate.html).
+// Needs Playwright. --scheme picks the look the buttons are measured in (dark unless told); run both.
 const path = require('path');
 const { chromium } = require('playwright');
 
-const page = path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist', 'chackmate.html'));
+const args = process.argv.slice(2);
+const scheme = (args.find((a) => a.startsWith('--scheme=')) || '').slice(9) === 'light' ? 'light' : 'dark';
+const page = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'dist', 'chackmate.html'));
 const MIN = 4.5;
 
 // [panel classes, button markup] pairs. Panels are the containers that restyle buttons.
 const PANELS = ['', 'parch', 'actionbar', 'product', 'choices', 'row', 'glass', 'emote-pop glass'];
-const BUTTONS = ['btn', 'btn primary', 'btn gold', 'btn ruby', 'btn outline', 'btn ghost', 'btn warn', 'btn small', 'btn small gold', 'btn small ghost', 'btn primary small'];
+const BUTTONS = ['btn', 'btn primary', 'btn gold', 'btn outline', 'btn ghost', 'btn warn', 'btn small', 'btn small gold', 'btn small ghost', 'btn primary small'];
 const EXTRA = [
   ['', '<button class="round">R</button>'], ['', '<button class="backbtn">Back</button>'], ['', '<button class="prem-btn"><span>Premium</span></button>'],
   ['links', '<button>Play</button>'], ['links', '<button aria-current="page">Play</button>'],
@@ -24,7 +27,10 @@ const STATES = [[], ['hover'], ['focus', 'focus-visible'], ['hover', 'active'], 
 (async () => {
   const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await p.addInitScript(() => { window.__SHOT = true; });
+  await p.addInitScript((scheme) => {
+    window.__SHOT = true;
+    try { localStorage.setItem('chacklate-chess:v2', JSON.stringify({ settings: { scheme, schemeAsked: true, guide: false, music: false, sfx: false } })); } catch (e) { /* no storage */ }
+  }, scheme);
   await p.goto('file://' + page);
   await p.waitForTimeout(800);
   const cases = [];
@@ -36,7 +42,7 @@ const STATES = [[], ['hover'], ['focus', 'focus-visible'], ['hover', 'active'], 
     document.head.appendChild(st);
     const host = document.createElement('div');
     host.id = '__audit';
-    host.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#0d0806;padding:8px';
+    host.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:var(--bg);padding:8px';
     cases.forEach(([panel, html], i) => {
       const wrap = document.createElement('div');
       wrap.className = panel;
@@ -62,7 +68,7 @@ const STATES = [[], ['hover'], ['focus', 'focus-visible'], ['hover', 'active'], 
       const over = (top, under) => top.map((v, i) => (i < 3 ? v * top[3] + under[i] * (1 - top[3]) : 1));
       // Every opaque background stop an element can show, painted over its ancestors.
       const bgs = (el) => {
-        if (!el || el === document.documentElement) return [[13, 8, 6, 1]];
+        if (!el || el === document.documentElement) return [parse(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().replace(/^#(..)(..)(..)$/, (m, r, g, b) => 'rgb(' + [r, g, b].map((x) => parseInt(x, 16)).join(',') + ')'))[0] || [13, 8, 6, 1]];
         const cs = getComputedStyle(el); const under = bgs(el.parentElement);
         let out = under.map((u) => over(parse(cs.backgroundColor)[0] || [0, 0, 0, 0], u));
         const stops = el === band.el ? band.stops(cs.backgroundImage) : parse(cs.backgroundImage);
@@ -94,6 +100,6 @@ const STATES = [[], ['hover'], ['focus', 'focus-visible'], ['hover', 'active'], 
     for (const r of rows) if (r.worst < MIN) fails.push((forced.join('+') || 'rest').padEnd(22) + String(r.worst).padStart(6) + '  ' + r.label);
   }
   await browser.close();
-  if (fails.length) { console.log(fails.length + ' button states under ' + MIN + ':1\n' + fails.join('\n')); process.exit(1); }
-  console.log('All button states read at ' + MIN + ':1 or better (' + nodeIds.length + ' buttons x ' + STATES.length + ' states).');
+  if (fails.length) { console.log(scheme + ' look: ' + fails.length + ' button states under ' + MIN + ':1\n' + fails.join('\n')); process.exit(1); }
+  console.log(scheme + ' look: all button states read at ' + MIN + ':1 or better (' + nodeIds.length + ' buttons x ' + STATES.length + ' states).');
 })();

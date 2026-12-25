@@ -1,0 +1,89 @@
+/* =====================================================================================
+   The living style guide's own page: the frame round the specimens (packages/style/guide).
+   The specimens themselves are drawn by the game's stylesheets alone; this file only lays
+   them out, and like them it takes every colour from tokens.css.
+   ===================================================================================== */
+
+.gs { margin: 0; min-height: 100vh; background: radial-gradient(ellipse 120% 100% at 50% 0%, var(--bg-lit), var(--bg) 70%) top / 100% 900px no-repeat, var(--bg); color: var(--ink); font: 400 var(--fs-m)/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+.gs code { font: 500 0.86em/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--gold-2); }
+
+/* the head of the page and the section links */
+.gs-top { display: flex; align-items: center; gap: var(--u); padding: var(--u-2) clamp(18px, 4vw, 54px) var(--u); }
+.gs-crest { flex: none; width: 72px; height: 72px; filter: drop-shadow(0 8px 18px rgb(var(--shadow-rgb) / 0.45)); }
+.gs-title h1 { margin: 0; font: 700 clamp(32px, 3.6vw, 48px)/1.04 var(--serif); color: var(--m-cream); }
+.gs-line { margin: 6px 0 0; max-width: 70ch; font: italic 500 clamp(17px, 1.4vw, 20px)/1.35 var(--serif); color: var(--m-sub); }
+.gs-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 10px clamp(18px, 4vw, 54px); background: var(--chrome); border-block: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.gs-nav a { padding: 8px 0; font: 600 12px/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; color: var(--m-gold); text-decoration: none; }
+.gs-nav a:hover { color: var(--m-gold-2); }
+
+/* sections */
+.gs-main { padding: 0 clamp(18px, 4vw, 54px) 72px; }
+.gs-sec { margin-top: 54px; scroll-margin-top: 64px; }
+.gs-h { display: flex; align-items: center; gap: var(--u); margin: 0 0 var(--u-half); font: 700 clamp(28px, 2.6vw, 36px)/1.1 var(--serif); color: var(--m-cream); }
+.gs-h::after { content: ""; flex: 1; height: 1.5px; background: linear-gradient(90deg, var(--m-rim), transparent); }
+.gs-note { max-width: 78ch; margin: 0 0 var(--u); color: var(--muted); }
+.gs-foot { padding: var(--u) clamp(18px, 4vw, 54px) var(--u-2); border-top: 1px solid var(--line); color: var(--faint); font-size: var(--fs-s); }
+
+/* each specimen twice: the dark look, the light look */
+.gs-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--u); align-items: stretch; }
+@media (max-width: 1100px) { .gs-pair { grid-template-columns: minmax(0, 1fr); } }
+.gs-pane { position: relative; min-width: 0; padding: 44px 27px 27px; border-radius: var(--r); border: 1px solid var(--line); color: var(--ink);
+  background: radial-gradient(ellipse 110% 70% at 50% 0%, var(--bg-lit), var(--bg) 75%); box-shadow: var(--shadow); }
+.gs-tag { position: absolute; top: 14px; inset-inline-start: 20px; display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--faint); }
+.gs-tag .ico { width: 15px; height: 15px; color: var(--gold); }
+.gs-in + .gs-in { margin-top: var(--u-2); padding-top: var(--u); border-top: 1px dashed var(--line); }
+.gs-cap { display: block; margin: 0 0 var(--u-half); font: 600 11px/1.2 var(--caps); letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); }
+.gs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--u); margin: 0; }
+.gs-row + .gs-row { margin-top: var(--u); }
+.gs-gap { margin-top: var(--u); }
+.gs .mh { margin-bottom: 0; }
+.gs .tabs2 { margin: var(--u) 0; }
+.gs .subnav { margin: 0 0 var(--u); }
+.gs .dots { justify-content: flex-start; }
+
+/* type specimens: each with the token it uses */
+.gs-type p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 12px; }
+.gs-type code { font-size: 12px; font-style: normal; letter-spacing: 0; text-transform: none; }
+.gs-t1 { font: var(--m-title); color: var(--m-cream); }
+.gs-t2 { font: var(--m-line); color: var(--m-sub); }
+.gs-t3 { font: 600 var(--fs-l)/1.2 var(--caps); letter-spacing: 0.12em; color: var(--m-gold); }
+.gs-t4 { font: 400 var(--fs-m)/1.5 var(--body); color: var(--ink); }
+.gs-t5 { font: 400 var(--fs-s)/1.5 var(--body); color: var(--faint); }
+
+/* cards: three in a column at the width a card has on Home, then the tall card */
+.gs-cards { grid-template-columns: minmax(0, 1fr); }
+.gs-stack { display: grid; gap: var(--u); }
+.gs-cards .ac.tall { justify-self: start; width: min(100%, 340px); }
+
+/* a pop-up stands in the page here, not over it; a note stays put */
+.gs .modal.gs-static { position: relative; inset: auto; z-index: auto; display: block; padding: var(--u); border-radius: var(--r); animation: none; }
+.gs .modal.gs-static .card { width: 100% !important; max-height: none; animation: none; }
+.gs .toast.gs-still { animation: none; }
+.gs-looks .looks { max-width: 520px; }
+
+/* progress bars at a quarter, three fifths and full */
+.gs-bars .bar { flex: 1 1 140px; }
+.gs-w25 { width: 25%; } .gs-w60 { width: 60%; } .gs-w100 { width: 100%; }
+
+/* swatches: drawn from tokens.css by build.py */
+.gs-sw-group { margin: 0 0 var(--u); }
+.gs-sw-group > h3 { margin: 0 0 10px; font: 600 12px/1.2 var(--caps); letter-spacing: 0.18em; text-transform: uppercase; color: var(--m-gold); }
+.gs-sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.gs-sw { display: grid; gap: 6px; min-width: 0; }
+.gs-sw i { display: block; height: 54px; border-radius: var(--r-s); box-shadow: inset 0 0 0 1px var(--line); }
+.gs-sw.gs-sw-text i { display: none; }   /* a number: shown by its value */
+.gs-sw b { font: 500 12px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.gs-sw small { font: 400 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--faint); overflow-wrap: anywhere; }
+
+/* shape and rhythm */
+.gs-shapes { display: flex; flex-wrap: wrap; align-items: end; gap: var(--u-2); }
+.gs-shape { display: grid; justify-items: center; gap: 8px; }
+.gs-shape i { display: block; width: 110px; height: 76px; border: 1.5px solid var(--m-rim); background: var(--m-card); box-shadow: var(--m-halo); }
+.gs-shape small, .gs-space small, .gs-scale small { font: 500 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--faint); }
+.gs-r i { border-radius: var(--r); } .gs-rm i { border-radius: var(--r-m); } .gs-rs i { border-radius: var(--r-s); } .gs-rp i { border-radius: 999px; }
+.gs-space { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 18px; margin-top: var(--u-2); max-width: 520px; }
+.gs-space i { display: block; height: 12px; border-radius: 3px; background: var(--gold-bar); }
+.gs-s9 { width: 9px; } .gs-s18 { width: 18px; } .gs-s27 { width: 27px; } .gs-s36 { width: 36px; }
+.gs-scale { display: grid; gap: 6px; margin-top: var(--u-2); }
+.gs-scale p { display: flex; align-items: baseline; gap: 14px; margin: 0; color: var(--ink); }
+.gs-fs-xs { font-size: var(--fs-xs); } .gs-fs-s { font-size: var(--fs-s); } .gs-fs-m { font-size: var(--fs-m); } .gs-fs-l { font-size: var(--fs-l); } .gs-fs-xl { font-size: var(--fs-xl); }

@@ -11,7 +11,8 @@
 //   img        a picture failed to load
 //   tiny       text under 10 px
 // Usage: node tools/layout-sweep.js [--sizes=phone,ipad,desk,zoom|all] [--langs=en,ar|all]
-//   [--screens=home,play,...] [--shots=dir] [--jobs=4] [page.html]
+//   [--screens=home,play,...] [--scheme=dark|light] [--shots=dir] [--jobs=4] [page.html]
+// --scheme picks the look the sweep runs in (dark unless told); run it in both.
 // Writes layout-sweep.json next to the shots (or in the current folder) and prints a summary of
 // every distinct problem with the sizes and languages it shows at. Needs Playwright. Menus need no
 // 3D, so the browser runs without WebGL and a whole sweep takes minutes.
@@ -349,10 +350,10 @@ async function run() {
       const p = await ctx.newPage();
       const errors = [];
       p.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
-      await p.addInitScript(([lang, name]) => {
+      await p.addInitScript(([lang, name, scheme]) => {
         window.__SHOT = true;
-        try { if (!localStorage.getItem('chacklate-chess:v2')) localStorage.setItem('chacklate-chess:v2', JSON.stringify({ settings: { lang, name, guide: true, music: false, sfx: false } })); } catch (e) { /* first run */ }
-      }, [lang, name]);
+        try { if (!localStorage.getItem('chacklate-chess:v2')) localStorage.setItem('chacklate-chess:v2', JSON.stringify({ settings: { lang, name, guide: true, music: false, sfx: false, scheme, schemeAsked: true } })); } catch (e) { /* first run */ }
+      }, [lang, name, argv.scheme === 'light' ? 'light' : 'dark']);
       await p.goto('file://' + file);
       await p.waitForFunction(() => window.__go && window.__modal, null, { timeout: 30000 });
       await p.evaluate(() => { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}'; document.head.appendChild(st); });

@@ -3,64 +3,277 @@
    motion and spacing, inlined first by both the game (apps/web-prototype/build.py) and the
    website (apps/website/build.py). Components read these; nothing else defines colours.
    See packages/style/README.md for the rules (when to use Cinzel, the gold rule, icons...).
+
+   Two looks. Dark ("cocoa": dark glass and gold leaf over the room at night) is the default and
+   the only look of the website. The game adds light ("ivory": cream card stock, cocoa ink and
+   bronze-gold, like a chocolatier's box) when <html data-scheme="light">. Every colour that
+   differs between the looks is defined in both blocks below, under the same name; materials
+   that look the same in both (the gold button, coins, parchment, clocks) are defined once.
+   Any element can carry data-scheme too: its inside then takes that look whatever the page's
+   (the two tiles of the look picker each show their own look).
+
+   Colours with an alpha come from a channel token: rgb(var(--gold-rgb) / 0.12) is a 12% gold
+   wash in either look. A stylesheet never writes a colour of its own (test/style.test.js).
    ===================================================================================== */
+
+/* ------------------------------------------------------------ the same in both looks */
 :root {
-  color-scheme: dark;
-  --bg: #0d0806;
-  --ink: #f7ede0; --muted: #cbb5a1; --faint: #9c8776;
-  --gold: #e8c27a; --gold-2: #f7dea4; --gold-3: #b9893a; --gold-deep: #8a5a1e;
-  --ruby: #c2395f; --ruby-2: #e2648a; --ruby-ink: #ffd9e4;
-  --ok: #8fd6a8; --danger: #ff7a6e; --teal: #4fd8c4;
-  --line: rgba(232, 192, 112, 0.26); --line-2: rgba(232, 194, 122, 0.3); --line-3: rgba(232, 194, 122, 0.6);
-  --glass: linear-gradient(180deg, rgba(42, 26, 18, 0.84), rgba(19, 11, 8, 0.9));
-  --glass-flat: rgba(24, 15, 11, 0.86);
-  --sunk: rgba(6, 3, 2, 0.5);
+  /* type */
   --serif: 'Cormorant Garamond', 'Martel', 'Noto Serif Devanagari', 'Chack Serif', 'Songti SC', 'Noto Serif SC', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --caps: 'Cinzel', 'Martel', 'Noto Serif Devanagari', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Trajan Pro', Georgia, serif;
   --deco: 'Cinzel Decorative', 'Cinzel', 'Martel', 'Chack Serif', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', Georgia, serif;
   --body: 'Jost', 'Hind', 'Noto Sans Devanagari', 'Chack Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --display: var(--serif);
-  --r: 22px;
-  --shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 236, 200, 0.06);
-  --glow: 0 0 0 1px rgba(232, 194, 122, 0.28), 0 0 38px rgba(232, 194, 122, 0.16);
+  /* Hindi: the game packs Martel and Hind, the website Noto Devanagari; each finds its own. */
+  /* the type scale: body text never under 13px, italic serif lines never under 16px */
+  --fs-xs: 12px; --fs-s: 13px; --fs-m: 15px; --fs-l: 17px; --fs-xl: 20px;
+  --m-title: 700 clamp(26px, 2.1vw, 31px)/1.08 var(--serif);
+  --m-line: italic 500 clamp(17px, 1.35vw, 20px)/1.3 var(--serif);
+  --m-label: 600 14px/1.2 var(--caps);
+
+  /* shape and rhythm: the 18px rhythm (9 / 18 / 27 / 36) */
+  --r: 22px; --r-m: 14px; --r-s: 10px; --m-r: var(--r);
+  --u: 18px; --u-half: 9px; --u-2: 36px;
   --ease: cubic-bezier(.2, .8, .2, 1);
+  --t-fast: .18s; --t: .3s; --t-slow: .6s;
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
-  /* Hindi: the game packs Martel and Hind, the website Noto Devanagari; each finds its own. */
-  /* The gold button and gold lettering (one look, the website's: user's pick 4 Dec 2026) */
-  --gold-ink: #2a1608; --gold-rim: #f6dc9c;
+
+  /* The gold material: the gold button, gold lettering, the gold ring round a portrait, a gold
+     hairline round a card. One look, the website's (user's pick 4 Dec 2026), the same in both looks. */
+  --gold-ink: #2a1608; --gold-ink-2: #5a300c; --gold-rim: #f6dc9c;
   --gold-glow: 0 8px 30px rgba(232, 192, 112, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   --gold-glow-hi: 0 10px 36px rgba(232, 192, 112, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  /* gold: lettering and buttons, the gold ring round a portrait, a gold hairline round a card */
   --gold-grad: linear-gradient(180deg, #fff3c4 0%, #f3d38a 30%, #d2a04c 62%, #9a6a24 100%);
   --gold-ring: linear-gradient(145deg, #fff6d0 0%, #e9c27a 22%, #9a6a24 48%, #f3d38a 70%, #7a4a14 100%);
+  --gold-foil: linear-gradient(180deg, #fbe6ad, #e9c27a 45%, #c38f3f);
+  --gold-bar: linear-gradient(90deg, #b8853a, #f7dea4);
   --edge: linear-gradient(160deg, rgba(246, 220, 156, 0.8), rgba(185, 137, 58, 0.35) 38%, rgba(246, 220, 156, 0.28) 62%, rgba(246, 220, 156, 0.75));
-  /* spacing: the 18px rhythm (9 / 18 / 27 / 36) */
-  --u: 18px; --u-half: 9px; --u-2: 36px;
+  /* the plum of the crest */
+  --plum: #5e2a4a; --plum-grad: linear-gradient(180deg, #a8344f, #63122a);
+  /* coins, parchment and the clocks are objects: they keep their colours in both looks */
+  --coin-grad: radial-gradient(circle at 35% 30%, #ffe9a8, #f2b437 55%, #a8620f); --coin-ink: #5a300c;
+  --parchment: #fbf1da; --parchment-2: #ead6ac; --parchment-3: #d9bf8a; --parchment-ink: #3a1e0c; --parchment-red: #9a2a3e;
+  /* channels that are the same in both looks: an inset highlight is white, a mask is opaque */
+  --hl-rgb: 255 255 255;
+  --black-rgb: 0 0 0;
+  --on-dark: #ffffff;           /* words on a coloured or dark object (a badge, a rival's card) */
+
+  /* ---------- objects: things on the table and badges keep their own colours in both looks */
+  /* the clocks: White's is ivory, Black's ebony; the running one glows gold, a low one red; the skins */
+  --clock-ivory: linear-gradient(180deg, #f8efdc, #d9c7a4); --clock-ivory-ink: #2f1d10; --clock-ivory-rim: rgba(255, 244, 220, 0.8);
+  --clock-ebony: linear-gradient(180deg, #2c1b12, #120a06); --clock-ebony-ink: #f1cf86; --clock-ebony-rim: rgba(232, 194, 122, 0.45);
+  --clock-low: linear-gradient(180deg, #ff8a7e, #d93c3c); --clock-low-rim: #ffd6d1;
+  --clock-amber: linear-gradient(180deg, #ffcf8a, #f09a3a); --clock-amber-rim: #ffcf8a; --clock-amber-ink: #2a1406;
+  --clock-ruby: linear-gradient(180deg, #ff9ab4, #c43a63); --clock-ruby-rim: #ff9ab4;
+  --clock-gold: linear-gradient(180deg, #fff1cf, #e3b25a); --clock-gold-rim: #fff1cf; --clock-gold-ink: #2a1a0a;
+  --clock-ice: linear-gradient(180deg, #e6f8ff, #8fd3ff); --clock-ice-rim: #e6f8ff; --clock-ice-ink: #06121a;
+  --clock-glow-rgb: 255 217 130;
+  /* the five move grades (coach card, review, report) */
+  --grade-brilliant: #1fb5c9; --grade-brilliant-ink: #04252a;
+  --grade-best: #7fd6a4; --grade-best-ink: #0b2a18;
+  --grade-excellent: #9ad58a; --grade-excellent-ink: #13290d;
+  --grade-inaccuracy: #e8c27a; --grade-inaccuracy-ink: #2a1a05;
+  --grade-mistake: #f08a4b; --grade-mistake-ink: #2a1205;
+  --grade-blunder: #e5484d;
+  /* medals: gold, silver and bronze places; the gold badge of a done mission, tier or achievement */
+  --gold-medal: radial-gradient(circle at 35% 30%, #fff0c4, #d9a54e 60%, #8a5a1e);
+  --gold-soft: linear-gradient(180deg, #fbe6ad, #d9a54e);
+  --gold-band: linear-gradient(180deg, #fbe6ad, #c9963e);
+  --gold-tag: linear-gradient(180deg, #f6dc9c, #d9a648); --gold-tag-ink: #2a1806;
+  --gold-frame: linear-gradient(160deg, #fff0c4, #c9963e 40%, #6a4214 68%, #f2d590);
+  --gold-hi: #ffcf7a; --gold-pip: #fff1c2;
+  --gold-check: radial-gradient(circle at 35% 35%, #ffd98a, #c8892c); --gold-check-rim: #ffd98a;
+  --place-1: linear-gradient(160deg, #fff0b8, #d9a54e 60%, #8a5a1e);
+  --place-2: linear-gradient(160deg, #ffffff, #b9c0cc 60%, #6d7482);
+  --place-3: linear-gradient(160deg, #ffd2a8, #c47a3a 60%, #6a3410);
+  --place-ink: #2a1a0c;
+  /* the XP bar, the season's violet and the green of something done */
+  --xp-grad: linear-gradient(180deg, #ffe28a, #f5b73b 60%, #d08a1d);
+  --violet-grad: linear-gradient(180deg, #c48cff, #8e3bd6 60%, #5c1d96); --violet-rim: #c48cff;
+  --live-grad: linear-gradient(180deg, #8e3bd6, #5c1d96);
+  --done-grad: linear-gradient(180deg, #3fae55, #23793a); --done-rim: #a9eab4;
+  --done-dot: radial-gradient(circle at 35% 30%, #8fe39a, #2e9b45); --done-dot-rim: #c8f5c8; --done-line: #4fc364; --done-ring: #8fe39a;
+  --online: #3fcf5a; --online-rim: #1a0d06;
+  /* a rival's card: its own colour (--tint) with white words */
+  --rival-rim: #ffd9a0; --rival-lift: #ffffff; --rival-deep: #120804; --rival-sub: #fbead2;
+  /* a picture's own ground while it loads, and words that stay light over a dark picture */
+  --photo-ground: #2a160c; --photo-ink: #f1e2cc;
+  /* the evaluation bar and the three phases' points */
+  --eval-black: #2b2420; --eval-white: linear-gradient(180deg, #fffaf0, #e8dccb);
+  --phase-dark: #2b1d2a; --phase-light: #f4ead6; --phase-fill: linear-gradient(90deg, #fff6e2, #e8d6b2);
+  --phase-opening: #8fd6a8; --phase-middle: #f0b860; --phase-end: #b9a3ff; --phase-now: #2fd8ff; --phase-now-ink: #0b1a22;
+  /* the flat board (no 3D): squares, marks, pieces and coordinates */
+  --b2-frame: #3a2416; --b2-light: #ecd9b8; --b2-dark: #a8744a; --b2-focus: #2fd8ff; --b2-mark: #3fe0c8; --b2-sel: #ffd27a;
+  --b2-white: #fbf3e4; --b2-white-edge: #1a0d04; --b2-black: #1e120b; --b2-black-edge: #f2dfbf;
+  --b2-coord-light: #8a5a32; --b2-coord-dark: #f3e2c4; --b2-last-rgb: 240 194 106;
+  --mini-light: #e8d4ac; --mini-dark: #a87b4f; --mini-hit: #2a9d5c;
+  /* the story page buttons (the parchment above), the colour toss paws, the opening's black bars */
+  --parchment-gold: #8a5a1e; --parchment-gold-2: #6a4416; --parchment-faint: #a08060;
+  --parchment-right: #4a9a5e; --parchment-right-bg: #d9f0dc; --parchment-wrong: #b8454a; --parchment-wrong-bg: #f6dada;
+  --plum-1: #b8405e; --plum-2: #7a1a34; --plum-rim: #6a1a2c; --on-plum: #fff6e0;
+  --plum-1-hi: #a8344f; --plum-2-hi: #63122a; --plum-rim-hi: #4e1020;
+  --parch-rgb: 255 250 235; --parch-edge-rgb: 138 90 30;
+  --paw-pad: #f2b8c2; --film: #050302; --film-ink-rgb: 244 230 204;
+  /* streaks and their moments: fire, a crack, silver and gold numbers, sparks */
+  --flame: #ff9a3c; --crack: linear-gradient(180deg, transparent, #ffd9cf 20%, #ff6a5a 50%, #ffd9cf 80%, transparent);
+  --streak-hot: #ff7a6a; --streak-cold: #6d5a52; --streak-bronze: #e2a56a;
+  --streak-silver: linear-gradient(180deg, #ffffff, #c9d3e0 55%, #8e9bb0);
+  --spark: radial-gradient(circle, #fff6d8, #f0c25a 60%, transparent 70%); --spark-rgb: 246 220 156; --spark-2-rgb: 255 228 160;
+  --timer-low: linear-gradient(90deg, #c2395f, #ff8aa0);
+  /* developer tools */
+  --dev-ink: #9fe870;
+}
+
+/* ------------------------------------------------------------ dark: cocoa and gold leaf (default) */
+:root, [data-scheme="dark"] {
+  color-scheme: dark;
+  /* channels: rgb(var(--x-rgb) / alpha) */
+  --gold-rgb: 232 194 122;      /* gold: washes, rims, glows */
+  --gold-hi-rgb: 246 220 156;   /* bright gold: highlights */
+  --amber-rgb: 232 166 88;      /* the menu's warm rims */
+  --glow-rgb: 255 170 60;       /* warm light: glows round a lit rim */
+  --glow-2-rgb: 255 190 110;    /* softer warm light */
+  --shade-rgb: 14 9 6;          /* glass over the room: near black */
+  --umber-rgb: 24 12 6;         /* warm dark glass */
+  --cocoa-rgb: 80 52 36;        /* a lit brown fill: hovers, tracks */
+  --shadow-rgb: 0 0 0;          /* shadows under cards and pictures */
+  --halo-rgb: 0 0 0;            /* the halo that keeps words readable over the room */
+  --ink-rgb: 255 244 222;       /* words */
+  --ok-rgb: 143 214 168; --danger-rgb: 255 122 110; --alert-rgb: 255 90 80;
+  --ruby-rgb: 194 57 95; --ruby-2-rgb: 226 100 138; --wine-rgb: 122 26 52;
+  --teal-rgb: 79 216 196; --violet-rgb: 185 163 255; --sky-rgb: 120 160 220; --leaf-rgb: 63 207 90;
+  --honey-rgb: 255 207 122; --sand-rgb: 240 194 106; --bronze-rgb: 120 66 24; --orange-rgb: 240 138 75; --plum-rgb: 86 34 70;
+
+  /* page */
+  --bg: #0d0806; --bg-sunk: #120b08; --bg-lit: #2a1a12;
+  /* words */
+  --ink: #f7ede0; --muted: #cbb5a1; --faint: #9c8776;
+  --ink-2: #ead7bf; --ink-3: #d9c3a8;
+  /* gold and the accents */
+  --gold: #e8c27a; --gold-2: #f7dea4; --gold-3: #b9893a; --gold-deep: #8a5a1e;
+  --ruby: #c2395f; --ruby-2: #e2648a; --ruby-ink: #ffd9e4;
+  --ok: #8fd6a8; --ok-ink: #d6f5e3; --danger: #ff7a6e; --danger-ink: #ffd6d1; --teal: #4fd8c4;
+  --teal-ink: #d4fff7; --sky-ink: #cfe2ff; --violet-ink: #f1dcff; --warn-ink: #ffc29c;
+  --rar-common: #c9b6a6; --rar-rare: #8cc8ff; --rar-epic: #c9a2ff;
+  /* lines */
+  --line: rgba(232, 192, 112, 0.26); --line-2: rgba(232, 194, 122, 0.3); --line-3: rgba(232, 194, 122, 0.6);
+  /* surfaces */
+  --glass: linear-gradient(180deg, rgba(42, 26, 18, 0.84), rgba(19, 11, 8, 0.9));
+  --glass-flat: rgba(24, 15, 11, 0.86);
+  --glass-solid: rgba(16, 10, 7, 0.9);
+  --sunk: rgba(6, 3, 2, 0.5);
+  --chrome: linear-gradient(180deg, rgba(20, 10, 5, 0.94), rgba(26, 13, 7, 0.88));
+  --scrim: rgba(6, 3, 2, 0.62);
+  --pop: #1c0f08;              /* a drop-down's list */
+  --line-btn-bg: rgba(20, 12, 9, 0.55);   /* the outline button's fill */
+  --fx-stage: none;             /* behind an effect's picture: the card's own ground shows through */
+  --fx-fade: rgb(var(--shade-rgb) / 0.75);   /* the fade at the foot of a collection picture, over an effect */
+  /* elevation */
+  --shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 236, 200, 0.06);
+  --glow: 0 0 0 1px rgba(232, 194, 122, 0.28), 0 0 38px rgba(232, 194, 122, 0.16);
+  --drop: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5));
+  /* the room behind the menus: blurred and dimmed on menu pages, a veil over it (.shade) */
+  --room-dim: blur(9px) brightness(0.42) saturate(1.12);
+  --room-dim-lite: brightness(0.32);
+  --veil: radial-gradient(ellipse 85% 75% at 50% 42%, transparent 50%, rgba(14, 9, 6, 0.62) 100%);
+  --veil-page: radial-gradient(ellipse 90% 80% at 50% 30%, rgba(14, 9, 6, 0.1), rgba(14, 9, 6, 0.7) 100%), linear-gradient(180deg, rgba(14, 9, 6, 0.35), rgba(14, 9, 6, 0.65));
+  --veil-explore: radial-gradient(ellipse 95% 85% at 50% 50%, transparent 62%, rgba(14, 9, 6, 0.5) 100%);
+  --veil-game: var(--veil);     /* over the table while playing */
+  --hero-a: 0.72;               /* how much the glass behind the Home title hides the room: near, far */
+  --hero-b: 0.68;
+  /* a chosen option (chips, picture tabs, rivals) and the switch's knob when off */
+  --sel-bg: linear-gradient(180deg, rgba(120, 66, 24, 0.75), rgba(120, 66, 24, 0.8));
+  --sel-ring: 0 0 0 1px rgba(255, 207, 122, 0.4), 0 0 18px rgba(255, 170, 60, 0.4);
+  --knob-off: #cbb5a1;
+  /* gold lettering (the wordmark, gold titles) and its glow */
+  --gold-text: var(--gold-grad);
+  --letter-glow: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 30px rgba(232, 194, 122, 0.12));
 
   /* Menu surfaces, from the 21 Nov 2026 menu reference pictures: warm amber glass, gold rims
      that glow softly, the gold button. */
-  /* surfaces */
   --m-card: linear-gradient(160deg, rgba(86, 48, 26, 0.80) 0%, rgba(46, 25, 14, 0.86) 52%, rgba(28, 15, 9, 0.92) 100%);
   --m-card-hi: linear-gradient(160deg, rgba(110, 62, 30, 0.86) 0%, rgba(58, 31, 16, 0.9) 55%, rgba(32, 17, 10, 0.94) 100%);
   --m-sheet: radial-gradient(120% 55% at 50% 0%, rgba(120, 66, 32, 0.45), transparent 62%), linear-gradient(180deg, rgba(52, 29, 17, 0.97), rgba(28, 15, 9, 0.98));
   --m-well: rgba(20, 10, 6, 0.55);
-  /* gold rims and their glow */
   --m-rim: rgba(232, 166, 88, 0.55);
   --m-rim-soft: rgba(232, 166, 88, 0.28);
   --m-rim-hi: #ffcf7a;
   --m-halo: inset 0 1px 0 rgba(255, 226, 180, 0.10), 0 0 22px rgba(255, 140, 40, 0.13), 0 18px 40px rgba(0, 0, 0, 0.42);
   --m-halo-hi: inset 0 1px 0 rgba(255, 226, 180, 0.14), 0 0 0 1px rgba(255, 200, 120, 0.35), 0 0 34px rgba(255, 150, 50, 0.30), 0 22px 48px rgba(0, 0, 0, 0.45);
-  /* words */
   --m-cream: #fbefdc;
   --m-sub: #ead6bd;
   --m-gold: #f0c46c;
   --m-gold-2: #ffd98a;
-  /* the gold button */
-  /* type */
-  --m-title: 700 clamp(26px, 2.1vw, 31px)/1.08 var(--serif);
-  --m-line: italic 500 clamp(17px, 1.35vw, 20px)/1.3 var(--serif);
-  --m-label: 600 14px/1.2 var(--caps);
-  --m-r: var(--r);
+}
+
+/* ------------------------------------------------------------ light: ivory, cocoa ink and bronze-gold */
+[data-scheme="light"] {
+  color-scheme: light;
+  --gold-rgb: 168 116 42;
+  --gold-hi-rgb: 196 146 66;
+  --amber-rgb: 176 118 50;
+  --glow-rgb: 214 140 50;
+  --glow-2-rgb: 222 160 80;
+  --shade-rgb: 255 252 246;
+  --umber-rgb: 252 245 234;
+  --cocoa-rgb: 232 214 188;
+  --shadow-rgb: 96 62 30;
+  --halo-rgb: 255 250 242;
+  --ink-rgb: 42 26 16;
+  --ok-rgb: 47 125 79; --danger-rgb: 184 56 44; --alert-rgb: 196 52 40;
+  --ruby-rgb: 163 41 79; --ruby-2-rgb: 194 57 95; --wine-rgb: 122 26 52;
+  --teal-rgb: 29 127 114; --violet-rgb: 104 76 186; --sky-rgb: 52 100 168; --leaf-rgb: 46 140 70;
+  --honey-rgb: 200 140 50; --sand-rgb: 176 124 44; --bronze-rgb: 150 100 50; --orange-rgb: 196 100 40; --plum-rgb: 120 60 100;
+
+  --bg: #f3ebdf; --bg-sunk: #efe5d6; --bg-lit: #fbf6ee;
+  --ink: #2b1a10; --muted: #5f4a3a; --faint: #7d6656;
+  --ink-2: #3d2a1c; --ink-3: #5f4a3a;
+  --gold: #8a5a1e; --gold-2: #6f4614; --gold-3: #b07d34; --gold-deep: #6b420f;
+  --ruby: #a3294f; --ruby-2: #c2395f; --ruby-ink: #8e2242;
+  --ok: #2f7d4f; --ok-ink: #245f3c; --danger: #b23a2e; --danger-ink: #8f2a20; --teal: #1d7f72;
+  --teal-ink: #17675d; --sky-ink: #2f5a96; --violet-ink: #5b3a9c; --warn-ink: #9a4a1a;
+  --rar-common: #6e5a4a; --rar-rare: #1f63a8; --rar-epic: #6a3fb0;
+  --line: rgba(138, 90, 30, 0.22); --line-2: rgba(138, 90, 30, 0.3); --line-3: rgba(138, 90, 30, 0.58);
+  --glass: linear-gradient(180deg, rgba(255, 252, 246, 0.95), rgba(250, 243, 232, 0.95));
+  --glass-flat: rgba(255, 250, 242, 0.95);
+  --glass-solid: rgba(251, 245, 236, 0.97);
+  --sunk: rgba(120, 80, 40, 0.07);
+  --chrome: linear-gradient(180deg, rgba(255, 252, 246, 0.96), rgba(250, 243, 232, 0.92));
+  --scrim: rgba(60, 38, 20, 0.34);
+  --pop: #fffaf3;
+  --line-btn-bg: rgba(255, 250, 242, 0.72);
+  --fx-stage: radial-gradient(90% 90% at 50% 30%, #4a2e1c, #140c08 92%);   /* effects glow, so they keep a night stage */
+  --fx-fade: transparent;       /* no ivory fog over the night stage */
+  --shadow: 0 18px 44px rgba(96, 62, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glow: 0 0 0 1px rgba(168, 116, 42, 0.3), 0 0 30px rgba(196, 146, 66, 0.16);
+  --drop: drop-shadow(0 8px 12px rgba(96, 62, 30, 0.28));
+  --room-dim: blur(14px) brightness(1.25) saturate(0.65);
+  --room-dim-lite: brightness(1.3) saturate(0.55);
+  --veil: radial-gradient(ellipse 85% 75% at 50% 42%, rgba(255, 250, 242, 0.12) 40%, rgba(248, 240, 228, 0.66) 100%);
+  --veil-page: radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255, 252, 246, 0.8), rgba(255, 252, 246, 0) 70%), linear-gradient(180deg, rgba(250, 244, 235, 0.86), rgba(243, 235, 223, 0.94));
+  --veil-explore: radial-gradient(ellipse 95% 85% at 50% 50%, transparent 62%, rgba(248, 240, 228, 0.5) 100%);
+  --veil-game: radial-gradient(ellipse 92% 82% at 50% 45%, transparent 58%, rgba(248, 240, 228, 0.36) 100%);
+  --hero-a: 0.9;
+  --hero-b: 0.84;
+  --sel-bg: linear-gradient(180deg, #fff7e2, #f5e1b2);
+  --sel-ring: 0 0 0 1px rgba(185, 130, 52, 0.42), 0 6px 16px rgba(176, 118, 50, 0.22);
+  --knob-off: #ffffff;
+  --gold-text: linear-gradient(180deg, #c8964a 0%, #a5702c 42%, #7b4e16 76%, #5c380b 100%);
+  --letter-glow: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7)) drop-shadow(0 4px 14px rgba(96, 62, 30, 0.16));
+
+  --m-card: linear-gradient(160deg, rgba(255, 251, 243, 0.96) 0%, rgba(251, 243, 230, 0.95) 52%, rgba(247, 236, 219, 0.96) 100%);
+  --m-card-hi: linear-gradient(160deg, rgba(255, 253, 248, 0.98) 0%, rgba(253, 246, 234, 0.97) 55%, rgba(249, 239, 223, 0.98) 100%);
+  --m-sheet: radial-gradient(120% 55% at 50% 0%, rgba(255, 236, 200, 0.55), transparent 62%), linear-gradient(180deg, rgba(255, 251, 244, 0.98), rgba(249, 241, 228, 0.98));
+  --m-well: rgba(120, 80, 40, 0.07);
+  --m-rim: rgba(168, 116, 42, 0.5);
+  --m-rim-soft: rgba(168, 116, 42, 0.24);
+  --m-rim-hi: #b98234;
+  --m-halo: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(96, 62, 30, 0.08), 0 14px 32px rgba(96, 62, 30, 0.13);
+  --m-halo-hi: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(185, 130, 52, 0.35), 0 0 26px rgba(214, 150, 60, 0.18), 0 18px 40px rgba(96, 62, 30, 0.16);
+  --m-cream: #2a170c;
+  --m-sub: #5d4535;
+  --m-gold: #93631f;
+  --m-gold-2: #7a4d14;
 }
