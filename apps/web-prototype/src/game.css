@@ -2107,3 +2107,12 @@ body.flat #stage canvas { visibility: hidden; }
 .stage.golden .badge-ic { color: var(--gold); }
 .stage .st-end { display: grid; justify-items: end; gap: 6px; }
 .rival .stars { font-size: 13px; letter-spacing: 1px; }
+
+/* ---- Progression: a new world unveiled in the level-up card (silk cloth lifts off its room) ---- */
+.reveal { position: relative; width: min(100%, 440px); aspect-ratio: 13 / 9; margin: 0 auto 14px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line-2); background: var(--glass); }
+.reveal .rv-pic, .reveal .rv-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reveal .rv-cloth { position: absolute; inset: -2px; background: var(--m-card); border-bottom: 2px solid var(--gold); box-shadow: var(--gold-glow); transform-origin: top center; transition: transform 1.4s cubic-bezier(0.7, 0, 0.2, 1), opacity 1.4s ease; }
+.reveal .rv-cloth::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 22px, var(--line) 22px 23px); opacity: 0.6; }
+.reveal.lift .rv-cloth { transform: translateY(-104%) scaleY(0.6); opacity: 0.2; }
+.result-hero.lvup .reveal + .lu-emb { width: 120px; height: 120px; margin-top: -70px; position: relative; }
+@media (prefers-reduced-motion: reduce) { .reveal .rv-cloth { display: none; } }

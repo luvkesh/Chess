@@ -4331,14 +4331,24 @@
     const shown = [], seen = new Set();
     for (const u of unlocked) { const su = PG.suiteOf(u), k = su ? su.pieces : u.id; if (seen.has(k)) continue; seen.add(k); shown.push(su ? PG.item(su.pieces) || u : u); }
     const gift = (from ? Array.from({ length: Math.max(0, level - from) }, (_, i) => PG.levelGift(from + 1 + i)) : [PG.levelGift(level)]).reduce((a, b) => a + b, 0);
-    const m = modal('<div class="result-hero lvup">' + (newTitle ? rankEmblem(lv, 240, 240, 'lu-emb') : avatarHtml('xl')) + '<span class="result-badge win">' + t(newTitle && from ? 'home.rankUp' : 'home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
+    // a new world is unveiled: its room, board and set under a silk cloth that lifts away
+    const world = shown.find((u) => u.category === 'pieces' && PG.suiteOf(u));
+    const worldRoom = world && PG.item(PG.suiteOf(world).room);
+    const reveal = worldRoom ? '<div class="reveal" aria-hidden="true"><span class="rv-pic">' + itemArt(worldRoom, true, true) + '</span><span class="rv-cloth"></span></div>' : '';
+    const m = modal('<div class="result-hero lvup">' + reveal + (newTitle ? rankEmblem(lv, 240, 240, 'lu-emb') : reveal ? '' : avatarHtml('xl')) + '<span class="result-badge win">' + t(newTitle && from ? 'home.rankUp' : 'home.levelUp') + '</span><h2 class="result-title">' + t('common.level', { n: level }) + '</h2>' + (newTitle ? '<p class="sub">' + t('home.youAreNow', { title: esc(levelTitle(lv)) }) + '</p>' : '') +
       (shown.length ? '<div class="eyebrow">' + t('season.unlocked') + '</div><div class="lu-items">' + shown.map((u) => '<span class="lu-item"><span class="lu-pic">' + itemArt(u) + '</span><b>' + esc(u.name) + '</b><small>' + esc(catName(u.category)) + '</small></span>').join('') + '</div>' : '') +
       (gift ? '<p class="lu-gift">' + icon('coin') + ' ' + t('home.next.gift', { coins: coinCount(gift) }) + '</p>' : '') +
-      '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
+      '<div class="row mid mt-18">' + (unlocked.length ? '<button class="btn" id="lu-col">' + t('home.seeCollection') + '</button>' : '') + (world ? '<button class="btn gold" id="lu-use">' + icon('check') + ' ' + t('journey.useSet') + '</button>' : '') + '<button class="btn primary" data-close>' + t('common.continue') + '</button></div></div>');
     m.level = level; m.unlocked = unlocked; m.from = from; luOpen = m;
     hydrate(m);
     if (KIND[state.screen] === 'hud') view.celebrate('win', -1, null, -1);
     const b = m.querySelector('#lu-col'); if (b) b.onclick = () => { m.close(); go('collection', unlocked[0].category); };
+    // Use now: the new world's set, board and room together, at once
+    const use = m.querySelector('#lu-use');
+    if (use) use.onclick = () => { if (PG.equip(state.progress, world, ['board', 'room'])) { save(); applyLook(); AU.play('select'); renderNav(); toast(t('journey.setToast', { set: esc(world.name) })); } m.close(); };
+    const rv = m.querySelector('.reveal');
+    // the cloth lifts once the room's picture is in (or after a short wait, over the drawn stand-in)
+    if (rv) { const img = rv.querySelector('img'), t0 = Date.now(); const wait = () => { if (!rv.isConnected) return; if ((img && img.classList.contains('in')) || Date.now() - t0 > 2600) setTimeout(() => rv.classList.add('lift'), 250); else setTimeout(wait, 150); }; wait(); }
   }
 
   // ---------------------------------------------------------------- game
