@@ -1,0 +1,6 @@
+{
+  "w": { "made": "ivory", "rough": 0.254, "coat": 0.55, "coatRough": 0.32, "spec": 0.5, "light": [1.177, 1.042, 0.918],
+         "gold": { "metal": 0.86, "rough": 0.275, "coat": 0.35, "coatRough": 0.22, "light": 1.6 }, "own": 0.95 },
+  "b": { "made": "lacquer", "rough": 0.1645, "coat": 1, "coatRough": 0.22, "spec": 0.35, "light": [1.1, 1.1, 1.1],
+         "gold": { "metal": 0.86, "rough": 0.275, "coat": 0.35, "coatRough": 0.22, "light": 1.5 }, "own": 0.95 }
+}
