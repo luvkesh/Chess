@@ -366,14 +366,17 @@ instead of the "Trainer" Rooky; no answer yet.
 ## 10. Open work at handover
 
 Progression (owner's ask of 25 Dec 2026, "more exciting, challenging... more fun"): the plan has three
-waves. Wave 1 (this note): the level road runs 1 to 50 with one world every two levels and something
-new at every level, chess ranks (Pawn I ... King III, Grandmaster, gold stars past 50) with 3D
-emblems, a Choco Coin gift at each level, the next prize on the Home rank card and after each game,
-and level-up with pictures. Saves from before keep every item their level had opened
-(`ROAD_V1` and `state.kept` in `progress.js`). Next: Season 2 "Nile Nights" from 15 Jan 2027 (its
-rewards need Rooky's voiced pitches and four new trail styles), then the 3D world reveal, three stars
-per friend and champion with a Golden Rematch, a weekly quest, a streak calendar and tiered and hidden
-achievements.
+waves, all merged on 25 Dec (PRs #322-#324). Wave 1: the level road runs 1 to 50 with one world every
+two levels and something new at every level, chess ranks (Pawn I ... King III, Grandmaster, gold stars
+past 50) with 3D emblems, a Choco Coin gift at each level, the next prize on the Home rank card and after
+each game, and level-up with pictures. Saves from before keep every item their level had opened
+(`ROAD_V1` and `state.kept` in `progress.js`). Wave 2: three stars per animal friend and era champion
+(win; no undo or hint; 30 moves or fewer), a Golden Rematch with a trophy once a champion has all three,
+and a silk-cloth reveal of each new world on level-up. Wave 3: a weekly chest (every daily mission done on
+5 days of a week), a streak road at 3/7/14/30/60/100 days with a four-week calendar in the missions
+window, bronze/silver/gold badges and six secret badges. Season 2 "Nile Nights" (15 Jan to 15 Mar 2027,
+17 items, trail styles ripple/scarab/starlit/lotus) is in the catalog with Rooky's pitches in every
+recorded language and coach voice. Not yet on the public site: it goes out when the owner asks.
 
 Where things stood when the Claude work closed on 18 Dec ("complete all the chess pieces on
 best effort basis... so close everything and submit"):
