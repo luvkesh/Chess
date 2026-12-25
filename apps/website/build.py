@@ -375,7 +375,7 @@ class Texts(HTMLParser):
             self.out.add(text)
 
 
-def i18n(page, eras, opponents, collection, guide_lines, keep):
+def i18n(page, eras, opponents, collection, guide_lines, keep, play):
     """Each translation, with a report of the English the build found and the file does not cover."""
     t = Texts()
     t.feed(page)
@@ -389,6 +389,8 @@ def i18n(page, eras, opponents, collection, guide_lines, keep):
             wanted |= {it['desc'], it['line'], it['how']} | {c[1] for c in it['chips']}
     for line in guide_lines.values():
         wanted |= {c['text'] for c in line['cues']}
+    # the training modules' puzzles: their names, and an opening's reason from the opening book
+    wanted |= {x[k] for l in play['modules'].values() for x in l for k in ('name', 'note') if k in x}
     # Rooky's lesson on the live table: the move names and his line on each move (LESSON in the page script)
     lesson = re.search(r'var LESSON = \[(.*?)\n  \];', page, re.S)
     assert lesson, 'the page script has no LESSON'
@@ -398,6 +400,10 @@ def i18n(page, eras, opponents, collection, guide_lines, keep):
     script = ''.join(re.findall(r'<script[^>]*>(.*?)</script>', page, re.S))
     said = re.compile(r"(?:\.textContent|\.title|setAttribute\('(?:aria-label|title|data-tip)',)\s*=?\s*(?:[^;'\n]*\?\s*)?'((?:[^'\\]|\\.)*)'(?:\s*:\s*'((?:[^'\\]|\\.)*)')?\s*[;)]")
     wanted |= {g.replace("\\'", "'") for m in said.finditer(script) for g in m.groups() if g and re.search('[A-Za-z]', g)}
+    # the puzzle card's words (THEME and MOD) and what Rooky says over the boards: say(['…', '…'])
+    quoted = re.compile(r"'((?:[^'\\]|\\.)*)'")
+    wanted |= {g.replace("\\'", "'") for m in re.finditer(r"\b(?:name|ask|why): '((?:[^'\\]|\\.)*)'", script) for g in m.groups()}
+    wanted |= {g.replace("\\'", "'") for m in re.finditer(r"\bsay\(\[(.*?)\]", script) for g in quoted.findall(m.group(1)) if ' ' in g}
     out = {}
     for code, name in LANGS[1:]:
         shared = content / 'i18n' / 'text' / (code + '.json')
@@ -445,8 +451,10 @@ def build(target):
     for e in eras + [home]:
         # stills: shown before the 3D table is ready, and instead of it where WebGL is missing
         assert e['id'] + '-hero' in img, 'missing img/%s-hero; run tools/shoot.js %s and tools/to-webp.py' % (e['id'], e['id'])
-    for e in eras:
-        assert 'set-' + e['id'] in img, 'missing img/set-%s' % e['id']
+    play = json.loads((here / 'play.json').read_text())
+    play.pop('note', None)
+    for m in play['modules']:
+        assert m == 'tactics' or 'pz-' + m in img, 'missing img/pz-%s; run tools/shoot-puzzles.js %s' % (m, m)
 
     page = (here / 'src' / 'index.html').read_text()
     fonts = (game / 'vendor' / 'fonts.css').read_text()
@@ -454,15 +462,15 @@ def build(target):
     for items in collection.values():
         for it in items:
             assert it['key'] in img, 'missing img/%s; run tools/shoot.js items and tools/to-webp.py' % it['key']
-    shown = {k: v for k, v in img.items() if k.endswith('-hero') or k.startswith('set-') or k.startswith('item-')}
+    shown = {k: v for k, v in img.items() if k.endswith('-hero') or k.startswith(('item-', 'pz-'))}
     if target == 'preview':
         # the preview's host caps a page at 16 MB, so the collection's pictures sit beside it (--preview copies img/item-*)
         shown.update({p.stem: 'img/' + p.name for p in (here / 'img').glob('item-*.*') if p.stem in shown})
         # and so do the icons and the studio's brand pictures (logos, the footer's chocolate band),
         # which the page only ever names in a src
         img = dict(img, **{p.stem: 'img/' + p.name for g in ('ic-*.webp', 'brand-*.webp') for p in (here / 'img').glob(g)})
-        # and the era stills and set pedestals (posters and the no-WebGL fallback)
-        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)}
+        # and the era stills (posters and the no-WebGL fallback) and the training modules' puzzle pictures
+        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', 'pz-*.webp') for p in (here / 'img').glob(g)}
         img = dict(img, **beside)
         shown.update({k: v for k, v in beside.items() if k in shown})
     lines = guide(coach['name'], collection)
@@ -487,12 +495,10 @@ def build(target):
     assert '</style' not in css.lower()
     page = page.replace('/*CSS*/', css)
     filled = fill(page, img, art, counts, coach, target)
-    langs = i18n(filled, eras, opponents, collection, lines, keep)
+    langs = i18n(filled, eras, opponents, collection, lines, keep, play)
     # the coach's sentences in each language (one column per language), and the positions to play
     coach_table = json.loads((content / 'i18n' / 'coach.json').read_text())
     coach_strings = {c: {k: v[c] for k, v in coach_table.items() if isinstance(v, dict) and c in v} for c, _ in LANGS[1:]}
-    play = json.loads((here / 'play.json').read_text())
-    play.pop('note', None)
     data = 'window.SITE = %s;' % json.dumps({'play': play, 'coachStrings': coach_strings, 'eras': eras, 'home': home, 'opponents': opponents, 'art': art, 'img': shown, 'guide': lines, 'voices': voices(), 'coach': coach['name'], 'collection': collection, 'fx': fx,
                                              'langs': [{'code': c, 'name': n} for c, n in LANGS], 'i18n': langs, 'keep': sorted(keep), 'landmarks': sorted(LANDMARKS.values()),
                                              'fonts': {k: (game / 'vendor' / ('fonts-%s.css' % k)).read_text() for k in sorted({META[c]['fonts'] for c, _ in LANGS if 'fonts' in META.get(c, {})})}},
@@ -597,7 +603,7 @@ def main():
         (out / 'index.html').write_text(build('preview'))
         (out / 'audio').mkdir(exist_ok=True)
         (out / 'img').mkdir(exist_ok=True)
-        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'set-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
+        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'pz-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page
         preview_packs(out)

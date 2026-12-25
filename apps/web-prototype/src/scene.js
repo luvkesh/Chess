@@ -283,6 +283,11 @@ function ChacklateScene(canvas, options) {
   // The home screen's slow orbit: low across the board, and lower still where a landmark
   // stands beyond it, so the horizon (and the landmark) rises into view above the menus.
   const attractPose = () => (room && room.vista ? { pitch: 0.17, lookY: 2.4 } : { pitch: 0.36, lookY: 0.9 });
+  function takePose() {
+    const a = show ? frameShow() : attractPose();
+    cam.tPitch = a.pitch; cam.tLookY = a.lookY; cam.tFov = a.fov || LENS; cam.tTurn = a.turn || 0;
+    if (show) cam.tYaw = cam.yaw + Math.atan2(Math.sin(a.turn - cam.yaw), Math.cos(a.turn - cam.yaw));   // the short way round
+  }
   const isRoom = (id) => !!room && room.def === W.ROOMS[id];
   function loadRoom(id) {
     if (id === roomId && (holding || (room && room.def && roomGroup.children.length))) return;
@@ -322,7 +327,7 @@ function ChacklateScene(canvas, options) {
     trayParts.velvet.sheen = room.key ? Math.min(1, 1.8 / room.key.power) : 1;   // a low, strong sun would set the velvet alight
     placeTrays();
     dirtyShadows();
-    if (attract) { const a = attractPose(); cam.tPitch = a.pitch; cam.tLookY = a.lookY; }
+    if (attract) takePose();
     warm();
   }
   // A room's finished version comes in a pack of its own, some seconds after the room was asked for.
@@ -1682,7 +1687,10 @@ function ChacklateScene(canvas, options) {
   // px), and the view is offset so the board sits in the middle of that space. On tall phone
   // screens the lens widens rather than backing the camera out of the room.
   // panX/panZ slide the whole view across the table; only capture scenes use them.
-  const cam = { yaw: 0, pitch: 0.8, zoom: 1, lookY: 0, lookZ: 0, panX: 0, panZ: 0, tYaw: 0, tPitch: 0.8, tZoom: 1, tLookY: 0, tLookZ: 0, tPanX: 0, tPanZ: 0, intro: null, free: 0,
+  // fov is the narrowest lens the fit may use and turn the side of the table the board is fitted
+  // from: only a showcase framed by the page changes them (frameShow).
+  const LENS = 34;
+  const cam = { yaw: 0, pitch: 0.8, zoom: 1, lookY: 0, lookZ: 0, panX: 0, panZ: 0, tYaw: 0, tPitch: 0.8, tZoom: 1, tLookY: 0, tLookZ: 0, tPanX: 0, tPanZ: 0, fov: LENS, tFov: LENS, turn: 0, tTurn: 0, intro: null, free: 0,
     ins: { top: 0, right: 0, bottom: 0, left: 0 }, tIns: { top: 0, right: 0, bottom: 0, left: 0 } };
   if (window.__SHOT) { window.__cam = cam; window.__scene = scene; window.__suites = W.SUITES; window.__cardView = () => { trays.visible = false; if (room.standing) room.standing([]); return cardView(room); }; }   // screenshot tooling reads the camera and scene
   const FIT = [], FIT_TALL = [];
@@ -1692,30 +1700,31 @@ function ChacklateScene(canvas, options) {
   FIT_TALL.push(...FIT);
   for (const x of [-2.75, 2.75]) for (const z of [-7.0, 7.0]) FIT_TALL.push([x, -0.3, z]);
   const fitCam = new THREE.PerspectiveCamera(), fitV = new THREE.Vector3(), fitCache = new Map();
-  function extent(pitch, d, lookY) {
+  function extent(pitch, d, lookY, turn) {
+    const c = Math.cos(turn), s = Math.sin(turn);
     fitCam.position.set(0, Math.sin(pitch) * d + lookY, Math.cos(pitch) * d);
     fitCam.lookAt(0, lookY, 0); fitCam.updateMatrixWorld();
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const p of layoutPortrait ? FIT_TALL : FIT) {
-      fitV.set(p[0], p[1], p[2]).project(fitCam);
+      fitV.set(p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c).project(fitCam);
       if (fitV.x < x0) x0 = fitV.x; if (fitV.x > x1) x1 = fitV.x; if (fitV.y < y0) y0 = fitV.y; if (fitV.y > y1) y1 = fitV.y;
     }
     return [x0, x1, y0, y1];
   }
-  function fitView(pitch, lookY, ins, W, H) {
-    const k = [layoutPortrait, Math.round(pitch * 500), Math.round(lookY * 100), Math.round(ins.top), Math.round(ins.right), Math.round(ins.bottom), Math.round(ins.left), W, H].join();
+  function fitView(pitch, lookY, ins, W, H, lens, turn) {
+    const k = [layoutPortrait, Math.round(lens * 10), Math.round(turn * 200), Math.round(pitch * 500), Math.round(lookY * 100), Math.round(ins.top), Math.round(ins.right), Math.round(ins.bottom), Math.round(ins.left), W, H].join();
     let f = fitCache.get(k);
     if (f) return f;
     const fw = Math.max(60, W - ins.left - ins.right), fh = Math.max(60, H - ins.top - ins.bottom);
     const m = Math.min(fw, fh) * 0.03;
     const ax = (fw / 2 - m) / (W / 2), ay = (fh / 2 - m) / (H / 2);
     fitCam.aspect = W / H;
-    let fov = 34, dist = 0;
+    let fov = lens, dist = 0;
     for (;;) {
       fitCam.fov = fov; fitCam.updateProjectionMatrix();
       let lo = 3, hi = 90;
       for (let i = 0; i < 22; i++) {
-        const mid = (lo + hi) / 2, e = extent(pitch, mid, lookY);
+        const mid = (lo + hi) / 2, e = extent(pitch, mid, lookY, turn);
         if (e[1] - e[0] <= 2 * ax && e[3] - e[2] <= 2 * ay) hi = mid; else lo = mid;
       }
       dist = hi;
@@ -1723,12 +1732,34 @@ function ChacklateScene(canvas, options) {
       if (dist <= (pitch > 0.9 ? 23 : 16) || fov >= 70) break;
       fov += 4;
     }
-    const e = extent(pitch, dist, lookY);
+    const e = extent(pitch, dist, lookY, turn);
     const fcx = ((ins.left + fw / 2) / W) * 2 - 1, fcy = 1 - ((ins.top + fh / 2) / H) * 2;
     f = { dist, fov, ox: (e[0] + e[1]) / 2 - fcx, oy: (e[2] + e[3]) / 2 - fcy };
     if (fitCache.size > 500) fitCache.clear();
     fitCache.set(k, f);
     return f;
+  }
+  // A showcase framed by the page (setAttract's third argument, in CSS px) stands still instead of circling
+  // the table: the board fills the window the insets leave, the horizon lies `horizon` from the top and what
+  // stands far off at the bearing `at` (0: straight ahead of White) stands `aim` from the left; without `aim`,
+  // behind the board. `lens` is the narrowest lens to use: a wider one shows more of the place.
+  // The eye is level, so towers and pillars stand upright. It sways a little about that place.
+  let show = null, showT = 0;
+  const EYE = 0.04, SWAY = 0.045, SWAY_S = 24;   // rad down from level; rad to either side, s there and back
+  function frameShow() {
+    const W = canvas.clientWidth || 1, H = canvas.clientHeight || 1, lens = show.lens || LENS;
+    let turn = 0, lookY = 2;
+    for (let n = 0; n < 5; n++) {
+      let lo = 0.2, hi = 12, f = null, tan = 1;
+      for (let i = 0; i < 16; i++) {
+        lookY = (lo + hi) / 2; f = fitView(EYE, lookY, cam.tIns, W, H, lens, turn); tan = Math.tan(f.fov * Math.PI / 360);
+        // the higher the eye, the higher the horizon lies above the board
+        if (H / 2 * (1 - Math.tan(EYE) / tan + f.oy) > show.horizon) lo = lookY; else hi = lookY;
+      }
+      if (show.aim === undefined) break;
+      turn = Math.atan((show.aim / W * 2 - 1 + f.ox) * tan * W / H * Math.cos(EYE)) - (show.at || 0);
+    }
+    return { pitch: EYE, lookY, fov: lens, turn };
   }
   let viewOx = 0, viewOy = 0;   // the view offset last set, in px, so a glide can blend it
   function applyCamera() {
@@ -1756,7 +1787,7 @@ function ChacklateScene(canvas, options) {
     const up = lookUpNow();
     const lookY = cam.lookY + up * (room && room.vista ? 6.5 : 3.6);
     const free = Math.max(cam.free, up);
-    const f = fitView(cam.pitch, cam.lookY, cam.ins, W, H);
+    const f = fitView(cam.pitch, cam.lookY, cam.ins, W, H, cam.fov, cam.turn);
     const d = f.dist * cam.zoom, cp = Math.cos(cam.pitch);
     // lookZ slides the point the camera turns around toward the near side of the table
     const tx = Math.sin(cam.yaw) * cam.lookZ + cam.panX, tz = Math.cos(cam.yaw) * cam.lookZ + cam.panZ;
@@ -2028,14 +2059,16 @@ function ChacklateScene(canvas, options) {
     } else {
       // the idle orbit turns the camera directly, so it runs on the calm ambient timer
       if (attract && !window.__SHOT && !paused) {
-        cam.tYaw += dt * 0.06; cam.yaw += dt * 0.06;
+        showT += dt;
+        const v = show ? SWAY * TAU / SWAY_S * Math.cos(showT * TAU / SWAY_S) : 0.06;
+        cam.tYaw += dt * v; cam.yaw += dt * v;
         // A turning camera moves every pixel, so on full detail it turns at about 60 fps: at the
         // calm 30 fps the whole room visibly stepped round on a fast screen, and on every display
         // frame a 120-144 Hz screen drew the whole room with bloom that often, which lagged fast
         // machines. A page that shows the room off (the website) asks for that one level further down too.
         if (lvl() === 0 || (opts.smoothOrbit && lvl() <= 1)) orbitSmooth = true;
       }
-      for (const k of ['yaw', 'pitch', 'zoom', 'lookY', 'lookZ', 'panX', 'panZ']) {
+      for (const k of ['yaw', 'pitch', 'zoom', 'lookY', 'lookZ', 'panX', 'panZ', 'fov', 'turn']) {
         const t = 't' + k[0].toUpperCase() + k.slice(1);
         const d = cam[t] - cam[k];
         if (Math.abs(d) > 0.0005) { cam[k] += d * Math.min(1, dt * 7); busy = true; } else cam[k] = cam[t];
@@ -3324,15 +3357,19 @@ function ChacklateScene(canvas, options) {
     // zoom() reports where it is, with the limits, so the buttons can grey out at either end.
     zoomBy,
     zoom: () => ({ now: cam.tZoom, min: ZOOM_MIN, max: ZOOM_MAX }),
-    // Home-screen showcase: a low, slowly circling view across the board.
-    setAttract(on, instant) {
+    // Home-screen showcase: a low, slowly circling view across the board, or one the page frames
+    // itself ({ horizon, aim, lens }, see frameShow).
+    setAttract(on, instant, frame) {
       stopFly(true); if (on) { dropMate(); dropLater(); if (EL) EL.calm(); }
       if (cam.intro) endIntro(true);
-      attract = on;
-      if (on) { const a = attractPose(); cam.tPitch = a.pitch; cam.tLookY = a.lookY; cam.tZoom = 1; }
-      else cam.tLookY = 0;
+      attract = on; show = on && frame || null; showT = 0;
+      if (on) { takePose(); cam.tZoom = 1; }
+      else { cam.tLookY = 0; cam.tFov = LENS; cam.tTurn = 0; }
       cam.tLookZ = 0;
-      if (instant || !animations) { cam.pitch = cam.tPitch; cam.lookY = cam.tLookY; cam.lookZ = 0; cam.zoom = cam.tZoom; }
+      if (instant || !animations) {
+        cam.pitch = cam.tPitch; cam.lookY = cam.tLookY; cam.lookZ = 0; cam.zoom = cam.tZoom; cam.fov = cam.tFov; cam.turn = cam.tTurn;
+        if (show) cam.yaw = cam.tYaw;
+      }
       requestRender();
     },
     // Screen space the HUD covers, in CSS px; the board is fitted into what is left.
@@ -3350,13 +3387,13 @@ function ChacklateScene(canvas, options) {
         // a set that faces the viewer turns round with the board
         if (facesViewer(setId)) for (const s of sprites) if (!s.anim && !s.grave && !s.pose) { s.yaw = baseYaw(s.piece, s.sq); placeSprite(s); }
       }
-      attract = false; cam.tLookY = 0; cam.tLookZ = 0; cam.tZoom = 1;
+      attract = false; show = null; cam.tLookY = 0; cam.tLookZ = 0; cam.tZoom = 1; cam.tFov = LENS; cam.tTurn = 0;
       let yaw = side === 'black' ? Math.PI : 0;
       while (yaw - cam.yaw > Math.PI) yaw -= TAU;
       while (cam.yaw - yaw > Math.PI) yaw += TAU;
       cam.tYaw = yaw;
       cam.tPitch = preset === 'top' ? 1.5 : preset === 'low' ? 0.58 : portraitNow() ? 1.08 : 0.8;
-      if (instant || !animations) { cam.yaw = cam.tYaw; cam.pitch = cam.tPitch; cam.zoom = 1; cam.lookY = 0; cam.lookZ = 0; endIntro(); }
+      if (instant || !animations) { cam.yaw = cam.tYaw; cam.pitch = cam.tPitch; cam.zoom = 1; cam.lookY = 0; cam.lookZ = 0; cam.fov = LENS; cam.turn = 0; endIntro(); }
       requestRender();
     },
     // A closer camera for showing an item off: { pitch, zoom, lookY, lookZ }, each optional.
