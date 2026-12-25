@@ -1491,6 +1491,7 @@
   // Tell the camera which parts of the screen the menus cover, so the board is framed in
   // the space that is left.
   function applyInsets() {
+    if (peeking) { view.setInsets(peekInsets(peeking.it)); return; }   // an item on the table: a turned phone or a resized window
     const kind = KIND[state.screen] || 'page';
     const W = innerWidth, H = innerHeight;
     const ins = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -1581,6 +1582,13 @@
     clock: { pitch: 0.78, zoom: 1.08, lookY: 0.3, lookZ: 0.9 },   // pulled back, so the chess clock beside the board is in view
     other: { zoom: 0.8 },
   };
+  // What the bars cover while an item is on the table. A room on a wide window is framed as Home frames
+  // it, the table small and low, or the board would hide the very room that is being tried.
+  const roomWide = (it) => it.category === 'room' && innerWidth / innerHeight >= 0.8;
+  function peekInsets(it) {
+    const top = $('topnav').getBoundingClientRect().bottom, bottom = 110, side = 0.15 * innerWidth;
+    return roomWide(it) ? { top: top + 0.4 * (innerHeight - top - bottom), bottom, left: side, right: side } : { top, bottom };
+  }
   // Capture effects and trails only show on a move, so the preview plays them again and again.
   // A capture effect is shown on each level of capture in turn (a pawn, then a knight, then the
   // queen), so its 1, 2 and 4 second scenes can all be seen; a trail on the queen, a rook and a
@@ -1641,10 +1649,10 @@
     preview = it; applyLook();
     document.body.classList.add('peeking');
     view.setPaused(false);
-    view.setInsets({ top: $('topnav').getBoundingClientRect().bottom, bottom: 110 }, true);
+    view.setInsets(peekInsets(it), true);
     // full resolution while the item is on show, and a camera that starts close to it
     view.setFullDetail(true);
-    if (it.category === 'room') { view.setAttract(true); view.setFocus({ zoom: 0.8 }); }
+    if (it.category === 'room') { view.setAttract(true); view.setFocus({ zoom: roomWide(it) ? 1 : 0.8 }); }
     else {
       const moving = it.category === 'capture' || it.category === 'trail';
       view.setAttract(false); view.setView('white', 'player');

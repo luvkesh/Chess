@@ -23205,6 +23205,8 @@ function ChacklateScene(canvas, options) {
   } catch (e) { return null; }
   if (!renderer.getContext()) return null;
   const K = ChacklateKit(THREE), P = ChacklatePieces(THREE, K), W = ChacklateWorld(THREE, K);
+  // rooms made ahead of time, which take the place of world3d.js's own (rooms3d.js)
+  const RF = typeof ChacklateRooms === 'function' ? ChacklateRooms(THREE, renderer) : null;
   // the 3D avatars (the game has them; the website's table does without)
   const AV = typeof ChacklateAvatars === 'function' ? ChacklateAvatars(THREE, K) : null;
   const TAU = Math.PI * 2;
@@ -23277,18 +23279,32 @@ function ChacklateScene(canvas, options) {
   const roomGroup = new THREE.Group(), boardGroup = new THREE.Group(), pieceGroup = new THREE.Group(), fxGroup = new THREE.Group();
   scene.add(roomGroup, boardGroup, pieceGroup, fxGroup);
   const key = new THREE.DirectionalLight('#ffeedd', 2.0);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 40 });
-  key.shadow.bias = -0.0003; key.shadow.normalBias = 0.025; key.shadow.radius = 3;
+  function tableShadow(light) {
+    light.castShadow = true;
+    light.shadow.mapSize.set(2048, 2048);
+    Object.assign(light.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 40 });
+    light.shadow.bias = -0.0003; light.shadow.normalBias = 0.025; light.shadow.radius = 3;
+  }
+  tableShadow(key);
   scene.add(key, key.target);
   // The rim light sits low behind the board and well off to one side, so its mirror image on
   // the polished table stays out of the low home-screen view; both lights turn with the
   // player's side.
-  const rim = new THREE.DirectionalLight('#ffd6a0', 0.6); scene.add(rim);
+  const RIM = 0.6, rim = new THREE.DirectionalLight('#ffd6a0', RIM); scene.add(rim);
+  // From a few places only the free camera reaches, that mirror image would lie on the board and
+  // blind the eye. The light fades as it nears the table's edge.
+  function calmRim(eye, light) {
+    const k = eye.y / light.position.y;
+    const off = Math.max(Math.abs(eye.x + light.position.x * k), Math.abs(eye.z + light.position.z * k)) - 6;
+    light.intensity = RIM * (eye.y > 0 ? Math.min(1, Math.max(0, off / 4)) : 1);
+  }
+  // Out of doors the key light is the room's own sun, and stays where that stands.
+  let sun = null;
   function placeLights(side) {
     const k = side === 'black' ? -1 : 1;
-    key.position.set(-6 * k, 14, 7 * k); rim.position.set(8 * k, 3, -8 * k);
+    if (sun) key.position.set(sun.from[0], sun.from[1], sun.from[2]); else key.position.set(-6 * k, 14, 7 * k);
+    key.color.set(sun ? sun.color : '#ffeedd'); key.intensity = sun ? sun.power : 2.0;
+    rim.position.set(8 * k, 3, -8 * k);
     dirtyShadows();
   }
   placeLights('white');
@@ -23426,39 +23442,118 @@ function ChacklateScene(canvas, options) {
   // The home screen's slow orbit: low across the board, and lower still where a landmark
   // stands beyond it, so the horizon (and the landmark) rises into view above the menus.
   const attractPose = () => (room && room.vista ? { pitch: 0.17, lookY: 2.4 } : { pitch: 0.36, lookY: 0.9 });
+  const isRoom = (id) => !!room && room.def === W.ROOMS[id];
   function loadRoom(id) {
-    if (room && room.def && id === roomId && roomGroup.children.length) return;
-    roomId = id;
+    if (id === roomId && (holding || (room && room.def && roomGroup.children.length))) return;
+    roomId = id; holding = false;
+    if (isRoom(id) && (room.finished || !finished(id))) return;   // gone back to before the next had come
+    if (!finished(id) || !room) { showRoom(W.room(id)); finishRoom(id); return; }
+    // The room before it stays for a moment. Most often the finished one is there by then, and its
+    // stand-in is never seen.
+    finishRoom(id);
+    setTimeout(() => standIn(id), 2500);
+  }
+  function standIn(id) {
+    if (id !== roomId || isRoom(id) || glLost) return;
+    fadeOver(); showRoom(W.room(id)); requestRender();
+  }
+  // sets a room round the table in place of the one that is there
+  function showRoom(next) {
     const before = texturesOf(roomGroup);
     while (roomGroup.children.length) roomGroup.children.pop();
     if (room && room.dispose) room.dispose();
-    room = W.room(id);
+    room = next;
     roomGroup.add(room.group);
     releaseTextures(before, texturesOf(scene));
     scene.fog = new THREE.FogExp2(room.fog, room.fogDensity);
     scene.background = new THREE.Color(room.fog);
     hemi.color.set(room.hemi[0]); hemi.groundColor.set(room.hemi[1]); hemi.intensity = room.lights.hemi;
     chandLight.intensity = room.lights.chand; chandLight.color.set(room.lights.color);
-    scene.environment = W.environment(renderer, room.env);
+    sun = room.key || null; placeLights(labelSide);
+    scene.environment = room.finished ? room.environment(renderer) : W.environment(renderer, room.env);
     W.trimEnvironments(renderer, 2, [scene.environment]);
     // the glow of the room's sky and lamps on everything. Twice this laid a pale veil over the
     // polished boards: in bright rooms the dark squares came out almost as light as the light ones
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = room.glow === undefined ? 0.45 : room.glow;
     // flames are reflected in the board too
     room.flames.forEach((f) => { f.m.layers.enable(REFLECT); f.halo.layers.enable(REFLECT); });
+    (room.reflect || []).forEach((m) => m.layers.enable(REFLECT));
+    trayParts.velvet.sheen = room.key ? Math.min(1, 1.8 / room.key.power) : 1;   // a low, strong sun would set the velvet alight
     placeTrays();
     dirtyShadows();
     if (attract) { const a = attractPose(); cam.tPitch = a.pitch; cam.tLookY = a.lookY; }
     warm();
+  }
+  // A room's finished version comes in a pack of its own, some seconds after the room was asked for.
+  // It goes onto the graphics card a picture at a time while another is still shown (all at once
+  // would stop the table for a moment), and then the view fades from the one into the other.
+  const finished = (id) => !!RF && RF.has(id);
+  let coming = null;   // { id, kit }: the one on its way to the table
+  const loadFinished = (id) => { if (!coming || coming.id !== id) coming = { id, kit: RF.load(id, perf >= 3 || quality === 'low' ? 1 : 0) }; return coming.kit; };
+  async function finishRoom(id) {
+    if (!finished(id)) return;
+    const wanted = () => id === roomId && !(isRoom(id) && room.finished) && !glLost;
+    const kit = await loadFinished(id);
+    if (coming && coming.id === id) coming = null;
+    if (!kit) standIn(id);
+    const next = wanted() ? RF.make(kit, W.ROOMS[id]) : null;
+    if (!next) return;
+    for (const t of next.textures) { if (!wanted()) break; renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
+    if (wanted()) await compileNow(next.group);
+    if (!wanted()) { next.dispose(); return; }
+    fadeOver();
+    showRoom(next);
+    requestRender();
+  }
+  // The first room. If it has a finished version the table waits a little for that, so most players
+  // never see the stand-in; on a slow line the stand-in opens the game and is replaced later.
+  let holding = false;
+  function firstRoom(id) {
+    if (!finished(id)) { loadRoom(id); return; }
+    roomId = id; holding = true;
+    const open = (next) => {
+      if (!holding || roomId !== id) return;
+      holding = false;
+      if (next) showRoom(next); else { showRoom(W.room(id)); finishRoom(id); }
+      requestRender();
+    };
+    loadFinished(id).then((kit) => { if (holding && roomId === id) { coming = null; open(RF.make(kit, W.ROOMS[id])); } });
+    setTimeout(() => open(null), 2500);
+  }
+  // The picture as it stands is laid over the table and fades out once the next one has been drawn.
+  let afterDraw = null;
+  function fadeOver() {
+    if (!animations || !drawnOnce || paused || document.hidden || window.__SHOT) return;
+    render(performance.now());   // a drawn picture can only be copied in the same moment
+    const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.className = 'table-fade';
+    c.getContext('2d').drawImage(canvas, 0, 0);
+    canvas.after(c);
+    const gone = () => c.remove();
+    afterDraw = () => { c.addEventListener('transitionend', gone); setTimeout(gone, 2000); requestAnimationFrame(() => c.classList.add('gone')); };
+    setTimeout(gone, 8000);
   }
   function loadBoard(id) {
     if (boardMesh && id === boardId) return;
     boardId = id;
     if (boardMesh) { boardGroup.remove(boardMesh); boardMesh.userData.dispose(); }
     boardMesh = W.board(id, labelSide);
+    softGlints(boardMesh);
     boardGroup.add(boardMesh);
     dirtyShadows();
     warm();
+  }
+  // A lamp over a polished board is mirrored in it as a hard white dot, right where the pieces
+  // stand. The board and the trays keep their gloss, but a lamp's image in them stays a soft sheen.
+  const SHEEN = 0.12;
+  function softenGlints(sh) {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.directSpecular /= 1.0 + reflectedLight.directSpecular / ${SHEEN.toFixed(3)};
+      #ifdef USE_CLEARCOAT
+        clearcoatSpecularDirect /= 1.0 + clearcoatSpecularDirect / ${SHEEN.toFixed(3)};
+      #endif`);
+  }
+  function softGlints(mesh) {
+    mesh.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) m.onBeforeCompile = softenGlints; });
   }
   function loadSet(id) {
     if (id === setId && sprites.length && sprites[0].obj && sprites[0].obj.userData.set === id) return;
@@ -23485,18 +23580,20 @@ function ChacklateScene(canvas, options) {
   function warm() { warmWanted = true; }
   // called by frame(): true while the next frame has to wait for its shaders
   function compileFirst() {
-    if (compiling) return true;
+    if (compiling || holding) return true;
     if (!warmWanted || !renderer.compileAsync) return false;
     warmWanted = false;
+    const mine = compiling = compileNow(scene).then(() => { if (compiling === mine) { compiling = null; requestRender(); } });
+    return true;
+  }
+  function compileNow(what) {
     // a shader depends on what it draws into: made for the canvas it would not fit the composer's
     // target, and the first frame would stop to make every one of them again
     if (composer) renderer.setRenderTarget(composer.readBuffer);
-    const made = renderer.compileAsync(scene, camera).catch(() => {});
+    const made = renderer.compileAsync(what, camera, what === scene ? null : scene).catch(() => {});
     renderer.setRenderTarget(null);
     // never waits more than a few seconds (a lost context can leave it unfinished)
-    const mine = compiling = Promise.race([made, new Promise((r) => setTimeout(r, 4000))])
-      .then(() => { if (compiling === mine) { compiling = null; requestRender(); } });
-    return true;
+    return Promise.race([made, new Promise((r) => setTimeout(r, 4000))]);
   }
 
   // ------------------------------------------------------------------ trays and clock
@@ -23505,7 +23602,7 @@ function ChacklateScene(canvas, options) {
   const TABLE_Y = -0.46;
   let trays = null, layoutPortrait = false;
   const trayParts = (() => {
-    const wood = new THREE.MeshPhysicalMaterial({ color: '#2a170e', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
+    const wood = new THREE.MeshPhysicalMaterial({ color: '#2a170e', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.14 });
     const pile = K.canvasTex('tray-velvet', 256, 1024, (g, w, h) => {
       g.fillStyle = '#3c0d18'; g.fillRect(0, 0, w, h);
       const R = K.rng(17);
@@ -23519,7 +23616,7 @@ function ChacklateScene(canvas, options) {
     const bedG = new THREE.PlaneGeometry(1.38, 5.36); bedG.rotateX(-Math.PI / 2); bedG.translate(0, 0.152, 0);
     const rimG = K.merge([-1, 1].map((k) => { const b = new THREE.BoxGeometry(1.5, 0.028, 0.028); b.translate(0, 0.158, k * 2.7); return b; })
       .concat([-1, 1].map((k) => { const b = new THREE.BoxGeometry(0.028, 0.028, 5.4); b.translate(k * 0.72, 0.158, 0); return b; })));
-    return { wood, velvet, frameG, bedG, rimG };
+    return { wood, velvet, frameG, bedG, rimG, long: 5.6 };
   })();
   // On wide screens the chess clock stands in the middle of one side, between the two players,
   // as it does at a real board; the tray on that side is cut into two short trays either side of it.
@@ -23529,7 +23626,7 @@ function ChacklateScene(canvas, options) {
     const bedG = new THREE.PlaneGeometry(1.38, 2.0); bedG.rotateX(-Math.PI / 2); bedG.translate(0, 0.152, 0);
     const rimG = K.merge([-1, 1].map((k) => { const b = new THREE.BoxGeometry(1.5, 0.028, 0.028); b.translate(0, 0.158, k * 1.04); return b; })
       .concat([-1, 1].map((k) => { const b = new THREE.BoxGeometry(0.028, 0.028, 2.08); b.translate(k * 0.72, 0.158, 0); return b; })));
-    return { frameG, bedG, rimG };
+    return { frameG, bedG, rimG, long: 2.2 };
   })();
   function placeTrays() {
     if (trays) scene.remove(trays);
@@ -23540,13 +23637,22 @@ function ChacklateScene(canvas, options) {
         const t = new THREE.Group(), P = split ? shortTray : trayParts;
         const frame = new THREE.Mesh(P.frameG, trayParts.wood); frame.castShadow = true; frame.receiveShadow = true;
         const bed = new THREE.Mesh(P.bedG, trayParts.velvet); bed.receiveShadow = true;
-        t.add(frame, bed, new THREE.Mesh(P.rimG, K.MAT.gold()));
+        t.add(frame, bed, new THREE.Mesh(P.rimG, K.MAT.gold())); t.userData.long = P.long;
         if (layoutPortrait) { t.rotation.y = Math.PI / 2; t.position.set(0, TABLE_Y, s * 6.3); } else t.position.set(s * 6.1, TABLE_Y, z);
         trays.add(t);
       }
     }
+    softGlints(trays);
     scene.add(trays);
+    layShade();
     dirtyShadows();
+  }
+  // a finished room's table shades itself round what stands on it (rooms3d.js)
+  function layShade() {
+    if (!room || !room.standing) return;
+    const on = trays.children.map((t) => ({ x: t.position.x, z: t.position.z, w: 1.6, d: t.userData.long, h: 0.15, turn: t.rotation.y }));
+    if (clock && clock.visible) on.push({ x: clock.position.x, z: clock.position.z, w: 1.76, d: 0.56, h: 0.72, turn: clock.rotation.y });
+    room.standing(on);
   }
   const TRAY_Y = TABLE_Y + 0.152;
   function gravePos(capturer, i) {
@@ -23575,6 +23681,7 @@ function ChacklateScene(canvas, options) {
     clock.position.set(k * 6.1, TABLE_Y, 0);
     clock.scale.setScalar(0.8);
     clock.visible = !!clockState && !layoutPortrait;
+    layShade();
     dirtyShadows();
   }
   // Chess clock: a walnut case with two brass-rimmed faces and plungers. A clock skin dresses the
@@ -24729,7 +24836,7 @@ function ChacklateScene(canvas, options) {
   // panX/panZ slide the whole view across the table; only capture scenes use them.
   const cam = { yaw: 0, pitch: 0.8, zoom: 1, lookY: 0, lookZ: 0, panX: 0, panZ: 0, tYaw: 0, tPitch: 0.8, tZoom: 1, tLookY: 0, tLookZ: 0, tPanX: 0, tPanZ: 0, intro: null, free: 0,
     ins: { top: 0, right: 0, bottom: 0, left: 0 }, tIns: { top: 0, right: 0, bottom: 0, left: 0 } };
-  if (window.__SHOT) { window.__cam = cam; window.__scene = scene; }   // screenshot tooling reads the camera and scene
+  if (window.__SHOT) { window.__cam = cam; window.__scene = scene; window.__suites = W.SUITES; window.__cardView = () => { trays.visible = false; if (room.standing) room.standing([]); return cardView(room); }; }   // screenshot tooling reads the camera and scene
   const FIT = [], FIT_TALL = [];
   for (const x of [-5.05, 5.05]) for (const z of [-5.05, 5.05]) FIT.push([x, 0.06, z], [x, -0.46, z]);
   for (const z of [-3.5, 3.5]) FIT.push([-0.5, 1.62, z], [0.5, 1.62, z], [-3.5, 0.97, z], [3.5, 0.97, z]);
@@ -24786,6 +24893,7 @@ function ChacklateScene(canvas, options) {
       else { camera.position.y += k; camera.position.x += k * 0.5; }
     }
     placeChandelier();
+    calmRim(camera.position, rim);
   }
   // Dragging the seat's view down below LOOK_UP lifts the eyes from the board to the place
   // around it: the point the camera looks at rises and the view stops being fitted round the
@@ -24922,8 +25030,10 @@ function ChacklateScene(canvas, options) {
   // board's raised frame, so it never looks out from inside the wood
   function floorAt(x, z, b) {
     if (Math.abs(x) < 5.4 && Math.abs(z) < 5.4) return 0.45;
-    return Math.hypot(x, z) < b.tableR ? b.tableY + 0.6 : b.y0;
+    return (b.tableS ? Math.max(Math.abs(x), Math.abs(z)) < b.tableS : Math.hypot(x, z) < b.tableR) ? b.tableY + 0.6 : b.y0;
   }
+  // inside a side table, a chair, a lamp: a finished room says where they stand, as boxes [x0, y0, z0, x1, y1, z1]
+  const solidAt = (p) => (roomBounds().solid || []).some((s) => p.x > s[0] && p.y > s[1] && p.z > s[2] && p.x < s[3] && p.y < s[4] && p.z < s[5]);
   function clearAt(p) {
     const b = roomBounds();
     return Math.hypot(p.x, p.z) <= b.r && p.y >= floorAt(p.x, p.z, b) && p.y <= b.y1;
@@ -24939,10 +25049,10 @@ function ChacklateScene(canvas, options) {
     const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp;
     if (!clearAt(at)) return keepInside(out.set(at.x + dx * dist, at.y + dy * dist, at.z + dz * dist));
     let d = 0;
-    for (let i = 1, n = Math.ceil(dist / 0.25); i <= n; i++) {
+    for (let i = 1, n = Math.ceil(dist / 0.25); i <= n || (!d && i < n + 40); i++) {   // further, if all of that way lies inside something
       const k = (dist * i) / n;
       if (!clearAt(out.set(at.x + dx * k, at.y + dy * k, at.z + dz * k))) break;
-      d = k;
+      if (!solidAt(out)) d = k;
     }
     return out.set(at.x + dx * d, at.y + dy * d, at.z + dz * d);
   }
@@ -25140,6 +25250,7 @@ function ChacklateScene(canvas, options) {
   function render(now) {
     applyCamera();
     if (room && animations) room.update(now / 1000);
+    if (room && room.cull) { camera.updateMatrixWorld(); room.cull(camera); }
     for (const m of hlPool) {
       if (!m.visible) continue;
       const p = m.userData.pulse;
@@ -25205,6 +25316,7 @@ function ChacklateScene(canvas, options) {
     render(now);
     stats.frames++; stats.drawMs += performance.now() - t0;
     if (!drawnOnce) { drawnOnce = true; readyWaits.splice(0).forEach((r) => r()); }
+    if (afterDraw) { const f = afterDraw; afterDraw = null; f(); }
     govern(t0 - reqAt, performance.now() - t0);
     if (busy) requestRender();
     else if (ambient() && !document.hidden && !raf) {
@@ -25467,7 +25579,9 @@ function ChacklateScene(canvas, options) {
   });
   canvas.addEventListener('webglcontextrestored', () => {
     glLost = false;
-    if (room) scene.environment = W.environment(renderer, room.env);
+    // a finished room let go of its pictures once they were on the card: it is unpacked again, and the
+    // stand-in fills the moment until then
+    if (room && room.finished) { showRoom(W.room(roomId)); finishRoom(roomId); } else if (room) scene.environment = W.environment(renderer, room.env);
     clockKey = '';
     if (!window.__SHOT) perf = Math.min(MAX_PERF, perf + 1);
     buildComposer();
@@ -25558,7 +25672,7 @@ function ChacklateScene(canvas, options) {
       if (blob) return keep(blob);
       const turn = snapQueue.then(() => (wanted && !wanted() ? null : new Promise((res) => {
         let made;
-        try { made = renderSnapshot(spec, w, h); } catch (e) { made = Promise.resolve(null); }
+        try { made = spec.kind === 'room' && finished(spec.room) ? roomCard(spec.room, w, h).catch(() => renderSnapshot(spec, w, h)) : renderSnapshot(spec, w, h); } catch (e) { made = Promise.resolve(null); }
         made.then((b) => { if (b) snapPut(keyS, b); if (b) keep(b).then(res); else res(null); }, () => res(null));
       })));
       snapQueue = turn.then(breath, breath);
@@ -25567,6 +25681,20 @@ function ChacklateScene(canvas, options) {
     snapPending.set(keyS, p);
     p.then(() => snapPending.delete(keyS), () => snapPending.delete(keyS));
     return p;
+  }
+  // Where a room's card and its close-up are seen from. Before a landmark the view lifts and widens
+  // so the landmark stands in it whole.
+  const cardView = (rm) => rm.card || (!rm.vista ? { eye: [5.5, 5.2, 12.5], at: [0, 1.6, -2], fov: 46 }
+    : rm.finished ? { eye: [4.6, 4.2, 11.5], at: [0, 2.4, 0], fov: 54 } : { eye: [5.5, 4.4, 12.5], at: [0, 5.6, -4], fov: 54 });
+  // A finished room's card is a picture taken of it beforehand (tools/room/card.js): nothing of the
+  // room itself has to be fetched for it.
+  async function roomCard(id, w, h) {
+    const bmp = await createImageBitmap(await RF.card(id)), k = Math.max(w / bmp.width, h / bmp.height), cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, (w - bmp.width * k) / 2, (h - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+    if (bmp.close) bmp.close();
+    return new Promise((res) => cv.toBlob(res, 'image/webp', 0.92));
   }
   const breath = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 150 }) : setTimeout(r, 40)));
   function openSnapDB() {
@@ -25928,9 +26056,15 @@ function ChacklateScene(canvas, options) {
       s2.background = null;
     } else if (spec.kind === 'room') {
       // The room from a seat at the table, with the board set up, for the collection.
-      const rm = W.room(spec.room);
+      const rm = spec.made || W.room(spec.room);
       s2.add(rm.group); disposeList.push({ userData: { dispose: rm.dispose } });
-      s2.environment = envFor(rm.env);
+      s2.environment = envFor(rm.finished ? rm : rm.env);
+      if (rm.finished) {   // the board and the pieces are lit as on the table in the game (showRoom, placeLights)
+        const k = rm.key || { from: [-6, 14, 7], color: '#ffeedd', power: 2.0 };
+        l.position.set(...k.from); l.color.set(k.color); l.intensity = k.power;
+        r2.position.set(8, 3, -8); r2.color.set('#ffd6a0'); r2.intensity = RIM;
+        s2.environmentIntensity = rm.glow === undefined ? 0.45 : rm.glow;
+      }
       s2.background = new THREE.Color(rm.fog);
       s2.fog = new THREE.FogExp2(rm.fog, rm.vista ? rm.fogDensity : Math.min(0.018, rm.fogDensity));
       const cl = new THREE.PointLight(rm.lights.color, rm.lights.chand, 40, 2); cl.position.set(0, 7.2, 0); s2.add(cl);
@@ -25939,14 +26073,16 @@ function ChacklateScene(canvas, options) {
       const su = W.SUITES[spec.room] || {};
       const rs = spec.set || su.set || setId;
       const b = W.board(spec.board || su.board || boardId, 'white'); s2.add(b); disposeList.push(b);
-      [['r', 'w', -3.5, 3.5], ['k', 'w', 0.5, 3.5], ['q', 'w', -0.5, 3.5], ['n', 'w', 1.5, 1.5], ['k', 'b', 0.5, -3.5], ['q', 'b', -0.5, -3.5], ['r', 'b', 3.5, -3.5], ['b', 'b', -1.5, -2.5]].forEach(([t, side, x, z]) => {
+      let men = [['r', 'w', -3.5, 3.5], ['k', 'w', 0.5, 3.5], ['q', 'w', -0.5, 3.5], ['n', 'w', 1.5, 1.5], ['k', 'b', 0.5, -3.5], ['q', 'b', -0.5, -3.5], ['r', 'b', 3.5, -3.5], ['b', 'b', -1.5, -2.5]];
+      if (rm.finished) {   // set for a game, as on the picture of its card
+        softGlints(b);
+        men = [...'rnbqkbnr'].flatMap((t, i) => [[t, 'w', i - 3.5, 3.5], ['p', 'w', i - 3.5, 2.5], ['p', 'b', i - 3.5, -2.5], [t, 'b', i - 3.5, -3.5]]);
+      }
+      men.forEach(([t, side, x, z]) => {
         const g = P.make(rs, t, side, 'play'); g.position.set(x, 0, z); if (side === 'b') g.rotation.y = Math.PI; s2.add(g);
       });
-      c2.fov = spec.fov || 46;
-      c2.position.set(5.5, 5.2, 12.5);
-      look.set(0, 1.6, -2);
-      // before a landmark the view lifts and widens so the landmark stands in it whole
-      if (rm.vista) { c2.fov = spec.fov || 54; c2.position.set(5.5, 4.4, 12.5); look.set(0, 5.6, -4); }
+      const v = cardView(rm);
+      c2.fov = spec.fov || v.fov; c2.position.set(...v.eye); look.set(...v.at);
     } else if (spec.kind === 'board') {
       const b = W.board(spec.board, 'white'); s2.add(b); disposeList.push(b);
       // a board is always shown with the pieces of its own suite
@@ -25970,7 +26106,7 @@ function ChacklateScene(canvas, options) {
       // a light that cast shadows (the live stage's key light) owns a shadow map on the GPU
       s2.traverse((o) => { if (o.isLight && o.shadow && o.shadow.map) o.shadow.dispose(); });
     };
-    return { scene: s2, camera: c2, look, spin, dispose };
+    return { scene: s2, camera: c2, look, spin, dispose, room: spec.made || null, rim: r2 };
   }
   // The scene's shaders are compiled first without holding up the page (where the browser can
   // compile in the background), then it is drawn on the next frame.
@@ -26055,7 +26191,6 @@ function ChacklateScene(canvas, options) {
     if (!r.getContext()) return null;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     safeCompileAsync(r);
-    r.toneMappingExposure = 1.1;   // the card pictures are graded 10% brighter too
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.setClearColor(0x000000, 0);
@@ -26090,18 +26225,37 @@ function ChacklateScene(canvas, options) {
       r.setPixelRatio(Math.max(1, Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1, budget) * scale));
       r.setSize(w, h, false);
       fitK = Math.max(1, (aspect || w / h) / (w / h));
-      if (built) { built.camera.aspect = w / h; built.camera.updateProjectionMatrix(); }
+      if (built) {
+        // a room's own walls are close behind the eye: there a narrow stage gets a wider lens
+        // instead, so the live view lies exactly over the card's picture and goes on above and below it
+        if (built.room) { built.camera.fov = Math.atan(Math.tan(lens * Math.PI / 360) * fitK) * 360 / Math.PI; fitK = 1; }
+        built.camera.aspect = w / h; built.camera.updateProjectionMatrix();
+      }
     }
+    let asked = 0, lens = 24;
     function show(sp, asp) {
       if (asp) aspect = asp;
+      const nth = ++asked;
+      if (sp.kind === 'room' && !sp.made && finished(sp.room)) {
+        // the picture on its card stays up until the finished room and its pieces are in
+        Promise.all([RF.load(sp.room, coarse ? 1 : 0)].concat(setsOf(sp).map((x) => P.pending(x) && P.ready(x)))).then(([kit]) => {
+          if (stopped || nth !== asked) return;
+          show(kit ? Object.assign({}, sp, { made: RF.make(kit, W.ROOMS[sp.room]) }) : sp);
+        });
+        return;
+      }
       if (loop) { cancelAnimationFrame(loop); loop = 0; }
       const prev = built;
       const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
-      built = buildSpec(sp, w, h, (style) => W.environment(r, style));
+      built = buildSpec(sp, w, h, (style) => (style.finished ? style.environment(r) : W.environment(r, style)));
       if (prev) drop(prev);   // after the new one is built, so what both use stays on the GPU
-      base = built.camera.position.clone();
+      base = built.camera.position.clone(); lens = built.camera.fov;
       // a soft contact shadow under the pieces; rooms are lit by their own lamps
       const keyL = built.scene.children.find((o) => o.isDirectionalLight);
+      if (built.room) { tableShadow(keyL); built.spin.traverse((m) => { if (m.isMesh) m.receiveShadow = true; }); }
+      // (in a finished room only the eye moves, so its shadow is drawn once)
+      r.shadowMap.autoUpdate = !built.room; r.shadowMap.needsUpdate = true;
+      r.toneMappingExposure = built.room ? 1 : 1.1;   // the drawn card pictures are graded 10% brighter too
       if (keyL && sp.kind !== 'room') {
         keyL.castShadow = true;
         keyL.shadow.mapSize.set(1024, 1024);
@@ -26116,7 +26270,7 @@ function ChacklateScene(canvas, options) {
       // a modelled set whose pack is still on its way stands in coded pieces; once it is in, the
       // item is built again, seen from where the visitor left it
       const waiting = setsOf(sp).filter((x) => x && P.pending(x));
-      if (waiting.length) {
+      if (waiting.length && !built.room) {
         const was = built;
         Promise.all(waiting.map((x) => P.ready(x))).then(() => {
           if (built !== was || stopped) return;
@@ -26156,9 +26310,12 @@ function ChacklateScene(canvas, options) {
       if (!drag && pts.size === 0 && now > idleAt && animations && !window.__SHOT) {
         if (sway) { phase += dt * 0.45; yaw += (sway * Math.sin(phase) - yaw) * Math.min(1, dt * 1.5); } else yaw += dt * 0.35;
       }
-      built.spin.rotation.y = yaw;
-      built.camera.position.copy(built.look).addScaledVector(base.clone().sub(built.look), zoom * fitK);
+      const eye = built.camera.position.copy(base).sub(built.look).multiplyScalar(zoom * fitK);
+      // the sky, the river and the reflections of a finished room keep still: there the eye goes round
+      if (built.room) eye.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -yaw); else built.spin.rotation.y = yaw;
+      eye.add(built.look);
       built.camera.lookAt(built.look);
+      if (built.room) { built.camera.updateMatrixWorld(); built.room.cull(built.camera); calmRim(eye, built.rim); if (animations) built.room.update(now / 1000); }
       stageCam.copy(built.camera); stageCam.updateMatrixWorld();   // one scene and camera for every item: see snapCam
       if (built.scene.parent !== stageScene) { stageScene.clear(); holdIn(stageScene, built.scene); }
       r.render(stageScene, stageCam);
@@ -26222,7 +26379,7 @@ function ChacklateScene(canvas, options) {
   // the caller's room, board and set straight away, so nothing is built twice
   const look0 = opts.look || {};
   if (look0.set && P.SETS[look0.set]) setId = look0.set;
-  loadRoom(look0.room || 'salon');
+  firstRoom(look0.room || 'salon');
   loadBoard(look0.board || 'walnut');
   shadowQuality();
   resize();
@@ -26230,7 +26387,7 @@ function ChacklateScene(canvas, options) {
 
   // ------------------------------------------------------------------- API
   return {
-    three: { renderer, scene, camera },
+    three: { renderer, scene, camera, get room() { return room; } },
     // resolves when the table has drawn its first frame (shaders compiled, nothing frozen)
     ready: () => new Promise((r) => { if (drawnOnce) r(); else { readyWaits.push(r); requestRender(); } }),
     setBoard(pieces, captured) {
@@ -26265,11 +26422,13 @@ function ChacklateScene(canvas, options) {
     prepare(look) {
       look = look || {};
       try {
-        if (look.room && look.room !== roomId) W.room(look.room).dispose();
+        if (look.room && look.room !== roomId) { if (finished(look.room)) RF.ahead(look.room); else W.room(look.room).dispose(); }
         if (look.board && look.board !== boardId) W.board(look.board, labelSide).userData.dispose();
         if (look.set && P.SETS[look.set]) for (const t of ['k', 'q', 'r', 'b', 'n', 'p']) for (const sd of (P.SETS[look.set].piecesB || P.SETS[look.set].sided || P.SETS[look.set].bySide) ? ['w', 'b'] : ['w']) P.geometry(look.set, t, fullDetail ? 'show' : 'play', sd);
       } catch (e) { /* a look that fails here fails again, visibly, when it is shown */ }
     },
+    // resolves once the room shown is the best there is of it (its finished version, where it has one)
+    roomReady: async () => { for (let i = 0; i < 400 && (holding || !isRoom(roomId) || (finished(roomId) && !room.finished)); i++) await new Promise((r) => setTimeout(r, 50)); return !!(room && room.finished); },
     setRoom(r) { if (r && EL && (r.room || 'salon') !== roomId) EL.clear(); if (r) loadRoom(r.room || 'salon'); particles = particles.filter((p) => p.kind !== 'mote'); requestRender(); },
     setFx(f) { fx = Object.assign({}, fx, f); },
     setCaptureEffects(on) { captureFxOn = on; },

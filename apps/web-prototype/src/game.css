@@ -25,6 +25,9 @@ img { display: block; }
 /* ------------------------------------------------------------ the stage */
 #stage { position: fixed; inset: 0; }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; transition: filter .7s var(--ease), transform .9s var(--ease); }
+/* the picture of a room that is being replaced, fading over the new one (scene.js, fadeOver) */
+#stage canvas.table-fade { pointer-events: none; transition: opacity 1.1s var(--ease); }
+#stage canvas.table-fade.gone { opacity: 0; }
 body.paged #stage canvas { filter: blur(9px) brightness(0.42) saturate(1.12); transform: scale(1.04); pointer-events: none; }
 body.paged.lowfx #stage canvas { filter: brightness(0.3); transform: none; }
 /* Slow devices (the table sets .lite when it has to give up detail): frosted glass over a
@@ -496,12 +499,12 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 .item .acts [data-act="equip"] { color: #bfe7b0; }
 .item .acts [data-act="get"] { color: #ffd98a; border-color: var(--gold-3); }
 /* Rooky by the close button of the item pop-over (JongClub's narrator): his face pulses while he talks */
-.mu-rooky { position: absolute; top: 13px; right: 66px; z-index: 3; display: flex; align-items: center; gap: 8px; }
+.mu-rooky { position: absolute; top: 18px; inset-inline-end: 74px; /* level with the close button, beside it */ z-index: 3; display: flex; align-items: center; gap: 8px; }
 .mu-rooky .narrator { width: 48px; height: 48px; padding: 2px; border-radius: 50%; background: linear-gradient(180deg, #fbe6ad, #c9963e); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(232, 192, 112, 0.22); order: 2; }
 .mu-rooky .narrator img { width: 100%; height: 100%; border-radius: 50%; display: block; }
 .mu-rooky.speaking .narrator { animation: gd-talk 1.1s ease-in-out infinite; }
 .mu-rooky .gd-btn { background: rgba(14, 9, 6, 0.7); }
-.museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-right: 112px; }
+.museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-inline-end: 132px; }
 /* Rooky is in the pop-over, so his corner card steps aside while it is open */
 body:has(.museum-card) .guide, body.peeking .guide { display: none; }
 .museum .mu-quote { margin: -4px 0 14px; padding: 10px 14px; border-left: 2px solid var(--gold-3); background: rgba(232, 194, 122, 0.05); border-radius: 0 12px 12px 0; color: #e9dcc8; font-size: 14.5px; line-height: 1.5; font-style: italic; }
@@ -516,7 +519,7 @@ body:has(.museum-card) .guide, body.peeking .guide { display: none; }
 .museum .mu-nav.prev { inset-inline-start: 10px; } .museum .mu-nav.next { inset-inline-end: 10px; }
 .museum .mu-nav:hover { border-color: var(--gold); box-shadow: var(--glow); }
 .museum .mu-nav .ico { width: 22px; height: 22px; }
-.museum .mu-count { position: absolute; right: 14px; bottom: 14px; /* a corner, clear of the round frame */ z-index: 2; padding: 4px 11px; border-radius: 999px; background: rgba(10, 6, 4, 0.55); color: var(--muted, #cdb9a3); font: 500 12px/1.2 var(--body); pointer-events: none; }
+.museum .mu-count { position: absolute; left: 14px; top: 14px; /* a corner, clear of the round frame and of the hint along the bottom */ z-index: 2; padding: 4px 11px; border-radius: 999px; background: rgba(10, 6, 4, 0.55); color: var(--muted, #cdb9a3); font: 500 12px/1.2 var(--body); pointer-events: none; }
 #mu-info.in-r { animation: muR .32s var(--ease) both; } #mu-info.in-l { animation: muL .32s var(--ease) both; }
 @keyframes muR { from { opacity: 0; transform: translateX(18px); } }
 @keyframes muL { from { opacity: 0; transform: translateX(-18px); } }
@@ -525,7 +528,7 @@ body:has(.museum-card) .guide, body.peeking .guide { display: none; }
 .museum .stagebox canvas.live3d:active { cursor: grabbing; }
 .museum .stagebox.live canvas.live3d { opacity: 1; }
 .museum .stagebox.live > img { visibility: hidden; }
-.museum .stagebox .hint3d { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: rgba(10, 6, 4, 0.55); color: var(--muted, #cdb9a3); font: 500 12px/1.2 var(--body); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .35s var(--ease); }
+.museum .stagebox .hint3d { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: rgba(10, 6, 4, 0.55); color: var(--muted, #cdb9a3); font: 500 12px/1.2 var(--body); width: max-content; max-width: calc(100% - 20px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s var(--ease); }
 .museum .stagebox.live .hint3d { opacity: 1; }
 .museum .stagebox .hint3d .ico { width: 14px; height: 14px; }
 .museum .lore { font: 500 19px/1.55 var(--serif); color: var(--ink); margin: 6px 0 14px; }
@@ -1573,7 +1576,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
    below the close button and Rooky instead of hiding half of the close button */
 @media (min-width: 901px) and (max-width: 1100px) and (min-height: 501px) {
   .modal .card.museum-card { padding-top: 78px; }
-  .museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-right: 0; }
+  .museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-inline-end: 0; }
 }
 @media (max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   :root { --nav-h: 62px; }
@@ -1725,9 +1728,8 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .tcell b { display: block; font-size: 14px; line-height: 1.2; } .tcell small { display: block; font-size: 11.5px; line-height: 1.3; }
   .card { padding: 20px 16px; }
   .card .x { top: 12px; inset-inline-end: 12px; z-index: 3; background: rgba(14, 9, 6, 0.85); }
-  .card.museum-card { padding-top: 70px; }
-  .mu-rooky { top: 9px; right: 60px; }
-  .museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-right: 0; }
+  .modal .card.museum-card { padding-top: 78px; }   /* the picture starts below the close button and Rooky */
+  .museum-card #mu-info > .eyebrow, .museum-card #mu-info > h2 { padding-inline-end: 0; }
   .setup-hero { flex-direction: column; align-items: flex-start; gap: 12px; padding-right: 44px; margin-bottom: 14px; }
   .setup-hero > img.portrait { width: 92px; height: 92px; }
   .setup-hero .quote { font-size: 17px; }
@@ -2005,7 +2007,7 @@ body.ingame:has(#modals .modal) .guide { display: none; }
   .museum .stagecol { position: sticky; top: 0; align-self: start; }
   .museum .stagebox { min-height: 0; height: calc(100vh - 110px); max-height: 300px; }
   .museum .stagebox img { max-height: calc(100vh - 130px); }
-  .card.museum-card { padding-top: 56px; }
+  .modal .card.museum-card { padding-top: 56px; }
 }
 /* Narrow phones: the story's page dots get their own line, so Back and Next fit beside each other (es/fr/pt/ru ran off the card) */
 @media (max-width: 400px) {

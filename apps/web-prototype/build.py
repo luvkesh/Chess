@@ -27,6 +27,8 @@ SCRIPTS = [
     src / 'landmarks3d.js',
     src / 'suites3d.js',
     src / 'world3d.js',
+    src / 'press.js',
+    src / 'rooms3d.js',
     src / 'elements3d.js',
     src / 'fall3d.js',
     src / 'scene.js',
@@ -144,8 +146,12 @@ def set_packs(js):
 uses = set_packs((src / 'pieces3d.js').read_text())
 web = {p for sid, p in uses.items() if sid in WEB} | (KEEP & set(uses.values()))
 every, packs = {}, {}
+# A finished room (src/rooms3d.js, tools/room/) is a pack too: meshes/room-<room id>.bin.
+rooms = {f.stem[5:]: f for f in sorted((here / 'meshes').glob('room-*.bin'))}
 for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob('*.bin')):
-    if f.name.startswith('tst'):
+    if f in rooms.values():
+        every[f.stem] = f
+    elif f.name.startswith('tst'):
         every[f.stem] = f
     elif f.stem in web:
         every[f.stem] = packs[f.stem] = f
@@ -153,11 +159,12 @@ for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob
         print('pack %s: %s, kept off the web page' % (f.name, 'for %s, not on the web' % ', '.join(sorted(k for k, v in uses.items() if v == f.stem))
                                                        if f.stem in uses.values() else 'no set points at it'))
 off = sorted(set(uses.values()) - set(packs))
-look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'world3d.js', 'scene.js')) + (content / 'catalog.json').read_bytes()
-                    + b''.join(packs[k].read_bytes() for k in sorted(packs))).hexdigest()[:12]
+look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'world3d.js', 'press.js', 'rooms3d.js', 'scene.js')) + (content / 'catalog.json').read_bytes()
+                    + b''.join(packs[k].read_bytes() for k in sorted(packs)) + b''.join(f.read_bytes() for f in list(rooms.values()) + sorted((here / 'meshes').glob('room-*.webp')))).hexdigest()[:12]
 parts.append("const CHACKLATE_LOOK_ID = '%s';" % look)
 parts.append('const CHACKLATE_PACKS = %s;' % json.dumps({k: f.suffix[1:] for k, f in sorted(packs.items())}, separators=(',', ':')))
 parts.append('const CHACKLATE_OFF = %s;' % json.dumps(off, separators=(',', ':')))
+parts.append('const CHACKLATE_ROOMS = %s;' % json.dumps({k: f.stem for k, f in rooms.items()}, separators=(',', ':')))
 # The crest (the rendered gold knight, shared with the website), inlined so the game stays one file.
 parts.append("const CHACKLATE_CREST = 'data:image/webp;base64,%s';" % base64.b64encode((src / 'crest.webp').read_bytes()).decode())
 # Menu pictures rendered from the game's 3D pieces and era paintings (tools/shoot-art.js, then
@@ -209,6 +216,9 @@ served = lambda f: f.stem + ('.wasm' if f.suffix == '.bin' else f.suffix)
 for stale in sorted((out.parent / 'meshes').glob('*')) if (out.parent / 'meshes').exists() else []:
     if stale.stem not in every or stale.name != served(every[stale.stem]):
         stale.unlink()      # a pack that moved from .txt to .bin, or left the web: only what the page asks for stays
+for f in sorted((here / 'meshes').glob('room-*.webp')):          # a finished room's card
+    if f.stem in every:
+        shutil.copyfile(f, out.parent / 'meshes' / f.name)
 for f in (every[k] for k in sorted(every)):
     (out.parent / 'meshes').mkdir(exist_ok=True)
     shutil.copyfile(f, out.parent / 'meshes' / served(f))
