@@ -593,6 +593,7 @@
       onContextRestored() { $('nogl').hidden = true; },
       onPerf: (level) => document.body.classList.toggle('lite', level >= 2),
       onExplore: (on, name) => exploreChanged(on, name),
+      quality: state.settings.quality,
       // the equipped look is built first, not the default one and then this one
       look: { room: PG.equipped(state.progress, 'room').data.room, board: PG.equipped(state.progress, 'board').data.board, set: PG.equipped(state.progress, 'pieces').data.set },
     });
@@ -5145,7 +5146,7 @@
       ('<button class="cbtn" data-coach="listen" aria-label="' + t('play.coach.listen') + '" title="' + t('play.coach.listen') + '">' + icon(m.talking ? 'speakerOff' : 'speaker') + '</button>') +
       (canMore ? '<button class="cbtn" data-coach="more" aria-expanded="' + !!m.expanded + '" aria-label="' + t(m.expanded ? 'play.coach.less' : 'play.coach.more') + '" title="' + t(m.expanded ? 'play.coach.less' : 'play.coach.more') + '">' + icon(m.expanded ? 'up' : 'down') + '</button>' : '') +
       '<button class="cbtn" data-coach="dismiss" aria-label="' + t('common.close') + '" title="' + t('common.close') + '">' + icon('x') + '</button></div>';
-    slot.innerHTML = '<div class="coach' + (rival ? ' rival' : '') + (m.grade ? ' g-' + m.grade : '') + (m.expanded ? ' open' : '') + (showText ? '' : ' slim') + '" role="status">' +
+    slot.innerHTML = '<div class="coach' + (rival ? ' foe' : '') + (m.grade ? ' g-' + m.grade : '') + (m.expanded ? ' open' : '') + (showText ? '' : ' slim') + '" role="status">' +
       '<div class="face"><img class="portrait" src="' + face(who) + '" alt=""></div><div class="cbody"><div class="chead"><b>' + esc(m.who ? fullName(who) : COACH.name) + '</b>' + kindLabel + tools + '</div>' +
       (showText ? '<button class="ctext" data-coach="' + (canMore ? 'more' : 'none') + '"' + (canMore ? '' : ' tabindex="-1"') + '>' + (m.head ? '<strong>' + esc(m.head) + '</strong> ' : '') + lines.map(esc).join(' ') + (m.after ? ' ' + m.after.lines.map(esc).join(' ') : '') + '</button>' : '') +
       (words.length ? '<div class="cwords"><small>' + t('play.coach.words') + '</small>' + words.map((w) => '<button class="chip" data-term="' + w + '">' + esc(M.term(w, coachLevel()).word) + '</button>').join('') + '</div>' : '') +
@@ -5846,7 +5847,7 @@
       const key = list.join('') + '|' + adv;
       if (el.dataset.taken !== key) {
         el.dataset.taken = key;
-        el.querySelector('.caps').innerHTML = list.map((k) => capImg(TYPE[k], side === WHITE ? 'b' : 'w', g.pos.ch)).join('');
+        el.querySelector('.caps').innerHTML = list.map((k) => '<i>' + capImg(TYPE[k], side === WHITE ? 'b' : 'w', g.pos.ch) + '</i>').join('');
         el.querySelector('.adv').textContent = adv > 0 ? '+' + adv : '';
       }
       // Three-check: three pips per player, one lit for every check they have given.

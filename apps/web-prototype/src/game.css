@@ -779,7 +779,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .status-chip.thinking::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); animation: pulse 1s ease-in-out infinite; }
 .status-chip.check { border-color: rgba(255, 90, 80, 0.65); color: #ffd6d1; box-shadow: var(--shadow), 0 0 26px rgba(255, 90, 80, 0.3); }
 @keyframes pulse { 50% { opacity: 0.25; transform: scale(0.8); } }
-.player-card { position: absolute; right: max(16px, var(--safe-r)); width: var(--col); height: 82px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border-radius: 999px 22px 22px 999px; z-index: 6; transition: border-color .35s, box-shadow .35s; }
+.player-card { position: absolute; right: max(16px, var(--safe-r)); width: var(--col); height: 82px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding-block: 8px; padding-inline: 8px 12px; border-radius: 999px; z-index: 6; transition: border-color .35s, box-shadow .35s; }
 .player-card.top { top: calc(var(--safe-t) + 70px); }
 .player-card.bottom { bottom: calc(var(--safe-b) + 16px); }
 .player-card.to-move { border-color: rgba(232, 194, 122, 0.7); box-shadow: var(--shadow), var(--glow); }
@@ -790,15 +790,17 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 @keyframes turnring { 50% { transform: scale(1.06); opacity: 0.4; } }
 .player-card .who { flex: 1; min-width: 0; }
 .player-card .name { font: 500 21px/1.05 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.player-card .sub { font: 600 10.5px/1.2 var(--caps); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+.player-card .sub { font: 600 10.5px/1.2 var(--caps); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 3px 0 0; }
 .player-card .taken { display: flex; align-items: center; min-height: 18px; margin-top: 3px; }
+.player-card .taken:not(:has(img, .checks:not([hidden]), .adv:not(:empty))) { display: none; }   /* nothing taken yet: the name stands in the middle */
 .player-card .checks { display: inline-flex; gap: 4px; margin-right: 8px; }
 .player-card .checks[hidden] { display: none; }
 .player-card .checks i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(232, 194, 122, 0.7); box-sizing: border-box; }
 .player-card .checks i.on { background: radial-gradient(circle at 35% 35%, #ffd98a, #c8892c); border-color: #ffd98a; box-shadow: 0 0 6px rgba(255, 200, 110, 0.55); }
-.player-card .caps { display: flex; }
-.player-card .caps img { width: 17px; height: 17px; margin-right: -5px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
-.player-card .adv { font: 600 11px/1 var(--mono); color: var(--ok); margin-left: 9px; }
+.player-card .caps { display: flex; min-width: 0; padding-right: 5px; }
+.player-card .caps i { width: 12px; min-width: 1px; }   /* taken pieces move closer together when there are many, so the row never runs under the clock */
+.player-card .caps img { display: block; width: 17px; height: 17px; max-width: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.player-card .adv { flex: none; font: 600 11px/1 var(--mono); color: var(--ok); margin-left: 4px; }
 .clock { font: 600 22px/1 var(--mono); font-variant-numeric: tabular-nums; padding: 10px 12px; border-radius: 14px; min-width: 4.3em; text-align: center; background: rgba(6, 3, 2, 0.7); color: var(--muted); border: 1px solid var(--line); flex: none; }
 .clock.running { color: #2a1606; background: linear-gradient(180deg, #fbe6ad, #d9a54e); border-color: #fbe7b4; box-shadow: 0 0 22px rgba(232, 194, 122, 0.45); }
 /* the two clocks never look alike: White's is ivory, Black's ebony; the running one glows gold */
@@ -949,7 +951,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .coach { margin: 12px; padding: 12px; border-radius: 16px; background: linear-gradient(135deg, rgba(232, 194, 122, 0.12), rgba(194, 57, 95, 0.1)); border: 1px solid rgba(232, 194, 122, 0.35); display: grid; grid-template-columns: 46px 1fr; gap: 10px; animation: rise .45s var(--ease) both; }
 .coach.g-excellent { border-color: rgba(127, 214, 164, 0.55); } .coach.g-inaccurate { border-color: rgba(240, 194, 106, 0.55); }
 .coach.g-mistake { border-color: rgba(240, 138, 75, 0.6); } .coach.g-blunder { border-color: rgba(229, 72, 77, 0.7); background: linear-gradient(135deg, rgba(229, 72, 77, 0.14), rgba(194, 57, 95, 0.08)); }
-.coach.rival { background: linear-gradient(135deg, rgba(120, 160, 220, 0.1), rgba(232, 194, 122, 0.08)); }
+.coach.foe { background: linear-gradient(135deg, rgba(120, 160, 220, 0.1), rgba(232, 194, 122, 0.08)); }
 .coach .face { width: 46px; height: 46px; }
 .coach .face img { width: 100%; height: 100%; }
 .coach .cbody { min-width: 0; }
@@ -965,7 +967,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .coach .ctext strong { font-weight: 600; color: #fff3dc; }
 .coach:not(.open) .ctext { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .coach.slim .chead { margin-bottom: 4px; }
-.coach.rival .ctext { font: italic 500 17px/1.4 var(--serif); }
+.coach.foe .ctext { font: italic 500 17px/1.4 var(--serif); }
 .cwords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
 .cwords small { font: 600 10px/1.2 var(--caps); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
 .cwords .chip { padding: 4px 10px; font-size: 12.5px; border-style: dashed; }
@@ -1670,7 +1672,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .player-card.bottom { right: max(10px, var(--safe-r)); bottom: auto; }
   .player-card .pp, .player-card .pp .avatar { width: 40px; height: 40px; }
   .player-card .name { font-size: 16px; } .player-card .sub { display: none; }
-  .player-card .caps img { width: 14px; height: 14px; margin-right: -4px; }
+  .player-card .caps i { width: 10px; } .player-card .caps img { width: 14px; height: 14px; }
   .clock { font-size: 15px; padding: 7px 7px; border-radius: 10px; min-width: 3.8em; }
   .evalbar { display: none; }
   .actionbar { left: 50%; bottom: calc(var(--safe-b) + 10px); max-width: calc(100% - 20px); gap: 0; }
@@ -1736,9 +1738,8 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
 }
 @media (max-width: 900px) and (orientation: portrait) {
   body.ingame .toasts { top: calc(var(--safe-t) + 124px); left: 50%; max-width: calc(100% - 24px); }   /* the panel is a sheet at the bottom here */
-  .player-card { border-radius: 999px; padding-right: 6px; }
+  .player-card { padding-inline-end: 6px; }
   .player-card .taken { min-height: 0; margin-top: 2px; }
-  .player-card .taken:not(:has(img, .checks:not([hidden]))) { display: none; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   :root { --nav-h: 52px; }
