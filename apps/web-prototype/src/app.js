@@ -831,6 +831,8 @@
       toast('<i>✓</i><div><small>' + t('home.toast.mission') + '</small><b>' + esc(missionText(m)) + '</b> · +' + t('common.xp', { n: m.xp }) + '</div>', 'ach');
     }, lag + i * 900));
     if (res.missionsAll) setTimeout(() => toast(t('home.toast.allMissions', { n: CHACKLATE_MISSIONS.allDoneXp })), lag + (res.missions || []).length * 900);
+    if (res.streakMilestone) setTimeout(() => { AU.play('achievement'); toast('<i>' + icon('flame') + '</i><div><small>' + t('home.streak.toast') + '</small><b>' + t('home.streak.days', { n: res.streakMilestone.n }) + '</b></div>', 'ach'); }, lag + 150);
+    if (res.weekly) setTimeout(() => { AU.play('achievement'); toast('<i>' + icon('trophy') + '</i><div><small>' + t('home.week.toast') + '</small><b>+' + t('common.xp', { n: PG.WEEK_CHEST.xp }) + '</b></div>', 'ach'); }, lag + (res.missions || []).length * 900 + 600);
     if (res.seasonTier && !res.levelUp) setTimeout(() => toast(t('home.toast.tier', { n: res.seasonTier })), lag + 300);
     const fromLevel = PG.levelFor(state.progress.xp - (res.xp || 0)).level;
     if (res.levelUp) setTimeout(() => levelUpModal(res.levelUp, res.unlocked, fromLevel), lag + (res.missions || []).length * 900);
@@ -1960,9 +1962,27 @@
     if (!list.length) return '<p class="sub">' + t('home.missions.none') + '</p>';
     return '<div class="missions">' + list.map((m) => '<div class="mission' + (m.done ? ' done' : '') + '"><i>' + (m.done ? icon('check') : icon('target')) + '</i><div><b>' + esc(missionText(m)) + '</b><div class="bar"><i style="width:' + Math.round(m.n / m.goal * 100) + '%"></i></div></div><small>' + (m.done ? t('home.missions.done') : m.n + '/' + m.goal) + '<br><span>+' + t('common.xp', { n: m.xp }) + '</span></small></div>').join('') + '</div>';
   }
+  // The week's chest: a dot for each day of this week with every mission done.
+  function weekCard() {
+    const wk = PG.weekOf(state.progress), n = Math.min(wk.days.length, wk.goal);
+    return '<div class="weekchest' + (wk.open ? ' open' : '') + '"><span class="wc-pic">' + snap({ kind: 'emblem', what: 'trophy' }, 160, 160, '', 'wc-emb') + '</span><div class="wc-tx"><b>' + t(wk.open ? 'home.week.open' : 'home.week.title') + '</b>' +
+      '<span class="wc-dots" aria-hidden="true">' + Array.from({ length: wk.goal }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>' +
+      '<small>' + (wk.open ? t('home.week.again') : t('home.week.line', { n: wk.goal, xp: PG.WEEK_CHEST.xp, coins: PG.WEEK_CHEST.coins })) + '</small></div></div>';
+  }
+  // The streak: this run, the next milestone and the last four weeks played.
+  function streakCard() {
+    const P = state.progress, nx = PG.nextStreak(P), cal = PG.streakCalendar(P, undefined, 4);
+    const wd = [1, 2, 3, 4, 5, 6, 0].map((d) => new Date(2026, 10, 1 + d).toLocaleDateString(I18N.lang, { weekday: 'narrow' }));
+    return '<div class="streakcal"><div class="sc-head">' + icon('flame') + '<b>' + t('home.streak.days', { n: I18N.num(P.streak.count || 0) }) + '</b>' +
+      (nx ? '<small>' + t('home.streak.next', { n: nx.n, coins: nx.coins }) + '</small>' : '<small>' + t('home.streak.top') + '</small>') + '</div>' +
+      '<div class="sc-grid" role="img" aria-label="' + esc(t('home.streak.cal', { n: cal.filter((c) => c.played).length })) + '">' + wd.map((w) => '<span class="sc-wd">' + esc(w) + '</span>').join('') +
+      cal.map((c) => '<i class="' + (c.played ? 'on' : '') + (c.today ? ' today' : '') + (c.future ? ' fut' : '') + '"></i>').join('') + '</div>' +
+      '<div class="sc-road">' + PG.STREAK_ROAD.map((r) => '<span class="' + ((P.streak.best || 0) >= r.n ? 'got' : '') + '">' + I18N.num(r.n) + '</span>').join('') + '</div></div>';
+  }
   function missionsModal() {
-    modal('<div class="eyebrow">' + t('home.missions.eyebrow') + '</div><h2>' + t('home.missions.title') + '</h2><p class="sub">' + t('home.missions.sub', { n: CHACKLATE_MISSIONS.allDoneXp }) + '</p>' + missionsCard() +
+    const m = modal('<div class="eyebrow">' + t('home.missions.eyebrow') + '</div><h2>' + t('home.missions.title') + '</h2><p class="sub">' + t('home.missions.sub', { n: CHACKLATE_MISSIONS.allDoneXp }) + '</p>' + missionsCard() + weekCard() + streakCard() +
       '<div class="row"><button class="btn primary" data-close>' + t('common.letsGo') + '</button></div>', { x: true });
+    hydrate(m);
   }
 
   // ---------------------------------------------------------------- play
@@ -3647,6 +3667,14 @@
   }
 
   // ---------------------------------------------------------------- profile
+  // A badge on the Profile: tiered ones carry bronze, silver or gold; a secret one shows only a
+  // question mark until it is earned.
+  const TIER = ['', 'bronze', 'silver', 'gold'];
+  function achBadge(a) {
+    const got = !!state.progress.achievements[a.id], hide = a.secret && !got;
+    return '<div class="badge' + (got ? ' got' : '') + (a.tier ? ' t-' + TIER[a.tier] : '') + (hide ? ' secret' : '') + '"><i>' + (hide ? '?' : got ? '★' : '☆') + '</i><div><b>' + esc(hide ? t('profile.secret') : achName(a)) + '</b><small>' + esc(hide ? t('profile.secretLine') : achDesc(a)) + '</small>' +
+      (a.tier ? '<span class="tier">' + t('profile.tier.' + TIER[a.tier]) + '</span>' : '') + '</div></div>';
+  }
   SCREENS.profile = function (section) {
     idleBoard();
     const P = state.progress, st = P.stats, lv = PG.levelFor(P.xp);
@@ -3670,7 +3698,7 @@
       '</section>' +
       '<div class="row pg-link"><button class="btn" data-nav="progress">' + icon('chart') + ' ' + t('learn.pg.title') + '</button></div>' +
       sec('medal', t('profile.achievements'), t('collection.count', { n: got, of: PG.ACHIEVEMENTS.length })) +
-      '<div class="ach">' + PG.ACHIEVEMENTS.map((a) => '<div class="badge' + (P.achievements[a.id] ? ' got' : '') + '"><i>' + (P.achievements[a.id] ? '★' : '☆') + '</i><div><b>' + esc(achName(a)) + '</b><small>' + esc(achDesc(a)) + '</small></div></div>').join('') + '</div>' +
+      '<div class="ach">' + PG.ACHIEVEMENTS.map(achBadge).join('') + '</div>' +
       '<h2 class="sec" id="games">' + icon('refresh') + '<span>' + t('learn.recent') + '</span></h2>' +
       '<div class="list">' + (P.history.length ? P.history.map(gameRow).join('') : '<p class="muted">' + t('profile.noGames') + '</p>') + '</div>' +
       '<h2 class="sec" id="acct">' + icon('globe') + '<span>' + t('profile.account') + '</span></h2><div class="panel glass" id="pf-account"></div>' +
