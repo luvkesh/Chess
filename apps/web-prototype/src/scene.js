@@ -827,6 +827,12 @@ function ChacklateScene(canvas, options) {
       case 'wisp': p.vy = 0.3 + r * 0.25; p.g = -0.12; p.life = 1000 * lf; p.size = (0.075 + r * 0.04) * sz; p.grow = 0.9; p.alpha = 0.36; p.flutter = r * 6; break;
       case 'drip': p.add = false; p.vy = -0.1; p.g = 2.4; p.life = 1100 * lf; p.size = (0.07 + r * 0.05) * sz; p.drag = 0.9; break;
       case 'bolt': p.x += (Math.random() - 0.5) * 0.22 * sz; p.y += (Math.random() - 0.5) * 0.22 * sz; p.z += (Math.random() - 0.5) * 0.22 * sz; p.vx = p.vz = p.vy = 0; p.life = 420 * lf; p.size = (0.08 + r * 0.06) * sz; p.twinkle = 4 + r * 4; break;
+      // Season 2 (Nile Nights): river ripples spread flat and slow; scarab jewels hop and glint;
+      // stars drift down from above the piece; lotus petals rise and turn outwards
+      case 'ripple': p.vx = p.vz = 0; p.vy = -0.02; p.y -= 0.12; p.life = 1300 * lf; p.size = (0.06 + r * 0.03) * sz; p.grow = 2.4; p.alpha = 0.5; break;
+      case 'scarab': p.square = true; p.vx *= 5; p.vz *= 5; p.vy = 0.5 + r * 0.5; p.g = 1.8; p.life = 900 * lf; p.size = (0.05 + r * 0.035) * sz; p.twinkle = 3 + r * 4; p.drag = 0.7; break;
+      case 'starlit': p.y += 0.3 + r * 0.2; p.vy = -0.18 - r * 0.12; p.life = 1600 * lf; p.size = (0.05 + r * 0.06) * sz; p.twinkle = 2 + r * 5; break;
+      case 'lotus': p.add = false; p.square = true; p.vx *= 4; p.vz *= 4; p.vy = 0.45; p.g = -0.05; p.life = 1800 * lf; p.size = (0.07 + r * 0.04) * sz; p.flutter = 2 + r * 6; break;
       default: p.g = 0.25; p.vy = 0.1; break;   // dust
     }
   }
