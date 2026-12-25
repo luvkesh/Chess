@@ -25,7 +25,8 @@ function expected() {
   for (const m of missions.missions) put('mission.' + m.id, m.text);
   for (const s of seasons.seasons) { put('season.' + s.id + '.name', s.name); put('season.' + s.id + '.blurb', s.blurb); }
   for (const a of PG.ACHIEVEMENTS) { put('ach.' + a.id + '.name', a.name); put('ach.' + a.id + '.desc', a.desc); }
-  for (let l = 1; l < 100; l++) { const t = PG.levelFor(PG.xpFor(l)).title; put('title.' + slug(t), t); }
+  // ranks: the name of each (Pawn ... Grandmaster); the step (I, II, III) is a Roman numeral in every language
+  for (let l = 1; l < 100; l++) { const lv = PG.levelFor(PG.xpFor(l)); put('rank.' + lv.rank, lv.title.replace(/ I+$/, '')); }
   for (const g of require('../src/minigames.js')(require('../../../packages/chess-core/src/engine.js')()).GAMES) {
     for (const f of ['title', 'blurb', 'skill', 'minutes']) put('mini.' + g.id + '.' + f, g[f]);
     g.howTo.forEach((s, i) => put('mini.' + g.id + '.how' + i, s));
