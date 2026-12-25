@@ -51,9 +51,11 @@ for (const n of names) { const m = L.MATS[n]; let c = -1; if (m.cut) { c = cuts.
 const w32 = (f, a) => fs.writeFileSync(path.join(work, f), Buffer.from(new Float32Array(a).buffer));
 w32('mats.f32', mats); w32('lights.f32', room.lights.flatMap((l) => [...l, 0].slice(0, 15))); fs.writeFileSync(path.join(work, 'cuts.txt'), cuts.map((c) => c + '\n').join(''));
 
+// What moves in the game throws no shadow on what stands still: marked here, and which corners are its own.
+const wanders = new Set((room.pack.moves || []).map((w) => w.part)); { let v = 0, s = ''; for (const g of groups) { const n = g.pos.length / 3; if (g.part && wanders.has(g.part)) s += `${v} ${n}\n`; v += n; } fs.writeFileSync(path.join(work, 'moving.txt'), s); }
 const nt = groups.reduce((s, g) => s + g.idx.length / 3, 0), T = new Float32Array(nt * 36), VT = []; let q = 0;
 for (const g of groups) {
-  const map = g.mode === 'map', m = L.MATS[g.mat], mi = names.indexOf(g.mat), fl = (map ? 1 : 0) | (m.clear ? 2 : 0) | (m.cut ? 4 : 0) | (m.sheet ? 8 : 0);
+  const map = g.mode === 'map', m = L.MATS[g.mat], mi = names.indexOf(g.mat), fl = (map ? 1 : 0) | (m.clear ? 2 : 0) | (m.cut ? 4 : 0) | (m.sheet ? 8 : 0) | (g.part && wanders.has(g.part) ? 16 : 0);
   for (let i = 0; i < g.idx.length; i += 3) {
     for (let j = 0; j < 3; j++) { const v = g.idx[i + j]; for (let k = 0; k < 3; k++) { T[q + j * 3 + k] = g.pos[v * 3 + k]; T[q + 9 + j * 3 + k] = g.nor[v * 3 + k]; T[q + 33 + k] += g.tint[v * 3 + k] / 3; } for (let k = 0; k < 2; k++) { T[q + 18 + j * 2 + k] = map ? g.uv2[v * 2 + k] : 0; T[q + 24 + j * 2 + k] = g.uv[v * 2 + k]; } }
     T[q + 30] = mi; T[q + 31] = fl; T[q + 32] = g.chartOf[i / 3]; q += 36;

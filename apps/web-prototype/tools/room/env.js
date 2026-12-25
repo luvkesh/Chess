@@ -49,7 +49,7 @@ if (!fs.existsSync(tool) || fs.statSync(tool).mtimeMs < fs.statSync(src).mtimeMs
     U.uCap.value = cap; U.uEnvOn.value = on; U.tE.value = was; seen.forEach((v, c) => { c.visible = v; }); scene.remove(cam); rt.dispose();
     const b = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s);
   }, o);
-  const L = J.look, far = L.outdoor ? 4000 : 200;
+  const L = J.look, far = L.outdoor || J.far ? 4000 : 200;
   const sets = { env: { at: L.probe, hide: ['table', 'ontable', 'chand'].concat(L.unseen || []), bounce: 2 }, envtable: { at: [0, 1.6, 0], hide: ['ontable'], bounce: 0 } };
   for (const [name, o] of Object.entries(sets)) {
     const raw = path.join(work, name + '.raw');

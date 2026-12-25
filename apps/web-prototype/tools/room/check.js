@@ -18,7 +18,7 @@ const seen = () => {
   scene.traverseVisible((o) => {
     if (!o.isMesh && !o.isPoints && !o.isSprite) return;
     if (o.frustumCulled && !f.intersectsObject(o)) return;
-    const g = o.geometry, t = o.isMesh ? (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.attributes.at.count : 1) : 2;
+    const g = o.geometry, t = o.isMesh ? (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? Object.values(g.attributes).find((q) => q.isInstancedBufferAttribute).count : 1) : 2;
     for (const k of mine.has(o) ? ['room', 'all'] : ['all']) { n[k][0] += Math.round(t); n[k][1]++; }
   });
   return n;

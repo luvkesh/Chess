@@ -166,6 +166,14 @@ def bands(planes8):
     return Image.fromarray(np.concatenate(planes8, 0)).convert('RGB')
 
 
+def sized(a, wide):
+    """`wide` dots across, its height with it (data, or colours already in light); left out: as it is."""
+    if not wide or wide == a.shape[1]:
+        return a
+    to = (wide, round(a.shape[0] * wide / a.shape[1]))
+    return np.stack([np.asarray(Image.fromarray(a[..., c]).resize(to, Image.LANCZOS)) for c in range(a.shape[2])], -1)
+
+
 def shrink(a, k):
     """Halves k times by averaging (data, or colours already in light)."""
     for _ in range(k):
@@ -199,13 +207,14 @@ def main():
         im = Image.open(p['file'])
         if p['kind'] == 'two':
             a = np.asarray(im.convert('RGB') if p.get('of') != 'L' else im, np.float32)
+            a = sized(a if a.ndim == 3 else a[..., None], p.get('wide'))
             b = [shrink(a[..., c], p.get('half', 0)).round().clip(0, 255).astype(np.uint8) for c in p.get('from', (0, 1))]
             w, h = b[0].shape[1], b[0].shape[0]
             data = webp(bands(b), p.get('q', 88))
         else:
-            if p.get('half'):
+            if p.get('half') or p.get('wide'):
                 a = np.asarray(im.convert('RGB'), np.float32) / 255
-                a = shrink(np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4), p['half'])
+                a = shrink(sized(np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4).astype(np.float32), p.get('wide')), p.get('half', 0)).clip(0, 1)
                 im = Image.fromarray((np.where(a <= .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055) * 255).round().clip(0, 255).astype(np.uint8))
             w, h = im.size
             data = webp(im.convert('RGB'), p.get('q', 82))
@@ -219,7 +228,7 @@ def main():
     add('lightdir', webp(bands([(ld[..., c] * 255).round().clip(0, 255).astype(np.uint8) for c in range(4)]), 88), kind='raw', levels=1)
     mem += S * S * 1.3125 + S * S
     head = dict(v=1, id=J['id'], look=J['look'], light=dict(k=L['k']), mats=J['mats'], flames=J.get('flames', []), fires=J.get('fires', []), steam=J.get('steam', []), groups=heads, pics=pics, geo=[0, len(geo)])
-    head.update({k: J[k] for k in ('far', 'birds', 'moves') if k in J})          # the open air
+    head.update({k: J[k] for k in ('far', 'birds', 'moves', 'mirrored', 'halos', 'snow') if k in J})          # the open air
     for name, file in (('env', 'env.f32'), ('envtable', 'envtable.f32')):
         if os.path.exists(work + '/' + file):
             e = J['env'][name]; F, n = e['face'], e['sizes']
