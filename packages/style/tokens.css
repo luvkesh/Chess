@@ -169,6 +169,7 @@
   --chrome: linear-gradient(180deg, rgba(20, 10, 5, 0.94), rgba(26, 13, 7, 0.88));
   --scrim: rgba(6, 3, 2, 0.62);
   --pop: #1c0f08;              /* a drop-down's list */
+  --line-btn-bg: rgba(20, 12, 9, 0.55);  /* the outline button's fill */
   /* elevation */
   --shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 236, 200, 0.06);
   --glow: 0 0 0 1px rgba(232, 194, 122, 0.28), 0 0 38px rgba(232, 194, 122, 0.16);
@@ -179,6 +180,13 @@
   --veil: radial-gradient(ellipse 85% 75% at 50% 42%, transparent 50%, rgba(14, 9, 6, 0.62) 100%);
   --veil-page: radial-gradient(ellipse 90% 80% at 50% 30%, rgba(14, 9, 6, 0.1), rgba(14, 9, 6, 0.7) 100%), linear-gradient(180deg, rgba(14, 9, 6, 0.35), rgba(14, 9, 6, 0.65));
   --veil-explore: radial-gradient(ellipse 95% 85% at 50% 50%, transparent 62%, rgba(14, 9, 6, 0.5) 100%);
+  --veil-game: var(--veil);     /* over the table while playing */
+  --hero-a: 0.72;               /* how much the glass behind the Home title hides the room: near, far */
+  --hero-b: 0.68;
+  /* a chosen option (chips, picture tabs, rivals) and the switch's knob when off */
+  --sel-bg: linear-gradient(180deg, rgba(120, 66, 24, 0.75), rgba(120, 66, 24, 0.8));
+  --sel-ring: 0 0 0 1px rgba(255, 207, 122, 0.4), 0 0 18px rgba(255, 170, 60, 0.4);
+  --knob-off: #cbb5a1;
   /* gold lettering (the wordmark, gold titles) and its glow */
   --gold-text: var(--gold-grad);
   --letter-glow: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 30px rgba(232, 194, 122, 0.12));
@@ -235,6 +243,7 @@
   --chrome: linear-gradient(180deg, rgba(255, 252, 246, 0.96), rgba(250, 243, 232, 0.92));
   --scrim: rgba(60, 38, 20, 0.34);
   --pop: #fffaf3;
+  --line-btn-bg: rgba(255, 250, 242, 0.72);
   --shadow: 0 18px 44px rgba(96, 62, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --glow: 0 0 0 1px rgba(168, 116, 42, 0.3), 0 0 30px rgba(196, 146, 66, 0.16);
   --drop: drop-shadow(0 8px 12px rgba(96, 62, 30, 0.28));
@@ -243,6 +252,12 @@
   --veil: radial-gradient(ellipse 85% 75% at 50% 42%, rgba(255, 250, 242, 0.12) 40%, rgba(248, 240, 228, 0.66) 100%);
   --veil-page: radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255, 252, 246, 0.8), rgba(255, 252, 246, 0) 70%), linear-gradient(180deg, rgba(250, 244, 235, 0.86), rgba(243, 235, 223, 0.94));
   --veil-explore: radial-gradient(ellipse 95% 85% at 50% 50%, transparent 62%, rgba(248, 240, 228, 0.5) 100%);
+  --veil-game: radial-gradient(ellipse 92% 82% at 50% 45%, transparent 58%, rgba(248, 240, 228, 0.36) 100%);
+  --hero-a: 0.9;
+  --hero-b: 0.84;
+  --sel-bg: linear-gradient(180deg, #fff7e2, #f5e1b2);
+  --sel-ring: 0 0 0 1px rgba(185, 130, 52, 0.42), 0 6px 16px rgba(176, 118, 50, 0.22);
+  --knob-off: #ffffff;
   --gold-text: linear-gradient(180deg, #c8964a 0%, #a5702c 42%, #7b4e16 76%, #5c380b 100%);
   --letter-glow: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7)) drop-shadow(0 4px 14px rgba(96, 62, 30, 0.16));
 

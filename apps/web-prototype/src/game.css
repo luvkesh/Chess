@@ -38,6 +38,7 @@ body.lite .glass, body.lite .lux, body.lite .hud-top .round, body.lite .hud-top 
 body.lite.paged #stage canvas { filter: var(--room-dim-lite); transform: none; }
 .shade { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: var(--veil); transition: background .7s; }
 body.paged .shade { background: var(--veil-page); }
+body.ingame .shade { background: var(--veil-game); }
 .grain { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0.05; mix-blend-mode: overlay; background-size: 180px; }
 .nogl { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); z-index: 1; background: radial-gradient(ellipse at 50% 35%, var(--bg-lit), var(--bg) 70%); }
 .nogl p { max-width: 40ch; margin-top: 40vh; }
@@ -293,10 +294,19 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 /* both cards get the same round picture, so their titles line up */
 .learn-next .tile.wide .ic, .learn-next .tile.wide .ic.face { width: 72px; height: 72px; flex: none; }
 .learn-next .tile.wide .ic.face img { width: 100%; height: 100%; }
-/* lesson tiles: one size, the title and line at the top-left, minutes at the top-right */
-.chapter .lessons { gap: 14px; grid-auto-rows: 1fr; }
+/* lesson tiles: one size, the title and line at the top-left, minutes at the top-right. Where
+   the tiles stand several to a row, the picture and the minutes share the top row and the title
+   and line run the tile's full width under them, so a long title never stands in a narrow column */
+.chapter .lessons { gap: 14px; }
 .chapter .node { align-items: start; min-height: 84px; }
 .chapter .node > small, .chapter .node > .stars { align-self: start; margin-top: 2px; white-space: nowrap; }
+@media (min-width: 560px) {
+  .chapter .lessons { grid-auto-rows: 1fr; }
+  .chapter .node { grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; grid-template-areas: "art meta" "text text"; row-gap: 12px; padding: 16px 18px 18px; }
+  .chapter .node > .node-art { grid-area: art; }
+  .chapter .node > span:not(.node-art):not(.stars) { grid-area: text; }
+  .chapter .node > small, .chapter .node > .stars { grid-area: meta; justify-self: end; }
+}
 .chapter { padding: 22px 24px; border-radius: 22px; }
 .chapter > header { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
 .chapter .cn { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 20px/1 var(--caps); color: var(--gold-2); border: 1px solid var(--gold); background: radial-gradient(circle at 35% 30%, rgb(var(--gold-hi-rgb) / 0.2), rgb(var(--shade-rgb) / 0.8)); }
@@ -346,7 +356,7 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 .spark polyline { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .spark circle { fill: var(--gold-2); }
 .tr-go { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 2px; }
-.big-score { margin: 4px 0 6px; font: 600 54px/1 var(--caps); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.big-score { margin: 4px 0 6px; font: 600 54px/1 var(--caps); background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tr-clock { margin-top: 10px; }
 .tr-clock b { font: 600 16px/1 var(--caps); min-width: 2ch; display: inline-block; text-align: right; }
 .tr-clock.low { border-color: rgb(var(--alert-rgb) / 0.6); color: var(--danger-ink); }
@@ -361,7 +371,7 @@ body.ingame .topnav { transform: translateY(-110%); opacity: 0; pointer-events: 
 .mate-set:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--line-3); }
 .ms-art { position: relative; display: grid; place-items: center; height: 120px; }
 .ms-art img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 12px 16px rgb(var(--shadow-rgb) / 0.5)); }
-.ms-n { position: absolute; right: 2px; top: 0; font: 600 34px/1 var(--caps); background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 6px rgb(var(--shadow-rgb) / 0.6)); }
+.ms-n { position: absolute; right: 2px; top: 0; font: 600 34px/1 var(--caps); background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 6px rgb(var(--shadow-rgb) / 0.6)); }
 .ms-t b { display: block; font: 600 19px/1.15 var(--serif); color: var(--gold-2); }
 .ms-t small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
 @media (max-width: 520px) {
@@ -1187,7 +1197,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .promo button span { display: block; font: 600 10.5px/1 var(--caps); letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; }
 .result-hero { text-align: center; }
 .result-hero .portrait { width: 132px; height: 132px; margin: 0 auto 6px; filter: drop-shadow(0 16px 30px rgb(var(--shadow-rgb) / 0.6)); }
-.result-title { font: 500 52px/1 var(--serif) !important; margin: 10px 0 0 !important; padding-bottom: 0.16em; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.result-title { font: 500 52px/1 var(--serif) !important; margin: 10px 0 0 !important; padding-bottom: 0.16em; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .result-badge { display: inline-block; font: 600 11px/1 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; padding: 7px 12px; border-radius: 999px; background: rgb(var(--gold-rgb) / 0.14); color: var(--gold); border: 1px solid rgb(var(--gold-rgb) / 0.4); }
 .result-badge.win { background: rgb(var(--ok-rgb) / 0.14); color: var(--ok); border-color: rgb(var(--ok-rgb) / 0.45); }
 .result-badge.loss { background: rgb(var(--danger-rgb) / 0.12); color: var(--danger); border-color: rgb(var(--danger-rgb) / 0.4); }

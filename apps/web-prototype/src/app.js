@@ -1952,7 +1952,8 @@
     const s = state.progress.season && PG.seasonInfo(state.progress, state.progress.season);
     if (!s) return '';
     const total = s.season.tiers;
-    return '<button class="ac strip2 season" id="a-season"><span class="pic">' + uiPic('season') + '</span><span class="sn"><span class="lblx">' + t('menu.seasons') + '<span class="badge live">' + t('menu.live') + '</span></span><h3>' + esc(seasonName(s.season)) + '</h3></span>' +
+    // the season card is a plum evening in both looks (data-scheme: its inside takes the dark look)
+    return '<button class="ac strip2 season" id="a-season" data-scheme="dark"><span class="pic">' + uiPic('season') + '</span><span class="sn"><span class="lblx">' + t('menu.seasons') + '<span class="badge live">' + t('menu.live') + '</span></span><h3>' + esc(seasonName(s.season)) + '</h3></span>' +
       '<span class="meta"><span>' + icon('star') + t('menu.tierOf', { n: s.tier, of: total }) + '</span><span class="mbar violet"><i style="width:' + Math.round(s.tier / Math.max(1, total) * 100) + '%"></i></span><span>' + icon('calendar') + t('menu.endsIn', { n: s.daysLeft }) + '</span></span>' +
       '<span class="go2">' + icon('arrow') + '</span></button>';
   }
