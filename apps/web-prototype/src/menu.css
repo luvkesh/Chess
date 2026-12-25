@@ -241,6 +241,17 @@ html[dir="rtl"] .vcard .art img { -webkit-mask: linear-gradient(270deg, black 55
   .vhead .banner { opacity: 0.35; width: 70%; }
   .jtop { grid-template-columns: 1fr; gap: 6px; }
 }
+/* three cards a row, from a small laptop or an iPad on its side up to a wide screen: the picture and
+   the arrow share the top row and the words take the card's full width under them, so a title and
+   its badge keep to one line instead of folding into a narrow column */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .ac-grid.three > .ac:not(.char) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; row-gap: 10px; padding: 16px 18px 18px; }
+  .ac-grid.three > .ac:not(.char) .pic { grid-column: 1; grid-row: 1; justify-self: start; width: min(150px, 100%); height: 92px; }
+  .ac-grid.three > .ac:not(.char) .pic img { object-position: left center; }
+  .ac-grid.three > .ac:not(.char) .tx { grid-column: 1 / -1; grid-row: 2; align-self: end; }   /* titles line up across the row */
+  .ac-grid.three > .ac:not(.char) .pic .faces img { width: 52%; }   /* three faces fit the picture's box */
+  .ac-grid.three > .ac:not(.char) .go2 { grid-column: 2; grid-row: 1; align-self: center; }
+}
 @media (max-width: 900px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .tools .sep, .coinpill span { display: none; }
   .coinpill { padding: 0 6px; }
