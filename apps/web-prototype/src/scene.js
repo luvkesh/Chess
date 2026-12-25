@@ -1750,7 +1750,7 @@ function ChacklateScene(canvas, options) {
   const LOOK_UP = 0.34, PITCH_MIN = 0.02, ZOOM_MAX = 2.3;
   const lookUpOf = (pitch) => { const u = clamp01((LOOK_UP - pitch) / (LOOK_UP - PITCH_MIN)); return u * u * (3 - 2 * u); };
   const lookUpNow = () => (cam.intro || attract ? 0 : lookUpOf(cam.pitch));
-  const orbitV = new THREE.Vector3(), SEAT_TOP = 15.5;
+  const orbitV = new THREE.Vector3(), SEAT_TOP = 15.5, NEAR = camera.near, HOME_CLEAR = 12.5;
   function orbitCamera() {
     const W = canvas.clientWidth || 1, H = canvas.clientHeight || 1;
     const up = lookUpNow();
@@ -1774,6 +1774,10 @@ function ChacklateScene(canvas, options) {
         camera.position.lerpVectors(orbitV, camera.position, Math.max(0.1, k));
       }
     }
+    // On a phone Home backs off to where the coded rooms' pillars, chairs and window frames stand:
+    // whatever is further out than HOME_CLEAR on the camera's side is cut away from before the lens.
+    // (A finished room names the things that step aside itself: `aside` in rooms3d.js.)
+    camera.near = attract && !(room && room.finished) ? Math.max(NEAR, Math.hypot(camera.position.x, camera.position.z) - HOME_CLEAR) : NEAR;
     camera.lookAt(tx, lookY, tz);
     camera.fov = f.fov; camera.aspect = W / H;
     // the board is normally shifted into the space the menus leave; the opening shot of a
@@ -1912,7 +1916,7 @@ function ChacklateScene(canvas, options) {
     // right at the point, look along the heading rather than at it
     if (camera.position.distanceToSquared(fly.at) < 0.01) camera.lookAt(fly.at.x - Math.sin(fly.yaw), fly.at.y - Math.sin(fly.pitch), fly.at.z - Math.cos(fly.yaw));
     else camera.lookAt(fly.at);
-    camera.fov = fly.fov; camera.aspect = W / H;
+    camera.fov = fly.fov; camera.aspect = W / H; camera.near = NEAR;
     viewOx = 0; viewOy = 0;
     camera.setViewOffset(W, H, 0, 0, W, H);
     camera.updateProjectionMatrix();
@@ -2100,7 +2104,7 @@ function ChacklateScene(canvas, options) {
   function render(now) {
     applyCamera();
     if (room && animations) room.update(now / 1000);
-    if (room && room.cull) { camera.updateMatrixWorld(); room.cull(camera); }
+    if (room && room.cull) { camera.updateMatrixWorld(); room.cull(camera, fly.on || !!fly.glide); }
     for (const m of hlPool) {
       if (!m.visible) continue;
       const p = m.userData.pulse;

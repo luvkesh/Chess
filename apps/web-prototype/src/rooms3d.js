@@ -187,7 +187,7 @@ function ChacklateRooms(THREE, renderer, o) {
     }`;
   // what every surface of the room is drawn with
   const FRAG = `uniform sampler2D tC, tN, tR, tL, tD; uniform samplerCube tE;
-    uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater;
+    uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uReach, uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater;
     varying vec2 vUv; varying vec3 vN, vW; varying vec4 vT;
     #ifdef LMAP
       varying vec2 vL;
@@ -314,79 +314,212 @@ function ChacklateRooms(THREE, renderer, o) {
       #endif
       #ifdef MIRRORED
         float w = 0.5 + 0.5 * sin(vW.y * 5.0 + sin(vW.x * 0.9 + uTime * 0.7) * 1.4 + uTime * 1.3) * sin(vW.y * 11.0 - uTime * 0.9 + vW.x * 0.4);
-        cut = (0.10 + 0.75 * pow(1.0 - abs(V.y), 4.0)) * mix(0.55, 1.0, w) * smoothstep(15.0, 2.0, uWater - vW.y);
+        cut = (0.10 + 0.75 * pow(1.0 - abs(V.y), 4.0)) * mix(0.55, 1.0, w) * smoothstep(uReach, 2.0, uWater - vW.y);
       #endif
       gl_FragColor = vec4(col, cut);${END}
     }`;
-  const FRAG_CRYSTAL = `uniform samplerCube tE; uniform float uEk, uEnvOn; varying vec3 vN, vW, vE; ${OPENED}
+  // (`stain`: glass of the colours its corners have, as from Murano)
+  const FRAG_CRYSTAL = `uniform samplerCube tE; uniform float uEk, uEnvOn, uSplit; varying vec3 vN, vW, vE; varying vec4 vT; ${OPENED}
     void main() {
       vec3 V = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n, V) < 0.0) n = -n;
       // what it lets through is split a little into its colours, as cut glass does
-      vec3 a = opened(textureLod(tE, reflect(-V, n), 0.0).rgb, uEk), b = vec3(opened(textureLod(tE, refract(-V, n, 0.70), 0.0).rgb, uEk).r, opened(textureLod(tE, refract(-V, n, 0.66), 0.0).rgb, uEk).g, opened(textureLod(tE, refract(-V, n, 0.62), 0.0).rgb, uEk).b);
+      vec3 a = opened(textureLod(tE, reflect(-V, n), 0.0).rgb, uEk), b = vec3(opened(textureLod(tE, refract(-V, n, 0.66 + uSplit), 0.0).rgb, uEk).r, opened(textureLod(tE, refract(-V, n, 0.66), 0.0).rgb, uEk).g, opened(textureLod(tE, refract(-V, n, 0.66 - uSplit), 0.0).rgb, uEk).b);
       float f = 0.08 + 0.92 * pow(1.0 - max(dot(n, V), 0.0), 4.0);
-      vec3 c = mix(b * 0.80, a * 1.5, f) + min(vE, vec3(9.0)) * 0.022;
-      vec3 h = normalize(V + normalize(vec3(0.3, 0.8, 0.52))); c += vec3(1.0, 0.86, 0.66) * pow(max(0.0, dot(n, h)), 60.0) * 3.5;
+      #ifdef STAIN
+        vec3 c = mix(b * vT.rgb, a * 1.5, f) + min(vE, vec3(9.0)) * vT.rgb * 0.075;
+      #else
+        vec3 c = mix(b * 0.80, a * 1.5, f) + min(vE, vec3(9.0)) * 0.022;
+      #endif
+      vec3 h = normalize(V + normalize(vec3(0.3, 0.8, 0.52)));
+      #ifdef STAIN
+        c += vec3(1.0, 0.86, 0.66) * pow(max(0.0, dot(n, h)), 220.0) * 2.6;
+      #else
+        c += vec3(1.0, 0.86, 0.66) * pow(max(0.0, dot(n, h)), 60.0) * 3.5;
+      #endif
       gl_FragColor = vec4(c, 1.0);${END}
     }`;
   // window glass: only what it mirrors, laid over the view
-  const FRAG_PANE = `uniform samplerCube tE; uniform vec3 uBMin, uBMax, uProbe, uGlow; uniform float uEk; varying vec3 vN, vW; ${OPENED}
+  const FRAG_PANE = `uniform samplerCube tE; uniform sampler2D tC; uniform vec3 uBMin, uBMax, uProbe, uGlow, uFrost; uniform float uEk; varying vec2 vUv; varying vec3 vN, vW; ${OPENED}
     void main() {
       vec3 V = normalize(cameraPosition - vW), n = normalize(vN), d = reflect(-V, n), k = (mix(uBMin, uBMax, step(vec3(0.0), d)) - vW) / (d + vec3(1e-5));
       float f = 0.06 + 0.94 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
-      gl_FragColor = vec4(opened(textureLod(tE, vW + d * max(0.0, min(k.x, min(k.y, k.z))) - uProbe, 1.0).rgb, uEk) * f * uGlow, 1.0);${END}
+      gl_FragColor = vec4(opened(textureLod(tE, vW + d * max(0.0, min(k.x, min(k.y, k.z))) - uProbe, 1.0).rgb, uEk) * f * uGlow, 1.0);
+      #ifdef FROST
+        gl_FragColor.rgb += texture2D(tC, vUv).rgb * uFrost;
+      #endif
+      ${END}
     }`;
   // a view hung outside a window: its own light, nothing falls on it
   const FRAG_VIEW = `uniform sampler2D tC; uniform vec3 uGlow; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tC, vUv).rgb * uGlow, 1.0);${END} }`;
-  // The open air. The sky is one picture all round (its foot a little below the horizon); what stands far
-  // off lies on two sheets in front of it, each a picture as wide as uF.x degrees either way and from
-  // uF.y to uF.z degrees high as seen from uEye, where they were painted from. tA says where each
-  // covers what is behind it: the near bank first, the land behind it second.
-  const FAR = `uniform sampler2D tS, tF0, tF1, tA; uniform vec3 uEye, uSun, uF0, uF1; uniform vec4 uSky;
+  // The open air. The sky is one picture all round (its foot a little below the horizon). What stands far
+  // off lies on sheets in front of it, each a picture of what is seen from uEye between two bearings and two
+  // heights, in degrees: uF. A picture may be finer in its middle than at its sides: `bent`, by its uWarp.
+  // tA says where a sheet covers what is behind it, in one of its two colours (uPick).
+  const FAR = `uniform sampler2D tS; uniform vec3 uEye, uSun; uniform vec4 uSky;
     vec2 bearing(vec3 d) { return vec2(atan(d.x, -d.z), atan(d.y, length(d.xz))) * 57.29578; }
-    vec2 onSheet(vec2 a, vec3 f) { return vec2((a.x + f.x) / (2.0 * f.x), (f.z - a.y) / (f.z - f.y)); }
-    vec3 skyAt(vec3 d) { vec2 a = bearing(d); return textureLod(tS, vec2(a.x / 360.0 + 0.5, 1.0 - pow(clamp((a.y - uSky.x) / (90.0 - uSky.x), 0.0, 1.0), 1.0 / uSky.y)), 0.0).rgb * uSky.w; }
+    float bent(float u, float k) { return k > 0.0 ? asinh(u * sinh(k)) / k : u; }
+    vec2 onSheet(vec2 a, vec4 f, float k) { return vec2(bent((2.0 * a.x - f.x - f.y) / (f.y - f.x), k) * 0.5 + 0.5, (f.w - a.y) / (f.w - f.z)); }
+    vec2 onSky(vec3 d) { vec2 a = bearing(d); return vec2(bent(a.x / 180.0, uSky.z) * 0.5 + 0.5, 1.0 - pow(clamp((a.y - uSky.x) / (90.0 - uSky.x), 0.0, 1.0), 1.0 / uSky.y)); }
+    vec3 skyAt(vec3 d) { return textureLod(tS, onSky(d), 0.0).rgb * uSky.w; }
     #ifdef ASTC
       #define TWO(t) (t).ra
     #else
       #define TWO(t) (t).rg
     #endif`;
   const SKY_V = 'varying vec3 vD; void main() { vec4 h = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); vD = transpose(mat3(viewMatrix)) * (h.xyz / h.w); gl_Position = vec4(position.xy, 0.999999, 1.0); }';
-  const SKY_F = `varying vec3 vD; ${FAR}
+  // one dot of the sky's picture covers several of the screen: rounded between its dots, no grid shows in the clouds
+  const SKY_F = `varying vec3 vD; uniform vec3 uHalo; ${FAR}
+    vec3 rounded(vec2 at) {
+      vec2 z = vec2(textureSize(tS, 0)), p = at * z - 0.5, f = fract(p), e = 1.0 - f, w0 = e * e * e / 6.0, w1 = 2.0 / 3.0 - f * f * (1.0 - f * 0.5), w3 = f * f * f / 6.0, g = w0 + w1, h = 1.0 - g; p -= f;
+      vec2 a = (p - 0.5 + w1 / g) / z, b = (p + 1.5 + w3 / h) / z;
+      return mix(mix(textureLod(tS, b, 0.0).rgb, textureLod(tS, vec2(a.x, b.y), 0.0).rgb, g.x), mix(textureLod(tS, vec2(b.x, a.y), 0.0).rgb, textureLod(tS, a, 0.0).rgb, g.x), g.y);
+    }
     void main() {
-      vec3 d = normalize(vD), c = skyAt(d); float s = max(dot(d, uSun), 0.0);
-      gl_FragColor = vec4(c + vec3(1.0, 0.72, 0.38) * (smoothstep(0.99987, 0.99993, s) * 9.0 + pow(s, 4000.0) * 5.0 + pow(s, 500.0) * 1.1 + pow(s, 40.0) * 0.20) * uSky.w * 0.4, 1.0);${END}
+      vec3 d = normalize(vD), c = rounded(onSky(d)) * uSky.w; float s = max(dot(d, uSun), 0.0);
+      gl_FragColor = vec4(c + uHalo * (smoothstep(0.99987, 0.99993, s) * 9.0 + pow(s, 4000.0) * 5.0 + pow(s, 500.0) * 1.1 + pow(s, 40.0) * 0.20) * uSky.w * 0.4, 1.0);${END}
+    }`;
+  // The night. The moon with its seas: a card on the sky, `size` degrees from its middle to its rim. Stars: points that
+  // twinkle, fewer near the horizon and none where the sky is bright with cloud or moon.
+  const MOON_V = 'uniform vec3 uMoon; uniform float uSize; varying vec2 u; void main() { u = position.xy * 10.0; vec3 s = normalize(vec3(-uMoon.z, 0.0, uMoon.x)), t = cross(s, uMoon); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * (uMoon + (s * u.x + t * u.y) * uSize), 1.0); gl_Position = vec4(p.xy, p.w * 0.999998, p.w); }';
+  const MOON_F = `uniform vec3 uLight, uPhase; varying vec2 u; ${NOISE}
+    float sea(vec2 p, float x, float y, float a, float b) { vec2 d = (p - vec2(x, y)) / vec2(a, b); return smoothstep(1.25, 0.55, length(d)); }
+    void main() {
+      float r = length(u); vec2 p = u + (vec2(ns(u * 7.0), ns(u * 7.0 + 9.0)) - 0.5) * 0.16;
+      float s = 1.0 - (1.0 - sea(p, -0.27, 0.50, 0.31, 0.27)) * (1.0 - sea(p, 0.26, 0.42, 0.20, 0.18)) * (1.0 - sea(p, 0.42, 0.13, 0.25, 0.19)) * (1.0 - sea(p, 0.77, 0.28, 0.08, 0.13)) * (1.0 - sea(p, 0.64, -0.12, 0.13, 0.19)) * (1.0 - sea(p, 0.50, -0.27, 0.10, 0.10)) * (1.0 - sea(p, -0.62, 0.20, 0.26, 0.42)) * (1.0 - sea(p, -0.56, -0.38, 0.12, 0.13)) * (1.0 - sea(p, -0.22, -0.36, 0.24, 0.17)) * (1.0 - 0.6 * sea(p, 0.02, 0.80, 0.42, 0.07));
+      float a = atan(u.y + 0.68, u.x + 0.12), d = length(u - vec2(-0.12, -0.68)), rays = smoothstep(0.62, 0.05, d) * (0.5 + 0.5 * sin(a * 9.0 + 2.0 * sin(a * 4.0))) + smoothstep(0.09, 0.04, d) * 0.6;
+      float face = (0.86 + 0.20 * ns(u * 13.0) - 0.40 * s * (0.8 + 0.4 * ns(u * 9.0 + 4.0)) + 0.16 * rays * (1.0 - s)) * mix(0.80, 1.0, sqrt(max(0.0, 1.0 - r * r)));
+      float lit = 1.0, glow = (0.30 * exp(-(r - 1.0) * 1.5) + 0.075 * exp(-(r - 1.0) * 0.42)) * smoothstep(10.0, 5.0, r);
+      #ifdef PHASE
+        lit = smoothstep(-0.02, 0.16, dot(vec3(u, sqrt(max(0.0, 1.0 - r * r))), uPhase)); glow *= 0.30; face = mix(0.11, face * 1.25, lit);
+      #endif
+      gl_FragColor = vec4(uLight * mix(face, glow, smoothstep(0.985, 1.015, r)), smoothstep(1.015, 0.985, r) * lit);${END}
+    }`;
+  const STARS_V = `attribute vec4 at; uniform float uTime, uDot; uniform vec3 uMoon; varying vec3 vC; ${FAR}
+    void main() {
+      float m = at.w, b = 0.10 + 1.5 * pow(fract(m * 7.31), 7.0), veil = dot(skyAt(at.xyz), vec3(0.3, 0.5, 0.2));
+      vC = mix(vec3(0.72, 0.84, 1.15), vec3(1.15, 0.92, 0.70), fract(m * 37.7)) * b * (0.80 + 0.20 * sin(uTime * (1.2 + 2.2 * fract(m * 91.7)) + m * 400.0)) * (1.0 - smoothstep(0.05, 0.17, veil)) * smoothstep(0.03, 0.30, at.y) * smoothstep(0.995, 0.93, dot(at.xyz, uMoon));
+      vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * at.xyz, 1.0); gl_Position = vec4(p.xy, p.w * 0.999998, p.w); gl_PointSize = uDot * (1.5 + 1.5 * smoothstep(0.2, 1.2, b));
+    }`;
+  const STARS_F = `varying vec3 vC; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; gl_FragColor = vec4(vC * exp(-dot(q, q) * 3.2), 1.0);${END} }`;
+  // Searchlights, each a long triangle turned to the eye: it starts at `from`, looks along `aim` (bearing, height, radians a
+  // second, where in its swing it starts) and swings by `sway` (bearing, height, speed), brightest when it comes our way.
+  const BEAM_V = `attribute vec3 from, sway, shape, light; attribute vec4 aim; uniform float uTime; varying vec2 u; varying vec3 vC;
+    void main() {
+      u = vec2(position.x * 2.0, position.y); float a = aim.x + uTime * aim.z + sway.x * sin(uTime * sway.z + aim.w), e = aim.y + sway.y * sin(uTime * sway.z * 0.73 + aim.w * 2.0);
+      vec3 D = vec3(sin(a) * cos(e), sin(e), -cos(a) * cos(e)), P = from + D * shape.x * u.y, W = cross(D, P - cameraPosition);
+      vC = light * (0.7 + 1.3 * smoothstep(0.3, 1.0, dot(D, normalize(cameraPosition - from))));
+      vec4 p = projectionMatrix * viewMatrix * vec4(P + W / max(length(W), 1e-2) * position.x * mix(shape.y, shape.z, u.y), 1.0); gl_Position = vec4(p.xy, p.w * 0.999998, p.w);
+    }`;
+  const BEAM_F = `varying vec2 u; varying vec3 vC; void main() { float f = 1.0 - u.x * u.x; gl_FragColor = vec4(vC * f * f * pow(1.0 - u.y, 1.6) * (0.55 + 0.45 * exp(-u.y * 9.0)), 1.0);${END} }`;
+  // Fountains lit from below, their colours changing slowly: ribbons along the way of the water, from `from` over `rise` to `to`
+  const JET_V = `attribute vec3 from, to; attribute vec4 way; varying vec2 u; varying vec2 vS;
+    void main() {
+      u = vec2(position.x * 2.0, position.y); vS = way.zw; float t = u.y; vec3 P = mix(from, to, t); P.y += 4.0 * way.x * t * (1.0 - t);
+      vec3 D = to - from; D.y += 4.0 * way.x * (1.0 - 2.0 * t); vec3 W = cross(D, P - cameraPosition); P += W / max(length(W), 1e-3) * position.x * way.y * (0.45 + 0.55 * t);
+      vec4 p = projectionMatrix * viewMatrix * vec4(P, 1.0); gl_Position = p;
+    }`;
+  const JET_F = `uniform float uTime; uniform vec3 uHue[4]; varying vec2 u; varying vec2 vS; ${NOISE}
+    void main() {
+      float k = fract(uTime / 44.0 + vS.y) * 4.0, f = smoothstep(0.70, 1.0, fract(k)); vec3 c = k < 1.0 ? mix(uHue[0], uHue[1], f) : k < 2.0 ? mix(uHue[1], uHue[2], f) : k < 3.0 ? mix(uHue[2], uHue[3], f) : mix(uHue[3], uHue[0], f);
+      float w = 0.35 + 0.65 * ns(vec2(u.x * 2.6 + vS.x * 31.0, u.y * 9.0 - uTime * 2.3 + vS.x * 17.0)) * (0.6 + 0.8 * ns(vec2(u.x * 7.0 + vS.x * 11.0, u.y * 26.0 - uTime * 6.1))), a = 1.0 - u.x * u.x;
+      gl_FragColor = vec4(mix(vec3(1.0), c, 0.45 + 0.55 * smoothstep(0.0, 0.5, u.y)) * c * w * a * smoothstep(0.0, 0.05, u.y) * smoothstep(1.0, 0.72, u.y) * 0.9, 1.0);${END}
     }`;
   const PLAIN_V = 'varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }';
-  const SHEET_F = `varying vec3 vW; ${FAR}
+  const SHEET_F = `varying vec3 vW; uniform sampler2D tF, tA; uniform vec4 uF, uA, uPick; uniform float uWarp; ${FAR}
     void main() {
-      vec2 a = bearing(vW - uEye), k = TWO(texture2D(tA, onSheet(a, uF0)));
-      #ifdef BEHIND
-        float cover = k.y; vec3 c = texture2D(tF1, onSheet(a, uF1)).rgb;
-      #else
-        float cover = k.x; vec3 c = texture2D(tF0, onSheet(a, uF0)).rgb;
-      #endif
-      if (cover < 0.004) discard;
-      gl_FragColor = vec4(c * uSky.w, cover);${END}
+      vec2 a = bearing(vW - uEye); a.x -= 360.0 * floor((a.x - (uF.x + uF.y) * 0.5) / 360.0 + 0.5); if (a.y > uA.w) discard; float cover = dot(vec4(TWO(texture2D(tA, onSheet(a, uA, uWarp))), 0.0, 1.0), uPick); if (cover < 0.004) discard;
+      gl_FragColor = vec4(texture2D(tF, onSheet(a, uF, uWarp)).rgb * uSky.w, cover);${END}
     }`;
   // the river: it mirrors sky and far bank through its ripples, and shows its own green-brown depth where
   // one looks down into it
-  const WATER_F = `varying vec3 vW; uniform sampler2D tN; uniform float uTime, uShore; uniform vec3 uDeep, uGlitter; ${FAR}
+  const WATER_F = `varying vec3 vW; uniform sampler2D tN, tF0, tF1, tA0, tA1; uniform vec4 uF0, uF1, uA0, uA1, uPick0, uPick1; uniform float uTime, uShore, uWarp0, uWarp1, uAway, uCalm, uGrain, uLevel, uEnd; uniform vec3 uDeep, uGlitter, uWalls; vec3 at; float open; ${FAR}
     vec3 mirrored(vec3 d) {
-      vec3 c = skyAt(d); float t = 600.0; vec2 a = bearing(vW + d * t - uEye), u = onSheet(a, uF1);
-      float k = TWO(textureLod(tA, onSheet(a, uF0), 1.0)).y; c = mix(c, textureLod(tF1, u, 1.0).rgb * uSky.w, k);
-      a = bearing(vW + d * max((uShore - vW.z) / min(d.z, -0.02), 0.0) - uEye); u = onSheet(a, uF0);
-      k = TWO(textureLod(tA, u, 1.0)).x * step(d.z, -0.02); return mix(c, textureLod(tF0, u, 1.0).rgb * uSky.w, k);
+      #ifdef WALLS
+        float away = min(abs((d.x > 0.0 ? uWalls.y : uWalls.x) - at.x) / max(abs(d.x), 1e-4), d.z < -1e-4 ? max(at.z - uWalls.z, 0.0) / -d.z : 1e5);
+      #else
+        float away = uAway;
+      #endif
+      vec3 c = skyAt(d); vec2 a; float k;
+      #ifdef BEYOND
+        // under the bridge that closes it one sees what stands at its very end
+        a = bearing(at + d * max(at.z - uEnd, 0.0) / max(-d.z, 0.02) - uEye); k = dot(vec4(TWO(textureLod(tA1, onSheet(a, uA1, uWarp1), 1.0)), 0.0, 1.0), uPick1); k *= step(d.z, -0.02); c = mix(c, textureLod(tF1, onSheet(a, uF1, uWarp1), 1.0).rgb * uSky.w, k); open = 1.0 - k;
+        if (at.z < uWalls.z) return c;
+      #endif
+      a = bearing(at + d * away - uEye);
+      k = dot(vec4(TWO(textureLod(tA1, onSheet(a, uA1, uWarp1), 1.0)), 0.0, 1.0), uPick1); c = mix(c, textureLod(tF1, onSheet(a, uF1, uWarp1), 1.0).rgb * uSky.w, k);
+      #ifdef BEYOND
+        open *= 1.0 - k;
+      #endif
+      #ifdef ONE
+        return c;
+      #endif
+      a = bearing(at + d * max((uShore - at.z) / min(d.z, -0.02), 0.0) - uEye);
+      k = dot(vec4(TWO(textureLod(tA0, onSheet(a, uA0, uWarp0), 1.0)), 0.0, 1.0), uPick0) * step(d.z, -0.02); return mix(c, textureLod(tF0, onSheet(a, uF0, uWarp0), 1.0).rgb * uSky.w, k);
     }
     void main() {
-      vec3 toEye = cameraPosition - vW; float far = length(toEye); vec3 V = toEye / far; vec2 p = vW.xz; float t = uTime;
+      at = vW; open = 1.0;
+      #ifdef BEYOND
+        // the strip that stands at the water's far end shows the rest of it, out to the horizon
+        if (cameraPosition.y - vW.y < 0.6) discard; at = cameraPosition + (vW - cameraPosition) * (cameraPosition.y - uLevel) / (cameraPosition.y - vW.y);
+      #endif
+      vec3 toEye = cameraPosition - at; float far = length(toEye); vec3 V = toEye / far; vec2 p = at.xz * uGrain; float t = uTime;
       vec2 s = (TWO(texture2D(tN, p * vec2(0.021, 0.034) + t * vec2(0.0040, 0.0065))) - 0.5) * 1.1 + (TWO(texture2D(tN, p.yx * vec2(0.071, 0.052) + t * vec2(-0.011, 0.0060))) - 0.5) * 0.8 + (TWO(texture2D(tN, p * 0.19 + t * vec2(0.021, -0.017))) - 0.5) * 0.5;
-      vec3 n = normalize(vec3(s.x * 0.11, 1.0, s.y * 0.17)), r = reflect(-V, n); r.y = abs(r.y) + 0.004;
-      float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 3.6), spread = 0.05 + 0.5 * clamp(V.y, 0.0, 1.0);
+      #ifdef BEYOND
+        s += (TWO(texture2D(tN, at.xz * vec2(0.0065, 0.0021) + t * vec2(0.0021, 0.0013))) - 0.5) * 1.5 * smoothstep(220.0, 620.0, far);
+      #endif
+      s *= uCalm; vec3 n = normalize(vec3(s.x * 0.11, 1.0, s.y * 0.17)), r = reflect(-V, n); r.y = abs(r.y) + 0.004;
+      float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 3.6), spread = (0.05 + 0.5 * clamp(V.y, 0.0, 1.0)) * uCalm;
       // too small to be drawn, the ripples of the far water still pull what it mirrors up and down
-      vec3 c = mirrored(normalize(r)) * 0.44 + mirrored(normalize(r + vec3(0.0, spread * 0.45 * r.y + 0.012, 0.0))) * 0.33 + mirrored(normalize(r + vec3(0.0, spread * 1.6 * r.y + 0.035, 0.0))) * 0.23;
+      vec3 c = mirrored(normalize(r)) * 0.44; float sun = 0.10 + 0.90 * open; c += mirrored(normalize(r + vec3(0.0, spread * 0.45 * r.y + 0.012 * uCalm, 0.0))) * 0.33 + mirrored(normalize(r + vec3(0.0, spread * 1.6 * r.y + 0.035 * uCalm, 0.0))) * 0.23;
       c = mix(uDeep * (1.0 + 0.6 * s.y), c * vec3(0.93, 0.95, 0.94), clamp(f, 0.0, 0.92));
-      c += uGlitter * (pow(max(dot(normalize(r), uSun), 0.0), 420.0) * 3.0 + pow(max(dot(normalize(r), uSun), 0.0), 40.0) * 0.05);
+      c += uGlitter * sun * (pow(max(dot(normalize(r), uSun), 0.0), 420.0) * 3.0 + pow(max(dot(normalize(r), uSun), 0.0), 40.0) * 0.05);
       gl_FragColor = vec4(c, 1.0);${END}
+    }`;
+  // Neon and lamps on a far view's signs: a second picture says how far on in its round each spot is (red) and which round
+  // it is (green): none; bulbs that chase one another; tubes written on one after another, then dark for a moment; two
+  // pictures in turn. A strip with news rolls past, lamp by lamp. Nothing goes on and off more than twice a second.
+  const NEON_V = 'attribute vec3 at; varying vec3 vT; void main() { vT = at; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }';
+  const NEON_F = `uniform sampler2D tC, tM; uniform float uTime, uGlow, uCap; varying vec3 vT;
+    #ifdef ASTC
+      #define TWO(t) (t).ra
+    #else
+      #define TWO(t) (t).rg
+    #endif
+    void main() {
+      float t = uTime, on = 1.0, roll = abs(vT.z) > 0.0 ? floor(t * 12.0) * vT.z : 0.0; vec2 q = vec2(vT.z == 0.0 ? vT.x : fract(vT.x + roll), vT.y), m = TWO(textureLod(tM, q, 0.0));
+      if (m.y > 0.83) on = 1.0 - step(0.5, fract(t / 3.2 - m.x + 0.001)) * 0.96;
+      else if (m.y > 0.5) { float k = fract((t + 3.0) / 9.0); on = 0.05 + 0.95 * smoothstep(m.x - 0.015, m.x + 0.015, k * 2.1 - 0.04) * (1.0 - smoothstep(0.94, 0.97, k)); }
+      else if (m.y > 0.17) { float k = fract(t * 1.25 - m.x); on = 0.16 + 0.84 * smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.60, 0.72, k)); }
+      gl_FragColor = vec4(textureGrad(tC, q, dFdx(vT.xy), dFdy(vT.xy)).rgb * uGlow * on * uCap, 1.0);${END}
+    }`;
+  // small pictures that move in a far view, their colours already times their cover (red of the second picture): an airship
+  // that crosses the sky, and cars in the lanes of a street
+  const SHIP_V = `attribute vec4 way, gait, cell; uniform vec3 uEye; uniform float uTime; varying vec2 vT;
+    void main() {
+      float q = fract(uTime / gait.z + gait.w), h = gait.x * gait.y; vec2 a = mix(way.xy, way.zw, q) + vec2(position.x * gait.x, (position.y - 0.5) * h + sin(uTime * 0.31 + gait.w * 20.0) * 0.12), r = radians(a);
+      vT = cell.xy + vec2((way.z < way.x ? -position.x : position.x) + 0.5, 1.0 - position.y) * cell.zw; gl_Position = projectionMatrix * viewMatrix * vec4(uEye + vec3(sin(r.x) * cos(r.y), sin(r.y), -cos(r.x) * cos(r.y)) * 575.0, 1.0);
+    }`;
+  const CAR_V = `attribute vec4 lane, cell; attribute vec3 gait; uniform vec3 uEye; uniform vec4 uRoad; uniform float uTime; varying vec2 vT; varying float vK; varying vec2 vR;
+    void main() {
+      float q = fract(uTime / gait.x + gait.y), z = mix(lane.z, lane.w, q); vec3 r = vec3(mix(lane.x, lane.y, smoothstep(uRoad.x, uRoad.y, z)), uRoad.z, z) - uEye; float k = min(1.0, (uRoad.w - uEye.z) / r.z), s = gait.z * k; r *= k;
+      vec2 d = normalize(r.xz); vK = smoothstep(0.0, 0.03, q) * smoothstep(1.0, 0.98, q); vR = r.xz; vT = cell.xy + vec2(position.x + 0.5, 1.0 - position.y) * cell.zw;
+      gl_Position = projectionMatrix * viewMatrix * vec4(uEye + r + vec3(-d.y * position.x * s, (position.y - 0.34) * s, d.x * position.x * s), 1.0);
+    }`;
+  const SMALL_F = `uniform sampler2D tC, tM; uniform float uGlow; varying vec2 vT;
+    #ifdef ASTC
+      #define TWO(t) (t).ra
+    #else
+      #define TWO(t) (t).rg
+    #endif
+    #ifdef ROAD
+      uniform float uGate; varying float vK; varying vec2 vR;
+    #endif
+    void main() {
+      float k = 1.0;
+      #ifdef ROAD
+        if (abs(vR.x) < -vR.y * uGate) discard; k = vK;      // behind the tower the street runs round
+      #endif
+      gl_FragColor = vec4(texture2D(tC, vT).rgb * uGlow, TWO(texture2D(tM, vT)).x) * k;${END}
     }`;
   // a few white birds crossing far over the water
   const BIRD_V = `attribute vec4 at; uniform float uTime; uniform vec3 uFrom, uGo; uniform float uSpan; varying float vL;
@@ -397,17 +530,44 @@ function ChacklateRooms(THREE, renderer, o) {
       vL = 0.55 + 0.45 * smoothstep(-0.6, 0.6, flap) * step(0.05, out_); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
     }`;
   const BIRD_F = `uniform vec3 uTint; varying float vL; void main() { gl_FragColor = vec4(uTint * vL, 1.0);${END} }`;
+  // halos round lamps: [x, y, z, how far they reach, r, g, b]
+  const HALO_V = 'attribute vec4 at; attribute vec3 tint; varying vec2 u; varying vec3 vC; void main() { u = position.xy * 2.0; vC = tint; vec4 c = viewMatrix * vec4(at.xyz, 1.0); c.xy += u * at.w; gl_Position = projectionMatrix * c; }';
+  const HALO_F = `uniform float uCap; varying vec2 u; varying vec3 vC; void main() { float f = max(0.0, 1.0 - length(u)); gl_FragColor = vec4(vC * f * f * f * uCap, 1.0);${END} }`;
+  // snow that falls in a box outside the windows: { box: [x0, x1, y0, y1, z0, z1], n, size, fall (units a second), wind: [x, z], light }
+  const SNOW_V = `attribute vec4 at; uniform vec3 uLo, uSpan, uWind; uniform float uTime, uSize; varying vec2 u; varying float vK;
+    void main() {
+      u = position.xy * 2.0; vec3 q = fract(at.xyz + (uWind * uTime * vec3(1.0, 0.65 + 0.7 * at.w, 1.0) + vec3(sin(uTime * (0.5 + at.w) + at.w * 40.0), 0.0, cos(uTime * (0.4 + at.w) + at.w * 70.0)) * 0.7) / uSpan), e = min(q, 1.0 - q);
+      vK = smoothstep(0.0, 0.08, min(e.x, min(e.y, e.z))) * (0.45 + 0.55 * at.w); vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;
+    }`;
+  const SNOW_F = `uniform vec3 uLight; varying vec2 u; varying float vK; void main() { float f = max(0.0, 1.0 - dot(u, u)); f *= vK; gl_FragColor = vec4(uLight * f, f * 0.8);${END} }`;
   // candle flames: one square each, always facing the eye
-  const FLAME_V = `attribute vec4 at; uniform vec2 uSize; varying vec2 u; varying float s;
-    void main() { u = position.xy * 2.0; s = at.w; vec4 c = viewMatrix * vec4(at.xyz, 1.0); c.xy += position.xy * uSize; gl_Position = projectionMatrix * c; }`;
+  // (MIRRORED: upside down in the water below, put where the look at it meets the water, so that the shore hides it rightly)
+  const FLAME_V = `attribute vec4 at; attribute float big; uniform vec2 uSize; varying vec2 u; varying float s;
+    #ifdef MIRRORED
+      uniform float uWater, uTime; varying vec3 vQ;
+      void main() {
+        u = position.xy * vec2(2.0, -2.0); s = at.w; vec4 c = viewMatrix * vec4(at.x + 0.10 * sin(uTime * 1.7 + s * 30.0), 2.0 * uWater - at.y, at.z, 1.0); c.xy += position.xy * uSize * big * vec2(1.0, 1.7);
+        vec3 m = transpose(mat3(viewMatrix)) * (c.xyz - viewMatrix[3].xyz); vQ = mix(cameraPosition, m, (cameraPosition.y - uWater) / max(cameraPosition.y - m.y, 1e-3));
+        gl_Position = projectionMatrix * viewMatrix * vec4(vQ, 1.0); gl_Position.z -= 2e-4 * gl_Position.w;
+      }
+    #else
+      void main() { u = position.xy * 2.0; s = at.w; vec4 c = viewMatrix * vec4(at.xyz, 1.0); c.xy += position.xy * uSize * big; gl_Position = projectionMatrix * c; }
+    #endif`;
   const FLAME_F = `uniform float uTime, uCap; varying vec2 u; varying float s;
+    #ifdef MIRRORED
+      varying vec3 vQ; uniform vec4 uPool;
+    #endif
     void main() {
       vec2 p = u * vec2(0.75, 0.95); float y = p.y + 0.14, x = p.x + (sin(uTime * 9.0 + s * 40.0) * 0.012 + sin(uTime * 2.3 + s * 17.0) * 0.010) * smoothstep(0.0, 0.4, y);
       float h = clamp(y / (0.43 + 0.02 * sin(uTime * 6.1 + s * 23.0)), 0.0, 1.0), wide = 0.075 * sqrt(max(0.0, 1.0 - h)) * (0.55 + 1.92 * h * (1.0 - h)) * step(0.0, y);
-      float e = (1.0 - smoothstep(wide * 0.35, wide + 0.008, abs(x))) * smoothstep(0.97, 0.72, h);
+      float e = (1.0 - smoothstep(wide * 0.35, wide + 0.008, abs(x))) * smoothstep(0.97, 0.72, h) * smoothstep(-0.012, 0.004, y);
       vec3 c = mix(vec3(1.0, 0.30, 0.04), vec3(1.0, 0.66, 0.26), smoothstep(0.0, 1.0, e)) * e * mix(0.25, 1.7, smoothstep(0.02, 0.24, h));
       float g = (exp(-dot(p, p) * 9.0) * 0.030 + exp(-dot(p, p) * 60.0) * 0.12) * smoothstep(1.0, 0.4, length(u));
-      gl_FragColor = vec4((c + vec3(1.0, 0.45, 0.14) * g) * uCap, 1.0);${END}
+      c = (c + vec3(1.0, 0.45, 0.14) * g) * uCap;
+      #ifdef MIRRORED
+        c *= step(uPool.x, vQ.x) * step(vQ.x, uPool.y) * step(uPool.z, vQ.z) * step(vQ.z, uPool.w) * (0.45 + 0.25 * sin(vQ.z * 3.0 + uTime * 2.0 + vQ.x * 2.0));
+      #endif
+      gl_FragColor = vec4(c, 1.0);${END}
     }`;
   // a wood fire: curtains of flame one behind another
   const FIRE_V = 'attribute float seed; varying vec2 u; varying float s; void main() { u = uv; s = seed; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -448,25 +608,88 @@ function ChacklateRooms(THREE, renderer, o) {
       uBMin: { value: V3(L.box[0]) }, uBMax: { value: V3(L.box[1]) }, uProbe: { value: V3(L.probe) }, uFlick: { value: 1 }, uTime: { value: 3.2 }, uCap: { value: 1 }, uEnvOn: { value: tex.env ? 1 : 0 }, uHaze: { value: L.haze || 0 },
       uTop: { value: L.tableY }, uOn: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
     };
-    const sidesOf = [], sight = new THREE.Frustum(), across = new THREE.Matrix4(), TABLE = 9;   // half the table, and a little
+    const sidesOf = [], underOf = [], ball = new THREE.Sphere(), spot = new THREE.Vector3(), sight = new THREE.Frustum(), across = new THREE.Matrix4(), TABLE = 9;   // half the table, and a little
     const add = (mesh, part, order) => { mesh.renderOrder = order || 0; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); partOf(part).add(mesh); return mesh; };
 
     // the open air: sky, far bank and river, drawn after all that stands before them
     function outside(F) {
-      const V4 = (a) => new THREE.Vector4(...a), u = Object.assign({
-        tS: { value: tex['sky-c'] }, tF0: { value: tex['bank-c'] }, tF1: { value: tex['sand-c'] }, tA: { value: tex['far-r'] }, uEye: { value: V3(F.eye) }, uSun: { value: V3(F.sun) }, uF0: { value: V3(F.bank) }, uF1: { value: V3(F.sand) }, uSky: { value: V4([F.low, F.bend, 0, F.glow]) },
-      }, U), D = press && press.kind === 'astc' ? { ASTC: 1 } : {};
-      const far = (ge, v, f, order, o) => { const mt = new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: D, vertexShader: v, fragmentShader: f }, o)), me = new THREE.Mesh(ge, mt); me.frustumCulled = false; add(me, '', order); own.push(ge, mt); return me; };
+      const V4 = (a) => new THREE.Vector4(...a), u = Object.assign({ tS: { value: tex['sky-c'] }, uEye: { value: V3(F.eye) }, uSun: { value: V3(F.sun) }, uSky: { value: V4([F.low, F.bend, F.warp || 0, F.glow]) }, uHalo: { value: V3(F.halo || [1, 0.72, 0.38]) } }, U);
+      const D = press && press.kind === 'astc' ? { ASTC: 1 } : {}, tan = (x) => Math.tan(x * Math.PI / 180);
+      const far = (ge, v, f, order, o, more) => { const mt = new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, u, more), defines: D, vertexShader: v, fragmentShader: f }, o)), me = new THREE.Mesh(ge, mt); me.frustumCulled = false; add(me, '', order); own.push(ge, mt); return me; };
       // blended, and still drawn with the solid things: sparks and smoke in front of them come later
       const over = { side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
       const patch = (nx, ny, at) => { const ge = new THREE.PlaneGeometry(1, 1, nx, ny), P = ge.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, ...at(P.getX(i) + 0.5, P.getY(i) + 0.5)); return ge; };
       const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
       far(tri, SKY_V, SKY_F, 3, { depthWrite: false });
-      const R = 620, [w1, a1, b1] = F.sand, tan = (x) => Math.tan(x * Math.PI / 180);
-      far(patch(40, 1, (x, y) => { const a = (x * 2 - 1) * w1 * Math.PI / 180; return [F.eye[0] + Math.sin(a) * R, F.eye[1] + R * tan(a1 + (b1 - a1) * y), F.eye[2] - Math.cos(a) * R]; }), PLAIN_V, SHEET_F, 3.2, Object.assign({ defines: Object.assign({ BEHIND: 1 }, D) }, over));
-      far(patch(32, 1, (x, y) => { const X = (x * 2 - 1) * 640, l = Math.hypot(X - F.eye[0], F.shore - F.eye[2]); return [X, y ? F.eye[1] + l * tan(F.bank[2]) : F.water - 1, F.shore]; }), PLAIN_V, SHEET_F, 3.4, over);
-      Object.assign(u, { tN: { value: tex['ripple-n'] }, uShore: { value: F.shore }, uDeep: { value: V3(F.deep) }, uGlitter: { value: V3(F.glitter) } });
-      far(patch(1, 1, (x, y) => [(x * 2 - 1) * 900, F.water, F.quay + (F.shore - 300 - F.quay) * y]), PLAIN_V, WATER_F, 2.5, { side: THREE.DoubleSide });
+      // the night: moon: { az, el, size, light, phase: where its light comes from (right, up, toward us); left out, it is full }, stars: how many
+      const compass = (az, el) => { const [a, e] = [az, el].map((x) => x * Math.PI / 180); return V3([Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]); }, moon = { value: F.moon ? compass(F.moon.az, F.moon.el) : V3([0, -1, 0]) };
+      if (F.moon) far(new THREE.PlaneGeometry(2, 2), MOON_V, MOON_F, 3.02, { defines: Object.assign({}, D, F.moon.phase ? { PHASE: 1 } : {}), depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, { uMoon: moon, uSize: { value: tan(F.moon.size) }, uLight: { value: V3(F.moon.light) }, uPhase: { value: V3(F.moon.phase || [0, 0, 1]).normalize() } });
+      if (F.stars) {
+        const ge = new THREE.BufferGeometry(), at = []; let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < F.stars; i++) { const y = 0.03 + 0.97 * r(), q = r() * Math.PI * 2, c = Math.sqrt(1 - y * y); at.push(Math.sin(q) * c, y, -Math.cos(q) * c, r()); }
+        ge.setAttribute('at', new THREE.BufferAttribute(new Float32Array(at), 4)); ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(F.stars * 3), 3));
+        const mt = new THREE.ShaderMaterial({ uniforms: Object.assign({}, u, { uMoon: moon, uDot: { value: Math.min(2, window.devicePixelRatio || 1) } }), defines: D, vertexShader: STARS_V, fragmentShader: STARS_F, depthWrite: false, transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }), me = new THREE.Points(ge, mt);
+        me.frustumCulled = false; add(me, '', 3.04); own.push(ge, mt);
+      }
+      // many alike, drawn at once: `list` of them, `parts` naming what stands in each
+      const many = (nx, ny, list, parts, v, f, order, more, under) => {
+        const g0 = patch(nx, ny, (x, y) => [x - 0.5, y, 0]), ge = new THREE.InstancedBufferGeometry(); ge.index = g0.index; ge.setAttribute('position', g0.attributes.position); let k = 0;
+        for (const [n, size] of parts) { const at = k; ge.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((b) => b.slice(at, at + size))), size)); k += size; }
+        far(ge, v, f, order, { side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: under || THREE.OneFactor }, Object.assign({ uTime: U.uTime }, more));
+      };
+      // beams: [from x, y, z, bearing, height, radians a second, phase, swing in bearing, in height, its speed, length, width at the lamp, at the end, r, g, b]
+      if (F.beams) many(1, 12, F.beams, [['from', 3], ['aim', 4], ['sway', 3], ['shape', 3], ['light', 3]], BEAM_V, BEAM_F, 3.05);
+      // jets: { hues: four colours, list: [from x, y, z, to x, y, z, rise, width, seed, how far along the round of colours] }
+      if (F.jets) many(1, 12, F.jets.list, [['from', 3], ['to', 3], ['way', 4]], JET_V, JET_F, 3.55, { uHue: { value: F.jets.hues.map(V3) } });
+      // Sheets, the farthest first: { c, a: its pictures, k: which colour of `a` (left out: it hides all behind it),
+      // f: [bearing from, to, height from, to] (a pair turned round shows the picture mirrored), af: the same for `a`
+      // where it differs, warp, on: [[distance, height], ...] a wall that goes round the eye, or z: a flat one that stands
+      // on `foot`; oval: [x, z, half as wide, half as deep], beyond which the rows [distance, height, 1] of `on` are measured;
+      // walls: [x left, x right, z at the end], the same with the two sides of a street and what closes it; canal: [x left,
+      // x right, z at the end], a trench down its middle, from whose edges rows with a 2 are measured. A fourth number is a
+      // part of the way there: [0, height, 2, 0.4] lies four tenths of the way to the trench's edge }.
+      // (Giza's pack names its two in an older way.)
+      const sheets = F.sheets || [['sand', 1], ['bank', 0]].map(([n, k]) => { const f = ([w, lo, hi]) => [-w, w, lo, hi], [, lo, hi] = F[n]; return Object.assign({ c: n + '-c', a: 'far-r', k, f: f(F[n]), af: f(F.bank) }, k ? { on: [[620, F.eye[1] + 620 * tan(lo)], [620, F.eye[1] + 620 * tan(hi)]] } : { z: F.shore, foot: F.water - 1 }); });
+      const worn = (s, n) => ({ ['tF' + n]: { value: tex[s.c] }, ['tA' + n]: { value: tex[s.a || s.c] }, ['uF' + n]: { value: V4(s.f) }, ['uA' + n]: { value: V4(s.af || s.f) }, ['uWarp' + n]: { value: s.warp || 0 }, ['uPick' + n]: { value: V4(s.k === undefined ? [0, 0, 0, 1] : s.k ? [0, 1, 0, 0] : [1, 0, 0, 0]) } });
+      const rims = [];
+      sheets.forEach((s, i) => {
+        const [l, r, , hi] = s.f, n = s.on ? s.on.length - 1 : 1;
+        const wall = ([l, r, z]) => (a) => { const dx = Math.sin(a), dz = -Math.cos(a); return Math.min(Math.abs((dx > 0 ? r - F.eye[0] : l - F.eye[0]) / (dx || 1e-4)), dz < -1e-4 ? (z - F.eye[2]) / dz : 1e5); }, bank = s.canal && wall(s.canal);
+        const rim = s.walls ? wall(s.walls) : (a) => { const [x, z, w, d] = s.oval, ex = (F.eye[0] - x) / w, ez = (F.eye[2] - z) / d, dx = Math.sin(a) / w, dz = -Math.cos(a) / d, k = dx * dx + dz * dz, b = ex * dx + ez * dz; return (Math.sqrt(b * b - k * (ex * ex + ez * ez - 1)) - b) / k; };
+        rims.push(rim);
+        const ge = s.on
+          ? patch(s.walls ? 96 : 40, n, (x, y) => { const a = (l + (r - l) * x) * Math.PI / 180, p = s.on[Math.round(y * n)], off = p[0] + (p[2] ? (p[2] > 1 ? bank : rim)(a) * (p[3] === undefined ? 1 : p[3]) : 0), d = Math.min(off, 580); return [F.eye[0] + Math.sin(a) * d, F.eye[1] + (p[1] - F.eye[1]) * d / off, F.eye[2] - Math.cos(a) * d]; })   // no farther than the camera sees (640)
+          : patch(32, 1, (x, y) => { const X = F.eye[0] + (x * 2 - 1) * (s.wide || 640), d = Math.hypot(X - F.eye[0], s.z - F.eye[2]); return [X, y ? F.eye[1] + d * tan(hi) : s.foot, s.z]; });
+        far(ge, PLAIN_V, SHEET_F, 3.1 + 0.4 * i / sheets.length, over, worn(s, ''));
+      });
+      // neon: { c, m: the sheet of signs, and when each of its spots is lit (NEON_F), glow, on: which of `sheets` they hang
+      // on, list: [x, y, z of a sign's middle, width, height, its place on the sheet of signs u, v, wide, high, how much of
+      // the sheet it rolls by at each step] }, all of them turned to +z, the farthest first
+      const under = THREE.OneMinusSrcAlphaFactor, signs = (n, more) => Object.assign({ tC: { value: tex[n.c] }, tM: { value: tex[n.m] }, uGlow: { value: n.glow }, uCap: U.uCap }, more);
+      if (F.neon) {
+        const N = F.neon, P = [], T = [], ix = [], nx = 8, ny = 4, rim = rims[N.on || 0], ge = new THREE.BufferGeometry();
+        for (const [x, y, z, w, h, a, b, da, db, roll] of N.list) {
+          const at = P.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const X = x + (i / nx - 0.5) * w - F.eye[0], Y = y + (0.5 - j / ny) * h - F.eye[1], Z = z - F.eye[2], k = Math.min(rim(Math.atan2(X, -Z)), 580) / Math.hypot(X, Z); P.push(F.eye[0] + X * k, F.eye[1] + Y * k, F.eye[2] + Z * k); T.push(a + i / nx * da, b + j / ny * db, roll || 0); }
+          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = at + j * (nx + 1) + i; ix.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); }
+        }
+        ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); ge.setAttribute('at', new THREE.BufferAttribute(new Float32Array(T), 3)); ge.setIndex(ix);
+        far(ge, NEON_V, NEON_F, 3.58, { side: THREE.DoubleSide, depthWrite: false }, signs(N));
+      }
+      // ships: { c, m, glow, list: [from bearing, height, to bearing, height (they pass behind the sheets), how many degrees
+      // long, height to length, seconds, where it starts 0..1, u, v, wide, high] }
+      if (F.ships) many(4, 1, F.ships.list, [['way', 4], ['gait', 4], ['cell', 4]], SHIP_V, SMALL_F, 3.07, signs(F.ships), under);
+      // traffic: { c, m, glow, road: [z where the lanes begin to swing out, z where they have, the street's height, z beyond
+      // which they are painted on the sheet that closes it], gate: what stands at its end, half as wide as it is far off,
+      // list: [x beyond the swing, x before it, z from, z to, seconds, where it starts 0..1, size, u, v, wide, high] }
+      if (F.traffic) many(1, 1, F.traffic.list, [['lane', 4], ['gait', 3], ['cell', 4]], CAR_V, '#define ROAD\n' + SMALL_F, 3.57, signs(F.traffic, { uRoad: { value: V4(F.traffic.road) }, uGate: { value: F.traffic.gate || 0 } }), under);
+      // water, which mirrors the sky and two of the sheets: the last, standing at `shore`, and the one behind it, `away` units
+      // off. Or a pool: [x from, to, z from, to]; it mirrors only sheet `mirrors`. calm: how much of the river's waves it has,
+      // grain: how much finer they are, beyond: how high a strip stands at its far end for the water that lies farther off than
+      // the camera sees, up to `end`
+      if (F.deep) {
+        const [near, back] = F.pool ? [sheets[F.mirrors || 0], sheets[F.mirrors || 0]] : [sheets[sheets.length - 1], sheets[Math.max(0, sheets.length - 2)]], [x0, x1, z0, z1] = F.pool || [-900, 900, F.shore - 300, F.quay];
+        far(patch(1, F.beyond ? 2 : 1, F.beyond ? (x, y) => [x0 + (x1 - x0) * x, F.water + (y > 0.6 ? F.beyond : 0), y < 0.4 ? z1 : z0] : (x, y) => [x0 + (x1 - x0) * x, F.water, z1 + (z0 - z1) * y]), PLAIN_V, (F.pool ? '#define ONE\n' : '') + (near.walls ? '#define WALLS\n' : '') + (F.beyond ? '#define BEYOND\n' : '') + WATER_F, 2.5, { side: THREE.DoubleSide }, Object.assign({ uLevel: { value: F.water }, uEnd: { value: F.end || 0 }, uAway: { value: F.away || 600 }, uWalls: { value: V3(near.walls || [0, 0, 0]) }, uCalm: { value: F.calm || 1 }, uGrain: { value: F.grain || 1 }, tN: { value: tex['ripple-n'] }, uShore: { value: F.shore || 0 }, uDeep: { value: V3(F.deep) }, uGlitter: { value: V3(F.glitter) } }, worn(near, '0'), worn(back, '1')));
+      }
       for (const b of H.birds || []) {
         const ge = new THREE.InstancedBufferGeometry(), wing = [0, 0, 0.30, 0, 0, -0.22, 0.85, 0, 0.02, 0.85, 0, -0.30, 1.75, 0, -0.42], P = [], ix = [];
         for (const q of [-1, 1]) { const at = P.length / 3; for (let i = 0; i < 15; i += 3) P.push(wing[i] * q, 0.02, wing[i + 2]); ix.push(at, at + 1, at + 3, at, at + 3, at + 2, at + 2, at + 3, at + 4); }
@@ -474,12 +697,13 @@ function ChacklateRooms(THREE, renderer, o) {
         ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P.map((x) => x * b.size)), 3)); ge.setIndex(ix);
         const list = []; for (let i = 0; i < b.n; i++) { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); list.push(Math.abs(k) * 3.0 * b.size + (i * 0.71 % 1) * 1.4, (i * 0.37 % 1) * 1.6, k * 2.7 * b.size + (i * 0.53 % 1) * 1.2, i * 0.137 % 1 * 0.2); }
         ge.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
-        const me = far(ge, BIRD_V, BIRD_F, 3.6, { side: THREE.DoubleSide }); me.material.uniforms = Object.assign({ uFrom: { value: V3(b.from) }, uGo: { value: V3(b.go) }, uSpan: { value: b.span }, uTint: { value: V3(b.tint) } }, U);
+        far(ge, BIRD_V, BIRD_F, 3.6, { side: THREE.DoubleSide }, { uFrom: { value: V3(b.from) }, uGo: { value: V3(b.go) }, uSpan: { value: b.span }, uTint: { value: V3(b.tint) } });
       }
     }
-    // things that travel: boats on the river. { part, from, to, time (s, there), at (0..1, where they start), rock, mirror (height of the water that mirrors them) }
+    // things that travel: boats on the river. { part, from, to, time (s, there), at (0..1, where they start), rock, mirror (height of the water that mirrors them), back: to and fro; ring: round a middle, see travel(); swell: the share of the way in which it grows out of nothing and, at the end, goes again; over: it moves in the far picture: nothing painted there hides it }
     const moving = {}; for (const w of H.moves || []) moving[w.part] = w;
-    if (H.far) U.uWater = { value: H.far.water };
+    // (`mirrored`: parts that stand still by the water and are seen in it; `reach`: how deep down they are)
+    if (H.far) { U.uWater = { value: H.far.water }; U.uReach = { value: H.far.reach || 15 }; }
 
     for (const g of H.groups) {
       const a = d.geo, q = g.at, m = H.mats[g.mat] || {}, ge = new THREE.BufferGeometry();
@@ -494,31 +718,60 @@ function ChacklateRooms(THREE, renderer, o) {
       ge.boundingSphere = new THREE.Sphere(V3(g.ball), g.ball[3]);
       ge.boundingBox = new THREE.Box3(V3(g.span), V3(g.span.slice(3)));
       const me = new THREE.Mesh(ge, material(m, g, tex, U)); me.name = g.mat;
-      add(me, g.part, m.kind === 'view' ? 3 : 2);   // after the board and pieces, which hide some of it
-      if (!g.part && !g.pivot) sidesOf.push(me);
+      add(me, g.part, (moving[g.part] || {}).over ? 3.55 : m.kind === 'view' ? 3 : 2);   // after the board and pieces, which hide some of it
+      if (!g.part && !g.pivot) sidesOf.push(me); if (g.part === 'under') underOf.push(me);
       if (g.pivot && !moving[g.part]) { me.position.set(...g.pivot); me.matrixAutoUpdate = true; }
       own.push(ge, me.material);
-      if ((moving[g.part] || {}).mirror) { const im = new THREE.Mesh(ge, material(m, g, tex, U, true)); im.frustumCulled = false; add(im, g.part, 2.6); own.push(im.material); }
+      if ((moving[g.part] || {}).mirror || (H.mirrored || []).includes(g.part)) {
+        const im = new THREE.Mesh(ge, material(m, g, tex, U, true)), { center: c, radius } = ge.boundingSphere, at = moving[g.part] ? moving[g.part].from : g.pivot || [0, 0, 0];
+        im.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, 2 * (H.far.water - at[1]) - c.y, c.z), radius * 1.05);   // where the water shows it, and a little for its bobbing
+        add(im, g.part, 2.6); own.push(im.material);
+      }
     }
     d.geo = null;
     if (H.far) outside(H.far);
 
-    // candles: [x, y, z, the part they stand on]
+    // candles: [x, y, z, the part they stand on, 1 if the pool shows them again, how many times as big as a candle's flame]
     const byPart = {}; for (const f of H.flames || []) (byPart[f[3] || ''] = byPart[f[3] || ''] || []).push(f);
     const flameM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uCap: U.uCap, uSize: { value: new THREE.Vector2(1.2, 1.45) } }, vertexShader: FLAME_V, fragmentShader: FLAME_F });
     const card = new THREE.PlaneGeometry(1, 1); own.push(flameM, card);
     for (const p of Object.keys(byPart)) {
       const ge = new THREE.InstancedBufferGeometry(); ge.index = card.index; ge.setAttribute('position', card.attributes.position);
-      ge.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(byPart[p].flatMap((f, i) => [f[0], f[1], f[2], (i * 0.37) % 1])), 4));
+      const lit = (g3, list) => { g3.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((f, i) => [f[0], f[1] + 0.107 * ((f[5] || 1) - 1), f[2], (i * 0.37) % 1])), 4)); g3.setAttribute('big', new THREE.InstancedBufferAttribute(new Float32Array(list.map((f) => f[5] || 1)), 1)); };
+      lit(ge, byPart[p]);
       const me = new THREE.Mesh(ge, flameM); me.frustumCulled = false; add(me, p, 5); reflect.push(me); own.push(ge);
+      const wet = H.far && H.far.pool ? byPart[p].filter((f) => f[4]) : []; if (!wet.length) continue;
+      const g2 = new THREE.InstancedBufferGeometry(); g2.index = card.index; g2.setAttribute('position', card.attributes.position); lit(g2, wet);
+      const mm = flameM.clone(); mm.defines = { MIRRORED: 1 }; Object.assign(mm.uniforms, { uTime: U.uTime, uCap: U.uCap, uWater: U.uWater, uPool: { value: new THREE.Vector4(...H.far.pool) } });
+      const im = new THREE.Mesh(g2, mm); im.frustumCulled = false; add(im, p, 2.7); own.push(g2, mm);
     }
-    // fires: { at, w, h, n sheets of flame, deep: one behind another over this depth, or round: crossed }
+    // halos: [x, y, z, reach, r, g, b, the part they belong to]
+    const glows = {}; for (const h of H.halos || []) (glows[h[7] || ''] = glows[h[7] || ''] || []).push(h);
+    const haloM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uCap: U.uCap }, vertexShader: HALO_V, fragmentShader: HALO_F }); own.push(haloM);
+    for (const p of Object.keys(glows)) {
+      const ge = new THREE.InstancedBufferGeometry(), l = glows[p];
+      ge.index = card.index; ge.setAttribute('position', card.attributes.position); ge.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap((h) => h.slice(0, 4))), 4)); ge.setAttribute('tint', new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap((h) => h.slice(4, 7))), 3));
+      const me = new THREE.Mesh(ge, haloM); me.frustumCulled = false; add(me, p, 5.2); own.push(ge);
+    }
+    if (H.snow) {
+      const f = H.snow, [x0, x1, y0, y1, z0, z1] = f.box, ge = new THREE.InstancedBufferGeometry(), at = new Float32Array(f.n * 4); for (let i = 0; i < f.n; i++) at.set([i * 0.8191725134 % 1, i * 0.6710436067 % 1, i * 0.5497004779 % 1, i * 0.6180339887 % 1], i * 4);
+      ge.index = card.index; ge.setAttribute('position', card.attributes.position); ge.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4));
+      const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: SNOW_V, fragmentShader: SNOW_F, uniforms: { uTime: U.uTime, uLo: { value: V3([x0, y0, z0]) }, uSpan: { value: V3([x1 - x0, y1 - y0, z1 - z0]) }, uWind: { value: V3([f.wind[0], -f.fall, f.wind[1]]) }, uSize: { value: f.size }, uLight: { value: V3(f.light) } } });
+      const me = new THREE.Mesh(ge, mt); me.frustumCulled = false; add(me, '', 3.7); own.push(ge, mt);
+    }
+    // fires: { at, w, h, n sheets of flame, deep: one behind another over this depth, or round: crossed; a single sheet faces the table, part }.
+    // All that stand on one part are one mesh: a great many cost no more than one.
     const fireM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: U.uTime, uCap: U.uCap }, vertexShader: FIRE_V, fragmentShader: FIRE_F }); own.push(fireM);
-    for (const f of H.fires || []) for (let i = 0; i < f.n; i++) {
-      const s = 1 - 0.08 * ((i * 2) % 3), ge = new THREE.PlaneGeometry(f.w * s, f.h * s); ge.setAttribute('seed', new THREE.BufferAttribute(new Float32Array(4).fill((f.at[0] * 0.13 + i * 0.29 + 1) % 1), 1));
-      const me = new THREE.Mesh(ge, fireM);
-      if (f.round) { me.position.set(f.at[0], f.at[1] + f.h * s / 2, f.at[2]); me.rotation.y = i * Math.PI / f.n + 0.2; } else me.position.set(f.at[0], f.at[1] + f.h * s / 2, f.at[2] - i * f.deep / Math.max(1, f.n - 1));
-      add(me, f.part, 4 + i * 0.01); reflect.push(me); own.push(ge);
+    const burning = {}; for (const f of H.fires || []) for (let i = 0; i < f.n; i++) (burning[f.part || ''] = burning[f.part || ''] || []).push([f, i]);
+    for (const p of Object.keys(burning)) {
+      const P = [], T = [], S = [], ix = [];
+      burning[p].sort((a, b) => a[1] - b[1]).forEach(([f, i], k) => {
+        const [x, y, z] = f.at, s = 1 - 0.08 * ((i * 2) % 3), w = f.w * s / 2, turn = f.round ? i * Math.PI / f.n + 0.2 : f.n === 1 ? Math.atan2(-x, -z) : 0, c = Math.cos(turn) * w, d = -Math.sin(turn) * w, back = f.round || f.n === 1 ? 0 : -i * f.deep / (f.n - 1);
+        for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x + a * c, y + b * f.h * s, z + a * d + back); T.push((a + 1) / 2, b); S.push((x * 0.13 + i * 0.29 + 1) % 1); }
+        ix.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+      });
+      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); ge.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(T), 2)); ge.setAttribute('seed', new THREE.BufferAttribute(new Float32Array(S), 1)); ge.setIndex(ix); ge.computeBoundingSphere();
+      const me = new THREE.Mesh(ge, fireM); add(me, p, 4); reflect.push(me); own.push(ge);
     }
 
     if ((H.steam || []).length) {
@@ -553,10 +806,15 @@ function ChacklateRooms(THREE, renderer, o) {
     function travel(t) {
       for (const w of H.moves || []) {
         const p = parts[w.part]; if (!p) continue;
-        const k = (t / w.time + w.at) % 1; p.position.set(...w.from.map((x, i) => x + (w.to[i] - x) * k)); p.position.y += Math.sin(t * 0.8 + w.at * 20) * (w.bob || 0); p.rotation.set(Math.sin(t * 0.62 + w.at * 9) * (w.rock || 0), 0, Math.sin(t * 0.47 + w.at * 13) * (w.rock || 0) * 0.5);
+        if (w.ring) {      // round and round: { at: [x, y, z], r: [half as wide, half as deep], lean (inwards), spin (s for a turn of its own, as in a waltz) }
+          const a = (t / w.time + w.at) * Math.PI * 2, [x, y, z] = w.ring.at, [rx, rz] = w.ring.r, d = Math.sign(w.time);
+          p.position.set(x + Math.cos(a) * rx, y + Math.sin(t * 2.1 + w.at * 20) * (w.bob || 0), z + Math.sin(a) * rz); p.rotation.set(0, Math.atan2(-Math.sin(a) * rx * d, Math.cos(a) * rz * d) + (w.ring.spin ? t / w.ring.spin * Math.PI * 2 : 0), (w.ring.lean || 0) * d, 'YXZ'); continue;
+        }
+        const q = (t / w.time + w.at) % 1, k = w.back ? 0.5 - 0.5 * Math.cos(q * Math.PI * 2) : q; p.position.set(...w.from.map((x, i) => x + (w.to[i] - x) * k)); p.position.y += Math.sin(t * 0.8 + w.at * 20) * (w.bob || 0); if (w.swell) p.scale.setScalar(Math.max(1e-3, Math.min(1, q / w.swell, (1 - q) / w.swell))); p.rotation.set(Math.sin(t * 0.62 + w.at * 9) * (w.rock || 0), 0, Math.sin(t * 0.47 + w.at * 13) * (w.rock || 0) * 0.5);
       }
     }
     travel(U.uTime.value);
+    const asideOf = (L.aside || []).map((n) => ({ part: parts[n], box: H.groups.filter((g) => g.part === n).reduce((b, g) => b.union(new THREE.Box3(V3(g.span), V3(g.span.slice(3)))), new THREE.Box3()).expandByScalar(1) }));   // (and room for its flames)
     return {
       group: grp, parts, finished: true, uniforms: U, textures: Object.keys(tex).filter((n) => n !== 'envtable').map((n) => tex[n]), def, flames: [], reflect, environment, live: true,
       floorY: L.floorY, tableY: L.tableY, chandelier: parts.chand || null, chandelierY: L.chandelierY || 7.8, vista: !!L.vista, outdoor: !!L.outdoor, bounds: L.bounds, card: L.card || null,
@@ -565,12 +823,28 @@ function ChacklateRooms(THREE, renderer, o) {
       // whole wall's ball always reaches into the view.) In the open air an upright phone's Home stands
       // far outside: whatever lies wholly between it and the table steps aside. With no camera
       // everything is shown again.
-      cull(camera) {
+      cull(camera, free) {
         if (camera) sight.setFromProjectionMatrix(across.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
         const c = camera && camera.position, between = (eye, lo, hi) => (lo > TABLE ? eye > lo : hi < -TABLE && eye < hi);
         for (const me of sidesOf) {
           const b = me.geometry.boundingBox;
           me.visible = !camera || (sight.intersectsBox(b) && !(L.outdoor && (between(c.x, b.min.x, b.max.x) || between(c.z, b.min.z, b.max.z))));
+        }
+        // Pillars, hanging lamps, the wall of an arbour (the parts named in `look.aside`) step aside when they stand
+        // between the table and an eye that circles it, wholly on its side. The free camera walks among them and sees them.
+        for (const { part, box: b } of asideOf) {
+          const r = c ? Math.hypot(c.x, c.z) || 1 : 1, near = c ? Math.min(b.min.x * c.x, b.max.x * c.x) / r + Math.min(b.min.z * c.z, b.max.z * c.z) / r : 0;
+          part.visible = !camera || (sight.intersectsBox(b) && (free || near < TABLE || near > r));
+        }
+        // What carries the table (the part called `under`) is seen only through the side of it that is turned to the
+        // eye, and from the seat or Home that side lies below the picture: `under` is the top's radius.
+        if (underOf.length) {
+          let seen = !camera; const R = L.under, n = 40, H = L.tableY - L.floorY;
+          for (let i = 0; i < n && !seen; i++) {
+            const x = Math.cos(i / n * Math.PI * 2), z = Math.sin(i / n * Math.PI * 2); if (c.x * x + c.z * z < R) continue;
+            for (let k = 1; k < 6 && !seen; k += 2) seen = sight.intersectsSphere(ball.set(spot.set(x * R, L.floorY + H * k / 6, z * R), 1.05));
+          }
+          for (const me of underOf) me.visible = seen;
         }
       },
       // what the game stands on the table: { x, z, w, d, h, turn }, four at the most
@@ -592,7 +866,9 @@ function ChacklateRooms(THREE, renderer, o) {
   function material(m, g, tex, U, mirrored) {
     const u = Object.assign({ uB0: { value: new THREE.Vector3(g.box[0], g.box[1], g.box[2]) }, uB1: { value: new THREE.Vector3(g.box[3], g.box[4], g.box[5]) }, uUv: { value: new THREE.Vector4(g.uv[2], g.uv[3], g.uv[0], g.uv[1]) }, uTk: { value: g.tk } }, U);
     const D = g.map ? { LMAP: 1 } : {};
-    if (m.kind === 'pane') u.uGlow = { value: new THREE.Vector3(...(m.glow || [1, 1, 1])) };
+    if (m.kind === 'pane') { u.uGlow = { value: new THREE.Vector3(...(m.glow || [1, 1, 1])) }; if (m.frost) { D.FROST = 1; u.tC = { value: tex[m.c] || null }; u.uFrost = { value: new THREE.Vector3(...m.frost) }; } }      // frost: the light its picture `c` adds, black where the glass is clear
+    if (m.stain) D.STAIN = 1;
+    if (m.kind === 'crystal') u.uSplit = { value: m.split === undefined ? 0.04 : m.split };      // how far it splits the light into its colours: cut crystal much, a drinking glass hardly
     if (m.kind === 'crystal' || m.kind === 'pane') {
       return new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: m.kind === 'pane' ? FRAG_PANE : FRAG_CRYSTAL }, m.kind === 'pane' ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : {}));
     }
