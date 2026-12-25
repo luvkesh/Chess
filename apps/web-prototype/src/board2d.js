@@ -67,14 +67,31 @@ function ChacklateBoard2D(host, options) {
     }
     drawArrows();
   }
+  // Same look as the 3D table's arrows: the coach's warm amber (green and red in calmer tones),
+  // a dark rim, a ring round the piece that moves and a knight's path that turns on a curve.
+  const TONE = { '#2fd8ff': '#f2a93b', '#3ee07a': '#3fbf6f', '#ff4a40': '#e4524a' };
   function drawArrows() {
     const pt = (sq) => { const f = sq & 7, r = sq >> 3; return side === 'white' ? [f + 0.5, 7 - r + 0.5] : [7 - f + 0.5, r + 0.5]; };
-    svg.innerHTML = arrows.map((a, i) => {
-      const [x0, y0] = pt(a.from), [x1, y1] = pt(a.to), col = a.color || '#2fd8ff';
-      const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
-      const ex = x1 - ux * 0.32, ey = y1 - uy * 0.32, w = 0.13 * (a.width || 1);
-      return '<g opacity="' + (a.alpha || 0.9) + '"><line x1="' + (x0 + ux * 0.2) + '" y1="' + (y0 + uy * 0.2) + '" x2="' + ex + '" y2="' + ey + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>' +
-        '<polygon points="' + x1 + ',' + y1 + ' ' + (ex - uy * 0.22) + ',' + (ey + ux * 0.22) + ' ' + (ex + uy * 0.22) + ',' + (ey - ux * 0.22) + '" fill="' + col + '"/></g>';
+    const n = (v) => +v.toFixed(3);
+    svg.innerHTML = arrows.map((a) => {
+      const [x0, y0] = pt(a.from), [x1, y1] = pt(a.to), raw = (a.color || '#2fd8ff').toLowerCase(), col = TONE[raw] || raw, w = 0.13 * (a.width || 1);
+      const df = Math.abs((a.from & 7) - (a.to & 7)), dr = Math.abs((a.from >> 3) - (a.to >> 3));
+      const c = df * dr === 2 ? (df > dr ? [x1, y0] : [x0, y1]) : null;
+      const first = c || [x1, y1];
+      let dx = first[0] - x0, dy = first[1] - y0, l = Math.hypot(dx, dy) || 1;
+      const sx = x0 + dx / l * 0.36, sy = y0 + dy / l * 0.36;
+      const from = c || [x0, y0];
+      dx = x1 - from[0]; dy = y1 - from[1]; l = Math.hypot(dx, dy) || 1;
+      const ux = dx / l, uy = dy / l, ex = x1 - ux * 0.44, ey = y1 - uy * 0.44, tx = x1 - ux * 0.1, ty = y1 - uy * 0.1;
+      const d = 'M' + n(sx) + ' ' + n(sy) + (c ? ' L' + n(c[0] - (c[0] - x0) * 0.42 / Math.max(1e-6, Math.hypot(c[0] - x0, c[1] - y0))) + ' ' + n(c[1] - (c[1] - y0) * 0.42 / Math.max(1e-6, Math.hypot(c[0] - x0, c[1] - y0))) +
+        ' Q' + n(c[0]) + ' ' + n(c[1]) + ' ' + n(c[0] + ux * 0.42) + ' ' + n(c[1] + uy * 0.42) : '') + ' L' + n(ex) + ' ' + n(ey);
+      const head = n(tx) + ',' + n(ty) + ' ' + n(ex - uy * 0.27) + ',' + n(ey + ux * 0.27) + ' ' + n(ex + uy * 0.27) + ',' + n(ey - ux * 0.27);
+      const rim = 'stroke="#1a0d04" stroke-opacity="0.55" stroke-linejoin="round" stroke-linecap="round"';
+      return '<g opacity="' + (a.alpha || 0.94) + '">' +
+        '<circle cx="' + x0 + '" cy="' + y0 + '" r="0.34" fill="none" ' + rim + ' stroke-width="0.08"/>' +
+        '<path d="' + d + '" fill="none" ' + rim + ' stroke-width="' + n(w + 0.05) + '"/><polygon points="' + head + '" fill="#1a0d04" fill-opacity="0.55" ' + rim + ' stroke-width="0.05"/>' +
+        '<circle cx="' + x0 + '" cy="' + y0 + '" r="0.34" fill="none" stroke="' + col + '" stroke-width="0.04"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + n(w) + '" stroke-linecap="round" stroke-linejoin="round"/><polygon points="' + head + '" fill="' + col + '"/></g>';
     }).join('');
   }
   // The board sits in the room the menus leave, as big as fits.
