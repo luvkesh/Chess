@@ -547,18 +547,6 @@
   "voice": "am_puck,am_liam",
   "text": "Dark meteorite that fell from space, next to frosty ice. A glowing blue line runs round the frame."
  },
- "board.stargrid.v1": {
-  "voice": "am_puck,am_liam",
-  "text": "Shiny steel squares from a starship floor, with a blue light glowing all round the frame."
- },
- "board.sunbrick.v1": {
-  "voice": "am_puck,am_liam",
-  "text": "Creamy sunstone and warm red brick, like a path to a castle. It's a storybook board!"
- },
- "board.moonslate.v1": {
-  "voice": "am_puck,am_liam",
-  "text": "Pale moonstone with golden veins, next to cool grey slate. The old oak frame is carved with knots."
- },
  "board.mirage.v1": {
   "voice": "am_puck,am_liam",
   "text": "Pearly white and night-dark sand, sealed under glass with a gold rim. It sparkles like the desert at night."
@@ -647,18 +635,6 @@
   "voice": "am_puck,am_liam",
   "text": "An icy moon of Saturn, with a rocket waiting on its pad. Look up, the rings fill the whole sky!"
  },
- "room.starbridge.v1": {
-  "voice": "am_puck,am_liam",
-  "text": "The deck of a starship, high above a blue planet. Look, two fleets are flying past!"
- },
- "room.skyisles.v1": {
-  "voice": "am_puck,am_liam",
-  "text": "You're on an island floating in the clouds! Wave to the castle, and keep an eye on that dark tower."
- },
- "room.twinrealms.v1": {
-  "voice": "am_puck,am_liam",
-  "text": "Elves on one side, orcs on the other, and you right in the middle! Can you see the waterfall and the glowing fortress?"
- },
  "room.burj.v1": {
   "voice": "am_puck,am_liam",
   "text": "The very top of the Burj Khalifa, the tallest building in the world. We're above the clouds!"
@@ -678,6 +654,30 @@
  "room.longhouse.v1": {
   "voice": "am_puck,am_liam",
   "text": "The dragon gate of a great Viking hall, just as the sun comes up. The torches are still burning!"
+ },
+ "board.stargrid.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Shiny steel squares from a starship floor, with a blue light glowing all round the frame."
+ },
+ "board.sunbrick.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Creamy sunstone and warm red brick, like a path to a castle. It's a storybook board!"
+ },
+ "board.moonslate.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Pale moonstone with golden veins, next to cool grey slate. The old oak frame is carved with knots."
+ },
+ "room.starbridge.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "The deck of a starship, high above a blue planet. Look, two fleets are flying past!"
+ },
+ "room.skyisles.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "You're on an island floating in the clouds! Wave to the castle, and keep an eye on that dark tower."
+ },
+ "room.twinrealms.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Elves on one side, orcs on the other, and you right in the middle! Can you see the waterfall and the glowing fortress?"
  },
  "board.nero.v1": {
   "voice": "am_puck,am_liam",
@@ -758,5 +758,73 @@
  "room.citadel.v1": {
   "voice": "am_puck,am_liam",
   "text": "An island floating in the sky, with waterfalls all around. Look at the ring of light ahead!"
+ },
+ "frame.lapis.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "A ring of deep lapis blue and gold, very pharaoh and very you!"
+ },
+ "trail.ripple.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Soft ripples, like a pebble in the Nile, follow every move. So calm!"
+ },
+ "clock.lapis.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "A night-blue clock with gold numbers, like the stars painted on a tomb ceiling."
+ },
+ "capture.sand-burst.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Whoosh! A gust of golden sand carries the taken piece away."
+ },
+ "trail.scarab.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Gold and turquoise sparks hop behind your pieces, like a jewelled scarab."
+ },
+ "frame.papyrus.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Pale papyrus gold with a reed-green edge, ancient but stylish."
+ },
+ "capture.starfall.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "The taken piece shoots up into the night sky and bursts into blue and gold stars!"
+ },
+ "clock.sandstone.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Warm sandstone with sun-gold numbers, built to last a few thousand years."
+ },
+ "trail.nile-stars.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Tiny stars drift down behind every move, like a clear night over the river."
+ },
+ "victory.desert-wind.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "You won! A warm desert wind sweeps golden sand across the whole table."
+ },
+ "victory.nile-fireworks.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Blue and gold fireworks over the river at night. What a way to win!"
+ },
+ "capture.lotus.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "A blue lotus opens right where the piece was taken. Beautiful and a bit sneaky."
+ },
+ "trail.lotus.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Blue lotus petals rise and float away behind your pieces. Lovely!"
+ },
+ "victory.lotus.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "A shower of lotus petals falls over the board when you win. Take a bow!"
+ },
+ "frame.pharaoh.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Polished gold with lapis and carnelian, fit for a pharaoh, so fit for you!"
+ },
+ "capture.sandstorm.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "A spinning sandstorm swallows the taken piece, gone just like that!"
+ },
+ "victory.sandstorm.v1": {
+  "voice": "am_puck,am_liam",
+  "text": "Win, and a great sandstorm whirls round the table. Dramatic, absolutely!"
  }
 }

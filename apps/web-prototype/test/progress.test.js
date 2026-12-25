@@ -732,3 +732,52 @@ console.log('progress ok');
   assert.deepStrictEqual(back.stars, s.stars); assert.deepStrictEqual(back.trophies, s.trophies);
   console.log('stars ok');
 }
+
+// Wave 3: the streak road and calendar, the weekly chest, tiered and hidden badges.
+{
+  const PM = ChacklateProgress(catalog, { missions });
+  const s = PM.fresh();
+  const at = (d) => Date.parse('2026-11-' + String(d).padStart(2, '0') + 'T12:00:00');
+  let coins3 = 0;
+  for (let d = 1; d <= 14; d++) {
+    const r = PM.gameFinished(s, { mode: 'ai', level: 0, lost: true, plies: 10, sans: [] }, at(d));
+    if (d === 3) { assert.strictEqual(r.streakMilestone.n, 3); coins3 = r.coins; }
+    if (d === 4) assert(!r.streakMilestone);
+    if (d === 14) assert.strictEqual(r.streakMilestone.n, 14);
+  }
+  assert(coins3 >= 30, 'the 3-day milestone pays coins');
+  for (const id of ['streak-3', 'streak-7', 'streak-14', 'games-10']) assert(s.achievements[id], id);
+  assert(!s.achievements['streak-30']);
+  assert.strictEqual(PM.nextStreak(s).n, 30);
+  assert.strictEqual(s.played.length, 14);
+  const cal = PM.streakCalendar(s, at(14), 4);
+  assert.strictEqual(cal.length, 28); assert.strictEqual(cal.filter((c) => c.played).length, 14);
+  assert.strictEqual(cal.filter((c) => c.today).length, 1);
+  assert.strictEqual(new Date(cal[0].date + 'T12:00').getDay(), 1, 'calendar starts on a Monday');
+  // weekly chest: every mission done on 5 days of one week (Mon 2 Nov .. Sun 8 Nov 2026)
+  const w = PM.fresh();
+  let opened = 0;
+  for (let d = 2; d <= 8; d++) {
+    const ms = PM.missionList(w, at(d));
+    const out = { xp: 0, coins: 0, levelUp: 0, achievements: [], unlocked: [], missions: [] };
+    if (d === 4 || d === 7) continue;   // two days off
+    w.missions.list.forEach((r) => { r.n = 99; r.done = true; });
+    w.missions.bonus = false;
+    const r = PM.gameFinished(w, { mode: 'ai', level: 0, won: true, plies: 10, sans: [] }, at(d));
+    if (r.weekly) opened++;
+    void ms; void out;
+  }
+  // the bonus fires through track(): set missions done manually above, the next tracked event closes the day
+  const wk = PM.weekOf(w, at(8));
+  assert.strictEqual(wk.days.length, 5); assert(wk.open); assert.strictEqual(opened, 1);
+  assert.strictEqual(PM.weekOf(w, at(9)).days.length, 0, 'a new week starts empty');
+  // hidden badges
+  const h = PM.fresh();
+  PM.gameFinished(h, { mode: 'ai', level: 1, won: true, reason: 'checkmate', plies: 41, firstIsMine: true, sans: ['e4', 'e5', 'f8=N', 'a6', 'exf7#'].concat(Array(36).fill('x')).slice(0, 40).concat(['exf7#']) }, Date.parse('2026-11-03T02:30:00'));
+  for (const id of ['pawn-mate', 'under-promote', 'night-owl']) assert(h.achievements[id], id);
+  assert(PM.ACHIEVEMENTS.filter((a) => a.secret).length >= 6);
+  assert(PM.ACHIEVEMENTS.filter((a) => a.tier === 3).length >= 5);
+  const m = PM.migrate(JSON.parse(JSON.stringify(s)));
+  assert.deepStrictEqual(m.played, s.played); assert.strictEqual(m.streak.best, 14);
+  console.log('wave 3 ok');
+}

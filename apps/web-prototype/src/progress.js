@@ -94,8 +94,29 @@ function ChacklateProgress(catalog, extras) {
     { id: 'quick-mate', name: 'Swift and sweet', desc: 'Win by checkmate in under 25 moves.', xp: 40 },
     { id: 'streak-3', name: 'Habit forming', desc: 'Play on three days in a row.', xp: 30 },
     { id: 'streak-7', name: 'Week of chess', desc: 'Play on seven days in a row.', xp: 70 },
-    { id: 'puzzles-10', name: 'Puzzle solver', desc: 'Solve 10 puzzles.', xp: 30 },
-    { id: 'puzzles-50', name: 'Puzzle addict', desc: 'Solve 50 puzzles.', xp: 80 },
+    { id: 'streak-14', name: 'Fortnight of focus', desc: 'Play on 14 days in a row.', xp: 120, tier: 1 },
+    { id: 'streak-30', name: 'Month of moves', desc: 'Play on 30 days in a row.', xp: 250, tier: 2 },
+    { id: 'streak-60', name: 'Iron habit', desc: 'Play on 60 days in a row.', xp: 400, tier: 2 },
+    { id: 'streak-100', name: 'Hundred days', desc: 'Play on 100 days in a row.', xp: 700, tier: 3 },
+    { id: 'games-10', name: 'Regular', desc: 'Finish 10 games.', xp: 30, tier: 1 },
+    { id: 'games-50', name: 'Seasoned', desc: 'Finish 50 games.', xp: 100, tier: 2 },
+    { id: 'games-200', name: 'Veteran', desc: 'Finish 200 games.', xp: 300, tier: 3 },
+    { id: 'wins-10', name: 'Winner', desc: 'Win 10 games.', xp: 50, tier: 1 },
+    { id: 'wins-50', name: 'Champion', desc: 'Win 50 games.', xp: 150, tier: 2 },
+    { id: 'wins-200', name: 'Conqueror', desc: 'Win 200 games.', xp: 400, tier: 3 },
+    { id: 'puzzles-10', name: 'Puzzle solver', desc: 'Solve 10 puzzles.', xp: 30, tier: 1 },
+    { id: 'puzzles-50', name: 'Puzzle addict', desc: 'Solve 50 puzzles.', xp: 80, tier: 2 },
+    { id: 'puzzles-200', name: 'Puzzle master', desc: 'Solve 200 puzzles.', xp: 250, tier: 3 },
+    { id: 'stars-10', name: 'Rising star', desc: 'Earn 10 stars against friends and champions.', xp: 60, tier: 1 },
+    { id: 'stars-30', name: 'Star collector', desc: 'Earn 30 stars against friends and champions.', xp: 150, tier: 2 },
+    { id: 'stars-all', name: 'Constellation', desc: 'Earn every star against friends and champions.', xp: 500, tier: 3 },
+    // Hidden until earned: the Profile shows only that a secret is there.
+    { id: 'pawn-mate', name: 'Humble hero', desc: 'Deliver checkmate with a pawn.', xp: 60, secret: true },
+    { id: 'under-promote', name: 'Not a queen', desc: 'Promote a pawn to a knight, bishop or rook.', xp: 40, secret: true },
+    { id: 'castle-mate', name: 'Castle crash', desc: 'Deliver checkmate by castling.', xp: 150, secret: true },
+    { id: 'night-owl', name: 'Night owl', desc: 'Finish a game between midnight and 5 in the morning.', xp: 30, secret: true },
+    { id: 'marathon', name: 'Marathon', desc: 'Finish a game of 100 moves or more.', xp: 60, secret: true },
+    { id: 'clean-sweep', name: 'Clean sweep', desc: 'Earn all three stars in a single game.', xp: 60, secret: true },
     { id: 'pstreak-10', name: 'On a roll', desc: 'Solve 10 puzzles in a row without a wrong move.', xp: 30 },
     { id: 'pstreak-25', name: 'Sharp eye', desc: 'Solve 25 puzzles in a row without a wrong move.', xp: 75 },
     { id: 'pstreak-50', name: 'Unstoppable', desc: 'Solve 50 puzzles in a row without a wrong move.', xp: 150 },
@@ -146,6 +167,8 @@ function ChacklateProgress(catalog, extras) {
       trainers: {},   // skill trainers: { id: { best, rounds, log: [{ d, s }] } }
       mates: {},      // checkmate in N puzzles: { N: { solved: [ids], log: [{ d, n, ok }] } }
       mistakes: [],   // moments from the player's own reviewed games, for Retry mistakes
+      played: [],     // days played, for the streak calendar (last PLAYED_KEEP)
+      week: { id: '', days: [], open: false },   // this week's chest: days with every mission done
       stars: {},      // three stars per animal friend and era champion: { 'friend:3': [1, 0, 1], 'champ:egypt': [...] }
       trophies: {},   // Golden Rematch wins: { era: date }
       perf: { r: 0, n: 0, games: [] },   // performance over time (see perfGame)
@@ -228,6 +251,9 @@ function ChacklateProgress(catalog, extras) {
     out.mistakes = arr(s.mistakes).slice(0, MISTAKES_KEPT);
     out.stars = {}; for (const [k, v] of Object.entries(obj(s.stars) ? s.stars : {})) if (Array.isArray(v)) out.stars[k] = [0, 1, 2].map((i) => (v[i] ? 1 : 0));
     out.trophies = o(s.trophies);
+    out.played = arr(s.played).filter((x) => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x)).slice(-PLAYED_KEEP);
+    out.week = obj(s.week) && typeof s.week.id === 'string' ? { id: s.week.id, days: arr(s.week.days).filter((x) => typeof x === 'string').slice(0, 7), open: !!s.week.open } : { id: '', days: [], open: false };
+    out.streak.best = Math.max(Math.floor(num(out.streak.best, 0, 0)), out.streak.count);
     out.perf = o(s.perf, d.perf);
     // a damaged entry (no time, no result, no rating) would draw NaN on the charts: it is dropped
     out.perf.games = objs(out.perf.games).filter((e) => Number.isFinite(e.t) && e.res in { w: 1, d: 1, l: 1 } && Number.isFinite(e.r) && e.r >= 100).slice(-PERF_KEEP);
@@ -344,6 +370,9 @@ function ChacklateProgress(catalog, extras) {
     out.bought = [...new Set([...theirs.bought, ...mine.bought])];
     out.kept = [...new Set([...(theirs.kept || []), ...(mine.kept || [])])];
     for (const k of ['lessons', 'achievements', 'granted', 'openings', 'dojo', 'trainers', 'variantLessons', 'trophies']) out[k] = Object.assign({}, theirs[k], mine[k]);
+    out.played = [...new Set([...(theirs.played || []), ...(mine.played || [])])].sort().slice(-PLAYED_KEEP);
+    if (mine.week && theirs.week && mine.week.id === theirs.week.id) out.week = { id: mine.week.id, days: [...new Set([...theirs.week.days, ...mine.week.days])], open: mine.week.open || theirs.week.open };
+    else if (mine.week && theirs.week && theirs.week.id > mine.week.id) out.week = theirs.week;
     // stars: every star either tab earned
     out.stars = Object.assign({}, theirs.stars);
     for (const [k, v] of Object.entries(mine.stars || {})) { const o2 = out.stars[k] || [0, 0, 0]; out.stars[k] = [0, 1, 2].map((i) => (v[i] || o2[i] ? 1 : 0)); }
@@ -443,7 +472,7 @@ function ChacklateProgress(catalog, extras) {
       rec.n = Math.min(def.goal, rec.n + n);
       if (rec.n >= def.goal) { rec.done = true; out.missions.push(def); grant(state, def.xp, out); earn(state, 'mission', COINS.mission.amount, { now }, out); }
     }
-    if (!ms.bonus && ms.list.length && ms.list.every((r) => r.done)) { ms.bonus = true; out.missionsAll = true; grant(state, MISSIONS.allDoneXp, out); earn(state, 'missions-all', COINS.mission.all, { times: 1, now }, out); }
+    if (!ms.bonus && ms.list.length && ms.list.every((r) => r.done)) { ms.bonus = true; out.missionsAll = true; grant(state, MISSIONS.allDoneXp, out); earn(state, 'missions-all', COINS.mission.all, { times: 1, now }, out); weekDay(state, now, out); }
   }
   function missionList(state, now, opts) {
     return ensureMissions(state, now, opts).list.map((r) => Object.assign({}, missionDef(r.id), r));
@@ -465,8 +494,55 @@ function ChacklateProgress(catalog, extras) {
     if (gap === 2 && shieldFree && state.streak.count > 0) { state.streak.shield = d; out.shieldUsed = true; }
     state.streak.count = gap === 1 || out.shieldUsed ? state.streak.count + 1 : 1;
     state.streak.last = d;
-    if (state.streak.count >= 3) achieve(state, 'streak-3', out);
-    if (state.streak.count >= 7) achieve(state, 'streak-7', out);
+    state.streak.best = Math.max(state.streak.best || 0, state.streak.count);
+    state.played = (state.played || []).filter((x) => x !== d).concat(d).slice(-PLAYED_KEEP);
+    const ms = STREAK_ROAD.find((r) => r.n === state.streak.count);
+    if (ms) {
+      // a milestone pays coins each time it is reached again (it takes real days); its badge once
+      out.streakMilestone = ms;
+      earn(state, 'streak', ms.coins, { now, times: 1 }, out);
+    }
+    for (const r of STREAK_ROAD) if (state.streak.count >= r.n) achieve(state, 'streak-' + r.n, out);
+  }
+  // The streak road: days in a row that bring coins (each time reached) and a badge (once).
+  const STREAK_ROAD = [{ n: 3, coins: 30 }, { n: 7, coins: 60 }, { n: 14, coins: 100 }, { n: 30, coins: 200 }, { n: 60, coins: 300 }, { n: 100, coins: 500 }];
+  const PLAYED_KEEP = 70;   // days kept for the streak calendar (ten weeks)
+  const nextStreak = (state) => STREAK_ROAD.find((r) => r.n > (state.streak.count || 0)) || null;
+  // The streak calendar: the last `weeks` weeks, Monday first, ending with this week.
+  function streakCalendar(state, now, weeks) {
+    const d0 = now ? new Date(now) : new Date();
+    const back = (d0.getDay() + 6) % 7 + 7 * ((weeks || 4) - 1);
+    const set = new Set(state.played || []), t = today(d0), days = [];
+    for (let k = -back; k < 7 - (d0.getDay() + 6) % 7 - 0; k++) {
+      const x = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + k), id = today(x);
+      days.push({ date: id, played: set.has(id), today: id === t, future: id > t });
+    }
+    return days;
+  }
+
+  // ------------------------------------------------------------ weekly chest
+  // Finish all of the day's missions on WEEK_GOAL days of a week (Monday to Sunday) to open the
+  // week's chest. The same chest for everyone: no random prizes.
+  const WEEK_GOAL = 5, WEEK_CHEST = { xp: 300, coins: 200 };
+  function weekId(now) {
+    const d = now ? new Date(now) : new Date();
+    return today(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
+  }
+  function weekOf(state, now) {
+    const id = weekId(now);
+    if (!state.week || state.week.id !== id) state.week = { id, days: [], open: false };
+    return { id, days: state.week.days.slice(), open: state.week.open, goal: WEEK_GOAL, chest: WEEK_CHEST };
+  }
+  function weekDay(state, now, out) {
+    weekOf(state, now);
+    const d = today(now ? new Date(now) : undefined);
+    if (!state.week.days.includes(d)) state.week.days.push(d);
+    if (!state.week.open && state.week.days.length >= WEEK_GOAL) {
+      state.week.open = true;
+      out.weekly = true;
+      grant(state, WEEK_CHEST.xp, out);
+      earn(state, 'weekly', WEEK_CHEST.coins, { now, times: 1 }, out);
+    }
   }
   function unlocksBetween(state, from, to) {
     // an item kept from the old road (or bought with coins) is not announced again
@@ -526,15 +602,32 @@ function ChacklateProgress(catalog, extras) {
     if (mine.includes('O-O-O') || mine.some((s) => s.startsWith('O-O-O'))) achieve(state, 'long-castle', out);
     if (mine.some((s) => s.includes('='))) achieve(state, 'promote', out);
     if (g.enPassant) achieve(state, 'en-passant', out);
+    if (mine.some((s) => /=[NBR]/.test(s))) achieve(state, 'under-promote', out);
     if (g.won && g.reason === 'checkmate' && !variant) {
       const last = (g.sans || [])[g.sans.length - 1] || '';
       if (last.startsWith('N')) achieve(state, 'knight-mate', out);
       if (g.plies < 50) achieve(state, 'quick-mate', out);
+      if (/^[a-h]/.test(last)) achieve(state, 'pawn-mate', out);
+      if (last.startsWith('O-O')) achieve(state, 'castle-mate', out);
+    }
+    if (g.plies >= 6) {
+      for (const n of [10, 50, 200]) if (state.stats.games >= n) achieve(state, 'games-' + n, out);
+      for (const n of [10, 50, 200]) if (state.stats.wins >= n) achieve(state, 'wins-' + n, out);
+      const hr = new Date(now || Date.now()).getHours();
+      if (hr < 5) achieve(state, 'night-owl', out);
+      if (g.plies >= 200) achieve(state, 'marathon', out);
     }
     state.history.unshift({ date: new Date(now || Date.now()).toISOString(), mode: g.mode, level: g.level, result: g.won ? 'win' : g.drawn ? 'draw' : g.lost ? 'loss' : '-', reason: g.reason, plies: g.plies, pgn: g.pgn || '', start: g.startFen, ucis: g.ucis || [], color: g.color, variant: variant || undefined });
     state.history = state.history.slice(0, 30);
     out.perf = variant ? null : perfGame(state, g, now);
-    if (g.mode === 'ai' && !variant && !g.dojo && !g.custom && g.won && g.plies >= 6) starsEarned(state, g, now, out);
+    if (g.mode === 'ai' && !variant && !g.dojo && !g.custom && g.won && g.plies >= 6) {
+      starsEarned(state, g, now, out);
+      const tot = starTotal(state);
+      if (tot >= 10) achieve(state, 'stars-10', out);
+      if (tot >= 30) achieve(state, 'stars-30', out);
+      if (STARS_MAX && tot >= STARS_MAX) achieve(state, 'stars-all', out);
+      if (out.stars && out.stars.got.length === 3) achieve(state, 'clean-sweep', out);
+    }
     touchStreak(state, now ? new Date(now) : undefined, out);
     return out;
   }
@@ -566,6 +659,7 @@ function ChacklateProgress(catalog, extras) {
     }
   }
   const goldenOpen = (state, era) => starsOf(state, 'champ:' + era).every(Boolean);
+  const STARS_MAX = 3 * (LEVEL_ACH.length + CAMPAIGN.eras.length);
   const starTotal = (state) => Object.values(state.stars || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
 
   // ------------------------------------------------------------ performance over time
@@ -717,6 +811,7 @@ function ChacklateProgress(catalog, extras) {
     if (solved && !again) grant(state, 8 + Math.max(0, Math.round((puzzle.rating - 800) / 100)), out);
     if (p.solved >= 10) achieve(state, 'puzzles-10', out);
     if (p.solved >= 50) achieve(state, 'puzzles-50', out);
+    if (p.solved >= 200) achieve(state, 'puzzles-200', out);
     // The solve streak: a puzzle solved first time (no wrong move, hint or shown solution) adds
     // one. A wrong move or a shown solution breaks it (puzzleMiss); a hint alone only holds it.
     if (solved) {
@@ -1094,7 +1189,7 @@ function ChacklateProgress(catalog, extras) {
   }
 
   return { SUITES, suiteOf, COIN_NAME, COIN_ONE, COINS, COIN_REACH, COIN_PRICE, earn, dailyBonus, coinPrice, coinOffer, buyWithCoins,
-    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, STAR_MOVES, STAR_XP, GOLDEN, starsOf, goldenOpen, starTotal, RANKS, rankAt, ROAD_END, STAR_EVERY, LEVEL_GIFT, levelGift, nextReward, winXp, fresh, migrate, mergeTabs, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
+    ACHIEVEMENTS, SEASONS, CAMPAIGN, levelFor, xpFor, STAR_MOVES, STAR_XP, GOLDEN, starsOf, goldenOpen, starTotal, STARS_MAX, STREAK_ROAD, nextStreak, streakCalendar, WEEK_GOAL, WEEK_CHEST, weekOf, RANKS, rankAt, ROAD_END, STAR_EVERY, LEVEL_GIFT, levelGift, nextReward, winXp, fresh, migrate, mergeTabs, gameFinished, puzzleFinished, puzzleRating, puzzleMiss, nextInSet, puzzleCopy, STREAK_MILESTONES, lessonFinished, mergeLessons, variantLessonFinished, openingFinished, dojoFinished, reviewFinished, isUnlocked, unlockText, equip, suiteMatches, equipped, item, dueReviews, reviewDone, personalLevel, today, placementResult, placementFinished, trainerFinished, trainerLog, mateLog, mistakesFound, mistakeRetried,
     setSeason, activeSeason, seasonInfo, SKILLS, SKILL_LINES, PRACTICE_FOR, FRIEND_RATING, perfGame, perfSkills, perfView, skillScores, perfOf, tierOf, hasPass, missionList, ensureMissions, eraOpen, journeyInfo, journeyStage, miniFinished, miniToday };
 }
 
