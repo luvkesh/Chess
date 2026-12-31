@@ -328,11 +328,11 @@ const mats = {}; for (const [n, [, d]] of Object.entries(DRAWN)) if (n !== 'ghos
 const pics = {}, colour = (n, o) => { pics[n + '-c'] = ON({ file: at('bs/' + n + '-c.png'), kind: 'colour' }, o); }, two = (n, k, o) => { pics[n + '-' + k] = ON({ file: at(`bs/${n}-${k}.png`), kind: 'two' }, o); };
 colour('marble', { tile: 1, q: 82, wide: 1024 }); two('marble', 'n', { tile: 1, q: 68, wide: 512 }); two('marble', 'r', { tile: 1, q: 72, wide: 256 });
 colour('art', { tile: 1, sharp: 8, q: 80 }); two('art', 'n', { tile: 1, sharp: 8, q: 74, wide: 1024 }); two('art', 'r', { tile: 1, q: 76, wide: 1024 });
-colour('table', { sharp: 8, q: 86 }); two('table', 'r', { q: 80, wide: 1024 }); colour('floor', { tile: 1, sharp: 8, q: 84 }); two('floor', 'n', { tile: 1, q: 70, wide: 512 }); two('floor', 'r', { tile: 1, q: 76, wide: 512 });
+colour('table', { sharp: 8, q: 86, wide: 1792 }); two('table', 'r', { q: 80, wide: 1024 }); colour('floor', { tile: 1, sharp: 8, q: 84 }); two('floor', 'n', { tile: 1, q: 70, wide: 512 }); two('floor', 'r', { tile: 1, q: 76, wide: 512 });
 colour('wall', { tile: 1, q: 80 }); two('wall', 'n', { tile: 1, q: 70, wide: 256 }); two('wall', 'r', { tile: 1, q: 72, wide: 256 }); colour('plants', { q: 84 }); two('plants', 'r', { q: 86 });
 colour('things', { q: 82 }); two('things', 'n', { q: 68, wide: 512 }); two('things', 'r', { q: 78, wide: 512 }); two('water', 'n', { tile: 1, q: 78 }); two('fall', 'r', { tile: 1, q: 86 }); two('shaft', 'r', { q: 88 });
 const GAIN = 0.80, layers = Object.keys(FAR).filter((n) => FAR[n].f), layer = (n, a, k) => ({ c: n + '-c', a, k, f: FAR[n].f, warp: FAR[n].warp, on: [[46, LAWN], [260, LAWN], [260, 92]] });
-for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 88 }], ...layers.map((n) => [n + '-c', 'colour', { sharp: 4, q: 84 }]), ['cover-r', 'two', { q: 86 }], ['cover2-r', 'two', { q: 86 }]]) pics[n] = ON({ file: at('bview/' + n + '.png'), kind }, o);
+for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 88, wide: 2048 }], ...layers.map((n) => [n + '-c', 'colour', ON({ sharp: 4, q: 84 }, n === 'west' ? { wide: 2688 } : {})]), ['cover-r', 'two', { q: 86, wide: 1536 }], ['cover2-r', 'two', { q: 86, wide: 1536 }]]) pics[n] = ON({ file: at('bview/' + n + '.png'), kind }, o);
 module.exports = {
   lights, pivots, split: 400, whole: ['table', 'floor', 'water', 'fall', 'shaft', 'glass', 'phial', 'crystal'],
   pack: {

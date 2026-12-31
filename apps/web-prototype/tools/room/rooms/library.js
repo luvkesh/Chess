@@ -491,10 +491,10 @@ colour('things', { q: 84 }); two('things', 'n', { q: 72, wide: 512 }); two('thin
 colour('globe', { tile: 1, q: 82 }); colour('owl', { q: 86 }); colour('stain', { sharp: 8, q: 86 }); two('stain', 'r', { q: 78, wide: 768 });
 pics['chair-c'] = { file: at('parts/chair-c.png'), kind: 'colour', half: 1, q: 80 }; pics['chair-n'] = { file: at('parts/chair-n.png'), kind: 'two', half: 1, q: 72 }; pics['chair-r'] = { file: at('parts/chair-r.png'), kind: 'two', half: 1, q: 72 };
 const GAIN = 1.0, SHINES = 3.4 * GAIN / Math.PI; mats.lamp.glow = [2.6, 2.5, 2.4];
-for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 86, wide: 1792 }], ['spires-c', 'colour', { sharp: 4, q: 86 }], ['near-c', 'colour', { sharp: 4, q: 84, wide: 3072 }], ['town-c', 'colour', { sharp: 4, q: 80, wide: 2048 }], ['cover-r', 'two', { q: 84, wide: 1536 }], ['cover2-r', 'two', { q: 84, wide: 1536 }]]) pics[n] = ON({ file: at('lview/' + n + '.png'), kind }, o);
+for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 86, wide: 1792 }], ['spires-c', 'colour', { sharp: 4, q: 86, wide: 1152 }], ['near-c', 'colour', { sharp: 4, q: 84, wide: 2048 }], ['town-c', 'colour', { sharp: 4, q: 80, wide: 2048 }], ['cover-r', 'two', { q: 84, wide: 1024 }], ['cover2-r', 'two', { q: 84, wide: 1024 }]]) pics[n] = ON({ file: at('lview/' + n + '.png'), kind }, o);
 const AZ = -4.9 * Math.PI / 180, EL = 6.6 * Math.PI / 180, layer = (n, a, k, o) => ON({ c: n + '-c', a, k, f: FAR[n].f, warp: FAR[n].warp }, o);
 module.exports = {
-  lights, pivots, split: 400, gel: at('ls/gel.f32'), whole: ['table', 'floor', 'carpet', 'pane', 'stain', 'lamp', 'owl', 'globe'],
+  lights, pivots, split: 400, gel: at('ls/gel.f32'), whole: ['art', 'wood', 'table', 'floor', 'carpet', 'pane', 'stain', 'lamp', 'owl', 'globe'],
   pack: {
     flames, fires, steam, halos, simplify: { parts: {}, mats: { stone: 0.010 } }, light: { gain: GAIN, k: 4, most: 14 }, mats, pics, mirrored: [], env: { k: 2.5, env: { face: 256, sizes: 6 }, envtable: { face: 256, sizes: 1 } },
     look: {

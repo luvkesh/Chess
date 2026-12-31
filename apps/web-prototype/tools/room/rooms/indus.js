@@ -385,7 +385,7 @@ colour('wood', { tile: 1, sharp: 8, q: 80 }); two('wood', 'n', { tile: 1, sharp:
 colour('things', { q: 82 }); two('things', 'n', { q: 66, wide: 512 }); two('things', 'r', { q: 78, wide: 512 }); colour('cloth', { q: 80, wide: 1536 });
 colour('leaf', { q: 82 }); two('leaf', 'r', { q: 86, wide: 1536 }); two('ripple', 'n', { tile: 1, q: 78 }); two('caustic', 'r', { tile: 1, q: 80 });
 const GAIN = 1.0, EYE = 5.5, tan = (d) => Math.tan(d * Math.PI / 180);
-for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 90 }], ['town-c', 'colour', { sharp: 4, q: 86 }], ['north-c', 'colour', { q: 82 }], ['south-c', 'colour', { q: 82 }], ['cover-r', 'two', { q: 88 }], ['cover2-r', 'two', { q: 84, wide: 1024 }]]) pics[n] = Object.assign({ file: at('ind-view/' + n + '.png'), kind }, o);
+for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 90, wide: 2048 }], ['town-c', 'colour', { sharp: 4, q: 86 }], ['north-c', 'colour', { q: 82 }], ['south-c', 'colour', { q: 82 }], ['cover-r', 'two', { q: 88 }], ['cover2-r', 'two', { q: 84, wide: 1024 }]]) pics[n] = Object.assign({ file: at('ind-view/' + n + '.png'), kind }, o);
 // each sheet begins below the ground that hides its lower edge, runs out and stands up at the end
 const layer = (n, a, k, d) => ({ c: n + '-c', a, k, f: FAR[n].f, warp: FAR[n].warp || 0, on: [[d, EYE + d * tan(FAR[n].f[2])], [560, EYE + 560 * tan(FAR[n].f[2])], [560, EYE + 560 * tan(FAR[n].f[3])]] });
 module.exports = {

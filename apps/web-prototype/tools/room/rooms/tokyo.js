@@ -363,7 +363,7 @@ colour('roof', { tile: 1, sharp: 4, q: 78 }); two('roof', 'n', { tile: 1, sharp:
 colour('things', { q: 82 }); two('things', 'n', { q: 66, wide: 512 }); two('things', 'r', { q: 78, wide: 512 });
 colour('leaf', { q: 82 }); two('leaf', 'r', { q: 86 }); two('ripple', 'n', { tile: 1, q: 78 });
 const GAIN = 1.0, EYE = 5.5, tan = (d) => Math.tan(d * Math.PI / 180);
-for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 90 }], ['city-c', 'colour', { sharp: 4, q: 86 }], ['east-c', 'colour', { q: 82 }], ['west-c', 'colour', { q: 82 }], ['cover-r', 'two', { q: 88 }], ['cover2-r', 'two', { q: 84 }]]) pics[n] = Object.assign({ file: at('tok-view/' + n + '.png'), kind }, o);
+for (const [n, kind, o] of [['sky-c', 'colour', { levels: 1, q: 90, wide: 2048 }], ['city-c', 'colour', { sharp: 4, q: 86 }], ['east-c', 'colour', { q: 82 }], ['west-c', 'colour', { q: 82 }], ['cover-r', 'two', { q: 88 }], ['cover2-r', 'two', { q: 84, wide: 1536 }]]) pics[n] = Object.assign({ file: at('tok-view/' + n + '.png'), kind }, o);
 const layer = (n, a, k) => ({ c: n + '-c', a, k, f: FAR[n].f, warp: FAR[n].warp || 0, on: [[62, EYE + 62 * tan(FAR[n].f[2])], [560, EYE + 560 * tan(FAR[n].f[2])], [560, EYE + 560 * tan(FAR[n].f[3])]] });
 module.exports = {
   lights, pivots, split: 1100, whole: ['table', 'deck', 'eye'],
