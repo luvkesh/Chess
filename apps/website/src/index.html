@@ -580,10 +580,10 @@
   }
   // Changing place: the new place's picture shows at once, the room is built behind it, and
   // the picture fades away once the table has drawn the finished room (its pack may still be on
-  // its way). The Worlds have pictures of their own in the chapter's framing, for wide screens and for
-  // tall ones (tools/shoot-worlds.js), so next to nothing moves when the live table takes over.
+  // its way). The Worlds have pictures of their own in the chapter's framing, for wide screens, tall ones
+  // and phones (tools/shoot-worlds.js), so next to nothing moves when the live table takes over.
   var swapT = 0;
-  function still(id, worlds) { return ((worlds || mode === 'wonders') && IMG[id + (window.innerWidth > window.innerHeight ? '-world' : '-tall')]) || IMG[id + '-hero']; }
+  function still(id, worlds) { var W = window.innerWidth; return ((worlds || mode === 'wonders') && IMG[id + (W > window.innerHeight ? '-world' : W <= 760 ? '-phone' : '-tall')]) || IMG[id + '-hero']; }
   function drawn(fn) {
     var info = view.three.renderer.info.render, f0 = info.frame, t0 = Date.now();
     (function wait() { if (info.frame > f0 + 1 || Date.now() - t0 > 6000) fn(); else requestAnimationFrame(wait); })();
@@ -765,8 +765,9 @@
   var mode = null;
   function setMode(m) {
     if (m === mode) return;
-    // without the 3D table the place's picture stands in for it: the chosen world's in the worlds, the hero's elsewhere
-    if (!view) { mode = m; place(placeFor(m)); return; }
+    // without the 3D table the place's picture stands in for it: the chosen world's in the worlds, bright as the
+    // table would be, the hero's elsewhere
+    if (!view) { mode = m; place(placeFor(m)); world.style.setProperty('--shade', m === 'wonders' ? shade(m) : ''); return; }
     mode = m;
     Lesson.stop(); Pz.stop(); Closing.stop();
     var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl';
@@ -797,12 +798,16 @@
     return flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.8), transparent 32%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.5) 0%, transparent 18%, transparent 62%, rgba(18,12,10,.84) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)';
   }
   zoomButtons();
-  var fitW = window.innerWidth, fitH = world.clientHeight;
+  // the table is fitted again when the window changes, and when the page changes language (its direction, and the
+  // lengths of the words around the board): see set() in the language menu
+  var fitW = window.innerWidth, fitH = world.clientHeight, fitL = '';
   window.addEventListener('resize', function () {
-    if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH)) return;
-    fitW = window.innerWidth; fitH = world.clientHeight;
+    var l = document.documentElement.lang;
+    if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH && l === fitL)) return;
+    fitW = window.innerWidth; fitH = world.clientHeight; fitL = l;
     if (!immersed && flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
     if (mode === 'wonders' && !World.on()) showPlace(true); else view.setInsets(insetsFor(mode), true);
+    world.style.setProperty('--shade', shade(mode));
   });
 
   // ---------------------------------------------------------------- the engine, the coach and a board to play on
@@ -1069,8 +1074,8 @@
     // what an exercise is called on its card: its own name, or in Retry Mistakes the mistake itself, in the coach's words
     function called(x) {
       if (x.name) return x.name;
-      var g = new E.Game(x.fen), t = coach().sayMove(g.pos.san(moveOf(g.pos, x.played), g.legal));
-      return { raw: t.charAt(0).toUpperCase() + t.slice(1) + (document.documentElement.dir === 'rtl' ? '؟' : '?') };
+      var g = new E.Game(x.fen), t = coach().sayMove(g.pos.san(moveOf(g.pos, x.played), g.legal)), l = document.documentElement.lang;
+      return { raw: (l === 'es' ? '¿' : '') + t.charAt(0).toUpperCase() + t.slice(1) + ({ ar: '؟', ur: '؟', zh: '？' }[l] || '?') };
     }
     // the open module's cards, each with a close look at its position (tools/shoot-puzzles.js; one
     // sheet of six a module, fetched when the module is opened) or its theme's or skill's own icon
@@ -2689,7 +2694,7 @@
       [].forEach.call(menu.children, function (b) { b.setAttribute('aria-checked', b.dataset.code === lang ? 'true' : 'false'); });
       walk(document.body);
       // the table and the header refit to the new language's direction and lengths
-      if (save) dispatchEvent(new Event('resize'));
+      if (save || pack) dispatchEvent(new Event('resize'));
       if (save) try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
     }
     var saved = null;

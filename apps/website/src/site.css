@@ -1220,7 +1220,7 @@ main > section.play { pointer-events: none; } .play .hit { pointer-events: auto;
 .pz-themes .ic3d { width: min(124px, 70%); }
 h2 { font-weight: 700; }
 @media (max-width: 1100px) { .pz-board { height: auto; } .pz-space { min-height: 56vh; } .pz-bar { grid-template-columns: 1fr; } .pz-bar .pz-btns .btn { flex: 1 1 0; } }
-@media (max-width: 760px) { .pz-space { min-height: 50vh; } .pz-bar .pz-btns .btn { padding: 0 8px; } }
+@media (max-width: 760px) { .pz-space { min-height: 50vh; } .pz-bar .pz-btns .btn { flex: 1 1 auto; padding: 0 8px; } }   /* the longest label takes the room it needs */
 /* phones and tablets (one column): the puzzle reads from the top: what to find, then the board, then Rooky and
    the buttons; the themes come last. The table under the board scrolls with the page (see setFlow). */
 @media (max-width: 1100px) {
@@ -1232,7 +1232,7 @@ h2 { font-weight: 700; }
 @media (min-width: 761px) and (max-width: 1100px) { .pz-set button { aspect-ratio: 3 / 2; } }
 /* phones: the board as wide as the screen */
 @media (max-width: 760px) {
-  #mates { padding: 72px 0 34px; }
+  #mates { padding: 88px 0 34px; }
   .pz-grid { gap: 12px; margin-top: 18px; }
   .pz-card { align-items: center; padding: 14px 16px; gap: 14px; }
   .pz-card .ic3d { width: 58px; height: 58px; margin: 0; }
@@ -1293,7 +1293,7 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
 .w-who { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .w-who .crest { width: 60px; height: 60px; flex: none; } .w-who > div { min-width: 0; } .w-who h3 { margin: 0; }
 .w-access { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--gold-3); font: 600 12.5px/1.4 var(--body); color: var(--gold-2); }
 .w-champ .prize { margin-top: 14px; max-width: 100%; }
-#worlds.seated .w-step { display: none; }
+#worlds.seated .w-step, #worlds.seated .w-head { display: none; }   /* at the table the board takes the title's room too */
 @media (max-width: 1100px) { .w-row { grid-template-columns: auto auto; justify-content: center; gap: 10px; } .w-row .w-era { grid-column: 1 / -1; grid-row: 2; } .w-car .mods-track { --per: 4; --gap: 26px; } .w-car .mods-view { --room: 24px; } #w-back { inset-inline-start: 16px; } #w-fwd { inset-inline-end: 16px; } }
 @media (max-width: 760px) {
   .w-show { padding: 80px 0 10px; }
@@ -1309,8 +1309,9 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
   .w-story, .w-champ { padding: 16px 18px 18px; }
   .w-champ { border-inline-start: 0; border-top: 1px solid var(--line); }
   .w-who .crest { width: 52px; height: 52px; }
-  #worlds.seated .w-head, #worlds.seated .w-car, #worlds.seated #wdots { display: none; }   /* the board takes the screen while you play */
+  #worlds.seated .w-car, #worlds.seated #wdots { display: none; }   /* on a phone the strip of worlds steps aside as well */
 }
+@media (max-width: 380px) { .w-row .btn { padding-inline: 14px; letter-spacing: 0.06em; } }   /* the button and the zoom fit side by side, the label on one line */
 /* phones on their side keep the 16 px page edge (see .wrap above): the worlds strip's 24 px overhang made the page scroll sideways at 844 x 390 */
 @media (min-width: 761px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .w-car .mods-view { --end: 16px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }
 @media (prefers-reduced-motion: reduce) { .isle, .w-step { transition: none; } }

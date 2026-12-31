@@ -71,7 +71,8 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB website page). Those
 limits shaped some code (packs served as `.wasm`, the game's voice as base64 `bundle/*.txt` parts,
 the website's voices as raw `audio/*/part-*.wasm` parts, and `build.py --preview D --max-mib 256`,
-which leaves out the finished rooms the website's story does not stand in once it would pass 256 MB). On
+which leaves out the finished rooms the website's story does not stand in once it would pass 256 MB;
+the copy carries only the packs of the sets on the website's own table, so today all ten rooms fit). On
 Cloudflare Pages the limits are 20,000 files and 25 MiB a file, so files over 25 MiB are left out
 when deploying (the priya, dev and nicole voice MP3s). Those three are served instead from the R2
 bucket `chackmate-voices` at `https://voices.chacklate.com/voice/<id>-<hash>.mp3`: `encode.js`
@@ -346,7 +347,8 @@ and 6 MB to fetch (`test/looks.test.js`), and its board reads at 3 to 1 or bette
 (`tools/room/check.js`). The owner sees pictures of a room before it goes live. The website shows the
 same finished rooms (its Worlds chapter and the Collect showroom load the same packs), so a new one
 also needs its website pictures: `shoot.js <era>` for an era's room and `shoot.js items room.<id>.v1`,
-then `to-webp.py`.
+then `to-webp.py`, and for an era's room `shoot-worlds.js` and its landmark's place in the Worlds chapter
+(`LANDMARK` in `apps/website/src/index.html`), so the title never covers it.
 
 ## 8. Characters
 
@@ -373,6 +375,8 @@ A board picture draws its suite's king and knight and a place picture eight of i
 shoot `items pieces.<set>.v1,board.<board>.v1,room.<room>.v1` together (the suite is in
 `src/suites3d.js`), plus `shoot.js <era>` for an era set, then `tools/to-webp.py` and both builds.
 A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as the site shows it.
+The nine places' stills (`shoot-worlds.js`) follow their sets and boards too, and the starting set and
+board are also in `shoot.js salon,ranks` and `shoot-puzzles.js` (the README there lists every tool).
 The playable tables zoom (the − / + pill, the wheel over the board, a pinch). The puzzle also has
 a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
 bar move into a layer over the table, which takes the whole screen, and move back on Esc.

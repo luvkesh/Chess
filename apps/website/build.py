@@ -483,9 +483,9 @@ def build(target):
         img = dict(img, **{p.stem: 'img/' + p.name for g in ('ic-*.webp', 'brand-*.webp') for p in (here / 'img').glob(g)})
         # and the era stills (posters and the no-WebGL fallback) and the training modules' puzzle pictures;
         # the Worlds' own stills go along here only (without them the page shows the era stills there too)
-        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', '*-world.webp', '*-tall.webp', 'pz-*.webp') for p in (here / 'img').glob(g)}
+        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', '*-world.webp', '*-tall.webp', '*-phone.webp', 'pz-*.webp') for p in (here / 'img').glob(g)}
         img = dict(img, **beside)
-        shown.update({k: v for k, v in beside.items() if k in shown or k.endswith(('-world', '-tall'))})
+        shown.update({k: v for k, v in beside.items() if k in shown or k.endswith(('-world', '-tall', '-phone'))})
     lines = guide(coach['name'], collection)
     catalog = load('catalog.json')
     items = catalog['items']
@@ -616,7 +616,7 @@ def main():
         (out / 'index.html').write_text(build('preview'))
         (out / 'audio').mkdir(exist_ok=True)
         (out / 'img').mkdir(exist_ok=True)
-        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', '*-world.webp', '*-tall.webp', 'pz-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
+        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', '*-world.webp', '*-tall.webp', '*-phone.webp', 'pz-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page
         preview_packs(out)

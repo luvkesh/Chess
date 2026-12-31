@@ -1557,7 +1557,7 @@ main > section.play { pointer-events: none; } .play .hit { pointer-events: auto;
 .pz-themes .ic3d { width: min(124px, 70%); }
 h2 { font-weight: 700; }
 @media (max-width: 1100px) { .pz-board { height: auto; } .pz-space { min-height: 56vh; } .pz-bar { grid-template-columns: 1fr; } .pz-bar .pz-btns .btn { flex: 1 1 0; } }
-@media (max-width: 760px) { .pz-space { min-height: 50vh; } .pz-bar .pz-btns .btn { padding: 0 8px; } }
+@media (max-width: 760px) { .pz-space { min-height: 50vh; } .pz-bar .pz-btns .btn { flex: 1 1 auto; padding: 0 8px; } }   /* the longest label takes the room it needs */
 /* phones and tablets (one column): the puzzle reads from the top: what to find, then the board, then Rooky and
    the buttons; the themes come last. The table under the board scrolls with the page (see setFlow). */
 @media (max-width: 1100px) {
@@ -1569,7 +1569,7 @@ h2 { font-weight: 700; }
 @media (min-width: 761px) and (max-width: 1100px) { .pz-set button { aspect-ratio: 3 / 2; } }
 /* phones: the board as wide as the screen */
 @media (max-width: 760px) {
-  #mates { padding: 72px 0 34px; }
+  #mates { padding: 88px 0 34px; }
   .pz-grid { gap: 12px; margin-top: 18px; }
   .pz-card { align-items: center; padding: 14px 16px; gap: 14px; }
   .pz-card .ic3d { width: 58px; height: 58px; margin: 0; }
@@ -1630,7 +1630,7 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
 .w-who { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .w-who .crest { width: 60px; height: 60px; flex: none; } .w-who > div { min-width: 0; } .w-who h3 { margin: 0; }
 .w-access { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--gold-3); font: 600 12.5px/1.4 var(--body); color: var(--gold-2); }
 .w-champ .prize { margin-top: 14px; max-width: 100%; }
-#worlds.seated .w-step { display: none; }
+#worlds.seated .w-step, #worlds.seated .w-head { display: none; }   /* at the table the board takes the title's room too */
 @media (max-width: 1100px) { .w-row { grid-template-columns: auto auto; justify-content: center; gap: 10px; } .w-row .w-era { grid-column: 1 / -1; grid-row: 2; } .w-car .mods-track { --per: 4; --gap: 26px; } .w-car .mods-view { --room: 24px; } #w-back { inset-inline-start: 16px; } #w-fwd { inset-inline-end: 16px; } }
 @media (max-width: 760px) {
   .w-show { padding: 80px 0 10px; }
@@ -1646,8 +1646,9 @@ html[dir="rtl"] .w-era .laurel:first-child { transform: scaleX(-1); } html[dir="
   .w-story, .w-champ { padding: 16px 18px 18px; }
   .w-champ { border-inline-start: 0; border-top: 1px solid var(--line); }
   .w-who .crest { width: 52px; height: 52px; }
-  #worlds.seated .w-head, #worlds.seated .w-car, #worlds.seated #wdots { display: none; }   /* the board takes the screen while you play */
+  #worlds.seated .w-car, #worlds.seated #wdots { display: none; }   /* on a phone the strip of worlds steps aside as well */
 }
+@media (max-width: 380px) { .w-row .btn { padding-inline: 14px; letter-spacing: 0.06em; } }   /* the button and the zoom fit side by side, the label on one line */
 /* phones on their side keep the 16 px page edge (see .wrap above): the worlds strip's 24 px overhang made the page scroll sideways at 844 x 390 */
 @media (min-width: 761px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .w-car .mods-view { --end: 16px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }
 @media (prefers-reduced-motion: reduce) { .isle, .w-step { transition: none; } }
@@ -30341,10 +30342,10 @@ const ChacklateTips = (function () {
   }
   // Changing place: the new place's picture shows at once, the room is built behind it, and
   // the picture fades away once the table has drawn the finished room (its pack may still be on
-  // its way). The Worlds have pictures of their own in the chapter's framing, for wide screens and for
-  // tall ones (tools/shoot-worlds.js), so next to nothing moves when the live table takes over.
+  // its way). The Worlds have pictures of their own in the chapter's framing, for wide screens, tall ones
+  // and phones (tools/shoot-worlds.js), so next to nothing moves when the live table takes over.
   var swapT = 0;
-  function still(id, worlds) { return ((worlds || mode === 'wonders') && IMG[id + (window.innerWidth > window.innerHeight ? '-world' : '-tall')]) || IMG[id + '-hero']; }
+  function still(id, worlds) { var W = window.innerWidth; return ((worlds || mode === 'wonders') && IMG[id + (W > window.innerHeight ? '-world' : W <= 760 ? '-phone' : '-tall')]) || IMG[id + '-hero']; }
   function drawn(fn) {
     var info = view.three.renderer.info.render, f0 = info.frame, t0 = Date.now();
     (function wait() { if (info.frame > f0 + 1 || Date.now() - t0 > 6000) fn(); else requestAnimationFrame(wait); })();
@@ -30526,8 +30527,9 @@ const ChacklateTips = (function () {
   var mode = null;
   function setMode(m) {
     if (m === mode) return;
-    // without the 3D table the place's picture stands in for it: the chosen world's in the worlds, the hero's elsewhere
-    if (!view) { mode = m; place(placeFor(m)); return; }
+    // without the 3D table the place's picture stands in for it: the chosen world's in the worlds, bright as the
+    // table would be, the hero's elsewhere
+    if (!view) { mode = m; place(placeFor(m)); world.style.setProperty('--shade', m === 'wonders' ? shade(m) : ''); return; }
     mode = m;
     Lesson.stop(); Pz.stop(); Closing.stop();
     var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl';
@@ -30558,12 +30560,16 @@ const ChacklateTips = (function () {
     return flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.8), transparent 32%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.5) 0%, transparent 18%, transparent 62%, rgba(18,12,10,.84) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)';
   }
   zoomButtons();
-  var fitW = window.innerWidth, fitH = world.clientHeight;
+  // the table is fitted again when the window changes, and when the page changes language (its direction, and the
+  // lengths of the words around the board): see set() in the language menu
+  var fitW = window.innerWidth, fitH = world.clientHeight, fitL = '';
   window.addEventListener('resize', function () {
-    if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH)) return;
-    fitW = window.innerWidth; fitH = world.clientHeight;
+    var l = document.documentElement.lang;
+    if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH && l === fitL)) return;
+    fitW = window.innerWidth; fitH = world.clientHeight; fitL = l;
     if (!immersed && flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
     if (mode === 'wonders' && !World.on()) showPlace(true); else view.setInsets(insetsFor(mode), true);
+    world.style.setProperty('--shade', shade(mode));
   });
 
   // ---------------------------------------------------------------- the engine, the coach and a board to play on
@@ -30830,8 +30836,8 @@ const ChacklateTips = (function () {
     // what an exercise is called on its card: its own name, or in Retry Mistakes the mistake itself, in the coach's words
     function called(x) {
       if (x.name) return x.name;
-      var g = new E.Game(x.fen), t = coach().sayMove(g.pos.san(moveOf(g.pos, x.played), g.legal));
-      return { raw: t.charAt(0).toUpperCase() + t.slice(1) + (document.documentElement.dir === 'rtl' ? '؟' : '?') };
+      var g = new E.Game(x.fen), t = coach().sayMove(g.pos.san(moveOf(g.pos, x.played), g.legal)), l = document.documentElement.lang;
+      return { raw: (l === 'es' ? '¿' : '') + t.charAt(0).toUpperCase() + t.slice(1) + ({ ar: '؟', ur: '؟', zh: '？' }[l] || '?') };
     }
     // the open module's cards, each with a close look at its position (tools/shoot-puzzles.js; one
     // sheet of six a module, fetched when the module is opened) or its theme's or skill's own icon
@@ -32450,7 +32456,7 @@ const ChacklateTips = (function () {
       [].forEach.call(menu.children, function (b) { b.setAttribute('aria-checked', b.dataset.code === lang ? 'true' : 'false'); });
       walk(document.body);
       // the table and the header refit to the new language's direction and lengths
-      if (save) dispatchEvent(new Event('resize'));
+      if (save || pack) dispatchEvent(new Event('resize'));
       if (save) try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
     }
     var saved = null;
