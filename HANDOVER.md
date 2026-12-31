@@ -118,7 +118,9 @@ check for both builds, the server tests, Docker and Unity core. Most important C
 - **Voice clips must match their text**: changing a guide line, coach line or translation means
   re-recording it, or `voice.test.js`/`guide.test.js` fail.
 
-Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 36
+Playwright audits (run after a build; the layout sweep is also the "Layout gate" GitHub check,
+`.github/workflows/layout.yml`, on every pull request that changes the built page, in both looks
+with moving and still portraits): `tools/layout-sweep.js` (every screen at 36
 sizes × 10 languages: overlap, clipped text, sideways scroll, an icon off its words' middle line,
 uneven gaps in a row, a small icon, a control's content off centre, a picture over words, a cut
 face), `tools/puzzle-flow.js`, `tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and

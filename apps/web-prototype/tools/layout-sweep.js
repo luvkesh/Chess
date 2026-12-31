@@ -20,13 +20,17 @@
 //   cutface    a round portrait is cut off by the box it sits in
 // Usage: node tools/layout-sweep.js [--sizes=phone,ipad,desk,zoom,between|all] [--langs=en,ar|all]
 //   [--screens=home,play,...] [--scheme=dark|light] [--portraits=live|still] [--shots=dir] [--jobs=4]
-//   [--gate] [page.html]
+//   [--gate] [--shard=1/2] [page.html]
 // --scheme picks the look the sweep runs in (dark unless told); run it in both.
 // --portraits: the animal portraits move on most devices, and a moving portrait is a canvas put
 // beside its picture (live.js); the sweep mounts them as they are on such a device unless told
 // "still" (the page as reduced motion shows it). Run both before a release.
 // --gate: exit with an error on any finding of the kinds that are never noise (align, gap, iconsize,
 // centre, picover, cutface, wrap, overlap, hscroll, offscreen, rawkey, img, pageerror): run before a merge.
+// With --shots it saves only the screens that fail it. The "Layout gate" GitHub check runs it on
+// every pull request that changes the built page (.github/workflows/layout.yml).
+// --shard=2/3: only every third window size (and language), starting at the second, so that
+// machines can share one sweep. The shards of a sweep together cover all of it.
 // Writes layout-sweep.json next to the shots (or in the current folder) and prints a summary of
 // every distinct problem with the sizes and languages it shows at. Needs Playwright. Menus need no
 // 3D, so the browser runs without WebGL and a whole sweep takes minutes (the portraits are put in
@@ -71,6 +75,10 @@ const targets = pick(argv.screens, SCREENS.concat(HUDS, MODALS.map((m) => 'modal
 const shots = argv.shots ? path.resolve(argv.shots) : null;
 const jobs = +argv.jobs || 4;
 const name = argv.name || 'Wolfeschlegelstein';   // the longest a name can be is 20 letters
+const [shard, shards] = String(argv.shard || '1/1').split('/').map(Number);
+if (!(shards >= 1 && shard >= 1 && shard <= shards)) throw new Error('--shard is part/parts, such as 1/2');
+// the kinds that are never noise: one of them fails a --gate run (before a merge or a release)
+const GATE = ['pageerror', 'error', 'hscroll', 'offscreen', 'overlap', 'picover', 'cutface', 'wrap', 'align', 'gap', 'iconsize', 'centre', 'rawkey', 'img'];
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 // Runs in the page: every visible problem on screen right now.
@@ -552,7 +560,9 @@ async function open(p, target) {
 async function run() {
   const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
   const combos = [];
-  for (const lang of langs) for (const s of sizes) combos.push([lang, s]);
+  let n = 0;
+  for (const lang of langs) for (const s of sizes) if (n++ % shards === shard - 1) combos.push([lang, s]);
+  if (shards > 1) console.log('Part ' + shard + ' of ' + shards + ': ' + combos.map(([lang, s]) => s[0] + (langs.length > 1 ? ' ' + lang : '')).join(', '));
   const results = [];
   let next = 0;
   async function worker() {
@@ -576,7 +586,8 @@ async function run() {
         if (err) { results.push({ lang, size: label, target, k: 'error', a: err }); continue; }
         const found = await sweepScreen(p);
         found.forEach((f) => results.push(Object.assign({ lang, size: label, target }, f)));
-        if (shots && (lang === 'en' || found.some((f) => f.k !== 'tap' && f.k !== 'ellipsis'))) {
+        const keep = argv.gate ? found.some((f) => GATE.includes(f.k)) : lang === 'en' || found.some((f) => f.k !== 'tap' && f.k !== 'ellipsis');
+        if (shots && keep) {
           await p.evaluate(() => { for (const el of document.querySelectorAll('[data-sweep]')) el.scrollTop = 0; document.scrollingElement.scrollTop = 0; });
           await p.screenshot({ path: path.join(shots, [target.replace(/:/g, '-'), label.replace('@', 'z'), lang].join('_') + '.jpg'), quality: 70 });
         }
@@ -606,8 +617,6 @@ run().then((results) => {
   console.log('\n' + results.length + ' findings, ' + rows.length + ' distinct. Report: ' + outFile);
   for (const g of rows) console.log([g.r.k.padEnd(9), g.r.target.padEnd(18), g.r.a, g.r.b ? '<- ' + g.r.b : '', JSON.stringify(g.r.t || ''), g.r.d !== undefined ? '(' + g.r.d + ')' : '', '@', [...g.sizes].join(','), [...g.langs].join(',')].join(' '));
   if (argv.strict && rows.some((g) => !['tap', 'ellipsis', 'tiny'].includes(g.r.k))) process.exitCode = 1;
-  // the kinds that are never noise: one of them fails the run (before a merge or a release)
-  const GATE = ['pageerror', 'error', 'hscroll', 'offscreen', 'overlap', 'picover', 'cutface', 'wrap', 'align', 'gap', 'iconsize', 'centre', 'rawkey', 'img'];
   const bad = rows.filter((g) => GATE.includes(g.r.k));
   if (argv.gate) { console.log(bad.length ? '\nGATE: ' + bad.length + ' problem(s) of the kinds that must not ship' : '\nGATE: clean'); if (bad.length) process.exitCode = 1; }
 });
