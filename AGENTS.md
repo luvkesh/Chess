@@ -15,7 +15,8 @@ The rules that break things most often if skipped:
   `apps/website/src/site.css`. Never in page templates or fixed `style=""` attributes.
 - Before a merge or release that touches the game's screens, run
   `node apps/web-prototype/tools/layout-sweep.js --sizes=core,between --gate` in both looks
-  (`--scheme=light` too); it must print `GATE: clean`.
+  (`--scheme=light` too); it must print `GATE: clean`. The "Layout gate" GitHub check runs the
+  same sweep on every pull request that changes the built page; never merge while it is red.
 - Changing a voiced line means re-recording its clip (Kokoro, `tools/voice`), or CI fails.
 - Premium, never casino. 3D illustrative icons, never flat glyphs or emoji. No diamond ornaments.
 - Chess pieces must be true 3D matching their reference (no puffed "balloon" pieces). No set
