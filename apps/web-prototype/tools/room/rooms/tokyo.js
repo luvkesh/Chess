@@ -72,9 +72,8 @@ const along = (A, t) => { const n = A.length - 1, i = Math.min(n - 1, Math.floor
 
 // ---- the deck, the pond's shore, the garden ----------------------------------------------------------------------------
 {
-  // boards from north to south; in the middle, under the table, their light need not be fine
-  const run = (x, z) => [x / 5.2, -z / 5.2], bay = (x0, x1, z0, z1, k) => plane('deck', [x0, FL, z1], [1, 0, 0], [0, 0, -1], x1 - x0, z1 - z0, ON(GROUND, { k, uv: (s, t) => run(mix(x0, x1, s), mix(z1, z0, t)) }));
-  bay(-DX, DX, -DZ, -8.4, 0.9); bay(-DX, DX, 8.4, DZ, 0.9); bay(-DX, -9.4, -8.4, 8.4, 0.9); bay(9.4, DX, -8.4, 8.4, 0.9); bay(-9.4, 9.4, -8.4, 8.4, 0.3);
+  // boards from north to south, in one piece: where two pieces met near the table's shadow, their light showed a line
+  plane('deck', [-DX, FL, DZ], [1, 0, 0], [0, 0, -1], DX * 2, DZ * 2, ON(GROUND, { k: 0.9, uv: (s, t) => [mix(-DX, DX, s) / 5.2, -mix(DZ, -DZ, t) / 5.2] }));
   sweep('art', rect(-DX, -DZ, DX, DZ), true, pf(-0.75, FL + 0.03).band('cedar').l(0, FL + 0.03).band('black').c(0.10, FL - 0.10, 0.3, 2).l(0.10, FL - 0.62).band('cedar').l(-0.4, FL - 0.62).l(-0.4, WL - 0.5), FLOORP(0), { side: 'ground', vert: true, every: 3.2, flip: true });
 }
 // The shore, from the north-west round by the south to the north-east; `out` is where the roof ends.
