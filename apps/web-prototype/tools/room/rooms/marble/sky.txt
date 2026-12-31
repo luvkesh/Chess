@@ -1,0 +1,15 @@
+azimuth 132
+height 47
+power 6
+cover 0.30
+thick 16
+size 0.62
+tower 1.15
+ragged 1.15
+comb 0.22
+seed 41
+under 0.80 0.86 0.96
+samples 4
+wide 4096
+turn 0
+room 2.2
