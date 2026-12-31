@@ -408,12 +408,14 @@ function openBook(m, w, h, S, name) { const { P } = local(m); for (const e of [-
 }
 
 // ---- south-east: Vida's poem open on a lectern, a lamp over it -----------------------------------------------------------------------
+part('lectern');
 {
   const W = wall(3, 17.4), S = { side: 'se' }, m = basis(W, 0, 0, 0), { M, P } = local(m), y = 0.55; made('walnut', pf(1.05, FL).l(1.05, FL + 0.14).c(0.80, FL + 0.34, 0.3, 2).l(0.44, FL + 0.44).c(0.22, FL + 0.9, -0.25, 3).l(0.20, FL + 1.3).c(0.42, FL + 2.0, 0.25, 4).c(0.18, FL + 2.9, 0.12, 3).l(0.16, y - 0.9).c(0.46, y - 0.46, -0.25, 3).l(0.46, y - 0.38), 16, m, S); for (const h of [FL + 1.22, FL + 2.86, y - 0.96]) made('gold', pf(0.21, h).c(0.21, h + 0.16, 0.5, 2), 14, m, S); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.785; made('gold', pf(0.10, 0).c(0.22, 0.14, 0.4, 2).c(0.06, 0.26, 0.3, 2), 8, M(Math.cos(a) * 0.98, FL - 0.02, Math.sin(a) * 0.98), S); }
   const D = M(0, y, 0, 0, 1, 0.62), Q = (...a) => D.clone().multiply(xf(...a)); stick('walnut', 3.5, 0.16, 2.5, Q(0, 0, 0), S); stick('walnut', 3.5, 0.26, 0.14, Q(0, 0.14, 1.22), S); { const l = local(D); picture('verse7', l.P(-1.6, -0.05, 1.302), l.D(1, 0, 0), l.D(0, 1, 0), 3.2, 0.225, ON({ vert: true }, S)); } openBook(Q(0, 0.09, 0.02), 2.9, 1.99, S); lath('wine', [[0.05, 0.40, -0.95], [0.08, 0.36, 0.2], [0.10, 0.22, 1.02], [0.16, -0.3, 1.38]], 0.12, 0.02, D, ON({ across: [1, 0, 0], segs: 6 }, S));
   pipe('brass', [P(1.45, y - 0.2, -0.75), P(1.55, y + 1.5, -1.0), P(1.1, y + 2.5, -0.9), P(0.35, y + 2.45, -0.45)], 0.05, null, ON({ segs: 12, radial: 6 }, S)); const k = M(0.0, y + 2.38, -0.28, 0, 1, 0.35); made('brass', pf(0.72, -0.12).c(0.44, 0.22, 0.25, 4).c(0.10, 0.34, 0.2, 2).l(0, 0.36), 16, k, S); made('gold', pf(0.70, -0.13).c(0.74, -0.09, 0.5, 2).l(0.70, -0.06), 16, k, S); geo('lamp', (() => { const g = new THREE.CircleGeometry(0.62, 16), U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, ...shine('bulb', U.getX(i), U.getY(i))); return g.rotateX(Math.PI / 2); })(), k.clone().multiply(xf(0, -0.08, 0)), S);
   { const l = local(k), c = 0.8; lit(l.P(-c / 2, -0.12, -c / 2), [46, 32, 17], l.D(1, 0, 0).map((v) => v * c), l.D(0, 0, 1).map((v) => v * c)); }
 }
+part('');
 
 // ---- east: a wing chair by the fire, a small round table with a cup of cocoa -------------------------------------------------------------
 use(at('parts/chair.part'), xf(16.6, FL, 4.3, Math.PI / 2 + Math.PI + 0.55, 0.92), { side: 'e' });
@@ -496,7 +498,7 @@ module.exports = {
   pack: {
     flames, fires, steam, halos, simplify: { parts: {}, mats: { stone: 0.010 } }, light: { gain: GAIN, k: 4, most: 14 }, mats, pics, mirrored: [], env: { k: 2.5, env: { face: 256, sizes: 6 }, envtable: { face: 256, sizes: 1 } },
     look: {
-      box: [[-RW, FL, -25.3], [RW, 36, RW]], probe: [0, 3.4, 0], floorY: FL, tableY: TOP, chandelierY: SUN[1], chandelierR: 6.6, aside: ['stair', 'globe', 'scope'], under: 9.6, bounds: { r: 16, y0: -4, y1: 13.5, tableS: 9.9, tableY: TOP, solid: [] },
+      box: [[-RW, FL, -25.3], [RW, 36, RW]], probe: [0, 3.4, 0], floorY: FL, tableY: TOP, chandelierY: SUN[1], chandelierR: 6.6, aside: ['stair', 'globe', 'scope', 'lectern'], under: 9.6, bounds: { r: 16, y0: -4, y1: 13.5, tableS: 9.9, tableY: TOP, solid: [] },
       outdoor: false, vista: true, fog: '#0c1226', fogDensity: 0, hemi: ['#f3dcb6', '#4a3524'], lights: { hemi: 0.75, chand: 0, color: '#ffd09a', fire: 1 }, glow: 1.0,
       key: { from: [-6, 19, 12], color: '#ffe2ba', power: 4.0 },
     },

@@ -4,8 +4,9 @@
     OUT/sky.npy     the same all round and from top to bottom, for Blender (vista.py)
     WORK/sky.f32    a small one for the room's own light (bake.cpp)
 ROOM may also name another file of settings, without its .txt: venice/day is rooms/venice/day.txt, for the paintings.
-Eight settings are this program's own: `night`, `belt`, `grade` with its `even` and `away` (below); `turn` moves the finished sky round by so many degrees (east is +), `room`
-is how much brighter than out of doors the light is that the room gets (an eye used to the room would see it so),
+Eight settings are this program's own: `night`, `belt`, `grade` with its `even` and `away` (below); `turn` moves the
+finished sky round by so many degrees (east is +), `room` (one number, or red, green and blue) is how much brighter than
+out of doors the light is that the room gets (an eye used to the room would see it so),
 `fill` a colour's share of the sky's own mean added to that. Everything here is light times pi, as a white wall
 would show it."""
 import math, os, struct, subprocess, sys
@@ -32,7 +33,7 @@ def tool(out):
 
 
 def light(s, full, work):
-    q = full.reshape(128, 4, 256, 4, 3).mean((1, 3)) * s.get('room', [1])[0]
+    q = full.reshape(128, 4, 256, 4, 3).mean((1, 3)) * np.array(s.get('room', [1]), np.float32)
     q = q + np.array(s.get('fill', [0, 0, 0])) * q[:64].mean((0, 1))
     open(os.path.join(work, 'sky.f32'), 'wb').write(struct.pack('<ff', 256, 128) + np.minimum(q, 14).astype('<f4').tobytes())
     print('sky: mean over the horizon', full[:256].mean((0, 1)).round(2), 'for the room', q[:64].mean((0, 1)).round(2))

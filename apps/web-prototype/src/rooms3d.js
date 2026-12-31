@@ -361,6 +361,14 @@ function ChacklateRooms(THREE, renderer, o) {
     }`;
   // a view hung outside a window: its own light, nothing falls on it
   const FRAG_VIEW = `uniform sampler2D tC; uniform vec3 uGlow; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tC, vUv).rgb * uGlow, 1.0);${END} }`;
+  // mist, smoke, a shaft of light: a sheet of its own colour (tint times glow), as dense as the red of its picture and the
+  // shade of its corners say. uThick 1 hides what is behind it, 0 only adds light. It gives way before the eye
+  const FRAG_VEIL = `uniform sampler2D tR; uniform vec3 uGlow; uniform float uThick; varying vec2 vUv; varying vec3 vW; varying vec4 vT;
+    void main() {
+      gl_FragColor = vec4(vT.rgb * uGlow, 1.0);${END}
+      float m = texture2D(tR, vUv).r * vT.a * smoothstep(1.5, 9.0, distance(cameraPosition, vW));
+      gl_FragColor = vec4(gl_FragColor.rgb * m, 1.0 - m * uThick);
+    }`;
   // The open air. The sky is one picture all round (its foot a little below the horizon). What stands far
   // off lies on sheets in front of it, each a picture of what is seen from uEye between two bearings and two
   // heights, in degrees: uF. A picture may be finer in its middle than at its sides: `bent`, by its uWarp.
@@ -592,16 +600,16 @@ function ChacklateRooms(THREE, renderer, o) {
       gl_FragColor = vec4(c * f * uCap, f * 0.42);${END}
     }`;
 
-  // steam over a hot cup: one card that turns to the eye about its own upright
+  // steam over a hot cup, smoke over a fire: one card that turns to the eye about its own upright
   const STEAM_V = `uniform vec2 uSize; varying vec2 u;
     void main() { u = uv; vec4 o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec2 d = normalize(cameraPosition.xz - o.xz); gl_Position = projectionMatrix * viewMatrix * vec4(o.xyz + vec3(d.y, 0.0, -d.x) * position.x * uSize.x + vec3(0.0, (position.y + 0.5) * uSize.y, 0.0), 1.0); }`;
-  const STEAM_F = `uniform float uTime; varying vec2 u; ${NOISE}
+  const STEAM_F = `uniform float uTime, uPace; uniform vec4 uInk; varying vec2 u; ${NOISE}
     void main() {
-      float t = uTime * 0.16, y = u.y, x = (u.x - 0.5) * 2.0;
+      float t = uTime * uPace, y = u.y, x = (u.x - 0.5) * 2.0;
       x += (ns(vec2(y * 2.2 - t * 2.1, 3.7)) - 0.5) * 1.5 * y + (ns(vec2(y * 5.0 - t * 4.0, 9.1)) - 0.5) * 0.5 * y;
       float wide = 0.16 + 0.36 * y, body = exp(-x * x / (wide * wide)), wisp = ns(vec2(x * 2.6 + 4.0, y * 3.2 - t * 5.0)) * 0.6 + ns(vec2(x * 6.0, y * 6.5 - t * 9.0)) * 0.4;
       float a = body * smoothstep(0.28, 0.78, wisp) * smoothstep(0.0, 0.10, y) * smoothstep(1.0, 0.35, y) * smoothstep(1.0, 0.8, abs(u.x - 0.5) * 2.0);
-      gl_FragColor = vec4(vec3(1.0, 0.90, 0.78) * a * 0.17, a * 0.12);${END}
+      gl_FragColor = vec4(uInk.rgb * a, uInk.a * a);${END}
     }`;
 
   // ------------------------------------------------------------------ the room
@@ -728,7 +736,7 @@ function ChacklateRooms(THREE, renderer, o) {
       ge.boundingSphere = new THREE.Sphere(V3(g.ball), g.ball[3]);
       ge.boundingBox = new THREE.Box3(V3(g.span), V3(g.span.slice(3)));
       const me = new THREE.Mesh(ge, material(m, g, tex, U)); me.name = g.mat;
-      add(me, g.part, (moving[g.part] || {}).over ? 3.55 : m.kind === 'view' ? 3 : 2);   // after the board and pieces, which hide some of it
+      add(me, g.part, (moving[g.part] || {}).over ? 3.55 : m.kind === 'veil' ? 3.8 : m.kind === 'view' ? 3 : 2);   // after the board and pieces, which hide some of it
       if (!g.part && !g.pivot) sidesOf.push(me); if (g.part === 'under') underOf.push(me);
       if (g.pivot && !moving[g.part]) { me.position.set(...g.pivot); me.matrixAutoUpdate = true; }
       own.push(ge, me.material); if (m.roll) rolls.push([me.material.uniforms.uUv.value, g.uv[0], m.roll]);      // roll: how many times a second its picture, one turn wide, goes round it
@@ -784,10 +792,11 @@ function ChacklateRooms(THREE, renderer, o) {
       const me = new THREE.Mesh(ge, fireM); add(me, p, 4); reflect.push(me); own.push(ge);
     }
 
+    // steam: { at, w, h, part, ink: [its light, r, g, b, and how much it hides], pace: how fast it rises }
     if ((H.steam || []).length) {
       const g0 = new THREE.PlaneGeometry(1, 1); own.push(g0);
       for (const f of H.steam) {
-        const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: U.uTime, uSize: { value: new THREE.Vector2(f.w, f.h) } }, vertexShader: STEAM_V, fragmentShader: STEAM_F });
+        const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: U.uTime, uSize: { value: new THREE.Vector2(f.w, f.h) }, uPace: { value: f.pace || 0.16 }, uInk: { value: new THREE.Vector4(...(f.ink || [0.17, 0.153, 0.133, 0.12])) } }, vertexShader: STEAM_V, fragmentShader: STEAM_F });
         const me = new THREE.Mesh(g0, mt); me.position.set(...f.at); me.frustumCulled = false; add(me, f.part, 5.5); own.push(mt);
       }
     }
@@ -888,7 +897,8 @@ function ChacklateRooms(THREE, renderer, o) {
     if (m.kind === 'crystal' || m.kind === 'pane') {
       return new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: m.kind === 'pane' ? FRAG_PANE : FRAG_CRYSTAL }, m.stained ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : m.kind === 'pane' ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : {}));
     }
-    const three = (v, k) => new THREE.Vector3(...(v || [0, 0, 0])).multiplyScalar(k === undefined ? 1 : k);
+    const three = (v, k) => new THREE.Vector3(...(v || [0, 0, 0])).multiplyScalar(k === undefined ? 1 : k), OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+    if (m.kind === 'veil') return new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign(u, { tR: { value: tex[m.r] || null }, uGlow: { value: three(m.glow || [1, 1, 1]) }, uThick: { value: m.thick === undefined ? 1 : m.thick } }), defines: D, vertexShader: VERT, fragmentShader: FRAG_VEIL, side: THREE.DoubleSide }, OVER));
     Object.assign(u, { tC: { value: tex[m.c] || null }, uGlow: { value: three(m.glow) } });
     if (m.kind === 'view') return new THREE.ShaderMaterial({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: FRAG_VIEW });
     Object.assign(u, {
