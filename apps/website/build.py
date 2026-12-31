@@ -240,30 +240,39 @@ def web_packs():
     return set(const('CHACKLATE_PACKS')), const('CHACKLATE_OFF'), const('CHACKLATE_ROOMS')
 
 
-def table_packs():
-    """The mesh packs of the sets that stand on the page's live table: the one every player starts with
-    and the nine eras'. (A set without a pack, such as Ming China's, is drawn by the game's code.)"""
-    src, out = (game / 'src' / 'pieces3d.js').read_text(), set()
-    for sid in {home_place()['set']['id']} | {e['set'] for e in load('campaign.json')['eras']}:
-        entry = re.search(r"\n    '?%s'?: \{(.*?)\n    \S" % re.escape(sid), src, re.S)
-        assert entry, 'pieces3d.js has no set ' + sid
-        out.update(re.findall(r"\bmesh: '(\w+)'", entry.group(1)))
+def set_packs():
+    """The mesh pack each set asks for (`mesh` in the game's pieces3d.js), by the set's id; None for a
+    set the game's code draws (Ming China's)."""
+    src, out = (game / 'src' / 'pieces3d.js').read_text(), {}
+    for sid, entry in re.findall(r"^    '?([\w-]+)'?: \{(.*?)(?=^    \S)", src, re.S | re.M):
+        pack = re.search(r"\bmesh: '(\w+)'", entry)
+        out[sid] = pack.group(1) if pack else out.get(sid)
     return out
 
 
-def preview_packs(out):
-    """The mesh packs of the live table's sets (table_packs) beside the preview page, every one in
-    tools/model/pack.py's version 2 as meshes/<pack>.wasm (the name the live table asks for first,
-    since artifacts serve no .bin), with each texture 2048 px wide or more at half size. The
-    preview's host caps a published version at 256 MB, and the sculpted sets' maps (4096 x 2048
-    colour, 2048 x 1024 normal, roughness and glow) are most of each pack; the game and the site
-    the game server serves keep the full maps. A finished room's pack goes along as it is."""
+def table_packs():
+    """The mesh packs of the sets that stand on the page's live table: the one every player starts with
+    and the nine eras'. Every other pack is drawn by the showroom's stage alone."""
+    of = set_packs()
+    return {of[sid] for sid in {home_place()['set']['id']} | {e['set'] for e in load('campaign.json')['eras']}} - {None}
+
+
+def preview_packs(out, packs=None, quality=90):
+    """The mesh packs the live table and the showroom's stage fetch beside the preview page, each in
+    tools/model/pack.py's version 2 as meshes/<pack>.wasm (the name the page asks for first, since
+    artifacts serve no .bin), with each texture 2048 px wide or more at half size. The sculpted sets'
+    maps (4096 x 2048 colour, 2048 x 1024 normal, roughness and glow) are most of each pack; the game
+    and the site the game server serves keep the full maps. Left out is only what nothing on the page
+    draws: a set in a pack that no set asks for any more, and in a pack only the showroom needs the
+    table's lighter meshes ('play': the stage draws every piece at 'show'). A finished room's pack goes
+    along as it is. fit_preview writes some of them again (packs) at a lower texture quality."""
     import io
     import sys
+    from concurrent.futures import ThreadPoolExecutor
     from PIL import Image   # the preview alone needs Pillow and numpy
     sys.path.insert(0, str(game / 'tools' / 'model'))
     sys.dont_write_bytecode = True   # no __pycache__ left in the game's tools
-    import pack as packs
+    import pack as mesh
 
     def half(data, kind):
         im = Image.open(io.BytesIO(data))
@@ -271,22 +280,32 @@ def preview_packs(out):
             return data, kind
         im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
         buf = io.BytesIO()
-        im.save(buf, 'WEBP', quality=90, method=6)
+        im.save(buf, 'WEBP', quality=quality, method=6)
         return buf.getvalue(), 'image/webp'
 
-    (out / 'meshes').mkdir(exist_ok=True)
-    web, _, rooms = web_packs()
-    web &= table_packs()
-    for name in rooms.values():
-        (out / 'meshes' / (name + '.wasm')).write_bytes((game / 'meshes' / (name + '.bin')).read_bytes())
-    files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
-    for f in sorted({f.stem: f for f in files if f.stem in web}.values()):
-        sets = packs.read_pack(str(f))
+    def write(f):
+        held = mesh.read_pack(str(f))
+        sets = {sid: d for sid, d in held.items() if asked.get(sid) == f.stem}
+        assert sets, '%s holds no set that asks for it' % f.name
         for d in sets.values():
+            if f.stem not in table:
+                geo = mesh._raw(d['bin'])
+                d['bin'] = mesh._buffer({k: g for k, g in geo.items() if not (k.endswith('.play') and k[:-4] + 'show' in geo)})
             for side in ('w', 'b'):
                 if d.get(side):
                     d[side] = {k: half(b, kind) for k, (b, kind) in d[side].items()}
-        packs.write_bin(str(out / 'meshes' / (f.stem + '.wasm')), sets)
+        mesh.write_bin(str(out / 'meshes' / (f.stem + '.wasm')), sets)
+
+    (out / 'meshes').mkdir(exist_ok=True)
+    web, _, rooms = web_packs()
+    asked, table = set_packs(), table_packs()
+    if packs is None:
+        for name in rooms.values():
+            (out / 'meshes' / (name + '.wasm')).write_bytes((game / 'meshes' / (name + '.bin')).read_bytes())
+    files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
+    # Pillow and zlib let go of the interpreter while they work, so the packs are written side by side
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(write, {f.stem: f for f in files if f.stem in (web if packs is None else packs)}.values()))
 
 
 def guide(coach, collection):
@@ -579,14 +598,21 @@ def story_rooms():
 
 def fit_preview(out, mib):
     """Keep the copy within a host's cap (--max-mib; the Claude preview's host takes 256 MiB a version,
-    the story site's Worker has no such cap). Should it grow past it (every finished room's pack goes
-    along, some 6 MB each), the finished rooms the story does not stand in are left out, the largest
-    first, and the page is told so: those rooms show as the game draws them without their pack."""
+    the story site's Worker has no such cap). Over it, first the packs only the showroom's stage draws
+    are written again with lighter textures, a step at a time and no further than needed: a set there
+    is a few hundred pixels tall. Should that not be enough, the finished rooms the story does not
+    stand in are left out, the largest first, and the page is told so: those rooms show as the game
+    draws them without their pack."""
     size = lambda: sum(f.stat().st_size for f in out.rglob('*') if f.is_file())
     if not mib:
         print('preview: %.1f MiB' % (size() / 2 ** 20))
         return
     cap = mib * 2 ** 20
+    for quality in (86, 82, 78, 74, 70):
+        if size() <= cap:
+            break
+        print('preview: %.1f MiB, over the host\'s cap: the showroom\'s own sets at texture quality %d' % (size() / 2 ** 20, quality))
+        preview_packs(out, web_packs()[0] - table_packs(), quality)
     page = (out / 'index.html').read_text()
     m = re.search(r'const CHACKLATE_ROOMS = (\{[^;]*\});', page)
     rooms, keep = json.loads(m.group(1)), story_rooms()
@@ -605,7 +631,7 @@ def fit_preview(out, mib):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--preview', metavar='DIR', help='write a stand-alone copy with privacy and terms beside it')
-    ap.add_argument('--max-mib', type=float, metavar='N', help='keep the stand-alone copy within N MiB (256 for the Claude preview) by leaving out finished rooms the story does not stand in')
+    ap.add_argument('--max-mib', type=float, metavar='N', help='keep the stand-alone copy within N MiB (256 for the Claude preview): lighter textures for the showroom\'s own sets, then fewer finished rooms')
     ap.add_argument('--missing', metavar='LANG', help='list every string LANG misses')
     args = ap.parse_args()
     global SHOW_MISSING
