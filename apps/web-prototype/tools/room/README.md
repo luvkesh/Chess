@@ -20,6 +20,13 @@ Finished so far:
 | `paris` | a café terrace below the Eiffel Tower | a painted hall behind doors, fountains and searchlights that move |
 | `winter` | the Winter Palace on a snowy night | malachite, frost, falling snow, waltzing couples, skaters |
 | `deco` | a rooftop above Times Square | neon that chases, airships, traffic, enamel and chrome |
+| `library` | the Midnight Library, a tower of books | coloured glass that dyes the light, books by the hundred, an orrery that turns, a cat that breathes |
+| `stonehenge` | the ring of stones at midsummer's sunrise | rough stone in few triangles, veils of mist, coloured smoke, a carved table |
+| `marble` | a hall of sculpture under a glass vault | sculptures, a crystal chandelier, inlaid flowers, falling water, orange trees |
+| `norse` | a great hall on a fjord under northern lights | carved wood, furs, a tapestry, a longship seen in the water, an aurora of its own (`norse/sky.py`) |
+| `tokyo` | a garden on a tower's roof at the blue hour | a pond that mirrors the room, falling petals, paper doors, a lit city |
+| `indus` | Mohenjo-daro's Great Bath in the morning | clear water that plays with the light, brick by the thousand, cloth that hangs to dry, beasts |
+| `inca` | Machu Picchu soon after sunrise | clouds poured into the far view, maize and quinoa, weaving, fitted stone, llamas |
 
 ## What a room must reach
 
@@ -89,6 +96,7 @@ Shared tools, each explained at its top:
 | `folk.py` | people, statues, soldiers, horses for far views and gables |
 | `skies.py`, `sky.cpp` | a sky from a page of settings, for the game, for Blender and for the room's light |
 | `vista.py`, `fronts.py`, `view.py` | the far view: modelled here, rendered once in Blender in layers, written as pictures |
+| `mist.py`, `mist.cpp` | clouds and haze poured into the finished layers (`rooms/<id>/mist.txt`); the far view also has to be rendered as distances once, `render(..., far=True)` |
 | `relief.py`, `trims.py`, `ornaments.py` | the Salon's mouldings and carved ornaments |
 
 Everything a room is made from lies beside the work folders, not in the repository (its size), and can be made
@@ -98,7 +106,7 @@ gondola (`rooms/venice/carvings.py`).
 
 ## The room file
 
-`rooms/<id>.js` builds the room with `shapes.js` and exports `{ lights, pivots, split, apart, whole, pack }`.
+`rooms/<id>.js` builds the room with `shapes.js` and exports `{ lights, pivots, split, apart, whole, gel, pack }`.
 
 - **Units.** One unit is about 18 cm; the table stands at the origin, white sits at +z. The board is 11.3
   wide, its underside at y = −0.46, which is the table's top; a floor lies near −4.6. The trays for taken
@@ -111,7 +119,10 @@ gondola (`rooms/venice/carvings.py`).
   light may get), and `top: 1` for the table's top, which shades itself round the trays and the clock wherever
   they stand. `kind: 'crystal'` is clear glass (`stain: 1`: coloured by its tint; `split`: how far it splits the
   light, 0.04 for cut crystal, 0.007 for a drinking glass), `kind: 'pane'` a window's shine (`frost`: ice
-  flowers from picture `c`), `kind: 'view'` a picture that shines by itself, times `glow`.
+  flowers from picture `c`; `stained`: coloured glass, `c` its colours, `r` its leads), `kind: 'view'` a picture
+  that shines by itself, times `glow`, `kind: 'veil'` mist, smoke or falling water: `r` says how dense it is (`lit: true`:
+  and in green how bright), `glow` its light, `thick` how much it hides, `roll` how many times a second its picture goes by.
+  `caustic`: the light that clear water throws back onto a stuff.
 - **Shapes.** `sheet plane flat box cbox block lathe turn sweep geo use`: see their comments. A big quiet
   surface gets a chart in the light picture; small or busy things keep their light at the corners
   (`vert: true`). `k` makes a chart coarser or finer. A chart must not be sheared: give `at(s, t)` when a
@@ -126,27 +137,33 @@ gondola (`rooms/venice/carvings.py`).
   worth splitting. `look.aside` names parts (a pillar, a corner lamp, a lattice wall) that step aside while they
   stand between Home's or the seat's camera and the table; the free camera always sees them.
 - **Lights** for the baker, 14 or 15 numbers each: a glowing ball, a glowing rectangle, the sun; the last
-  says whether it is a fire (it flickers). An open place also has `sky.f32`, the one its far view leaves.
+  says whether it is a fire (it flickers). An open place also has `sky.f32`, the one its far view leaves. `gel` names
+  a file of coloured windows (`bake.cpp` says how it is written): light that passes one takes its colour.
 - **`pack.simplify`.** How far a surface may drift when triangles nobody would miss are taken away: 0.008
   units unless said, `{ drift, mats: { name }, parts: { ontable: 0.003 } }` for less where the eye comes close.
 - **`pack.look`.** The box and point its reflections were taken from; heights of floor and table; `bounds`
   of the free camera (`tableR` or `tableS`: a round or half a square table; `solid`: boxes it must not stand in);
   fog; the lights that fall on the board and the pieces (`hemi`, `lights`, `key`, `glow`: the room itself is not
-  touched by them); `outdoor` (whatever lies between a far-off eye and the table steps aside), `vista`; and
+  touched by them); `outdoor` (whatever lies between a far-off eye and the table steps aside), `vista`; `unseen`:
+  parts left out of the reflections; `chandelierY`, `chandelierR`: how low and how wide the part `chand` hangs; and
   `card: { eye, at, fov }` if the usual view of the card does not suit.
 
 ### What lives (all of it stands still when the player asks for less motion)
 
 - **`pack.moves`**: `{ part, from, to, time, at, rock, bob, back, swell, mirror, over }`, or `ring: { at, r, lean, spin }`
-  for a couple that waltzes round; `over: 1` draws it in front of the far view.
+  for a couple that waltzes round; `over: 1` draws it in front of the far view. `spin: { at, axis }` turns a part,
+  `swing: { at, axis, by }` lets it hang to and fro, `breathe: { at, by }` lets it sleep; `in` ties it to another part.
 - **`pack.flames`, `fires`, `halos`, `steam`, `snow`, `birds`.** A halo is the soft shine round a lamp:
   `[x, y, z, reach, r, g, b, part]`. Flames and halos name the part they belong to, so that they leave with it.
+  Steam with an `ink` is smoke; snow with `petals` is blossom. What stands by the water and shall be seen in it is
+  named in `pack.mirrored`: a part, or `part:stuff,stuff` for some of its materials only.
 - **`pack.far`**: what hangs behind the room. `sheets` are the layers of the far view, farthest first; each
   hangs where its `on` rows say (distance, height, and whether that is meant beyond the walls, `walls`, `oval`
   or `canal`), so that near things slide against far ones. Further `moon`, `stars`, `beams` (searchlights),
   `jets` (fountains), `water` with `pool` and what it `mirrors`, `neon` (signs whose bulbs chase, that write
-  themselves, or a strip of news), `ships`, `traffic` (cars that shrink into the distance). The comments in
-  `rooms3d.js` say what each number is.
+  themselves, or a strip of news), `ships`, `traffic` (cars that shrink into the distance), `clear` with `deep`
+  (water one sees the ground through, and the light it throws). A sheet that begins lower than its picture goes on
+  downwards with the picture's last row: a sea of clouds needs no more. The comments in `rooms3d.js` say what each number is.
 
 ## Learned the hard way
 
@@ -192,6 +209,12 @@ gondola (`rooms/venice/carvings.py`).
 - A mirror-smooth dark floor or table needs a calm normal picture; pure metal under a night sky looks black.
 - Pictures that are pressed for the graphics card need sides that are multiples of 4, also at half size.
 - One carved shell used 25 times costs as much as a statue. Straight rods are `sheet` prisms, not tubes.
+- Round a table's edge a `sweep` runs along `rect(-X, Z, X, -Z)`: the other way round it faces inward and is black.
+- A block shows its stuff folded at its middle unless its place in the sheet is given: `on('wood', size)`, or
+  `stuffs(names, m, { centred: true })`. Carved boulders and blocks: `Sheet.boxed`.
+- Marks pressed into a drawing and marks raised on it cancel each other where they lie on top of one another.
+- Many sides cost many draws: where everything is in view anyway, one big `split` with a few sides in `apart` draws
+  a material once. Pictures take most of the graphics memory: say `wide` for every one that is not looked at closely.
 - What is only seen far off needs a copy of its own in a tenth of the triangles (Venice's `distant` gondola), and
   what the water mirrors is drawn twice.
 
@@ -204,5 +227,7 @@ gondola (`rooms/venice/carvings.py`).
 - What stands behind another layer needs `hidden_by` in `far.json`, or it shows as a ghost at its edges.
 - Crowds, leaves and lit windows need tints of 2 to 3; painted signs must shine only for the eye, their light
   on the street comes from hidden lamps.
+- Clouds: a few small ones alone in the sky look like crumbs, one big one like an explosion (`least`, `cover`, another
+  `seed` in `sky.txt`). All layers of one far view get the same haze, or a line shows where two of them meet.
 - Nothing painted may stand where the game's own cars, boats or skaters pass.
 - Adverts name only the four brands of `src/billboards.js`.

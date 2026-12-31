@@ -138,10 +138,11 @@ static F vol(const vector<F>& A, int n, V p) {
 static F map2(const vector<F>& A, F x, F y) { x = (x - floorf(x)) * NM; y = (y - floorf(y)) * NM; int i = min((int)x, NM - 1), j = min((int)y, NM - 1); F u = x - i, v = y - j; int i1 = (i + 1) % NM, j1 = (j + 1) % NM; return mix(mix(A[j * NM + i], A[j * NM + i1], u), mix(A[j1 * NM + i], A[j1 * NM + i1], u), v); }
 
 // ---- the clouds -----------------------------------------------------------------------------------------
-static F C0, C1, COVER, THICK, SIZE, TOWER, RAGGED; static F CX, CZ;
+static F C0, C1, COVER, THICK, SIZE, TOWER, RAGGED; static F LEAST = 0; static F CX, CZ;
 static F cloud(V p, F h, bool fine) {       // p in km over the ground (x east, z south), h its height
   F q = (h - C0) / (C1 - C0); if (q <= 0 || q >= 1) return 0;
   F f = map2(FIELD, (p.x + CX) / (26 * SIZE), (p.z + CZ) / (26 * SIZE)), f2 = map2(FIELD, (p.x + CX) / (9 * SIZE) + 0.4f, (p.z + CZ) / (9 * SIZE) + 0.1f), cover = COVER + 0.62f * f + 0.30f * f2;   // fields of cloud, and gaps
+  if (LEAST > 0) cover *= ss(LEAST, 2 * LEAST, cover);      // none so small that they look like crumbs
   F tall = cl(0.42f + TOWER * (f + 0.6f * f2)), up = ss(0, 0.07f, q) * ss(tall, tall * 0.35f, q); if (cover <= 0 || up <= 0) return 0;
   F b = vol(BASE, NB, V((p.x + CX) / (4.6f * SIZE), h / (4.6f * SIZE), (p.z + CZ) / (4.6f * SIZE))), d = remap(b * up, 1 - cl(cover), 1, 0, 1); if (d <= 0) return 0;
   if (fine) {   // knobs on knobs: hollows between them, eaten into the edge
@@ -184,7 +185,7 @@ static V view(V d, F jitter) {
 int main(int n, char** a) {
   { ifstream f(a[1]); string l; while (getline(f, l)) { stringstream s(l); string k; F v; if (!(s >> k) || k[0] == '#') continue; while (s >> v) SET[k].push_back(v); } }
   F az = one("azimuth", 55) * PI / 180, el = one("height", 35) * PI / 180; SUN = V(sinf(az) * cosf(el), sinf(el), -cosf(az) * cosf(el)); E0 = three("sun", V(1.0f, 0.97f, 0.92f)) * one("power", 20);
-  BM *= one("dust", 1); GM = one("forward", 0.78f); HM = one("dustheight", 1.2f); C0 = one("base", 1.15f); C1 = one("top", 3.0f); COVER = one("cover", 0.42f); THICK = one("thick", 26); SIZE = one("size", 1); TOWER = one("tower", 0.9f); RAGGED = one("ragged", 0.55f); CX = one("east", 0); CZ = one("south", 0);
+  BM *= one("dust", 1); GM = one("forward", 0.78f); HM = one("dustheight", 1.2f); C0 = one("base", 1.15f); C1 = one("top", 3.0f); COVER = one("cover", 0.42f); LEAST = one("least", 0); THICK = one("thick", 26); SIZE = one("size", 1); TOWER = one("tower", 0.9f); RAGGED = one("ragged", 0.55f); CX = one("east", 0); CZ = one("south", 0);
   tables(); noises((int)one("seed", 3));
   { V s(0); int m = 0; for (int i = 0; i < 400; i++) { F y = (i + 0.5f) / 400, t = i * 2.399963f, r = sqrtf(1 - y * y); V d(cosf(t) * r, y, sinf(t) * r); V o(0, RE + 0.12f, 0); s = s + aglow(o, d, toTop(len(o), y, RA), nullptr); m++; } SKYUP = s * (1.f / m) * three("cloudsky", V(1)); SKYLOW = (clearAt(RE + 0.1f, SUN.y) * E0 * (max(SUN.y, 0.f) / PI) + SKYUP) * three("ground", V(0.3f, 0.27f, 0.2f)); }
   string out = a[2]; int spp = (int)one("samples", 2);

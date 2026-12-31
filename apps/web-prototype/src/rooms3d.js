@@ -407,6 +407,13 @@ function ChacklateRooms(THREE, renderer, o) {
     void main() {
       gl_FragColor = vec4(vT.rgb * uGlow, 1.0);${END}
       float m = texture2D(tR, vUv).r * vT.a * smoothstep(1.5, 9.0, distance(cameraPosition, vW));
+      #ifdef LIT
+        #ifdef ASTC
+          gl_FragColor.rgb *= 0.62 + 0.38 * texture2D(tR, vUv).a;
+        #else
+          gl_FragColor.rgb *= 0.62 + 0.38 * texture2D(tR, vUv).g;
+        #endif
+      #endif
       gl_FragColor = vec4(gl_FragColor.rgb * m, 1.0 - m * uThick);
     }`;
   // The open air. The sky is one picture all round (its foot a little below the horizon). What stands far
@@ -961,6 +968,7 @@ function ChacklateRooms(THREE, renderer, o) {
       return new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: m.kind === 'pane' ? FRAG_PANE : FRAG_CRYSTAL }, m.stained ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : m.kind === 'pane' ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : {}));
     }
     const three = (v, k) => new THREE.Vector3(...(v || [0, 0, 0])).multiplyScalar(k === undefined ? 1 : k), OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+    if (m.kind === 'veil' && m.lit) { D.LIT = 1; if (press && press.kind === 'astc') D.ASTC = 1; }      // lit: its picture's green says how bright the cloud is
     if (m.kind === 'veil') return new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign(u, { tR: { value: tex[m.r] || null }, uGlow: { value: three(m.glow || [1, 1, 1]) }, uThick: { value: m.thick === undefined ? 1 : m.thick } }), defines: D, vertexShader: VERT, fragmentShader: FRAG_VEIL, side: THREE.DoubleSide }, OVER));
     Object.assign(u, { tC: { value: tex[m.c] || null }, uGlow: { value: three(m.glow) } });
     const WETTED = { side: THREE.BackSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }; if (mirrored) D.MIRRORED = 1;
