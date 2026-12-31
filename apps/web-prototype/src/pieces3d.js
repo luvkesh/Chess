@@ -7786,6 +7786,11 @@ function ChacklatePieces(THREE, K) {
   // (CHACKLATE_PACKS); a pack it does not list (a trial) is asked for as .bin, then .txt.
   const PACKS = new Map(), DONE = new Set();
   const MODELLED = new Map();   // set id -> { geo: { 'w.k.show': { slot: geometry } }, tex }
+  // Finished sets (table3d.js) come before both: { geo: { 'w.k.show': { army: geometry } }, skins: { w, b } }.
+  // scene.js brings them (finishedBy); without it every set shows its modelled or coded pieces.
+  let table = null;
+  const finished = (id) => !!table && table.has('set', id);
+  const modelOf = (id) => (finished(id) ? table.now('set', id) : MODELLED.get(id)) || null;
   // a set whose pack the web page leaves out (build.py's web list, CHACKLATE_OFF) shows its coded pieces
   const OFF = new Set(typeof CHACKLATE_OFF !== 'undefined' ? CHACKLATE_OFF : []);
   const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && !OFF.has(s.mesh) && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
@@ -7901,14 +7906,19 @@ function ChacklatePieces(THREE, K) {
     }
     return SETS_IN.get(id);
   }
-  // Resolves once a set's modelled pieces are in (at once for coded sets, and for a pack that fails).
-  function ready(id) { return meshPack(id) ? loadModel(id).then(() => !!MODELLED.get(id)) : Promise.resolve(false); }
-  // true while a modelled set's pack is still on its way (or not asked for yet)
-  const pending = (id) => !!meshPack(id) && !MODELLED.has(id) && !DONE.has(id) && !DONE.has(meshPack(id));
+  // Resolves once a set's finished or modelled pieces are in (at once for coded sets, and for a pack that fails).
+  function ready(id) {
+    if (finished(id)) return table.load('set', id).then((it) => !!it || ready(id));   // one that failed counts as finished no more
+    return meshPack(id) ? loadModel(id).then(() => !!MODELLED.get(id)) : Promise.resolve(false);
+  }
+  // true while the pack of a finished or modelled set is still on its way (or not asked for yet)
+  const pending = (id) => (finished(id) ? !modelOf(id) : !!meshPack(id) && !MODELLED.has(id) && !DONE.has(id) && !DONE.has(meshPack(id)));
   // The painted skin of a modelled piece: the atlas colour, roughness and metalness from the
   // mr map (gold leaf shines as metal, enamel and stone stay glossy), and glowing gems and windows.
   const SKINS = new Map();
   function skin(id, slot, side) {
+    const own = modelOf(id).skins;
+    if (own) return own[side === 'b' ? 'b' : 'w'];
     const k = id + ':' + slot + ':' + side;
     if (!SKINS.has(k)) {
       const t = MODELLED.get(id).tex[side === 'b' ? 'b' : 'w'], ml = SETS[id].meshLook || {}, look = Object.assign({ clearcoat: 0.7, clearcoatRoughness: 0.08 }, ml, ml[side === 'b' ? 'b' : 'w'] || {}, ml[slot] || {});
@@ -7926,7 +7936,7 @@ function ChacklatePieces(THREE, K) {
     return SKINS.get(k);
   }
   const modelled = (id, type, detail, side) => {
-    const m = MODELLED.get(id);
+    const m = modelOf(id);
     if (!m) return null;
     const sd = side === 'b' ? 'b.' : 'w.';
     return m.geo[sd + type + '.' + detail] || m.geo[type + '.' + detail] || m.geo[sd + type + '.show'] || m.geo[type + '.show'] || null;
@@ -7981,12 +7991,13 @@ function ChacklatePieces(THREE, K) {
   // and the order of heights must read at a glance: the king tallest, then the queen, then the
   // rest. A piece that breaks either rule is scaled down evenly, so its shape is unchanged.
   const BOXES = new Map(), FITS = new Map();
+  const madeOf = (id) => (!modelOf(id) ? 'c' : finished(id) ? 'f' : 'm');
   function slotsOf(setId, type, side, detail) {
     const set = SETS[setId] || SETS.regency;
     return modelled(set.id, type, detail, side) || geometry(set.id, type, detail, side);
   }
   function boxOf(setId, type, side, detail) {
-    const mod = MODELLED.has(setId) ? 'm' : 'c';
+    const mod = madeOf(setId);
     const k = setId + type + side + detail + mod;
     if (!BOXES.has(k)) {
       const b = new THREE.Box3();
@@ -7997,7 +8008,7 @@ function ChacklatePieces(THREE, K) {
   }
   const SQUARE = 0.98, STEP = 0.96;
   function fit(setId, type, side, detail) {
-    const k = setId + type + side + detail + (MODELLED.has(setId) ? 'm' : 'c');
+    const k = setId + type + side + detail + madeOf(setId);
     if (!FITS.has(k)) {
       // the width rule first, for the king and queen too, then the heights in order
       const wide = (t) => { const b = boxOf(setId, t, side, detail); return b.w > SQUARE ? SQUARE / b.w : 1; };
@@ -8021,11 +8032,12 @@ function ChacklatePieces(THREE, K) {
       for (const slot of Object.keys(mg)) {
         const m = new THREE.Mesh(mg[slot], skin(set.id, slot, side));
         m.castShadow = true; m.receiveShadow = true;
+        if (finished(set.id)) m.renderOrder = -2;   // before the board and the room they hide (table3d.js)
         grp.add(m);
       }
       grp.userData = { set: set.id, type, side, modelled: true };
     } else {
-      if (meshPack(set.id)) loadModel(set.id);
+      if (pending(set.id)) ready(set.id);
       const g = geometry(set.id, type, detail, side);
       const mats = set.mats(side);
       grp = new THREE.Group();
@@ -8044,6 +8056,6 @@ function ChacklatePieces(THREE, K) {
     return grp;
   }
   const HEIGHT = { k: 1.62, q: 1.43, b: 1.24, n: 1.06, r: 0.97, p: 0.72 };
-  return { SETS, make, geometry, HEIGHT, ready, pending, list: () => Object.keys(SETS).map((k) => SETS[k]) };
+  return { SETS, make, geometry, HEIGHT, ready, pending, finishedBy: (t) => { table = t; }, list: () => Object.keys(SETS).map((k) => SETS[k]) };
 }
 if (typeof module !== 'undefined') module.exports = ChacklatePieces;

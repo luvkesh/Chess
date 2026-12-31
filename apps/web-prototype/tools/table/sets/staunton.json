@@ -1,0 +1,4 @@
+{
+  "w": { "made": "wood", "rough": 0.46, "coat": 0.8, "coatRough": 0.16, "spec": 0.6, "light": [1.112, 1.08, 1.004], "own": 0.95 },
+  "b": { "made": "wood", "rough": 0.45, "coat": 0.42, "coatRough": 0.3, "spec": 0.6, "light": [1.25, 1.25, 1.25], "own": 0.95 }
+}

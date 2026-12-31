@@ -29,6 +29,7 @@ SCRIPTS = [
     src / 'world3d.js',
     src / 'press.js',
     src / 'rooms3d.js',
+    src / 'table3d.js',
     src / 'elements3d.js',
     src / 'fall3d.js',
     src / 'scene.js',
@@ -123,7 +124,8 @@ parts.append("const CHACKLATE_XQ_FONT = 'data:font/ttf;base64,%s';" % base64.b64
 # (2026-12-10: the free sets, the nine Journey sets and the eight unlocked by level 10, and Forest);
 # every set keeps its mesh: line for the app, and a set whose pack is not on the page shows its
 # coded pieces on the web (the page is told, CHACKLATE_OFF, so it does not ask for the pack).
-WEB = {'regency', 'staunton', 'pharaoh', 'olympian', 'imperial', 'maharaja', 'dynasty', 'murano', 'ruby-pearl',
+# (regency and staunton are finished sets now, meshes/set-<id>.bin: their packs from before stay off.)
+WEB = {'pharaoh', 'olympian', 'imperial', 'maharaja', 'dynasty', 'murano', 'ruby-pearl',
        'tsarina', 'manhattan', 'sarsen', 'marble', 'norse', 'robots', 'harappa', 'inca', 'sunshadow', 'cocoa-gilt',
        'forest'}
 # Packs already live on the web for sets outside the 20. They stay until one of the 20 needs the
@@ -146,10 +148,12 @@ def set_packs(js):
 uses = set_packs((src / 'pieces3d.js').read_text())
 web = {p for sid, p in uses.items() if sid in WEB} | (KEEP & set(uses.values()))
 every, packs = {}, {}
-# A finished room (src/rooms3d.js, tools/room/) is a pack too: meshes/room-<room id>.bin.
+# A finished room (src/rooms3d.js, tools/room/) is a pack too: meshes/room-<room id>.bin, and so are the
+# finished sets and boards (src/table3d.js, tools/table/): set-<set id>.bin and board-<board id>.bin.
 rooms = {f.stem[5:]: f for f in sorted((here / 'meshes').glob('room-*.bin'))}
+table = [f for k in ('board', 'set') for f in sorted((here / 'meshes').glob(k + '-*.bin'))]
 for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob('*.bin')):
-    if f in rooms.values():
+    if f in rooms.values() or f in table:
         every[f.stem] = f
     elif f.name.startswith('tst'):
         every[f.stem] = f
@@ -159,12 +163,13 @@ for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob
         print('pack %s: %s, kept off the web page' % (f.name, 'for %s, not on the web' % ', '.join(sorted(k for k, v in uses.items() if v == f.stem))
                                                        if f.stem in uses.values() else 'no set points at it'))
 off = sorted(set(uses.values()) - set(packs))
-look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'world3d.js', 'press.js', 'rooms3d.js', 'scene.js')) + (content / 'catalog.json').read_bytes()
-                    + b''.join(packs[k].read_bytes() for k in sorted(packs)) + b''.join(f.read_bytes() for f in list(rooms.values()) + sorted((here / 'meshes').glob('room-*.webp')))).hexdigest()[:12]
+look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'pieces3d.js', 'billboards.js', 'landmarks3d.js', 'world3d.js', 'press.js', 'rooms3d.js', 'table3d.js', 'scene.js')) + (content / 'catalog.json').read_bytes()
+                    + b''.join(packs[k].read_bytes() for k in sorted(packs)) + b''.join(f.read_bytes() for f in list(rooms.values()) + table + sorted((here / 'meshes').glob('room-*.webp')))).hexdigest()[:12]
 parts.append("const CHACKLATE_LOOK_ID = '%s';" % look)
 parts.append('const CHACKLATE_PACKS = %s;' % json.dumps({k: f.suffix[1:] for k, f in sorted(packs.items())}, separators=(',', ':')))
 parts.append('const CHACKLATE_OFF = %s;' % json.dumps(off, separators=(',', ':')))
 parts.append('const CHACKLATE_ROOMS = %s;' % json.dumps({k: f.stem for k, f in rooms.items()}, separators=(',', ':')))
+parts.append('const CHACKLATE_TABLE = %s;' % json.dumps([f.stem for f in table], separators=(',', ':')))
 # The crest (the rendered gold knight, shared with the website), inlined so the game stays one file.
 parts.append("const CHACKLATE_CREST = 'data:image/webp;base64,%s';" % base64.b64encode((src / 'crest.webp').read_bytes()).decode())
 # Menu pictures rendered from the game's 3D pieces and era paintings (tools/shoot-art.js, then
