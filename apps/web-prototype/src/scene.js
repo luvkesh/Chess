@@ -1791,9 +1791,9 @@ function ChacklateScene(canvas, options) {
     // the chandelier steps aside when it would hang between the camera and the board, and
     // when the free camera comes up close to it
     if (room && room.chandelier) {
-      const c = camera.position, cy = room.chandelierY;
+      const c = camera.position, cy = room.chandelierY, wide = room.chandelierR || 3;
       let hide = false;
-      if (fly.on || fly.glide) hide = Math.hypot(c.x, c.z) < 3.6 && c.y > cy - 3.2;
+      if (fly.on || fly.glide) hide = Math.hypot(c.x, c.z) < wide + 0.6 && c.y > cy - 3.2;
       else if (cam.free > 0.15 || lookUpNow() > 0.15) hide = true;   // out of the way of the opening view
       else if (attract && layoutPortrait) hide = true;   // it would hang right behind the title of the home screen
       else if (c.y > cy - 1.2) {
@@ -1801,7 +1801,7 @@ function ChacklateScene(canvas, options) {
           for (const h of [cy - 0.9, cy + 1]) {
             if (c.y <= h) continue;
             const t = (c.y - h) / c.y, px = c.x + (x - c.x) * t, pz = c.z + (z - c.z) * t;
-            if (px * px + pz * pz < 3.0 * 3.0) { hide = true; break; }
+            if (px * px + pz * pz < wide * wide) { hide = true; break; }
           }
           if (hide) break;
         }

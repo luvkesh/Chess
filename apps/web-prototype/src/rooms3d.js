@@ -338,8 +338,15 @@ function ChacklateRooms(THREE, renderer, o) {
       #endif
       gl_FragColor = vec4(c, 1.0);${END}
     }`;
-  // window glass: only what it mirrors, laid over the view
-  const FRAG_PANE = `uniform samplerCube tE; uniform sampler2D tC; uniform vec3 uBMin, uBMax, uProbe, uGlow, uFrost; uniform float uEk; varying vec2 vUv; varying vec3 vN, vW; ${OPENED}
+  // window glass: only what it mirrors, laid over the view. Coloured glass (`stained`) also shines with its picture `c`, and
+  // the red of its picture `r` says how much of what is behind it comes through
+  const FRAG_PANE = `
+    #ifdef ASTC
+      #define TWO(t) (t).ra
+    #else
+      #define TWO(t) (t).rg
+    #endif
+    uniform samplerCube tE; uniform sampler2D tC, tR; uniform vec3 uBMin, uBMax, uProbe, uGlow, uFrost; uniform float uEk; varying vec2 vUv; varying vec3 vN, vW; ${OPENED}
     void main() {
       vec3 V = normalize(cameraPosition - vW), n = normalize(vN), d = reflect(-V, n), k = (mix(uBMin, uBMax, step(vec3(0.0), d)) - vW) / (d + vec3(1e-5));
       float f = 0.06 + 0.94 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
@@ -348,6 +355,9 @@ function ChacklateRooms(THREE, renderer, o) {
         gl_FragColor.rgb += texture2D(tC, vUv).rgb * uFrost;
       #endif
       ${END}
+      #ifdef STAINED
+        gl_FragColor.a = TWO(texture2D(tR, vUv)).x;
+      #endif
     }`;
   // a view hung outside a window: its own light, nothing falls on it
   const FRAG_VIEW = `uniform sampler2D tC; uniform vec3 uGlow; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tC, vUv).rgb * uGlow, 1.0);${END} }`;
@@ -701,7 +711,7 @@ function ChacklateRooms(THREE, renderer, o) {
       }
     }
     // things that travel: boats on the river. { part, from, to, time (s, there), at (0..1, where they start), rock, mirror (height of the water that mirrors them), back: to and fro; ring: round a middle, see travel(); swell: the share of the way in which it grows out of nothing and, at the end, goes again; over: it moves in the far picture: nothing painted there hides it }
-    const moving = {}; for (const w of H.moves || []) moving[w.part] = w;
+    const rolls = [], moving = {}; for (const w of H.moves || []) moving[w.part] = w;
     // (`mirrored`: parts that stand still by the water and are seen in it; `reach`: how deep down they are)
     if (H.far) { U.uWater = { value: H.far.water }; U.uReach = { value: H.far.reach || 15 }; }
 
@@ -721,7 +731,7 @@ function ChacklateRooms(THREE, renderer, o) {
       add(me, g.part, (moving[g.part] || {}).over ? 3.55 : m.kind === 'view' ? 3 : 2);   // after the board and pieces, which hide some of it
       if (!g.part && !g.pivot) sidesOf.push(me); if (g.part === 'under') underOf.push(me);
       if (g.pivot && !moving[g.part]) { me.position.set(...g.pivot); me.matrixAutoUpdate = true; }
-      own.push(ge, me.material);
+      own.push(ge, me.material); if (m.roll) rolls.push([me.material.uniforms.uUv.value, g.uv[0], m.roll]);      // roll: how many times a second its picture, one turn wide, goes round it
       if ((moving[g.part] || {}).mirror || (H.mirrored || []).includes(g.part)) {
         const im = new THREE.Mesh(ge, material(m, g, tex, U, true)), { center: c, radius } = ge.boundingSphere, at = moving[g.part] ? moving[g.part].from : g.pivot || [0, 0, 0];
         im.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, 2 * (H.far.water - at[1]) - c.y, c.z), radius * 1.05);   // where the water shows it, and a little for its bobbing
@@ -804,8 +814,13 @@ function ChacklateRooms(THREE, renderer, o) {
     }
     clock();
     function travel(t) {
+      for (const [at, u0, k] of rolls) at.z = u0 - t * k % 1;
       for (const w of H.moves || []) {
         const p = parts[w.part]; if (!p) continue;
+        if (w.spin || w.swing) {      // round an axis, `time` seconds a turn: spin: { at, axis }; or to and fro: swing: { at, axis, by (radians) }
+          const h = w.spin || w.swing, a = (t / w.time + (w.at || 0)) * Math.PI * 2; p.position.set(...h.at); p.quaternion.setFromAxisAngle(spot.set(...h.axis), h.by ? Math.sin(a) * h.by : a); continue;
+        }
+        if (w.breathe) { const b = w.breathe, q = 0.5 - 0.5 * Math.cos((t / w.time + (w.at || 0)) * Math.PI * 2); p.position.set(...b.at); p.scale.set(...b.by.map((v) => 1 + v * q)); continue; }      // asleep: { at: where it lies, by: [how much wider, higher, deeper] }, `time` seconds a breath
         if (w.ring) {      // round and round: { at: [x, y, z], r: [half as wide, half as deep], lean (inwards), spin (s for a turn of its own, as in a waltz) }
           const a = (t / w.time + w.at) * Math.PI * 2, [x, y, z] = w.ring.at, [rx, rz] = w.ring.r, d = Math.sign(w.time);
           p.position.set(x + Math.cos(a) * rx, y + Math.sin(t * 2.1 + w.at * 20) * (w.bob || 0), z + Math.sin(a) * rz); p.rotation.set(0, Math.atan2(-Math.sin(a) * rx * d, Math.cos(a) * rz * d) + (w.ring.spin ? t / w.ring.spin * Math.PI * 2 : 0), (w.ring.lean || 0) * d, 'YXZ'); continue;
@@ -813,11 +828,12 @@ function ChacklateRooms(THREE, renderer, o) {
         const q = (t / w.time + w.at) % 1, k = w.back ? 0.5 - 0.5 * Math.cos(q * Math.PI * 2) : q; p.position.set(...w.from.map((x, i) => x + (w.to[i] - x) * k)); p.position.y += Math.sin(t * 0.8 + w.at * 20) * (w.bob || 0); if (w.swell) p.scale.setScalar(Math.max(1e-3, Math.min(1, q / w.swell, (1 - q) / w.swell))); p.rotation.set(Math.sin(t * 0.62 + w.at * 9) * (w.rock || 0), 0, Math.sin(t * 0.47 + w.at * 13) * (w.rock || 0) * 0.5);
       }
     }
+    for (const w of H.moves || []) if (w.in && parts[w.in] && parts[w.part]) parts[w.in].add(parts[w.part]);      // `in`: a part that goes with another, and is hidden with it
     travel(U.uTime.value);
     const asideOf = (L.aside || []).map((n) => ({ part: parts[n], box: H.groups.filter((g) => g.part === n).reduce((b, g) => b.union(new THREE.Box3(V3(g.span), V3(g.span.slice(3)))), new THREE.Box3()).expandByScalar(1) }));   // (and room for its flames)
     return {
       group: grp, parts, finished: true, uniforms: U, textures: Object.keys(tex).filter((n) => n !== 'envtable').map((n) => tex[n]), def, flames: [], reflect, environment, live: true,
-      floorY: L.floorY, tableY: L.tableY, chandelier: parts.chand || null, chandelierY: L.chandelierY || 7.8, vista: !!L.vista, outdoor: !!L.outdoor, bounds: L.bounds, card: L.card || null,
+      floorY: L.floorY, tableY: L.tableY, chandelier: parts.chand || null, chandelierY: L.chandelierY || 7.8, chandelierR: L.chandelierR || 3, vista: !!L.vista, outdoor: !!L.outdoor, bounds: L.bounds, card: L.card || null,
       fog: L.fog, fogDensity: L.fogDensity || 0, hemi: L.hemi, lights: L.lights, key: L.key || null, glow: L.glow, env: def.env, chandelierLight: new THREE.Vector3(0, 7.2, 0),
       // Leaves out the sides of the room the eye does not look at. (three.js tests round balls, and a
       // whole wall's ball always reaches into the view.) In the open air an upright phone's Home stands
@@ -866,11 +882,11 @@ function ChacklateRooms(THREE, renderer, o) {
   function material(m, g, tex, U, mirrored) {
     const u = Object.assign({ uB0: { value: new THREE.Vector3(g.box[0], g.box[1], g.box[2]) }, uB1: { value: new THREE.Vector3(g.box[3], g.box[4], g.box[5]) }, uUv: { value: new THREE.Vector4(g.uv[2], g.uv[3], g.uv[0], g.uv[1]) }, uTk: { value: g.tk } }, U);
     const D = g.map ? { LMAP: 1 } : {};
-    if (m.kind === 'pane') { u.uGlow = { value: new THREE.Vector3(...(m.glow || [1, 1, 1])) }; if (m.frost) { D.FROST = 1; u.tC = { value: tex[m.c] || null }; u.uFrost = { value: new THREE.Vector3(...m.frost) }; } }      // frost: the light its picture `c` adds, black where the glass is clear
+    if (m.kind === 'pane') { u.uGlow = { value: new THREE.Vector3(...(m.glow || [1, 1, 1])) }; if (m.frost || m.stained) { D.FROST = 1; u.tC = { value: tex[m.c] || null }; u.uFrost = { value: new THREE.Vector3(...(m.stained || m.frost)) }; } if (m.stained) { D.STAINED = 1; if (press && press.kind === 'astc') D.ASTC = 1; u.tR = { value: tex[m.r] || null }; } }      // frost: the light its picture `c` adds, black where the glass is clear
     if (m.stain) D.STAIN = 1;
     if (m.kind === 'crystal') u.uSplit = { value: m.split === undefined ? 0.04 : m.split };      // how far it splits the light into its colours: cut crystal much, a drinking glass hardly
     if (m.kind === 'crystal' || m.kind === 'pane') {
-      return new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: m.kind === 'pane' ? FRAG_PANE : FRAG_CRYSTAL }, m.kind === 'pane' ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : {}));
+      return new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: m.kind === 'pane' ? FRAG_PANE : FRAG_CRYSTAL }, m.stained ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : m.kind === 'pane' ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : {}));
     }
     const three = (v, k) => new THREE.Vector3(...(v || [0, 0, 0])).multiplyScalar(k === undefined ? 1 : k);
     Object.assign(u, { tC: { value: tex[m.c] || null }, uGlow: { value: three(m.glow) } });
