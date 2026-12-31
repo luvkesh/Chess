@@ -600,15 +600,15 @@ function ChacklateRooms(THREE, renderer, o) {
       gl_FragColor = vec4(c * f * uCap, f * 0.42);${END}
     }`;
 
-  // steam over a hot cup, smoke over a fire: one card that turns to the eye about its own upright
-  const STEAM_V = `uniform vec2 uSize; varying vec2 u;
-    void main() { u = uv; vec4 o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec2 d = normalize(cameraPosition.xz - o.xz); gl_Position = projectionMatrix * viewMatrix * vec4(o.xyz + vec3(d.y, 0.0, -d.x) * position.x * uSize.x + vec3(0.0, (position.y + 0.5) * uSize.y, 0.0), 1.0); }`;
-  const STEAM_F = `uniform float uTime, uPace; uniform vec4 uInk; varying vec2 u; ${NOISE}
+  // steam over a hot cup, smoke over a fire: one card that turns to the eye about its own upright; it thins out before an eye that stands in it
+  const STEAM_V = `uniform vec2 uSize; varying vec2 u; varying float off;
+    void main() { u = uv; vec4 o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec2 d = cameraPosition.xz - o.xz; off = smoothstep(0.7, 1.7, length(d) / uSize.x); d = normalize(d); gl_Position = projectionMatrix * viewMatrix * vec4(o.xyz + vec3(d.y, 0.0, -d.x) * position.x * uSize.x + vec3(0.0, (position.y + 0.5) * uSize.y, 0.0), 1.0); }`;
+  const STEAM_F = `uniform float uTime, uPace; uniform vec4 uInk; varying vec2 u; varying float off; ${NOISE}
     void main() {
       float t = uTime * uPace, y = u.y, x = (u.x - 0.5) * 2.0;
       x += (ns(vec2(y * 2.2 - t * 2.1, 3.7)) - 0.5) * 1.5 * y + (ns(vec2(y * 5.0 - t * 4.0, 9.1)) - 0.5) * 0.5 * y;
       float wide = 0.16 + 0.36 * y, body = exp(-x * x / (wide * wide)), wisp = ns(vec2(x * 2.6 + 4.0, y * 3.2 - t * 5.0)) * 0.6 + ns(vec2(x * 6.0, y * 6.5 - t * 9.0)) * 0.4;
-      float a = body * smoothstep(0.28, 0.78, wisp) * smoothstep(0.0, 0.10, y) * smoothstep(1.0, 0.35, y) * smoothstep(1.0, 0.8, abs(u.x - 0.5) * 2.0);
+      float a = body * smoothstep(0.28, 0.78, wisp) * smoothstep(0.0, 0.10, y) * smoothstep(1.0, 0.35, y) * smoothstep(1.0, 0.8, abs(u.x - 0.5) * 2.0) * off;
       gl_FragColor = vec4(uInk.rgb * a, uInk.a * a);${END}
     }`;
 

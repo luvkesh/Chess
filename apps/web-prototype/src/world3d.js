@@ -2498,7 +2498,7 @@ function ChacklateWorld(THREE, K) {
       env: { wall: '#7a7a6a', floor: '#6a6a5a', ceiling: '#7a9ac0', key: '#fffaf0', keyI: 7, window: '#e8f0ff', windowI: 4.5, rim: '#fff0d8', rimI: 4, lamp: '#ffd8a0', lampI: 5, fill: 1.3 },
     },
     norse: {
-      name: 'Norse Fireside', era: 'A clearing in a northern pine forest by a longhouse, on a Viking autumn night, about 900', vista: 'norse', terrace: { r: 12.4, step: 0.4, edge: '#5a4a36' }, raw: true,
+      name: 'Norse Fireside', era: 'In a Viking longhouse with its great doors open to the fjord, on a night of northern lights, about 900', vista: 'norse', terrace: { r: 12.4, step: 0.4, edge: '#5a4a36' }, raw: true,
       palette: { wall: '#2a2018', paper: '#5a4632', paperInk: '#3a2c1e', wood: '#3a2414', trim: '#a87a42', floor: '#6a5038', floorDark: '#2a1e14', table: '#4a3020', inlay: '#a87a42',
         rugBorder: '#2a1a10', rugField: '#5a3a24', rugGold: '#c8964a', rugAccent: '#2a4a3a', drape: '#5a2a1a', sky: ['#04060e', '#0a1424', '#1a2a3a', '#3a3a3e'],
         paintSky: ['#0a1424', '#1a2a3a', '#3a3a3e'], paintLand: '#0e1a12', fog: '#0e1418', hemi: ['#ffd8b0', '#1a140e'], ceiling: '#0a1424', dado: '#2a2018' },
