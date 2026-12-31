@@ -17,7 +17,7 @@ const only = process.argv[2] ? process.argv[2].split(',') : null;
 const VIEWS = [
   { name: 'hero', attract: true, ins: { top: 560, left: 200, right: 200 } },
 ];
-// Pedestal velvet (the set's tint) and its sheen.
+// The velvet an era's set stands on in the Collect showroom (the set's tint) and its sheen.
 const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], rome: ['#4a1840', '#ff9cd8'], mughal: ['#0e5a52', '#9fe0cc'],
   ming: ['#8a1e16', '#ffb09c'], venice: ['#14506a', '#9cdcff'], paris: ['#4a1426', '#ffb0c4'], russia: ['#13563a', '#9fe0bc'], deco: ['#2a2a36', '#c8c8e0'] };
 
@@ -56,7 +56,7 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
   // the eras, and the room, board and set every player starts with (the page's puzzles are solved there)
   const catalog = require(path.join(root, 'packages/content/catalog.json'));
   const first = (k) => catalog.items.find((i) => i.id === catalog.defaults[k]).data;
-  const home = { id: first('room').room, room: first('room').room, board: first('board').board, set: first('pieces').set, home: true };
+  const home = { id: first('room').room, room: first('room').room, board: first('board').board, set: first('pieces').set };
   for (const e of C.eras.concat([home])) {
     if (only && !only.includes(e.id)) continue;
     for (const v of VIEWS) {
@@ -75,13 +75,6 @@ const FELT = { egypt: ['#1d2f7a', '#7f9cff'], greece: ['#2a5a7a', '#9cd2ff'], ro
       await page.waitForTimeout(1200);
       await page.screenshot({ path: path.join(out, `${e.id}-${v.name}.png`) });
     }
-    if (e.home) { console.log(e.id, 'done'); continue; }
-    // The era set on a velvet pedestal, as on the game's collection cards (transparent background).
-    const [felt, sheen] = FELT[e.id] || ['#5c1428', '#ff9cb8'];
-    const url = await page.evaluate(([set, felt, sheen]) => window.__view.snapshot({ kind: 'vignette', felt, sheen, items: [
-      { set, type: 'q', side: 'b', x: -0.66, z: -0.2, rot: 0.45 }, { set, type: 'k', side: 'w', x: 0.02, z: 0.04, rot: 0.1 }, { set, type: 'n', side: 'w', x: 0.68, z: 0.2, rot: -1.25 },
-    ] }, 640, 480), [e.set, felt, sheen]);
-    fs.writeFileSync(path.join(out, `set-${e.id}.png`), Buffer.from(url.split(',')[1], 'base64'));
     console.log(e.id, 'done');
   }
   if (!only || only.includes('ranks')) {
