@@ -126,7 +126,7 @@ def rough(p):
 
 def main():
     t0 = time.time()
-    V, F, N = head(6000)
+    V, F, N = head(4600)
     k = 3.4 / V[:, 1].max()
     C = carve.Sheet(STUFFS)
     warm = [1.0, .985, .95]

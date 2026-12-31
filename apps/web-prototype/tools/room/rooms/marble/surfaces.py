@@ -141,13 +141,16 @@ def water():
 
 
 def fall():
-    """a sheet of falling water, for a veil: strands that part and thin, tileable the way it falls"""
-    H, W = 256, 128
-    n = field(H, 1, 60, .9, .12, 1, 593, W)
-    y, x = np.mgrid[0:H, 0:W].astype(f32)
-    a = field(H, 1, 30, .9, 1, 8, 594, W) + .5 * field(H, 6, 50, .7, 1, 4, 595, W)
-    d = np.clip(.40 + .32 * a, 0, 1) * ss(0, .16, x / W) * ss(1, .84, x / W)
-    d = d.T                                                                                  # it falls along u: that is the way the game rolls a picture
+    """falling water for veils, tileable the way it falls: below a curtain of strands that part and thin, above one jet with a halo of drops"""
+    H, W = 512, 128
+    y, x = np.mgrid[0:H, 0:W // 2].astype(f32)
+    v = x / (W // 2)
+    a = field(H, 1, 30, .9, 1, 8, 594, W)[:, :W // 2] + .5 * field(H, 6, 50, .7, 1, 4, 595, W)[:, :W // 2]
+    curtain = np.clip(.34 + .24 * a, .03, 1) * ss(0, .20, v) * ss(1, .80, v)
+    n, m = field(H, 2, 40, .7, 1, 3, 597, W)[:, :W // 2], field(H, 8, 90, .4, 1, 1.4, 598, W)[:, :W // 2]
+    c = v - .5 + .018 * field(H, 1, 9, 1, 1, 60, 599, W)[:, :W // 2]
+    jet = np.exp(-(c / .075) ** 2) * np.clip(.80 + .22 * n, .2, 1) + np.clip(m - .35, 0, 1) * .55 * np.exp(-(c / .20) ** 2)
+    d = np.concatenate([np.clip(jet, 0, 1) * ss(0, .08, v) * ss(1, .92, v), curtain], 1).T      # it falls along u: that is the way the game rolls a picture
     save('fall', None, None, 1, d.astype(f32), d.astype(f32) * 0)
 
 

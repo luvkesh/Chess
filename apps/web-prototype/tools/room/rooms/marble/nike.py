@@ -1,5 +1,5 @@
 """The Winged Victory of the Marble Hall, after the one from Samothrace: she lands on a ship's prow, the sea wind in her dress.
-    /opt/bv/bin/python rooms/marble/nike.py OUT WORK [dress,wings,prow,pack]
+    /opt/bv/bin/python rooms/marble/nike.py OUT WORK [dress,wings,pack]
 Her dress is a real cloth: hung on her body, tied under the breast and blown for two seconds by a head wind (Blender's cloth).
     WORK/dress.npz    what the wind left of it (slow, some minutes; made once)
     OUT/nike.part     body, dress and wings in marble; her feet at y = 0, 1 unit = 1 unit of the room, facing +z
@@ -72,7 +72,7 @@ def tube():
         k = j / (NV - 1)
         w = step(0, .12, k)
         rx, rz, cz = .150 + .37 * k ** .8, .122 + .42 * k ** .8, .030 - .10 * k
-        a = (.005 + .042 * w * (1 - .35 * k)) * np.sin(t * 24 + 1.2 * np.sin(t * 3 + 1) + .8 * math.sin(k * 3))
+        a = (.005 + .030 * w * (1 - .35 * k)) * np.sin(t * 20 + 1.2 * np.sin(t * 3 + 1) + .8 * math.sin(k * 3))
         x, z = np.sin(t) * (rx + a), np.cos(t) * (rz + a) + cz
         P0.append(np.stack([x, np.full(NU, TIE - 1.22 * k ** .97), z], 1))
         pin.append(np.full(NU, 1.0 if j <= 1 else .0))
@@ -138,7 +138,7 @@ def dress(frames=50):
         from mathutils import Vector
         e.rotation_euler = Vector(B(np.array([aim], f32))[0]).to_track_quat('Z', 'Y').to_euler()
         e.field.strength, e.field.noise, e.field.seed, e.field.flow = power, noise, seed, .4
-    wind((0, .9, 3), (.20, -.04, -1), float(os.environ.get('WIND', 1.0e5)), .10, 3)                    # (the cloth's mass is one corner's, so the wind's strength is no real one either)
+    wind((0, .9, 3), (.20, -.04, -1), float(os.environ.get('WIND', 1.6e4)), .10, 3)                    # (the cloth's mass is one corner's, so the wind's strength is no real one either)
     sc.frame_start, sc.frame_end = 1, frames
     m.point_cache.frame_start, m.point_cache.frame_end = 1, frames
     import time
@@ -400,5 +400,5 @@ def pack():
 
 
 if __name__ == '__main__':
-    for n in (sys.argv[3] if len(sys.argv) > 3 else 'dress,wings,prow,pack').split(','):
+    for n in (sys.argv[3] if len(sys.argv) > 3 else 'dress,wings,pack').split(','):
         globals()[n]()
