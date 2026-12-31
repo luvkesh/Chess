@@ -428,7 +428,8 @@ function probe() {
   }
   // ---- a menu bar or a row of tabs broken onto two lines (it should keep to one, or scroll)
   for (const bar of document.querySelectorAll('nav, [role=tablist], .tabs2, .subnav, .actionbar')) {
-    if (!inLayer(bar) || !shown(bar) || !/flex/.test(getComputedStyle(bar).display)) continue;   // a grid of tiles keeps its rows on purpose
+    const bs = getComputedStyle(bar);
+    if (!inLayer(bar) || !shown(bar) || !/flex/.test(bs.display) || bs.flexDirection.startsWith('column')) continue;   // a grid of tiles keeps its rows on purpose, a list runs down
     const items = [...bar.children].filter((k) => k.matches('button, a') && shown(k) && getComputedStyle(k).position !== 'absolute');
     if (items.length < 3) continue;
     const lines = new Set(items.map((k) => Math.round(k.getBoundingClientRect().top / 6)));
