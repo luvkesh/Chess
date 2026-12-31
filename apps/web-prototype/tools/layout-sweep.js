@@ -10,12 +10,27 @@
 //   rawkey     a translation key, {placeholder}, "undefined" or "NaN" shows as text
 //   img        a picture failed to load
 //   tiny       text under 10 px
-// Usage: node tools/layout-sweep.js [--sizes=phone,ipad,desk,zoom|all] [--langs=en,ar|all]
-//   [--screens=home,play,...] [--scheme=dark|light] [--shots=dir] [--jobs=4] [page.html]
+//   align      an icon and the words beside it are not on one line (their middles more than 2 px apart:
+//              the icon's drawing against the words' capitals)
+//   gap        in a row of three or more such buttons, the gaps from icon to words differ by more than 2 px
+//   iconsize   in such a row, one icon is drawn much smaller than the others
+//   centre     a button's icon and words are off centre in its box, or a bar's buttons off centre in the bar
+//   wrap       a menu bar or a row of tabs breaks onto two lines (it should keep to one, or scroll)
+//   picover    a picture or portrait is painted over words
+//   cutface    a round portrait is cut off by the box it sits in
+// Usage: node tools/layout-sweep.js [--sizes=phone,ipad,desk,zoom,between|all] [--langs=en,ar|all]
+//   [--screens=home,play,...] [--scheme=dark|light] [--portraits=live|still] [--shots=dir] [--jobs=4]
+//   [--gate] [page.html]
 // --scheme picks the look the sweep runs in (dark unless told); run it in both.
+// --portraits: the animal portraits move on most devices, and a moving portrait is a canvas put
+// beside its picture (live.js); the sweep mounts them as they are on such a device unless told
+// "still" (the page as reduced motion shows it). Run both before a release.
+// --gate: exit with an error on any finding of the kinds that are never noise (align, gap, iconsize,
+// centre, picover, cutface, wrap, overlap, hscroll, offscreen, rawkey, img, pageerror): run before a merge.
 // Writes layout-sweep.json next to the shots (or in the current folder) and prints a summary of
 // every distinct problem with the sizes and languages it shows at. Needs Playwright. Menus need no
-// 3D, so the browser runs without WebGL and a whole sweep takes minutes.
+// 3D, so the browser runs without WebGL and a whole sweep takes minutes (the portraits are put in
+// without WebGL too: window.__liveLayout).
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -31,6 +46,10 @@ const SIZES = {
   // browser zoom: a 1280 x 800 laptop at 150% and 200%, a 1920 x 1080 one at 175%
   zoom: [['1280@150', 853, 533, 0, 1.5], ['1280@200', 640, 400, 0, 2], ['1920@175', 1097, 617, 0, 1.75]],
 };
+// the widths between the usual ones, where a layout switches (760, 900, 1100, 1240, 1279 px rules) and
+// the laptop windows people actually use (MacBook 1470, 1512, 1728)
+SIZES.between = [['480x800', 480, 800, 1], ['600x900', 600, 900, 1], ['761x900', 761, 900, 0], ['901x800', 901, 800, 0], ['1101x800', 1101, 800, 0], ['1241x800', 1241, 800, 0],
+  ['1279x800', 1279, 800, 0], ['1470x920', 1470, 920, 0], ['1512x945', 1512, 945, 0], ['1728x1080', 1728, 1080, 0]];
 SIZES.core = [SIZES.phone[0], SIZES.phone[2], SIZES.phone[6], SIZES.ipad[0], SIZES.desk[1], SIZES.desk[2]];
 const LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ur'];
 // Menu screens and their arguments; pop-ups are opened from Home through window.__modal.
@@ -46,7 +65,7 @@ const HUDS = ['hud:game', 'hud:game-clock', 'hud:local', 'hud:lesson', 'hud:puzz
 const MODALS = ['settings', 'settings:play', 'settings:coach', 'settings:sound', 'settings:look', 'settings:lang', 'settings:app', 'gate', 'pin', 'promo', 'eraDone:egypt', 'tale:egypt', 'labs', 'missions', 'profile', 'newGame', 'friend', 'world', 'glossary', 'coach', 'premium', 'opponent:0', 'opponent:3', 'levelUp', 'placement'];
 
 const pick = (v, all) => (!v || v === 'all' ? all : v.split(','));
-const sizes = (argv.sizes === 'all' ? ['phone', 'ipad', 'desk', 'zoom'] : (argv.sizes || 'core').split(',')).flatMap((k) => SIZES[k] || [SIZES.phone.concat(SIZES.ipad, SIZES.desk, SIZES.zoom).find((s) => s[0] === k)].filter(Boolean));
+const sizes = (argv.sizes === 'all' ? ['phone', 'ipad', 'desk', 'zoom', 'between'] : (argv.sizes || 'core').split(',')).flatMap((k) => SIZES[k] || [SIZES.phone.concat(SIZES.ipad, SIZES.desk, SIZES.zoom, SIZES.between).find((s) => s[0] === k)].filter(Boolean));
 const langs = pick(argv.langs || 'en', LANGS);
 const targets = pick(argv.screens, SCREENS.concat(HUDS, MODALS.map((m) => 'modal:' + m), TAPS));
 const shots = argv.shots ? path.resolve(argv.shots) : null;
@@ -224,6 +243,197 @@ function probe() {
     }
   }
   for (const im of document.querySelectorAll('img')) if (inLayer(im) && shown(im) && im.complete && im.naturalWidth === 0 && im.getAttribute('src')) out.push({ k: 'img', a: short(im), t: (im.getAttribute('src') || '').slice(0, 40) });
+
+  // ---- pictures over words, and round portraits cut off by their box
+  // (Rooky's face floats over the page by design and pages scroll under him: the guide kind checks him)
+  const pics = [...document.querySelectorAll('img, canvas')].filter((p) => inLayer(p) && shown(p) && !p.closest('#splash, #stage, .board-wrap, .scene3d, #guide') && p.getBoundingClientRect().width >= 16);
+  const roundOf = (p) => { const cs = getComputedStyle(p), r = p.getBoundingClientRect(); return parseFloat(cs.borderTopLeftRadius) >= r.width * 0.4; };
+  // where a picture is see-through (a 3D render's empty corners), it covers nothing: read its alpha
+  const alphaAt = (() => {
+    const cache = new Map();
+    return (img, x, y) => {
+      if (img.tagName !== 'IMG' || !img.naturalWidth) return 255;
+      const src = img.currentSrc || img.src;
+      let d = cache.get(src);
+      if (d === undefined) {
+        try { const c = document.createElement('canvas'); c.width = Math.min(256, img.naturalWidth); c.height = Math.max(1, Math.round(c.width * img.naturalHeight / img.naturalWidth)); const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); d = { w: c.width, h: c.height, px: g.getImageData(0, 0, c.width, c.height).data }; } catch (e) { d = null; }
+        cache.set(src, d);
+      }
+      if (!d) return 255;
+      const r = img.getBoundingClientRect(), cs = getComputedStyle(img), nw = img.naturalWidth, nh = img.naturalHeight;
+      let sx = r.width / nw, sy = r.height / nh;
+      if (cs.objectFit === 'contain' || cs.objectFit === 'scale-down') sx = sy = Math.min(sx, sy); else if (cs.objectFit === 'cover') sx = sy = Math.max(sx, sy); else if (cs.objectFit === 'none') sx = sy = 1;
+      const cw = nw * sx, ch = nh * sy, [px, py] = (cs.objectPosition || '50% 50%').split(' ').map((v, i) => (v.endsWith('%') ? parseFloat(v) / 100 * ((i ? r.height : r.width) - (i ? ch : cw)) : parseFloat(v) || 0));
+      const u = (x - r.left - px) / cw, v = (y - r.top - py) / ch;
+      if (u < 0 || v < 0 || u >= 1 || v >= 1) return 0;
+      return d.px[(Math.floor(v * d.h) * d.w + Math.floor(u * d.w)) * 4 + 3];
+    };
+  })();
+  // where words can be seen: a line scrolled out of its panel, or out of a panel folded shut round
+  // its scroller, is under nothing
+  const visBox = (el) => {
+    const v = { left: 0, top: 0, right: W, bottom: H };
+    for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        const r = p.getBoundingClientRect();
+        if (cs.overflowX !== 'visible') { v.left = Math.max(v.left, r.left); v.right = Math.min(v.right, r.right); }
+        if (cs.overflowY !== 'visible') { v.top = Math.max(v.top, r.top); v.bottom = Math.min(v.bottom, r.bottom); }
+      }
+      if (cs.position === 'fixed') break;   // the boxes round a fixed one do not cut it
+    }
+    return v;
+  };
+  // a line of words, as far up and down as its letters are drawn (not the whole line box), where seen
+  const inkLines = (el, r) => {
+    const cs = getComputedStyle(el); c2dp.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    const m = c2dp.measureText(el.textContent.trim().slice(0, 80) || 'H'), fa = m.fontBoundingBoxAscent, vis = visBox(el);
+    return r.rects.map((q) => ({ left: Math.max(q.left, vis.left), right: Math.min(q.right, vis.right), top: Math.max(q.top + fa - m.actualBoundingBoxAscent, vis.top), bottom: Math.min(q.top + fa + m.actualBoundingBoxDescent, vis.bottom) }))
+      .filter((q) => q.right - q.left > 2 && q.bottom - q.top > 2);
+  };
+  const c2dp = document.createElement('canvas').getContext('2d');
+  // the stack at a point, every layer in it: words that let taps through (a note) are still drawn
+  const hitAll = document.createElement('style'); hitAll.textContent = '*,*::before,*::after{pointer-events:auto!important}'; document.head.appendChild(hitAll);
+  // which of the two is on top, asked where both boxes are: letters reach past their own line box
+  // (a tall name over a portrait, its descenders below a line-height of 1), where nothing answers for them
+  const above = (pic, el) => {
+    const pr = pic.getBoundingClientRect();
+    for (const f of el.getClientRects()) {
+      const l = Math.max(f.left, pr.left, 0), rt = Math.min(f.right, pr.right, W), t = Math.max(f.top, pr.top, 0), b = Math.min(f.bottom, pr.bottom, H);
+      if (rt - l < 1 || b - t < 1) continue;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        const st = document.elementsFromPoint(l + (rt - l) * (i + 0.5) / 3, t + (b - t) * (j + 0.5) / 3), pi = st.indexOf(pic), ti = st.findIndex((e) => e === el || el.contains(e));
+        if (pi >= 0 && ti >= 0) return pi < ti;
+      }
+    }
+    return false;   // nowhere both: no telling, so no finding
+  };
+  for (const pic of pics) {
+    const pr = pic.getBoundingClientRect(), round = roundOf(pic);
+    const cx = (pr.left + pr.right) / 2, cy = (pr.top + pr.bottom) / 2, rad = pr.width / 2;
+    const inside = (x, y) => (round ? Math.hypot(x - cx, y - cy) < rad - 1 : alphaAt(pic, x, y) > 60);
+    if (round) {
+      // cut by a box bigger than the portrait (a card's edge), not by its own round frame
+      const { hard } = clipBox(pic);
+      const cut = Math.max(hard.left - pr.left, pr.right - hard.right, hard.top - pr.top, pr.bottom - hard.bottom);
+      const big = hard.right - hard.left > pr.width * 1.4 || hard.bottom - hard.top > pr.height * 1.4;
+      if (cut > 2 && big) out.push({ k: 'cutface', a: short(pic), t: (pic.getAttribute('alt') || pic.getAttribute('aria-label') || '').slice(0, 30), d: Math.round(cut) });
+    }
+    const picChrome = !!pic.closest(CHROME);
+    for (const { el, r } of leaves) {
+      if (pic.contains(el) || el.contains(pic) || picChrome !== !!el.closest(CHROME)) continue;   // words scrolling under a bar are not covered
+      for (const q of inkLines(el, r)) {
+        const l = Math.max(q.left, pr.left), rt = Math.min(q.right, pr.right), t = Math.max(q.top, pr.top), b = Math.min(q.bottom, pr.bottom);
+        if (rt - l < 3 || b - t < 3) continue;
+        // the picture is drawn at two points or more of the letters, and lies above them
+        let drawn = 0;
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+          const x = l + (rt - l) * (i + 0.5) / 4, y = t + (b - t) * (j + 0.5) / 3;
+          if (x >= 0 && y >= 0 && x < W && y < H && inside(x, y)) drawn++;
+        }
+        if (drawn >= 2 && above(pic, el)) { out.push({ k: 'picover', a: short(el), b: short(pic), t: el.textContent.trim().slice(0, 30) }); break; }
+      }
+    }
+  }
+  hitAll.remove();
+
+  // ---- an icon beside words: on one line, the same gap along a row, centred in its box
+  const cap = new Map(), c2d = document.createElement('canvas').getContext('2d');
+  const fm = (cs) => {
+    const f = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    if (!cap.has(f)) {
+      // cap height measured large (glyph boxes come back in whole pixels) and scaled; the ascent at
+      // the real size, rounded as the browser rounds it to lay out the line
+      c2d.font = cs.fontStyle + ' ' + cs.fontWeight + ' 200px ' + cs.fontFamily; const big = c2d.measureText('H');
+      c2d.font = f; const m = c2d.measureText('H');
+      cap.set(f, { cap: big.actualBoundingBoxAscent / 200 * parseFloat(cs.fontSize), fa: m.fontBoundingBoxAscent });
+    }
+    return cap.get(f);
+  };
+  const iconInk = (ic) => {
+    const r = ic.getBoundingClientRect();
+    if (ic.tagName.toLowerCase() !== 'svg') return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    let bb; try { bb = ic.getBBox(); } catch (e) { return null; }
+    const m = ic.getScreenCTM(); if (!bb || !m || (!bb.width && !bb.height)) return null;
+    const sw = (parseFloat(getComputedStyle(ic).strokeWidth) || 0) / 2;
+    const xs = [(bb.x - sw) * m.a + m.e, (bb.x + bb.width + sw) * m.a + m.e], ys = [(bb.y - sw) * m.d + m.f, (bb.y + bb.height + sw) * m.d + m.f];
+    return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  };
+  const wordsInk = (el) => {
+    const tn = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!tn.length) return null;
+    const rg = document.createRange(); rg.setStart(tn[0], 0); rg.setEnd(tn[tn.length - 1], tn[tn.length - 1].textContent.length);
+    const rs = [...rg.getClientRects()].filter((q) => q.width > 1 && q.height > 1);
+    if (!rs.length || new Set(rs.map((q) => Math.round(q.top))).size > 1) return null;   // one line only
+    const cs = getComputedStyle(el), f = fm(cs), base = rs[0].top + f.fa;
+    return { left: Math.min(...rs.map((q) => q.left)), right: Math.max(...rs.map((q) => q.right)) - (parseFloat(cs.letterSpacing) || 0), top: base - f.cap, bottom: base };
+  };
+  const boxed = (el) => {
+    const cs = getComputedStyle(el), a = /rgba?\(([^)]+)\)/.exec(cs.backgroundColor), parts = a ? a[1].split(/[\s,/]+/).filter(Boolean) : [];
+    const alpha = a ? (parts.length > 3 ? parseFloat(parts[3]) : 1) : 0;
+    return alpha > 0.04 || cs.backgroundImage !== 'none' || (parseFloat(cs.borderTopWidth) > 0.5 && !/rgba\([^)]*,\s*0\)|transparent/.test(cs.borderTopColor));
+  };
+  const rows = new Map();
+  for (const c of document.querySelectorAll('button, a[href], label, summary, [role=button], [role=tab], [role=option], [role=menuitem], .chip, .pill, .state, .badge')) {
+    if (!inLayer(c) || !shown(c)) continue;
+    const cr = c.getBoundingClientRect();
+    if (cr.width < 8 || cr.height < 8 || cr.bottom < 0 || cr.top > H || cr.right < 0 || cr.left > W) continue;
+    const kids = [...c.children].filter(shown);
+    const ic = kids.find((k) => (k.matches('svg.ico') || (k.matches('img, canvas') && k.getBoundingClientRect().height <= 48)) && !k.closest('.pic'));
+    if (!ic) continue;
+    const wd = [...c.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) ? c
+      : kids.find((k) => k !== ic && !k.matches('svg, img, canvas, input') && [...k.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(k).clipPath !== 'inset(50%)');
+    if (!wd) continue;
+    const I = iconInk(ic), T = wordsInk(wd);
+    if (!I || !T) continue;
+    if (Math.min(I.bottom, T.bottom + 4) - Math.max(I.top, T.top - 4) <= 0) continue;   // not side by side
+    const rtl = getComputedStyle(c).direction === 'rtl', iconFirst = rtl ? I.left > T.left : I.left < T.left;
+    const gap = iconFirst === !rtl ? T.left - I.right : I.left - T.right;
+    const dy = (I.top + I.bottom) / 2 - (T.top + T.bottom) / 2;
+    const t = (wd.textContent || '').trim().slice(0, 24);
+    if (Math.abs(dy) > 2) out.push({ k: 'align', a: short(c), t, d: +dy.toFixed(1) });
+    if (boxed(c)) {
+      const cs = getComputedStyle(c), L = Math.min(I.left, T.left) - (cr.left + parseFloat(cs.borderLeftWidth)), R = (cr.right - parseFloat(cs.borderRightWidth)) - Math.max(I.right, T.right);
+      const Tp = Math.min(I.top, T.top) - (cr.top + parseFloat(cs.borderTopWidth)), B = (cr.bottom - parseFloat(cs.borderBottomWidth)) - Math.max(I.bottom, T.bottom);
+      if (cs.textAlign !== 'start' && cs.justifyContent !== 'flex-start' && cs.justifyContent !== 'start' && cs.justifyContent !== 'space-between' && Math.abs(L - R) > 4) out.push({ k: 'centre', a: short(c), t, d: 'x' + (L - R).toFixed(1) });
+      if (Math.abs(Tp - B) > 3) out.push({ k: 'centre', a: short(c), t, d: 'y' + (Tp - B).toFixed(1) });
+    }
+    if (!rows.has(c.parentElement)) rows.set(c.parentElement, []);
+    rows.get(c.parentElement).push({ c, t, gap, I, T, svg: ic.tagName.toLowerCase() === 'svg' });
+  }
+  for (const [g, list] of rows) {
+    if (list.length < 3) continue;
+    const gaps = list.map((x) => x.gap), spread = Math.max(...gaps) - Math.min(...gaps);
+    if (spread > 2) out.push({ k: 'gap', a: short(g), t: list.map((x) => x.t + ' ' + x.gap.toFixed(1)).join(', ').slice(0, 90), d: +spread.toFixed(1) });
+    const sv = list.filter((x) => x.svg).map((x) => ({ x, s: Math.max(x.I.right - x.I.left, x.I.bottom - x.I.top) }));
+    if (sv.length >= 3) {
+      const med = sv.map((v) => v.s).sort((a, b) => a - b)[sv.length >> 1];
+      for (const v of sv) if (v.s < 0.72 * med) out.push({ k: 'iconsize', a: short(v.x.c), t: v.x.t, d: Math.round(v.s) + '/' + Math.round(med) });
+    }
+    // the bar the row sits in: its first and last drawing as far from its two inner edges
+    // (a bar is a box round little more than this row; one that scrolls is centred by the hand that scrolls it)
+    let bar = g; while (bar && bar !== document.body && !boxed(bar)) bar = bar.parentElement;
+    const tall = Math.max(...list.map((x) => x.c.getBoundingClientRect().height));
+    if (bar && bar !== document.body && bar.getBoundingClientRect().width < W * 0.98 && bar.getBoundingClientRect().height <= tall * 1.8 + 16 && bar.scrollWidth <= bar.clientWidth + 1) {
+      const br = bar.getBoundingClientRect(), bc = getComputedStyle(bar);
+      let L = 1e9, R = -1e9;
+      for (const e of bar.querySelectorAll('*')) {
+        if (!shown(e) || getComputedStyle(e).clipPath === 'inset(50%)') continue;
+        const k = e.matches('svg.ico') ? iconInk(e) : e.matches('img, canvas') ? e.getBoundingClientRect() : [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) ? wordsInk(e) : null;
+        if (k) { L = Math.min(L, k.left); R = Math.max(R, k.right); }
+      }
+      const l = L - (br.left + parseFloat(bc.borderLeftWidth)), r = (br.right - parseFloat(bc.borderRightWidth)) - R;
+      if (L < 1e9 && bc.justifyContent !== 'flex-start' && bc.justifyContent !== 'start' && Math.abs(l - r) > 5) out.push({ k: 'centre', a: short(bar), t: 'a row of ' + list.length, d: 'x' + (l - r).toFixed(1) });
+    }
+  }
+  // ---- a menu bar or a row of tabs broken onto two lines (it should keep to one, or scroll)
+  for (const bar of document.querySelectorAll('nav, [role=tablist], .tabs2, .subnav, .actionbar')) {
+    if (!inLayer(bar) || !shown(bar) || !/flex/.test(getComputedStyle(bar).display)) continue;   // a grid of tiles keeps its rows on purpose
+    const items = [...bar.children].filter((k) => k.matches('button, a') && shown(k) && getComputedStyle(k).position !== 'absolute');
+    if (items.length < 3) continue;
+    const lines = new Set(items.map((k) => Math.round(k.getBoundingClientRect().top / 6)));
+    if (lines.size > 1) out.push({ k: 'wrap', a: short(bar), t: items.map((k) => (k.textContent || '').trim()).join(' | ').slice(0, 60), d: lines.size });
+  }
   return out;
 }
 
@@ -268,7 +478,7 @@ async function open(p, target) {
       if (e2) return e2;
       await p.waitForTimeout(500);
     }
-    await p.evaluate(() => { const ng = document.getElementById('nogl'); if (ng) ng.remove(); });
+    await p.evaluate(() => { const ng = document.getElementById('nogl'); if (ng) ng.classList.add('sweep-off'); });
     return null;
   }
   if (target === 'toasts') {
@@ -315,7 +525,7 @@ async function open(p, target) {
           if (a === 'rulebook') document.getElementById('g-rules').click();
           else { window.__hooks.onDrop(0, 56); await wait(3500); const ms = [...document.querySelectorAll('#modals > *')]; if (a === 'won') ms.slice(1).forEach((m) => m.remove()); }
           await wait(300);
-          const ng = document.getElementById('nogl'); if (ng) ng.remove();
+          const ng = document.getElementById('nogl'); if (ng) ng.classList.add('sweep-off');
           document.querySelectorAll('.toast, #toasts > *').forEach((m) => m.remove());
           return null;
         }
@@ -330,7 +540,8 @@ async function open(p, target) {
     if (kind !== 'modal') document.querySelectorAll('#modals > *').forEach((m) => m.remove());
     document.querySelectorAll('.toast, #toasts > *').forEach((m) => m.remove());
     // the notice for devices without 3D (this browser runs without it on purpose)
-    const ng = document.getElementById('nogl'); if (ng) ng.remove();
+    // (hidden, not taken out: the game shows and hides it again, and would fail to find it)
+    const ng = document.getElementById('nogl'); if (ng) ng.classList.add('sweep-off');
     // Rooky's words show for a few seconds after each new line; check the page as it is after that
     const g = document.getElementById('guide'); if (g) g.classList.remove('open', 'speaking', 'pop');
     return null;
@@ -350,13 +561,14 @@ async function run() {
       const p = await ctx.newPage();
       const errors = [];
       p.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
-      await p.addInitScript(([lang, name, scheme]) => {
+      await p.addInitScript(([lang, name, scheme, live]) => {
         window.__SHOT = true;
+        if (live) window.__liveLayout = true;   // the portraits as a device that moves them shows them
         try { if (!localStorage.getItem('chacklate-chess:v2')) localStorage.setItem('chacklate-chess:v2', JSON.stringify({ settings: { lang, name, guide: true, music: false, sfx: false, scheme, schemeAsked: true } })); } catch (e) { /* first run */ }
-      }, [lang, name, argv.scheme === 'light' ? 'light' : 'dark']);
+      }, [lang, name, argv.scheme === 'light' ? 'light' : 'dark', argv.portraits !== 'still']);
       await p.goto('file://' + file);
       await p.waitForFunction(() => window.__go && window.__modal, null, { timeout: 30000 });
-      await p.evaluate(() => { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}'; document.head.appendChild(st); });
+      await p.evaluate(() => { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}#nogl.sweep-off{display:none!important}'; document.head.appendChild(st); });
       await p.waitForTimeout(400);
       for (const target of targets) {
         const err = await open(p, target);
@@ -388,9 +600,13 @@ run().then((results) => {
     if (!groups.has(key)) groups.set(key, { r, sizes: new Set(), langs: new Set(), n: 0 });
     const g = groups.get(key); g.sizes.add(r.size); g.langs.add(r.lang); g.n++;
   }
-  const order = ['pageerror', 'error', 'hscroll', 'offscreen', 'overlap', 'covered', 'guide', 'clip', 'rawkey', 'img', 'tiny', 'tap', 'ellipsis'];
+  const order = ['pageerror', 'error', 'hscroll', 'offscreen', 'overlap', 'picover', 'cutface', 'wrap', 'covered', 'align', 'gap', 'iconsize', 'centre', 'guide', 'clip', 'rawkey', 'img', 'tiny', 'tap', 'ellipsis'];
   const rows = [...groups.values()].sort((a, b) => order.indexOf(a.r.k) - order.indexOf(b.r.k) || a.r.target.localeCompare(b.r.target));
   console.log('\n' + results.length + ' findings, ' + rows.length + ' distinct. Report: ' + outFile);
   for (const g of rows) console.log([g.r.k.padEnd(9), g.r.target.padEnd(18), g.r.a, g.r.b ? '<- ' + g.r.b : '', JSON.stringify(g.r.t || ''), g.r.d !== undefined ? '(' + g.r.d + ')' : '', '@', [...g.sizes].join(','), [...g.langs].join(',')].join(' '));
   if (argv.strict && rows.some((g) => !['tap', 'ellipsis', 'tiny'].includes(g.r.k))) process.exitCode = 1;
+  // the kinds that are never noise: one of them fails the run (before a merge or a release)
+  const GATE = ['pageerror', 'error', 'hscroll', 'offscreen', 'overlap', 'picover', 'cutface', 'wrap', 'align', 'gap', 'iconsize', 'centre', 'rawkey', 'img'];
+  const bad = rows.filter((g) => GATE.includes(g.r.k));
+  if (argv.gate) { console.log(bad.length ? '\nGATE: ' + bad.length + ' problem(s) of the kinds that must not ship' : '\nGATE: clean'); if (bad.length) process.exitCode = 1; }
 });

@@ -101,5 +101,34 @@ for (const f of COLOURED) {
   }
 }
 
+// 9. No rule finds a picture by its place among its brothers. A moving portrait (live.js) puts a
+// canvas beside its picture and hides the picture, so img + img, img:nth-child(2) and the like hit
+// the wrong element: Play vs AI's three faces lost their overlap and spilled over the title on
+// every device that moves them (25 Dec 2026). Place each picture by a class of its own. Portraits
+// in .duo stay still (live.js leaves them), so a rule inside .duo may count.
+let structural = 0;
+for (const f of COLOURED) {
+  const css = read(f).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  for (const m of css.matchAll(/(^|[{}])([^{}@]+)\{/g)) {
+    for (const sel of m[2].split(',')) {
+      if (/\.duo\b/.test(sel)) continue;
+      if (/\bimg\b(?:[.#:[][^\s>+~]*)?\s*[+~]|[+~]\s*(?:[\w.#[\]="-]*\s+)?img\b|\bimg\b[^\s>+~,]*:(?:first-child|last-child|only-child|nth-child|nth-last-child|first-of-type|last-of-type|nth-of-type|nth-last-of-type)/.test(sel)) {
+        structural++;
+        fail(f + ':' + css.slice(0, m.index + m[1].length).split('\n').length + ' finds a picture by its place among its brothers (' + sel.trim() + '): a moving portrait adds a canvas beside it; give each picture a class');
+      }
+    }
+  }
+}
+
+// 10. A menu section heading's class (.lbl, a gold Cinzel line with a rule after it and room above)
+// goes on headings only. The game's action bar once used .lbl for its buttons' words, which took
+// the heading's margins and trailing rule and sat below their icons (fixed 25 Dec 2026: a button's
+// words are .btn-lbl).
+for (const f of scripts) {
+  for (const m of read('apps/web-prototype/src/' + f).matchAll(/<(\w+)[^>]*\sclass="(?:[^"]*\s)?lbl(?:\s[^"]*)?"/g)) {
+    if (!/^h[1-6]$/.test(m[1])) fail(f + ': a <' + m[1] + '> carries the section heading class .lbl: a button\'s words are .btn-lbl');
+  }
+}
+
 if (failed) { console.error(failed + ' style guide problem(s)'); process.exit(1); }
 console.log('style guide: page has no styles, ' + tokens.size + ' tokens defined once, ' + dark.size + ' in both looks, no colour written out in ' + COLOURED.length + ' stylesheets, ' + reads + ' token reads all set, ' + files.length + ' asset files with no copies');
