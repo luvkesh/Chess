@@ -323,7 +323,7 @@ function ChacklateWorld(THREE, K) {
     lapis: { name: 'Lapis & Moonstone', field: { type: 'lapis', light: '#e4e8f0', dark: '#3a56a8', veinLight: '#a8b0c8', marbleLight: { cloud: 0.5, strength: 0.2, freq: 1 } }, frame: { type: 'lacquer', color: '#0e1630', stars: true }, inlay: '#e8c870', label: '#f2e6c0', rim: 'gold', gloss: 0.1 },
     // the raw boards: no polish, no gold, squares cut and rubbed by hand
     sarsen: { name: 'Sarsen Stone', field: { type: 'chisel', light: '#cfc8b4', dark: '#565043' }, frame: { type: 'raw', color: '#8a8472', speck: '#5a5648' }, inlay: '#4a4638', label: '#3a3628', raw: true },
-    terracotta: { name: 'Harappan Clay', field: { type: 'clay', light: '#e2b88c', dark: '#9a4a2a' }, frame: { type: 'raw', color: '#a8643a', speck: '#6a3420', clay: true }, inlay: '#2a140a', label: '#2a140a', raw: true },
+    terracotta: { name: 'Harappan Clay', field: { type: 'clay', light: '#e8c49a', dark: '#7a3018' }, frame: { type: 'raw', color: '#a8643a', speck: '#6a3420', clay: true }, inlay: '#2a140a', label: '#2a140a', raw: true },
     andesite: { name: 'Andesite Block', field: { type: 'chisel', light: '#c4beb2', dark: '#6a6660', seed: 23 }, frame: { type: 'raw', color: '#76726a', speck: '#4a4640', polygonal: true }, inlay: '#3a3630', label: '#2e2a26', raw: true },
     // Norse Carved's: birch and bog oak in a frame carved with knotwork, matt like a well-used table
     runewood: { name: 'Runewood', field: { type: 'wood', light: '#d8b47e', dark: '#4a2e1a', woodDark: { lines: 22, contrast: 0.7, warp: 2.2 }, woodLight: { lines: 34, contrast: 0.45 } }, frame: { type: 'wood', color: '#5a3820', grainLight: '#8a5a32' }, inlay: '#2a180c', label: '#f2dcb4', raw: true, motif: 'knot' },

@@ -238,7 +238,7 @@ part('');
 // ---- the table: one oak, a frame of knotwork, two trestles ----------------------------------------------------------------------------------------------------------------------------
 {
   const X = TABLE.x, Z = TABLE.z, r = TABLE.reach, ox = 8.6, oz = 7.2; part('table'); for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) plane('table', [sx > 0 ? 0 : -X, TOP, sz > 0 ? Z : 0], [1, 0, 0], [0, 0, -1], X, Z, { k: 1.5, uv: (s, t) => { const x = sx > 0 ? s * X : X - s * X, z = sz > 0 ? Z - t * Z : t * Z; return [x / r, 1 - z / r]; } });
-  sweep('art', rect(-X, -Z, X, Z), true, pf(-0.10, TOP - 1.05).band('black').l(0, TOP - 1.0).band('runes').l(0, TOP - 0.18).band('gold').c(-0.10, TOP, 0.4, 3), FLOORP(0), { vert: true, every: 2.4 }); part('under');
+  sweep('art', rect(-X, Z, X, -Z), true, pf(-0.10, TOP - 1.05).band('black').l(0, TOP - 1.0).band('runes').l(0, TOP - 0.18).band('gold').c(-0.10, TOP, 0.4, 3), FLOORP(0), { vert: true, every: 2.4 }); part('under');
   plane('wood', [-X, TOP - 1.05, -Z], [1, 0, 0], [0, 0, 1], X * 2, Z * 2, { vert: true, nu: 2, nv: 2, tile: 6 });
   for (const q of [-1, 1]) { for (const e of [-1, 1]) { beam([q * ox, FL, e * oz * 0.96], [q * ox, TOP - 1.0, e * oz * 0.42], 0.9, 0.75, { across: [1, 0, 0] }); knee([q * ox, TOP - 1.05, e * oz * 0.42], [0, 0, e], [0, -1, 0], 2.6, 1.7, 0.6); } beam([q * ox, FL + 0.9, -oz * 0.84], [q * ox, FL + 0.9, oz * 0.84], 0.7, 0.6, { across: [1, 0, 0] }); }
   beam([-ox - 0.9, FL + 1.7, 0], [ox + 0.9, FL + 1.7, 0], 0.6, 0.8, { across: [0, 0, 1], ends: true }); part('');

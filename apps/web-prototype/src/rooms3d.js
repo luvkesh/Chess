@@ -208,6 +208,13 @@ function ChacklateRooms(THREE, renderer, o) {
     #ifdef MIRRORED
       ${WET}
     #endif
+    #ifdef CAUSTIC
+      // Sunlight that the pool's ripples gather into a net: under the water it lies on all the light reaches, above
+      // it the water throws it back onto walls and ceilings. uSunk: how soon clear water swallows red, green and
+      // blue, uDeep: its own colour, uBack: the light it throws back, uPool: where it lies.
+      uniform sampler2D tK, tW; uniform vec4 uPool; uniform vec3 uSunK, uSunk, uDeep, uBack;
+      float net(vec2 p, float t) { return min(TWO(texture2D(tK, p * 0.052 + t * vec2(0.0125, 0.0072))).x, TWO(texture2D(tK, p.yx * 0.063 - t * vec2(0.0084, 0.0106))).y); }
+    #endif
     float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     #ifdef TOP
       // What the game stands on the table (its trays, the clock) was not there when the light was worked
@@ -246,9 +253,15 @@ function ChacklateRooms(THREE, renderer, o) {
       #ifdef THIN
         if (!gl_FrontFacing) N = -N;
       #endif
+      vec2 uv = vUv;
+      #ifdef CAUSTIC
+        // what lies in the water is seen where its ripples put it
+        float down = uWater - vW.y; vec2 way = uSunK.xz / uSunK.y;
+        if (down > 0.0) uv += (TWO(texture2D(tW, (vW.xz + V.xz / max(V.y, 0.2) * down) * 0.055 + uTime * vec2(0.013, 0.017))) - 0.5) * 0.055 * min(1.0, down * 0.4);
+      #endif
       float r = uRough, m = uMetal, shade = vT.a, cut = 1.0;
       #ifdef RMAP
-        vec2 rm = TWO(texture2D(tR, vUv)); r *= rm.x;
+        vec2 rm = TWO(texture2D(tR, uv)); r *= rm.x;
         #ifdef CUT
           cut = clamp((rm.y - 0.45) / max(fwidth(rm.y), 1e-3) + 0.5, 0.0, 1.0); if (cut < 0.02) discard;
         #elif defined(SHADE)
@@ -259,11 +272,11 @@ function ChacklateRooms(THREE, renderer, o) {
       #endif
       vec3 c = vT.rgb;
       #ifdef CMAP
-        c *= texture2D(tC, vUv).rgb;
+        c *= texture2D(tC, uv).rgb;
       #endif
       vec3 n = N;
       #ifdef NMAP
-        vec2 nx = (TWO(texture2D(tN, vUv)) * 2.0 - 1.0) * vec2(uNk, -uNk);
+        vec2 nx = (TWO(texture2D(tN, uv)) * 2.0 - 1.0) * vec2(uNk, -uNk);
         vec3 q0 = dFdx(vW), q1 = dFdy(vW); vec2 s0 = dFdx(vUv), s1 = dFdy(vUv);
         vec3 p1 = cross(q1, N), p0 = cross(N, q0), T = p1 * s0.x + p0 * s1.x, B = p1 * s0.y + p0 * s1.y;
         float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det);
@@ -281,6 +294,13 @@ function ChacklateRooms(THREE, renderer, o) {
         vec3 E = vE; vec4 D = vD;
       #endif
       E *= (1.0 + D.w * (uFlick - 1.0)) * shade;
+      #ifdef CAUSTIC
+        if (down > 0.0) E *= mix(1.0, 0.45 + 2.9 * net(vW.xz + way * min(down, 12.0) * 0.45, uTime), smoothstep(0.0, 1.5, down));
+        else {
+          vec2 q = vW.xz - way * down, o = min(q - uPool.xz, uPool.yw - q); float k = net(q * 0.62, uTime * 1.3);
+          E += uBack * smoothstep(0.0, 4.0, min(o.x, o.y)) * max(dot(N, vec3(uSunK.x, -uSunK.y, uSunK.z)), 0.0) * (0.25 + 17.0 * k * k);
+        }
+      #endif
       float a = clamp(length(D.xyz), 0.0, 1.0); vec3 d = a > 1e-3 ? D.xyz / a : N;
       #ifdef TOP
         if (abs(vW.y - uTop) < 0.05) E *= besides(vW, d, a);
@@ -319,6 +339,9 @@ function ChacklateRooms(THREE, renderer, o) {
         // air between here and there: the colour of the sky low in that direction
         float hz = 1.0 - exp(-max(far - 60.0, 0.0) * uHaze * mix(1.0, 0.45, clamp((vW.y + 8.0) / 140.0, 0.0, 1.0)));
         col = mix(col, opened(textureLod(tE, vec3(-V.x, 0.05, -V.z), 3.0).rgb, uEk) * 0.85, hz);
+      #endif
+      #ifdef CAUSTIC
+        if (down > 0.0) col = mix(uDeep, c * E * lit * 0.31831, exp(-uSunk * (down + down / sqrt(1.0 - 0.565 * (1.0 - V.y * V.y)))));
       #endif
       #ifdef MIRRORED
         cut = wet(V);
@@ -506,9 +529,13 @@ function ChacklateRooms(THREE, renderer, o) {
       float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), uShine), spread = (0.05 + 0.5 * clamp(V.y, 0.0, 1.0)) * uCalm;
       // too small to be drawn, the ripples of the far water still pull what it mirrors up and down
       vec3 c = mirrored(normalize(r)) * 0.44; float sun = 0.10 + 0.90 * open; c += mirrored(normalize(r + vec3(0.0, spread * 0.45 * r.y + 0.012 * uCalm, 0.0))) * 0.33 + mirrored(normalize(r + vec3(0.0, spread * 1.6 * r.y + 0.035 * uCalm, 0.0))) * 0.23;
-      c = mix(uDeep * (1.0 + 0.6 * s.y), c * vec3(0.93, 0.95, 0.94), clamp(f, 0.0, 0.92));
-      c += uGlitter * sun * (pow(max(dot(normalize(r), uSun), 0.0), 420.0) * 3.0 + pow(max(dot(normalize(r), uSun), 0.0), 40.0) * 0.05);
-      gl_FragColor = vec4(c, 1.0);${END}
+      vec3 spark = uGlitter * sun * (pow(max(dot(normalize(r), uSun), 0.0), 420.0) * 3.0 + pow(max(dot(normalize(r), uSun), 0.0), 40.0) * 0.05); f = clamp(f, 0.0, 0.92);
+      #ifdef CLEAR
+        // what lies in it is drawn already, in the water's colour (FRAG, CAUSTIC); this only mirrors
+        gl_FragColor = vec4(c * vec3(0.93, 0.95, 0.94) + spark / max(f, 0.04), f);
+      #else
+        gl_FragColor = vec4(mix(uDeep * (1.0 + 0.6 * s.y), c * vec3(0.93, 0.95, 0.94), f) + spark, 1.0);
+      #endif${END}
     }`;
   // Neon and lamps on a far view's signs: a second picture says how far on in its round each spot is (red) and which round
   // it is (green): none; bulbs that chase one another; tubes written on one after another, then dark for a moment; two
@@ -738,7 +765,7 @@ function ChacklateRooms(THREE, renderer, o) {
       // the camera sees, up to `end`
       if (F.deep) {
         const [near, back] = F.pool ? [sheets[F.mirrors || 0], sheets[F.mirrors || 0]] : [sheets[sheets.length - 1], sheets[Math.max(0, sheets.length - 2)]], [x0, x1, z0, z1] = F.pool || [-900, 900, F.shore - 300, F.quay];
-        far(patch(1, F.beyond ? 2 : 1, F.beyond ? (x, y) => [x0 + (x1 - x0) * x, F.water + (y > 0.6 ? F.beyond : 0), y < 0.4 ? z1 : z0] : (x, y) => [x0 + (x1 - x0) * x, F.water, z1 + (z0 - z1) * y]), PLAIN_V, (F.pool ? '#define ONE\n' : '') + (near.walls ? '#define WALLS\n' : '') + (F.beyond ? '#define BEYOND\n' : '') + WATER_F, 2.5, { side: THREE.DoubleSide }, Object.assign({ uLevel: { value: F.water }, uShine: { value: F.shine || 3.6 }, uEnd: { value: F.end || 0 }, uAway: { value: F.away || 600 }, uWalls: { value: V3(near.walls || [0, 0, 0]) }, uCalm: { value: F.calm || 1 }, uGrain: { value: F.grain || 1 }, tN: { value: tex['ripple-n'] }, uShore: { value: F.shore || 0 }, uDeep: { value: V3(F.deep) }, uGlitter: { value: V3(F.glitter) } }, worn(near, '0'), worn(back, '1')));
+        far(patch(1, F.beyond ? 2 : 1, F.beyond ? (x, y) => [x0 + (x1 - x0) * x, F.water + (y > 0.6 ? F.beyond : 0), y < 0.4 ? z1 : z0] : (x, y) => [x0 + (x1 - x0) * x, F.water, z1 + (z0 - z1) * y]), PLAIN_V, (F.pool ? '#define ONE\n' : '') + (F.clear ? '#define CLEAR\n' : '') + (near.walls ? '#define WALLS\n' : '') + (F.beyond ? '#define BEYOND\n' : '') + WATER_F, 2.5, F.clear ? Object.assign({}, over, { depthWrite: true }) : { side: THREE.DoubleSide }, Object.assign({ uLevel: { value: F.water }, uShine: { value: F.shine || 3.6 }, uEnd: { value: F.end || 0 }, uAway: { value: F.away || 600 }, uWalls: { value: V3(near.walls || [0, 0, 0]) }, uCalm: { value: F.calm || 1 }, uGrain: { value: F.grain || 1 }, tN: { value: tex['ripple-n'] }, uShore: { value: F.shore || 0 }, uDeep: { value: V3(F.deep) }, uGlitter: { value: V3(F.glitter) } }, worn(near, '0'), worn(back, '1')));
       }
       for (const b of H.birds || []) {
         const ge = new THREE.InstancedBufferGeometry(), wing = [0, 0, 0.30, 0, 0, -0.22, 0.85, 0, 0.02, 0.85, 0, -0.30, 1.75, 0, -0.42], P = [], ix = [];
@@ -752,8 +779,12 @@ function ChacklateRooms(THREE, renderer, o) {
     }
     // things that travel: boats on the river. { part, from, to, time (s, there), at (0..1, where they start), rock, mirror (height of the water that mirrors them), back: to and fro; ring: round a middle, see travel(); swell: the share of the way in which it grows out of nothing and, at the end, goes again; over: it moves in the far picture: nothing painted there hides it }
     const rolls = [], moving = {}; for (const w of H.moves || []) moving[w.part] = w;
-    // (`mirrored`: parts that stand still by the water and are seen in it; `reach`: how deep down they are)
+    // (`mirrored`: parts that stand still by the water and are seen in it, 'house', or only some of its
+    // materials, 'house:brick,plaster', to spare the card; `reach`: how deep down they are)
+    const again = (g) => (H.mirrored || []).some((s) => { const [p, m] = s.split(':'); return p === g.part && (!m || m.split(',').includes(g.mat)); });
     if (H.far) { U.uWater = { value: H.far.water }; U.uReach = { value: H.far.reach || 15 }; U.uShine = { value: H.far.shine || 3.6 }; }
+    // clear water, and the light it plays with: see `caustic` in material()
+    const wetted = H.far && H.far.clear ? { tK: { value: tex['caustic-r'] }, tW: { value: tex['ripple-n'] }, uPool: { value: new THREE.Vector4(...H.far.pool) }, uSunK: { value: V3(H.far.sun) }, uSunk: { value: V3(H.far.clear) }, uDeep: { value: V3(H.far.deep) } } : null;
 
     for (const g of H.groups) {
       const a = d.geo, q = g.at, m = H.mats[g.mat] || {}, ge = new THREE.BufferGeometry();
@@ -767,12 +798,12 @@ function ChacklateRooms(THREE, renderer, o) {
       const ix = new THREE.BufferAttribute(indices(a, q.i, g.ni, g.n > 65535), 1); ix.onUpload(function () { this.array = null; }); ge.setIndex(ix);
       ge.boundingSphere = new THREE.Sphere(V3(g.ball), g.ball[3]);
       ge.boundingBox = new THREE.Box3(V3(g.span), V3(g.span.slice(3)));
-      const me = new THREE.Mesh(ge, material(m, g, tex, U)); me.name = g.mat;
+      const me = new THREE.Mesh(ge, material(m, g, tex, m.caustic ? Object.assign({}, U, wetted) : U)); me.name = g.mat;
       add(me, g.part, (moving[g.part] || {}).over ? 3.55 : m.kind === 'veil' ? 3.8 : m.kind === 'view' ? 3 : 2);   // after the board and pieces, which hide some of it
       if (!g.part && !g.pivot) sidesOf.push(me); if (g.part === 'under') underOf.push(me);
       if (g.pivot && !moving[g.part]) { me.position.set(...g.pivot); me.matrixAutoUpdate = true; }
       own.push(ge, me.material); if (m.roll) rolls.push([me.material.uniforms.uUv.value, g.uv[0], m.roll]);      // roll: how many times a second its picture, one turn wide, goes round it
-      if ((moving[g.part] || {}).mirror || (H.mirrored || []).includes(g.part)) {
+      if ((moving[g.part] || {}).mirror || again(g)) {
         const im = new THREE.Mesh(ge, material(m, g, tex, U, true)), { center: c, radius } = ge.boundingSphere, at = moving[g.part] ? moving[g.part].from : g.pivot || [0, 0, 0];
         im.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, 2 * (H.far.water - at[1]) - c.y, c.z), radius * 1.05);   // where the water shows it, and a little for its bobbing
         add(im, g.part, 2.6); own.push(im.material); if (g.pivot && !moving[g.part]) { im.position.set(...g.pivot); im.matrixAutoUpdate = true; }
@@ -943,6 +974,7 @@ function ChacklateRooms(THREE, renderer, o) {
     if (m.sheen) D.SHEEN = 1; if (m.coat) D.COAT = 1; if (m.glow) D.GLOW = 1; if (m.thin !== undefined) D.THIN = 1; if (m.top) D.TOP = 1;
     if (U.uHaze.value) D.HAZE = 1; else D.INDOOR = 1;
     if (m.sway) { D.SWAY = 1; u.uSway = { value: m.sway }; }
+    if (m.caustic && u.tK) { D.CAUSTIC = 1; u.uBack = { value: three(m.caustic) }; }      // caustic: the light the pool throws back onto it, [r, g, b]
     const o = { uniforms: u, defines: D, vertexShader: VERT, fragmentShader: FRAG, side: m.thin !== undefined ? THREE.DoubleSide : THREE.FrontSide };
     if (m.rk === 'cut') o.alphaToCoverage = true;
     if (mirrored) Object.assign(o, WETTED, { side: m.thin !== undefined ? THREE.DoubleSide : THREE.BackSide, alphaToCoverage: false });
