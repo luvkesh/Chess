@@ -110,15 +110,23 @@ check for both builds, the server tests, Docker and Unity core. Most important C
 - **Every new string in all 10 languages** (section 5).
 - **One style guide**: no styles in `shell.html`/page templates, no fixed `style=""`, a token is
   defined once, no colour written out in the game's stylesheets (only `tokens.css` holds colours),
-  every themed token has a light and a dark value, no byte-identical duplicate files
+  every themed token has a light and a dark value, no byte-identical duplicate files, no rule
+  that finds a picture by its neighbours (`img + img`, `img:nth-child()`: a moving portrait puts a
+  canvas beside its picture, so place each by its own class), and `.lbl` only on headings (a
+  button's words are `.btn-lbl`; the heading rule once leaked into the game's action bar)
   (`packages/style/test/style.test.js`).
 - **Voice clips must match their text**: changing a guide line, coach line or translation means
   re-recording it, or `voice.test.js`/`guide.test.js` fail.
 
-Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 27
-sizes × 10 languages: overlap, clipped text, sideways scroll), `tools/puzzle-flow.js`,
-`tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and the contrast check in both
-looks (`--scheme=light`). The style guide page: `python3 packages/style/guide/build.py` writes
+Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 36
+sizes × 10 languages: overlap, clipped text, sideways scroll, an icon off its words' middle line,
+uneven gaps in a row, a small icon, a control's content off centre, a picture over words, a cut
+face), `tools/puzzle-flow.js`, `tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and
+the contrast check in both looks (`--scheme=light`). **Before every merge or release** run
+`node apps/web-prototype/tools/layout-sweep.js --sizes=core,between --gate` in both looks: it
+mounts the moving portraits as a real device does (`window.__liveLayout`, no WebGL needed; a sweep
+with still faces missed the Play vs AI faces covering their title) and exits 1 on any finding of
+the kinds a player sees. The style guide page: `python3 packages/style/guide/build.py` writes
 `packages/style/guide/dist/style-guide.html` (not committed).
 
 **Merging (owner's standing approval):** PRs merge on their own once CI is green. The owner

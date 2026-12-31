@@ -36,6 +36,15 @@ img { display: block; }
 .btn.primary.small, .btn.gold.small, .btn.outline.small { font-size: 11px; }
 .btn.warn { border-color: rgb(var(--danger-rgb) / 0.6); color: var(--danger-ink); }
 .btn.icon { padding: 0; width: 42px; height: 42px; }
+/* a button's own words beside its icon (the action bars of a game, a review, Xiangqi): short gold
+   capitals. The class is its own: a section heading's .lbl once leaked onto these words and
+   pushed them below their icons. The caps sit on the icon's middle line (no top or bottom
+   margin, one line exactly a letter high), and the tracking after the last letter is taken back
+   so the icon and words sit centred in the button */
+.btn-lbl { display: block; margin: 0; margin-inline-end: -0.16em; font: 600 14px/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; color: var(--m-gold); text-box: trim-both cap alphabetic; }
+/* an icon in a button is as wide as its drawing (the game cuts each icon's box to it), so the gap
+   to the words is the button's own gap for every icon */
+.btn > .ico { width: auto; }
 .round { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line-2); background: rgb(var(--shade-rgb) / 0.55); color: var(--gold-2); transition: border-color .25s, background .25s, transform .2s var(--ease), box-shadow .25s; flex: none; }
 .round:hover { border-color: var(--gold); background: rgb(var(--cocoa-rgb) / 0.7); box-shadow: 0 0 18px rgb(var(--gold-rgb) / 0.25); }
 .round.on { border-color: var(--gold); box-shadow: inset 0 0 12px rgb(var(--gold-rgb) / 0.25); }
@@ -48,10 +57,10 @@ img { display: block; }
 .pill.ruby { color: var(--ruby-ink); border-color: rgb(var(--ruby-2-rgb) / 0.5); background: rgb(var(--ruby-rgb) / 0.16); }
 .pill.ok { color: var(--ok-ink); border-color: rgb(var(--ok-rgb) / 0.45); background: rgb(var(--ok-rgb) / 0.12); }
 .pill.lock { color: var(--faint); }
-.pill .ico { width: 13px; height: 13px; }
+.pill .ico { width: auto; height: 13px; }
 .pill.coins { font-size: 14px; padding: 6px 14px; }
 .pill.coins b { font-weight: 600; color: var(--gold); }
-.pill.coins .ico { width: 17px; height: 17px; color: var(--gold); }
+.pill.coins .ico { width: auto; height: 17px; color: var(--gold); }
 .toast.ach i.coin-i .ico { width: 22px; height: 22px; color: var(--gold-ink); }
 .btn[aria-disabled="true"] { opacity: 0.6; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; }
@@ -240,6 +249,29 @@ img.fx { background: var(--fx-stage); }
 .ac-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ac-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
+/* three faces in a group (Play vs AI): the middle one a little bigger and raised, the outer two
+   tucked behind it, the group never wider than its picture box. Each face is placed by its own
+   class (.f1 .f2 .f3), never by its place among its brothers: a moving portrait puts a canvas
+   beside its picture and hides the picture, which would throw out a rule like img + img */
+.pic .faces { position: relative; display: block; width: 100%; height: 100%; }
+.pic .faces > .fc { position: absolute; bottom: 0; width: 52%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 2px solid var(--m-rim); box-shadow: 0 6px 14px rgb(var(--shadow-rgb) / 0.45); background: var(--m-sheet); }
+.pic .faces > .f1 { inset-inline-start: 0; }
+.pic .faces > .f2 { inset-inline-start: 22%; bottom: 8%; width: 56%; z-index: 2; }
+.pic .faces > .f3 { inset-inline-end: 0; }
+
+/* a row of step circles joined by short lines (today's missions, an era's stages). Each line
+   belongs to the circle after it and runs from the edge of the one before to its own edge, for
+   any size, gap or rim: set them with the custom properties, never by moving the line */
+.steprow { --step: 24px; --step-gap: 22px; --step-rim: 2px; --step-line: 3px; --step-c: var(--m-gold); --step-ground: rgb(var(--umber-rgb) / 0.6);
+  --step-on: var(--done-dot); --step-on-rim: var(--done-dot-rim); --step-on-ink: var(--on-dark); --step-on-line: var(--done-line);
+  display: inline-flex; flex: none; align-items: center; }
+.steprow > i { position: relative; flex: none; display: grid; place-items: center; width: var(--step); height: var(--step); border-radius: 50%; border: var(--step-rim) solid var(--step-c); background: var(--step-ground); color: var(--step-on-ink); }
+.steprow > i + i { margin-inline-start: var(--step-gap); }
+.steprow > i + i::before { content: ""; position: absolute; top: 50%; inset-inline-end: 100%; width: var(--step-gap); height: var(--step-line); margin-block-start: calc(var(--step-line) / -2); margin-inline-end: var(--step-rim); background: var(--step-c); }
+.steprow > i.on { background: var(--step-on); border-color: var(--step-on-rim); }
+.steprow > i.on + i.on::before { background: var(--step-on-line); }
+.steprow > i .ico { width: 14px; height: 14px; stroke-width: 3; }
+
 /* ------------------------------------------------------------ buttons */
 .cta { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; padding: 0 34px; border-radius: 999px; font-size: 15px; white-space: nowrap; transition: background .25s, box-shadow .25s, transform .15s var(--ease); }
 .cta .ico { width: 22px; height: 22px; }
@@ -337,15 +369,15 @@ img.fx { background: var(--fx-stage); }
 /* tabs across a pop-up or page (Play / Learn, Lessons / Puzzles ...) */
 .tabs2 { display: flex; justify-content: center; margin: 0 auto 22px; width: max-content; max-width: 100%; border-radius: 16px; border: 1.5px solid var(--m-rim); background: rgb(var(--umber-rgb) / 0.6); overflow: hidden; }
 .tabs2 button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 150px; min-height: 52px; padding: 0 30px; font: 700 22px/1 var(--serif); color: var(--m-cream); transition: background .25s; }
-.tabs2 button .ico { width: 24px; height: 24px; color: var(--m-gold); }
+.tabs2 button .ico { width: auto; height: 24px; color: var(--m-gold); }
 .tabs2 button + button { border-inline-start: 1px solid var(--m-rim-soft); }
 .tabs2 button[aria-selected="true"] { background: var(--gold-grad); color: var(--gold-ink); }
 .tabs2 button[aria-selected="true"] .ico { color: var(--gold-ink-2); }
 
 /* section tabs under a page head (Academy) */
 .subnav { display: flex; gap: 10px; flex-wrap: wrap; margin: -4px 0 22px; }
-.subnav button { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--m-rim-soft); background: rgb(var(--umber-rgb) / 0.6); color: var(--m-sub); font: 600 18px/1 var(--serif); transition: border-color .2s, color .2s, background .2s; }
-.subnav button .ico { width: 18px; height: 18px; color: var(--m-gold); }
+.subnav button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--m-rim-soft); background: rgb(var(--umber-rgb) / 0.6); color: var(--m-sub); font: 600 18px/1 var(--serif); transition: border-color .2s, color .2s, background .2s; }
+.subnav button .ico { width: auto; height: 18px; color: var(--m-gold); }   /* as wide as its drawing: the same gap to every word */
 .subnav button:hover { border-color: var(--m-rim); color: var(--m-cream); }
 .subnav button[aria-current="page"] { border-color: var(--m-rim-hi); color: var(--gold-ink); background: var(--gold-grad); }
 .subnav button[aria-current="page"] .ico { color: var(--gold-ink-2); }

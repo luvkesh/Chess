@@ -699,9 +699,11 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .hud-top .title { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 40vw; height: 42px; padding: 0 16px 0 5px; border-radius: 999px; border: 1px solid var(--line-2); background: rgb(var(--shade-rgb) / 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: 600 11.5px/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-2); }
 .hud-top .title img { width: 32px; height: 32px; }
 .hud-top .title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-top .pill { height: 42px; padding: 0 14px; font-size: 13px; color: var(--ink); }
+.hud-top .pill { height: 42px; padding: 0 14px; gap: 8px; font-size: 13px; color: var(--ink); }   /* the same 8px from icon to words as the back button beside it */
 .hud-top .pill b { color: var(--gold-2); font-weight: 600; } .hud-top .pill .up { color: var(--ok); } .hud-top .pill .down { color: var(--danger); }
-.backbtn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgb(var(--shade-rgb) / 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: 600 11.5px/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-2); transition: border-color .25s, box-shadow .25s; flex: none; }
+.backbtn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--line-2); background: rgb(var(--shade-rgb) / 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: 600 11.5px/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-2); transition: border-color .25s, box-shadow .25s; flex: none; }
+.backbtn .ico { width: auto; }   /* the arrow as wide as its drawing, its words without their last letter space: centred, 8px apart */
+.backbtn > span { margin-inline-end: -0.16em; }
 .backbtn:hover { border-color: var(--gold); box-shadow: 0 0 18px rgb(var(--gold-rgb) / 0.2); }
 .status-chip { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px; border-radius: 999px; font: 600 11.5px/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; color: var(--gold-2); flex: none; }
 .status-chip.thinking::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); animation: pulse 1s ease-in-out infinite; }
@@ -917,7 +919,7 @@ body.breaktime #guide { visibility: hidden; }   /* the daily break: nothing to t
 .cm-item .ico { width: 20px; height: 20px; flex: none; color: var(--gold); }
 .cm-item b { display: block; font: 600 14px/1.25 var(--body); }
 .cm-item small { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); }
-.actionbar .btn.coach-btn img { width: 26px; height: 26px; margin: -4px 2px -4px -6px; }
+.actionbar .btn.coach-btn img { width: 26px; height: 26px; margin: 0; }   /* the face keeps the same gap to its word as every icon, and sits centred in its button */
 /* Coach settings. */
 .cm-modes span { min-width: 92px; text-align: center; }
 .cm-note { margin: 8px 0 2px; font-size: 13px; line-height: 1.45; color: var(--muted); }
@@ -1577,7 +1579,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .evalbar { display: none; }
   .actionbar { left: 50%; bottom: calc(var(--safe-b) + 10px); max-width: calc(100% - 20px); gap: 0; }
   .actionbar .btn.coach-btn { min-height: 44px; }
-  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .actionbar .btn span.btn-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actionbar .btn { padding: 0 12px; } .actionbar .sep { margin: 0 2px; }
   .rule { grid-template-columns: 72px 1fr; gap: 10px; padding: 10px; } .rule .rb-pic { width: 72px; }
 }
@@ -1601,7 +1603,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   #coach-slot { max-height: min(80%, calc(100% - 66px)); }   /* the header stays above it, so its end can scroll into view */
   .evalbar { height: 40vh; }
   .actionbar { bottom: calc(var(--safe-b) + 8px); padding: 4px; } .actionbar .btn { min-height: 38px; padding: 0 11px; }
-  .actionbar .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .actionbar .btn span.btn-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* Phone menus: every card row becomes one column of wide cards, rows that held a label
    beside a control stack them, and nothing runs off the right edge. */
@@ -1644,7 +1646,7 @@ body.ingame .toasts { --beside: calc(var(--col) + 40px + max(16px, var(--safe-r)
   .brand img, .round, .prem-btn, .mepill .avatar { width: 36px; height: 36px; } .round { width: 36px; height: 36px; }
   .tabbar { padding-top: 3px; padding-bottom: calc(3px + var(--safe-b)); }
   .tabbar button { flex-direction: row; justify-content: center; gap: 8px; padding: 7px 4px; font-size: 12px; }
-  .tabbar button .ico { width: 19px; height: 19px; }
+  .tabbar button .ico { width: auto; height: 19px; }   /* side by side with its word: as wide as its drawing, so every gap is 8px */
   .tabbar button[aria-current="page"]::before { top: -4px; }
   .page { padding-top: calc(var(--nav-h) + var(--safe-t) + 16px); padding-bottom: calc(64px + var(--safe-b)); }
   .hero { padding-bottom: calc(64px + var(--safe-b)); }
@@ -1819,7 +1821,7 @@ body.ingame:has(#modals .modal) .guide { display: none; }
 @media (prefers-reduced-motion: reduce) { .guide .narrator { transition: none; } .guide.pop .narrator, .guide.speaking .narrator .ring, .gd-bubble, .mu-rooky.speaking .narrator { animation: none; } }
 /* Puzzles: the solve streak beside the rating, where you are in a numbered set, and the streak moments */
 .hud-top .pz-streak { gap: 8px; }
-.hud-top .pz-streak .ico { width: 17px; height: 17px; color: var(--muted); transition: color .3s; }
+.hud-top .pz-streak .ico { width: auto; height: 17px; color: var(--muted); transition: color .3s; }
 .hud-top .pz-streak.hot .ico { color: var(--flame); filter: drop-shadow(0 0 6px rgb(var(--glow-rgb) / 0.7)); }
 .hud-top .pz-streak .faint { color: var(--muted); font-size: 12px; }
 .hud-top .pz-streak .short { display: none; }
@@ -1882,7 +1884,7 @@ body.ingame:has(#modals .modal) .guide { display: none; }
   .modal .card:has(.result-hero) { padding-top: 12px; padding-bottom: 12px; }
   .result-hero .sub { margin: 2px 0 6px; }
 }
-.actionbar.tight .btn span.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out by screen readers */
+.actionbar.tight .btn span.btn-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out by screen readers */
 .actionbar.tight .btn { padding: 0 12px; }
 /* phones on their side (667 x 375): when the icons alone still run past the bar, they sit closer so Resign is not hidden past its end */
 @media (max-width: 900px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .actionbar.tight .btn { padding: 0 7px; } }
