@@ -103,7 +103,9 @@ function ChacklateBoard2D(host, options) {
     const cap = capEl ? (capEl.offsetHeight ? capEl.offsetHeight + 8 : 28) : 0;
     const w = Math.max(120, W - insets.left - insets.right - 24), h = Math.max(120, H - insets.top - insets.bottom - 24 - cap);
     let size = Math.floor(Math.min(w, h, 720) / 8) * 8;
-    const at = (s) => [Math.round(insets.left + (W - insets.left - insets.right - s) / 2), Math.round(insets.top + (H - insets.top - insets.bottom - s - cap) / 2)];
+    // (never above the room's top: where the board cannot fit, as on a 320 px phone, it runs on
+    // downwards instead of up under the players' name cards)
+    const at = (s) => [Math.round(insets.left + (W - insets.left - insets.right - s) / 2), Math.max(Math.round(insets.top), Math.round(insets.top + (H - insets.top - insets.bottom - s - cap) / 2))];
     // Rooky's round face floats by the bottom corner of the table: a board as tall as the room
     // (iPads in landscape, laptops, panels without a button bar) steps in so he is not on h1
     const face = document.querySelector('#guide:not(.off):not([hidden]) #gd-show');
