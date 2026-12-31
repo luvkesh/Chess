@@ -13,13 +13,15 @@ const noise = (() => {
 const through = (pts, closed) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), !!closed), k = (t) => Math.min(1, Math.max(0, t)); return { p: (t) => c.getPointAt(k(t)).toArray(), d: (t) => c.getTangentAt(k(t)).toArray(), length: c.getLength() }; };
 const fold = (x) => { const m = ((x % 2) + 2) % 2; return m > 1 ? 2 - m : m; };   // back and forth, so nothing crosses into the next field
 
-function stuffs(names, m) {
+// opt.centred: a stick shows its field from edge to edge (without it, it is folded at the stick's middle and plain along it)
+function stuffs(names, m, opt) {
   m = m || 'things'; const F = {}; names.forEach((n, i) => { F[n] = [i % 4, i >> 2]; }); const get = (f) => { if (!F[f]) throw new Error('no stuff ' + f); return F[f]; };
   // a place in a field; k: how many times it is laid over a unit
   const of = (f, k) => { const [i, j] = get(f); return (a, b) => [(i + 0.05 + 0.90 * fold(a * (k || 1))) / 4, 1 - (j + 0.05 + 0.90 * fold(b * (k || 1))) / 4]; };
+  const on = (f, size, k) => { const q = of(f), s = Math.min(k || 0.5, 0.98 / size); return (a, b) => q(0.5 + a * s, 0.5 + b * s); };      // for a block of this size, whose middle is (0, 0)
   const lump = (f, tint) => { const [i, j] = get(f); return Object.assign({ uv: [(i + 0.05) / 4, 1 - (j + 0.95) / 4], uvk: 0.225 }, tint ? { tint } : {}); };   // for a three.js geometry's own picture coordinates
   const made = (f, P, n, mx, o) => { const q = of(f); turn(m, P, n, mx, Object.assign({ uv: (t, r) => q(t * 2, r.d * ((o && o.k) || 0.6)) }, o)); };
-  const stick = (f, w, h, d, mx, o) => block(m, w, h, d, mx, Object.assign({ uv: of(f, 0.5), r: Math.min(w, h, d) * 0.14 }, o));
+  const stick = (f, w, h, d, mx, o) => block(m, w, h, d, mx, Object.assign({ uv: opt && opt.centred ? on(f, Math.max(w, h, d)) : of(f, 0.5), r: Math.min(w, h, d) * 0.14 }, o));
   const wall = (o) => (o && typeof o.side === 'string' ? { side: o.side } : {});     // the side of the room a thing goes with, when it is not to be read off its place
   // a round rod through the points; r may be [at the start, at the end]; `end`: the share of r left at its tip
   const pipe = (f, pts, r, mx, o) => { o = o || {}; const [a, b] = Array.isArray(r) ? r : [r, r * (o.end === undefined ? 1 : o.end)]; geo(m, K.tube(pts, a, Object.assign({ segs: 8, radial: 6 }, a === b ? {} : { radiusAt: (t) => mix(1, b / a, t) }, o)), mx, Object.assign(lump(f, o.tint), wall(o))); };
@@ -30,6 +32,6 @@ function stuffs(names, m) {
     C.forEach((u, i) => { const v = C[(i + 1) % 4]; sheet(m, (s, t) => P(t, mix(u[0], v[0], s), mix(u[1], v[1], s)), 1, n, 1, c.length, Object.assign({ vert: true, tint: o.tint, uv: (s, t) => q(t * c.length, 0.1 + 0.2 * i + 0.18 * s) }, wall(o))); });
     for (const t of [0, 1]) sheet(m, (r, s) => P(t, (r * 2 - 1) * (t ? 1 : -1), s * 2 - 1), 1, 1, 1, 1, Object.assign({ vert: true, flip: true, tint: o.tint, uv: (r, s) => q(r * 0.2, s * 0.2) }, wall(o)));
   };
-  return { of, lump, made, stick, pipe, lath };
+  return { of, on, lump, made, stick, pipe, lath };
 }
 module.exports = { mix, step, noise, through, fold, stuffs };

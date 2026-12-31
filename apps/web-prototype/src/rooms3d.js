@@ -152,6 +152,11 @@ function ChacklateRooms(THREE, renderer, o) {
   // ------------------------------------------------------------------ shaders
   // Light is kept as sqrt(x / (1 + x)): eight bits then hold a candle's glow and a dark corner alike.
   const OPENED = 'vec3 opened(vec3 q, float k) { q *= q; return k * q / (1.004 - q); }';
+  // how clearly the water shows a thing again: least from above, broken into lines by its ripples, fading with the depth
+  const WET = `float wet(vec3 V) {
+      float w = 0.5 + 0.5 * sin(vW.y * 5.0 + sin(vW.x * 0.9 + uTime * 0.7) * 1.4 + uTime * 1.3) * sin(vW.y * 11.0 - uTime * 0.9 + vW.x * 0.4);
+      return (0.10 + 0.75 * pow(1.0 - abs(V.y), uShine + 0.4)) * mix(0.55, 1.0, w) * smoothstep(uReach, 2.0, uWater - vW.y);
+    }`;
   const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
   const NOISE = `float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }`;
@@ -187,7 +192,7 @@ function ChacklateRooms(THREE, renderer, o) {
     }`;
   // what every surface of the room is drawn with
   const FRAG = `uniform sampler2D tC, tN, tR, tL, tD; uniform samplerCube tE;
-    uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uReach, uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater;
+    uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uReach, uShine, uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater;
     varying vec2 vUv; varying vec3 vN, vW; varying vec4 vT;
     #ifdef LMAP
       varying vec2 vL;
@@ -200,6 +205,9 @@ function ChacklateRooms(THREE, renderer, o) {
       #define TWO(t) (t).rg
     #endif
     ${OPENED}
+    #ifdef MIRRORED
+      ${WET}
+    #endif
     float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     #ifdef TOP
       // What the game stands on the table (its trays, the clock) was not there when the light was worked
@@ -313,8 +321,7 @@ function ChacklateRooms(THREE, renderer, o) {
         col = mix(col, opened(textureLod(tE, vec3(-V.x, 0.05, -V.z), 3.0).rgb, uEk) * 0.85, hz);
       #endif
       #ifdef MIRRORED
-        float w = 0.5 + 0.5 * sin(vW.y * 5.0 + sin(vW.x * 0.9 + uTime * 0.7) * 1.4 + uTime * 1.3) * sin(vW.y * 11.0 - uTime * 0.9 + vW.x * 0.4);
-        cut = (0.10 + 0.75 * pow(1.0 - abs(V.y), 4.0)) * mix(0.55, 1.0, w) * smoothstep(uReach, 2.0, uWater - vW.y);
+        cut = wet(V);
       #endif
       gl_FragColor = vec4(col, cut);${END}
     }`;
@@ -359,8 +366,18 @@ function ChacklateRooms(THREE, renderer, o) {
         gl_FragColor.a = TWO(texture2D(tR, vUv)).x;
       #endif
     }`;
-  // a view hung outside a window: its own light, nothing falls on it
-  const FRAG_VIEW = `uniform sampler2D tC; uniform vec3 uGlow; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tC, vUv).rgb * uGlow, 1.0);${END} }`;
+  // a view hung outside a window, the paper of a lamp: its own light, nothing falls on it
+  const FRAG_VIEW = `uniform sampler2D tC; uniform vec3 uGlow; varying vec2 vUv;
+    #ifdef MIRRORED
+      uniform float uTime, uWater, uReach, uShine; varying vec3 vW; ${WET}
+    #endif
+    void main() {
+      float a = 1.0;
+      #ifdef MIRRORED
+        a = wet(normalize(cameraPosition - vW));
+      #endif
+      gl_FragColor = vec4(texture2D(tC, vUv).rgb * uGlow, a);${END}
+    }`;
   // mist, smoke, a shaft of light: a sheet of its own colour (tint times glow), as dense as the red of its picture and the
   // shade of its corners say. uThick 1 hides what is behind it, 0 only adds light. It gives way before the eye
   const FRAG_VEIL = `uniform sampler2D tR; uniform vec3 uGlow; uniform float uThick; varying vec2 vUv; varying vec3 vW; varying vec4 vT;
@@ -450,7 +467,7 @@ function ChacklateRooms(THREE, renderer, o) {
     }`;
   // the river: it mirrors sky and far bank through its ripples, and shows its own green-brown depth where
   // one looks down into it
-  const WATER_F = `varying vec3 vW; uniform sampler2D tN, tF0, tF1, tA0, tA1; uniform vec4 uF0, uF1, uA0, uA1, uPick0, uPick1; uniform float uTime, uShore, uWarp0, uWarp1, uAway, uCalm, uGrain, uLevel, uEnd; uniform vec3 uDeep, uGlitter, uWalls; vec3 at; float open; ${FAR}
+  const WATER_F = `varying vec3 vW; uniform sampler2D tN, tF0, tF1, tA0, tA1; uniform vec4 uF0, uF1, uA0, uA1, uPick0, uPick1; uniform float uTime, uShore, uWarp0, uWarp1, uAway, uCalm, uGrain, uLevel, uEnd, uShine; uniform vec3 uDeep, uGlitter, uWalls; vec3 at; float open; ${FAR}
     vec3 mirrored(vec3 d) {
       #ifdef WALLS
         float away = min(abs((d.x > 0.0 ? uWalls.y : uWalls.x) - at.x) / max(abs(d.x), 1e-4), d.z < -1e-4 ? max(at.z - uWalls.z, 0.0) / -d.z : 1e5);
@@ -486,7 +503,7 @@ function ChacklateRooms(THREE, renderer, o) {
         s += (TWO(texture2D(tN, at.xz * vec2(0.0065, 0.0021) + t * vec2(0.0021, 0.0013))) - 0.5) * 1.5 * smoothstep(220.0, 620.0, far);
       #endif
       s *= uCalm; vec3 n = normalize(vec3(s.x * 0.11, 1.0, s.y * 0.17)), r = reflect(-V, n); r.y = abs(r.y) + 0.004;
-      float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 3.6), spread = (0.05 + 0.5 * clamp(V.y, 0.0, 1.0)) * uCalm;
+      float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), uShine), spread = (0.05 + 0.5 * clamp(V.y, 0.0, 1.0)) * uCalm;
       // too small to be drawn, the ripples of the far water still pull what it mirrors up and down
       vec3 c = mirrored(normalize(r)) * 0.44; float sun = 0.10 + 0.90 * open; c += mirrored(normalize(r + vec3(0.0, spread * 0.45 * r.y + 0.012 * uCalm, 0.0))) * 0.33 + mirrored(normalize(r + vec3(0.0, spread * 1.6 * r.y + 0.035 * uCalm, 0.0))) * 0.23;
       c = mix(uDeep * (1.0 + 0.6 * s.y), c * vec3(0.93, 0.95, 0.94), clamp(f, 0.0, 0.92));
@@ -551,13 +568,28 @@ function ChacklateRooms(THREE, renderer, o) {
   // halos round lamps: [x, y, z, how far they reach, r, g, b]
   const HALO_V = 'attribute vec4 at; attribute vec3 tint; varying vec2 u; varying vec3 vC; void main() { u = position.xy * 2.0; vC = tint; vec4 c = viewMatrix * vec4(at.xyz, 1.0); c.xy += u * at.w; gl_Position = projectionMatrix * c; }';
   const HALO_F = `uniform float uCap; varying vec2 u; varying vec3 vC; void main() { float f = max(0.0, 1.0 - length(u)); gl_FragColor = vec4(vC * f * f * f * uCap, 1.0);${END} }`;
-  // snow that falls in a box outside the windows: { box: [x0, x1, y0, y1, z0, z1], n, size, fall (units a second), wind: [x, z], light }
+  // snow that falls in a box outside the windows: { box: [x0, x1, y0, y1, z0, z1], n, size, fall (units a second), wind: [x, z], light };
+  // `petals`: a cherry's petals, each turning over as it comes down
   const SNOW_V = `attribute vec4 at; uniform vec3 uLo, uSpan, uWind; uniform float uTime, uSize; varying vec2 u; varying float vK;
     void main() {
       u = position.xy * 2.0; vec3 q = fract(at.xyz + (uWind * uTime * vec3(1.0, 0.65 + 0.7 * at.w, 1.0) + vec3(sin(uTime * (0.5 + at.w) + at.w * 40.0), 0.0, cos(uTime * (0.4 + at.w) + at.w * 70.0)) * 0.7) / uSpan), e = min(q, 1.0 - q);
-      vK = smoothstep(0.0, 0.08, min(e.x, min(e.y, e.z))) * (0.45 + 0.55 * at.w); vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;
+      vK = smoothstep(0.0, 0.08, min(e.x, min(e.y, e.z))) * (0.45 + 0.55 * at.w);
+      #ifdef PETALS
+        float a = uTime * (0.9 + 1.7 * at.w) + at.w * 91.0, b = uTime * (0.6 + 1.3 * at.x) + at.y * 77.0; vec3 r = normalize(vec3(cos(a) * cos(b), 0.75 * sin(b), sin(a) * cos(b))), n = normalize(vec3(sin(b) * 0.6, cos(a) + 0.35, cos(b))), f = normalize(cross(r, n));
+        vec3 w = uLo + q * uSpan; float far = distance(w, cameraPosition); w += (r * position.x + f * position.y) * uSize * (0.75 + 0.5 * at.w) * max(1.0, far / 34.0); vK = smoothstep(0.0, 0.03, min(e.x, min(e.y, e.z))) * (0.55 + 0.45 * abs(n.y)) * smoothstep(3.0, 7.0, far); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+      #else
+        vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;
+      #endif
     }`;
-  const SNOW_F = `uniform vec3 uLight; varying vec2 u; varying float vK; void main() { float f = max(0.0, 1.0 - dot(u, u)); f *= vK; gl_FragColor = vec4(uLight * f, f * 0.8);${END} }`;
+  const SNOW_F = `uniform vec3 uLight; varying vec2 u; varying float vK;
+    void main() {
+      #ifdef PETALS
+        float w = 0.66 * sqrt(max(0.0, 1.0 - u.y * u.y)) * (0.86 + 0.34 * u.y), f = smoothstep(w, w - 0.16, abs(u.x)) * smoothstep(0.80 + 0.55 * abs(u.x), 0.70 + 0.55 * abs(u.x), u.y); if (f < 0.02) discard;
+        gl_FragColor = vec4(uLight * mix(vec3(0.94, 0.56, 0.66), vec3(1.0), smoothstep(-1.0, 0.1, u.y)) * vK * f, f);${END}
+      #else
+        float f = max(0.0, 1.0 - dot(u, u)); f *= vK; gl_FragColor = vec4(uLight * f, f * 0.8);${END}
+      #endif
+    }`;
   // candle flames: one square each, always facing the eye
   // (MIRRORED: upside down in the water below, put where the look at it meets the water, so that the shore hides it rightly)
   const FLAME_V = `attribute vec4 at; attribute float big; uniform vec2 uSize; varying vec2 u; varying float s;
@@ -706,7 +738,7 @@ function ChacklateRooms(THREE, renderer, o) {
       // the camera sees, up to `end`
       if (F.deep) {
         const [near, back] = F.pool ? [sheets[F.mirrors || 0], sheets[F.mirrors || 0]] : [sheets[sheets.length - 1], sheets[Math.max(0, sheets.length - 2)]], [x0, x1, z0, z1] = F.pool || [-900, 900, F.shore - 300, F.quay];
-        far(patch(1, F.beyond ? 2 : 1, F.beyond ? (x, y) => [x0 + (x1 - x0) * x, F.water + (y > 0.6 ? F.beyond : 0), y < 0.4 ? z1 : z0] : (x, y) => [x0 + (x1 - x0) * x, F.water, z1 + (z0 - z1) * y]), PLAIN_V, (F.pool ? '#define ONE\n' : '') + (near.walls ? '#define WALLS\n' : '') + (F.beyond ? '#define BEYOND\n' : '') + WATER_F, 2.5, { side: THREE.DoubleSide }, Object.assign({ uLevel: { value: F.water }, uEnd: { value: F.end || 0 }, uAway: { value: F.away || 600 }, uWalls: { value: V3(near.walls || [0, 0, 0]) }, uCalm: { value: F.calm || 1 }, uGrain: { value: F.grain || 1 }, tN: { value: tex['ripple-n'] }, uShore: { value: F.shore || 0 }, uDeep: { value: V3(F.deep) }, uGlitter: { value: V3(F.glitter) } }, worn(near, '0'), worn(back, '1')));
+        far(patch(1, F.beyond ? 2 : 1, F.beyond ? (x, y) => [x0 + (x1 - x0) * x, F.water + (y > 0.6 ? F.beyond : 0), y < 0.4 ? z1 : z0] : (x, y) => [x0 + (x1 - x0) * x, F.water, z1 + (z0 - z1) * y]), PLAIN_V, (F.pool ? '#define ONE\n' : '') + (near.walls ? '#define WALLS\n' : '') + (F.beyond ? '#define BEYOND\n' : '') + WATER_F, 2.5, { side: THREE.DoubleSide }, Object.assign({ uLevel: { value: F.water }, uShine: { value: F.shine || 3.6 }, uEnd: { value: F.end || 0 }, uAway: { value: F.away || 600 }, uWalls: { value: V3(near.walls || [0, 0, 0]) }, uCalm: { value: F.calm || 1 }, uGrain: { value: F.grain || 1 }, tN: { value: tex['ripple-n'] }, uShore: { value: F.shore || 0 }, uDeep: { value: V3(F.deep) }, uGlitter: { value: V3(F.glitter) } }, worn(near, '0'), worn(back, '1')));
       }
       for (const b of H.birds || []) {
         const ge = new THREE.InstancedBufferGeometry(), wing = [0, 0, 0.30, 0, 0, -0.22, 0.85, 0, 0.02, 0.85, 0, -0.30, 1.75, 0, -0.42], P = [], ix = [];
@@ -721,7 +753,7 @@ function ChacklateRooms(THREE, renderer, o) {
     // things that travel: boats on the river. { part, from, to, time (s, there), at (0..1, where they start), rock, mirror (height of the water that mirrors them), back: to and fro; ring: round a middle, see travel(); swell: the share of the way in which it grows out of nothing and, at the end, goes again; over: it moves in the far picture: nothing painted there hides it }
     const rolls = [], moving = {}; for (const w of H.moves || []) moving[w.part] = w;
     // (`mirrored`: parts that stand still by the water and are seen in it; `reach`: how deep down they are)
-    if (H.far) { U.uWater = { value: H.far.water }; U.uReach = { value: H.far.reach || 15 }; }
+    if (H.far) { U.uWater = { value: H.far.water }; U.uReach = { value: H.far.reach || 15 }; U.uShine = { value: H.far.shine || 3.6 }; }
 
     for (const g of H.groups) {
       const a = d.geo, q = g.at, m = H.mats[g.mat] || {}, ge = new THREE.BufferGeometry();
@@ -743,7 +775,7 @@ function ChacklateRooms(THREE, renderer, o) {
       if ((moving[g.part] || {}).mirror || (H.mirrored || []).includes(g.part)) {
         const im = new THREE.Mesh(ge, material(m, g, tex, U, true)), { center: c, radius } = ge.boundingSphere, at = moving[g.part] ? moving[g.part].from : g.pivot || [0, 0, 0];
         im.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, 2 * (H.far.water - at[1]) - c.y, c.z), radius * 1.05);   // where the water shows it, and a little for its bobbing
-        add(im, g.part, 2.6); own.push(im.material);
+        add(im, g.part, 2.6); own.push(im.material); if (g.pivot && !moving[g.part]) { im.position.set(...g.pivot); im.matrixAutoUpdate = true; }
       }
     }
     d.geo = null;
@@ -774,8 +806,8 @@ function ChacklateRooms(THREE, renderer, o) {
     if (H.snow) {
       const f = H.snow, [x0, x1, y0, y1, z0, z1] = f.box, ge = new THREE.InstancedBufferGeometry(), at = new Float32Array(f.n * 4); for (let i = 0; i < f.n; i++) at.set([i * 0.8191725134 % 1, i * 0.6710436067 % 1, i * 0.5497004779 % 1, i * 0.6180339887 % 1], i * 4);
       ge.index = card.index; ge.setAttribute('position', card.attributes.position); ge.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4));
-      const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: SNOW_V, fragmentShader: SNOW_F, uniforms: { uTime: U.uTime, uLo: { value: V3([x0, y0, z0]) }, uSpan: { value: V3([x1 - x0, y1 - y0, z1 - z0]) }, uWind: { value: V3([f.wind[0], -f.fall, f.wind[1]]) }, uSize: { value: f.size }, uLight: { value: V3(f.light) } } });
-      const me = new THREE.Mesh(ge, mt); me.frustumCulled = false; add(me, '', 3.7); own.push(ge, mt);
+      const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: f.petals ? { PETALS: 1 } : {}, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: SNOW_V, fragmentShader: SNOW_F, uniforms: { uTime: U.uTime, uLo: { value: V3([x0, y0, z0]) }, uSpan: { value: V3([x1 - x0, y1 - y0, z1 - z0]) }, uWind: { value: V3([f.wind[0], -f.fall, f.wind[1]]) }, uSize: { value: f.size }, uLight: { value: V3(f.light) } } });
+      const me = new THREE.Mesh(ge, mt); me.name = 'snow'; me.frustumCulled = false; add(me, '', 3.7); own.push(ge, mt);
     }
     // fires: { at, w, h, n sheets of flame, deep: one behind another over this depth, or round: crossed; a single sheet faces the table, part }.
     // All that stand on one part are one mesh: a great many cost no more than one.
@@ -900,7 +932,8 @@ function ChacklateRooms(THREE, renderer, o) {
     const three = (v, k) => new THREE.Vector3(...(v || [0, 0, 0])).multiplyScalar(k === undefined ? 1 : k), OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     if (m.kind === 'veil') return new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign(u, { tR: { value: tex[m.r] || null }, uGlow: { value: three(m.glow || [1, 1, 1]) }, uThick: { value: m.thick === undefined ? 1 : m.thick } }), defines: D, vertexShader: VERT, fragmentShader: FRAG_VEIL, side: THREE.DoubleSide }, OVER));
     Object.assign(u, { tC: { value: tex[m.c] || null }, uGlow: { value: three(m.glow) } });
-    if (m.kind === 'view') return new THREE.ShaderMaterial({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: FRAG_VIEW });
+    const WETTED = { side: THREE.BackSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }; if (mirrored) D.MIRRORED = 1;
+    if (m.kind === 'view') return new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: D, vertexShader: VERT, fragmentShader: FRAG_VIEW }, mirrored ? WETTED : {}));
     Object.assign(u, {
       tN: { value: tex[m.n] || null }, tR: { value: tex[m.r] || null }, uMetal: { value: m.metal || 0 }, uRough: { value: m.rough === undefined ? (m.r ? 1 : 0.5) : m.rough }, uNk: { value: m.bump === undefined ? 1 : m.bump },
       uGloss: { value: m.gloss === undefined ? 1 : m.gloss }, uHl: { value: m.point === undefined ? 1 : m.point }, uCoat: { value: m.coat || 0 }, uThin: { value: m.thin || 0 }, uOpen: { value: m.open === undefined ? 0.1 : m.open }, uSheen: { value: three(m.sheen) },
@@ -912,7 +945,7 @@ function ChacklateRooms(THREE, renderer, o) {
     if (m.sway) { D.SWAY = 1; u.uSway = { value: m.sway }; }
     const o = { uniforms: u, defines: D, vertexShader: VERT, fragmentShader: FRAG, side: m.thin !== undefined ? THREE.DoubleSide : THREE.FrontSide };
     if (m.rk === 'cut') o.alphaToCoverage = true;
-    if (mirrored) { D.MIRRORED = 1; Object.assign(o, { side: m.thin !== undefined ? THREE.DoubleSide : THREE.BackSide, depthWrite: false, alphaToCoverage: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); }
+    if (mirrored) Object.assign(o, WETTED, { side: m.thin !== undefined ? THREE.DoubleSide : THREE.BackSide, alphaToCoverage: false });
     return new THREE.ShaderMaterial(o);
   }
   return { has, load, make, ahead, card, press };
