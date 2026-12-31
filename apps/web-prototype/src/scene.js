@@ -201,10 +201,25 @@ function ChacklateScene(canvas, options) {
     composer.addPass(new THREE.RenderPass(scene, camera));
     if (bloomOn()) {
       bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.55, 1.25);
+      noFlash(bloom.materialHighPassFilter);
       composer.addPass(bloom);
     }
     composer.addPass(finalPass());
     sizeComposer();
+  }
+  // A speck of gold that throws the sun at the eye is some hundred times brighter than all round it, and the bloom
+  // made a flare of it for the one frame it stood there. So a pixel counts for the bloom as 12 at most, unless
+  // its neighbours are as bright: a lamp, the sun.
+  function noFlash(mat) {
+    const read = 'vec4 texel = texture2D( tDiffuse, vUv );';
+    if (!mat.fragmentShader.includes(read)) console.error('bloom: the bright pass has changed');
+    mat.fragmentShader = mat.fragmentShader.replace(read, `
+      vec2 px = 1.0 / vec2( textureSize( tDiffuse, 0 ) ); vec4 texel = vec4( 0.0 );
+      for ( int i = 0; i < 4; i ++ ) {
+        vec3 c = texture2D( tDiffuse, vUv + px * ( vec2( float( i % 2 ), float( i / 2 ) ) - 0.5 ) ).rgb; float l = luminance( c );
+        if ( l < 1e6 ) texel += vec4( c, 1.0 ) * ( 12.0 / max( 12.0, l ) );
+      }
+      texel /= max( texel.a, 1e-3 );`);
   }
   // Render targets are resized in place: making new ones on every resize (and browser zoom
   // fires lots of them) leaked the old bloom buffers until the GPU ran out of memory.

@@ -160,13 +160,15 @@ function ChacklateRooms(THREE, renderer, o) {
   const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
   const NOISE = `float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }`;
+  // Light and colour come from the corners as `centroid`: at a sliver's edge the middle of the pixel lies outside
+  // it, and a value carried on that far can grow to a thousandfold, which the bloom makes into a flash.
   const VERT = `attribute vec2 aN; attribute vec4 aT;
     uniform vec3 uB0, uB1; uniform vec4 uUv; uniform float uTk, uTime, uSway, uWater;
-    varying vec2 vUv; varying vec3 vN, vW; varying vec4 vT;
+    varying vec2 vUv; varying vec3 vN, vW; centroid varying vec4 vT;
     #ifdef LMAP
       attribute vec2 aL; varying vec2 vL;
     #else
-      attribute vec4 aE, aD; varying vec3 vE; varying vec4 vD;
+      attribute vec4 aE, aD; centroid varying vec3 vE; centroid varying vec4 vD;
     #endif
     void main() {
       vec4 w = modelMatrix * vec4(uB0 + position * uB1, 1.0);
@@ -193,11 +195,11 @@ function ChacklateRooms(THREE, renderer, o) {
   // what every surface of the room is drawn with
   const FRAG = `uniform sampler2D tC, tN, tR, tL, tD; uniform samplerCube tE;
     uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uReach, uShine, uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater;
-    varying vec2 vUv; varying vec3 vN, vW; varying vec4 vT;
+    varying vec2 vUv; varying vec3 vN, vW; centroid varying vec4 vT;
     #ifdef LMAP
       varying vec2 vL;
     #else
-      varying vec3 vE; varying vec4 vD;
+      centroid varying vec3 vE; centroid varying vec4 vD;
     #endif
     #ifdef ASTC
       #define TWO(t) (t).ra
@@ -349,7 +351,7 @@ function ChacklateRooms(THREE, renderer, o) {
       gl_FragColor = vec4(col, cut);${END}
     }`;
   // (`stain`: glass of the colours its corners have, as from Murano)
-  const FRAG_CRYSTAL = `uniform samplerCube tE; uniform float uEk, uEnvOn, uSplit; varying vec3 vN, vW, vE; varying vec4 vT; ${OPENED}
+  const FRAG_CRYSTAL = `uniform samplerCube tE; uniform float uEk, uEnvOn, uSplit; varying vec3 vN, vW; centroid varying vec3 vE; centroid varying vec4 vT; ${OPENED}
     void main() {
       vec3 V = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n, V) < 0.0) n = -n;
       // what it lets through is split a little into its colours, as cut glass does
@@ -403,7 +405,7 @@ function ChacklateRooms(THREE, renderer, o) {
     }`;
   // mist, smoke, a shaft of light: a sheet of its own colour (tint times glow), as dense as the red of its picture and the
   // shade of its corners say. uThick 1 hides what is behind it, 0 only adds light. It gives way before the eye
-  const FRAG_VEIL = `uniform sampler2D tR; uniform vec3 uGlow; uniform float uThick; varying vec2 vUv; varying vec3 vW; varying vec4 vT;
+  const FRAG_VEIL = `uniform sampler2D tR; uniform vec3 uGlow; uniform float uThick; varying vec2 vUv; varying vec3 vW; centroid varying vec4 vT;
     void main() {
       gl_FragColor = vec4(vT.rgb * uGlow, 1.0);${END}
       float m = texture2D(tR, vUv).r * vT.a * smoothstep(1.5, 9.0, distance(cameraPosition, vW));
@@ -468,22 +470,22 @@ function ChacklateRooms(THREE, renderer, o) {
   const STARS_F = `varying vec3 vC; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; gl_FragColor = vec4(vC * exp(-dot(q, q) * 3.2), 1.0);${END} }`;
   // Searchlights, each a long triangle turned to the eye: it starts at `from`, looks along `aim` (bearing, height, radians a
   // second, where in its swing it starts) and swings by `sway` (bearing, height, speed), brightest when it comes our way.
-  const BEAM_V = `attribute vec3 from, sway, shape, light; attribute vec4 aim; uniform float uTime; varying vec2 u; varying vec3 vC;
+  const BEAM_V = `attribute vec3 from, sway, shape, light; attribute vec4 aim; uniform float uTime; centroid varying vec2 u; varying vec3 vC;
     void main() {
       u = vec2(position.x * 2.0, position.y); float a = aim.x + uTime * aim.z + sway.x * sin(uTime * sway.z + aim.w), e = aim.y + sway.y * sin(uTime * sway.z * 0.73 + aim.w * 2.0);
       vec3 D = vec3(sin(a) * cos(e), sin(e), -cos(a) * cos(e)), P = from + D * shape.x * u.y, W = cross(D, P - cameraPosition);
       vC = light * (0.7 + 1.3 * smoothstep(0.3, 1.0, dot(D, normalize(cameraPosition - from))));
       vec4 p = projectionMatrix * viewMatrix * vec4(P + W / max(length(W), 1e-2) * position.x * mix(shape.y, shape.z, u.y), 1.0); gl_Position = vec4(p.xy, p.w * 0.999998, p.w);
     }`;
-  const BEAM_F = `varying vec2 u; varying vec3 vC; void main() { float f = 1.0 - u.x * u.x; gl_FragColor = vec4(vC * f * f * pow(1.0 - u.y, 1.6) * (0.55 + 0.45 * exp(-u.y * 9.0)), 1.0);${END} }`;
+  const BEAM_F = `centroid varying vec2 u; varying vec3 vC; void main() { float f = 1.0 - u.x * u.x; gl_FragColor = vec4(vC * f * f * pow(1.0 - u.y, 1.6) * (0.55 + 0.45 * exp(-u.y * 9.0)), 1.0);${END} }`;
   // Fountains lit from below, their colours changing slowly: ribbons along the way of the water, from `from` over `rise` to `to`
-  const JET_V = `attribute vec3 from, to; attribute vec4 way; varying vec2 u; varying vec2 vS;
+  const JET_V = `attribute vec3 from, to; attribute vec4 way; centroid varying vec2 u; varying vec2 vS;
     void main() {
       u = vec2(position.x * 2.0, position.y); vS = way.zw; float t = u.y; vec3 P = mix(from, to, t); P.y += 4.0 * way.x * t * (1.0 - t);
       vec3 D = to - from; D.y += 4.0 * way.x * (1.0 - 2.0 * t); vec3 W = cross(D, P - cameraPosition); P += W / max(length(W), 1e-3) * position.x * way.y * (0.45 + 0.55 * t);
       vec4 p = projectionMatrix * viewMatrix * vec4(P, 1.0); gl_Position = p;
     }`;
-  const JET_F = `uniform float uTime; uniform vec3 uHue[4]; varying vec2 u; varying vec2 vS; ${NOISE}
+  const JET_F = `uniform float uTime; uniform vec3 uHue[4]; centroid varying vec2 u; varying vec2 vS; ${NOISE}
     void main() {
       float k = fract(uTime / 44.0 + vS.y) * 4.0, f = smoothstep(0.70, 1.0, fract(k)); vec3 c = k < 1.0 ? mix(uHue[0], uHue[1], f) : k < 2.0 ? mix(uHue[1], uHue[2], f) : k < 3.0 ? mix(uHue[2], uHue[3], f) : mix(uHue[3], uHue[0], f);
       float w = 0.35 + 0.65 * ns(vec2(u.x * 2.6 + vS.x * 31.0, u.y * 9.0 - uTime * 2.3 + vS.x * 17.0)) * (0.6 + 0.8 * ns(vec2(u.x * 7.0 + vS.x * 11.0, u.y * 26.0 - uTime * 6.1))), a = 1.0 - u.x * u.x;
@@ -604,22 +606,22 @@ function ChacklateRooms(THREE, renderer, o) {
   const HALO_F = `uniform float uCap; varying vec2 u; varying vec3 vC; void main() { float f = max(0.0, 1.0 - length(u)); gl_FragColor = vec4(vC * f * f * f * uCap, 1.0);${END} }`;
   // snow that falls in a box outside the windows: { box: [x0, x1, y0, y1, z0, z1], n, size, fall (units a second), wind: [x, z], light };
   // `petals`: a cherry's petals, each turning over as it comes down
-  const SNOW_V = `attribute vec4 at; uniform vec3 uLo, uSpan, uWind; uniform float uTime, uSize; varying vec2 u; varying float vK;
+  const SNOW_V = `attribute vec4 at; uniform vec3 uLo, uSpan, uWind; uniform float uTime, uSize; varying vec2 u; varying float vK, vS;
     void main() {
-      u = position.xy * 2.0; vec3 q = fract(at.xyz + (uWind * uTime * vec3(1.0, 0.65 + 0.7 * at.w, 1.0) + vec3(sin(uTime * (0.5 + at.w) + at.w * 40.0), 0.0, cos(uTime * (0.4 + at.w) + at.w * 70.0)) * 0.7) / uSpan), e = min(q, 1.0 - q);
+      vS = 1.0; u = position.xy * 2.0; vec3 q = fract(at.xyz + (uWind * uTime * vec3(1.0, 0.65 + 0.7 * at.w, 1.0) + vec3(sin(uTime * (0.5 + at.w) + at.w * 40.0), 0.0, cos(uTime * (0.4 + at.w) + at.w * 70.0)) * 0.7) / uSpan), e = min(q, 1.0 - q);
       vK = smoothstep(0.0, 0.08, min(e.x, min(e.y, e.z))) * (0.45 + 0.55 * at.w);
       #ifdef PETALS
         float a = uTime * (0.9 + 1.7 * at.w) + at.w * 91.0, b = uTime * (0.6 + 1.3 * at.x) + at.y * 77.0; vec3 r = normalize(vec3(cos(a) * cos(b), 0.75 * sin(b), sin(a) * cos(b))), n = normalize(vec3(sin(b) * 0.6, cos(a) + 0.35, cos(b))), f = normalize(cross(r, n));
-        vec3 w = uLo + q * uSpan; float far = distance(w, cameraPosition); w += (r * position.x + f * position.y) * uSize * (0.75 + 0.5 * at.w) * max(1.0, far / 34.0); vK = smoothstep(0.0, 0.03, min(e.x, min(e.y, e.z))) * (0.55 + 0.45 * abs(n.y)) * smoothstep(3.0, 7.0, far); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+        vec3 w = uLo + q * uSpan; float far = distance(w, cameraPosition); w += (r * position.x + f * position.y) * uSize * (0.75 + 0.5 * at.w) * max(1.0, far / 34.0); vS = 0.55 + 0.45 * abs(n.y); vK = smoothstep(0.0, 0.03, min(e.x, min(e.y, e.z))) * smoothstep(3.0, 7.0, far); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       #else
         vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;
       #endif
     }`;
-  const SNOW_F = `uniform vec3 uLight; varying vec2 u; varying float vK;
+  const SNOW_F = `uniform vec3 uLight; varying vec2 u; varying float vK, vS;
     void main() {
       #ifdef PETALS
         float w = 0.66 * sqrt(max(0.0, 1.0 - u.y * u.y)) * (0.86 + 0.34 * u.y), f = smoothstep(w, w - 0.16, abs(u.x)) * smoothstep(0.80 + 0.55 * abs(u.x), 0.70 + 0.55 * abs(u.x), u.y); if (f < 0.02) discard;
-        gl_FragColor = vec4(uLight * mix(vec3(0.94, 0.56, 0.66), vec3(1.0), smoothstep(-1.0, 0.1, u.y)) * vK * f, f);${END}
+        gl_FragColor = vec4(uLight * mix(vec3(0.94, 0.56, 0.66), vec3(1.0), smoothstep(-1.0, 0.1, u.y)) * vS * f, f) * vK;${END}
       #else
         float f = max(0.0, 1.0 - dot(u, u)); f *= vK; gl_FragColor = vec4(uLight * f, f * 0.8);${END}
       #endif

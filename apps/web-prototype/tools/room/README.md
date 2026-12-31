@@ -39,7 +39,7 @@ Finished so far:
   seat, the free camera after a game, the card in the Collection.
 
 `check.js` measures the first two in the real game, and that a phone shows the whole board from the seat;
-`test/looks.test.js` keeps every pack within them.
+`flash.js` turns Home all round and finds flashes of light; `test/looks.test.js` keeps every pack within the limits.
 
 ## Making one
 
@@ -47,6 +47,7 @@ Finished so far:
     tools/room/build.sh salon quick           # layout, rough light, pack, reflections: about a minute
     tools/room/build.sh salon                 # the same with the final light (some minutes), and its card
     node tools/room/check.js salon home seat
+    node tools/room/flash.js salon            # no flash of light while the view turns: about a minute
     DSF=2 node tools/room/shots.js salon OUT home seat corner       # pictures; UI=1 home, game: with the menus
 
 | Step | What it does | Leaves in `$ROOMS/<id>` |
@@ -195,6 +196,11 @@ gondola (`rooms/venice/carvings.py`).
   are, and give neon strong colours at a low `glow`.
 - The far view shows light / π: judge skies with the game's tone curve, not by their numbers.
 - Reflections are taken in the game: after any change to the light, colours or `far`, take them again.
+- One pixel a thousand times too bright is nothing by itself, but the bloom makes a flare of it for a frame. Two causes
+  are dealt with in the game: light carried past the edge of a sliver (`centroid` in `rooms3d.js`) and gold that
+  throws the sun back (`noFlash` in `scene.js`). A new shader that hands light or a power from its corners needs `centroid` too.
+- Smoothing never crosses from one piece of the light picture to the next: a floor laid in several pieces shows a line
+  wherever a steep shadow runs over a joint. Lay it as one `plane`.
 - A segmentation fault of the baker means a corner that is not a number.
 
 ### Surfaces
