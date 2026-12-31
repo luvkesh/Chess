@@ -1564,6 +1564,8 @@ h2 { font-weight: 700; }
   .pz-grid { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
   .pz-board, .pz-side { display: contents; }
   .pz-card { order: 1; scroll-margin-top: 92px; } .pz-space { order: 2; flex: none; height: min(92vw, calc(100svh - 140px)); }   /* the whole board fits under the header (iPad landscape) */ .pz-bar { order: 3; } .pz-how { order: 4; align-self: center; }
+  /* the board fills this width, so the pill stands above it, clear of the pieces: the table moves down for it (insetsFor), the flat board leaves it a strip */
+  .pz-space .zoompair { top: -6px; } .pz-board .pz-space:has(> .pz-flat:not([hidden])) { padding-top: 40px; }
   .pz-pick { order: 5; margin-top: 12px; } .pz-themes { order: 6; } #pz-dots { order: 7; }
 }
 @media (min-width: 761px) and (max-width: 1100px) { .pz-set button { aspect-ratio: 3 / 2; } }
@@ -1574,7 +1576,7 @@ h2 { font-weight: 700; }
   .pz-card { align-items: center; padding: 14px 16px; gap: 14px; }
   .pz-card .ic3d { width: 58px; height: 58px; margin: 0; }
   .pz-card h3 { font-size: 30px; } .pz-card b { margin-top: 2px; font-size: 18px; } .pz-card p { margin-top: 2px; font-size: 16.5px; }
-  .pz-space { height: min(108vw, 60svh); min-height: 0; margin: 0 -16px; }
+  .pz-space { height: min(108vw, 60svh); min-height: 0; margin: 0 -16px; } .pz-space .zoompair { inset-inline-end: 16px; }
 }
 /* ---------- v3: worlds ---------- */
 /* One screen, as the reference has it: the title, the live table in its world, the world's name on
@@ -30422,8 +30424,10 @@ const ChacklateTips = (function () {
       return { top: Math.max(0, fs.top - fr.top), bottom: Math.max(0, fr.bottom - fs.bottom), left: 6, right: 6 };
     }
     if (mode === 'mates' && flowOn) {
-      var wr = world.getBoundingClientRect(), sb = $('pz-space').getBoundingClientRect();
-      return { top: sb.top - wr.top, bottom: Math.max(0, wr.bottom - sb.bottom), left: Math.max(8, sb.left - wr.left), right: Math.max(8, wr.right - sb.right) };
+      // on an upright screen the camera keeps the trays before and behind the board in view: the board
+      // stands a little lower between them, so its far pieces are clear of the zoom buttons above
+      var wr = world.getBoundingClientRect(), sb = $('pz-space').getBoundingClientRect(), low = W < H * 0.8 ? 26 : 0;
+      return { top: sb.top - wr.top + low, bottom: Math.max(0, wr.bottom - sb.bottom - low), left: Math.max(8, sb.left - wr.left), right: Math.max(8, wr.right - sb.right) };
     }
     // the puzzle table fills the space its section leaves for it, beside the puzzle card
     if (mode === 'mates') {
