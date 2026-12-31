@@ -1,9 +1,9 @@
 // Pictures of a finished room in the real game: node tools/room/shots.js ROOM OUTDIR [pose...]
 //   SIZE=1600x900 DSF=1   the window
 //   SET=regency BOARD=walnut   what stands on the table (left out: the room's own)
-//   UI=1   with the menus: home, and `game` for a real game in the room
+//   UI=1   with the menus: home, and `game` for a real game in the room; UI=bare: they keep their places, unseen
 //   OLD=1  the stand-in from world3d.js instead of the finished room
-// Poses: home seat low (the game's own cameras), and the free ones in POSES or in rooms/<room>.poses.json.
+// Poses: home seat low (the game's own cameras; home135: when Home has turned that far), and the free ones in POSES or in rooms/<room>.poses.json.
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
@@ -34,12 +34,14 @@ async function open(o) {
   page.on('console', (m) => { if (/404|WebSocket/.test(m.text())) return; if (m.type() === 'error' || /THREE|shader|rooms:|pieces:/i.test(m.text())) console.log('console:', m.text().slice(0, 900)); });
   await page.addInitScript((worn) => {
     window.__SHOT = true;
-    // with the menus the player's own look is shown, so the player owns this room and has put it on
-    if (worn) localStorage.setItem('chacklate-chess:v2', JSON.stringify({ progress: { v: 1, equipped: worn, granted: Object.fromEntries(Object.values(worn).map((id) => [id, 1])) } }));
+    // with the menus the player's own look is shown, so the player owns this room and has put it on;
+    // the questions of a first visit are answered
+    if (worn) localStorage.setItem('chacklate-chess:v2', JSON.stringify({ settings: { schemeAsked: true }, progress: { v: 1, equipped: worn, granted: Object.fromEntries(Object.values(worn).map((id) => [id, 1])), seen: { placementOffer: true } } }));
   }, process.env.UI && room ? Object.assign({ room: `room.${room}.v1` }, process.env.BOARD && { board: `board.${process.env.BOARD}.v1` }, process.env.SET && { pieces: `pieces.${process.env.SET}.v1` }) : null);
   if (process.env.OLD) await page.route('**/room-*', (r) => r.abort());
   await page.goto('http://127.0.0.1:' + server.address().port + '/chackmate.html', { waitUntil: 'commit' });
   await page.waitForFunction(() => window.__view && window.__cam && window.__fly);
+  if (process.env.UI === 'bare') await page.addStyleTag({ content: 'body *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
   return { page, close: async () => { await b.close(); server.close(); } };
 }
 async function dress(page, id) {
@@ -52,11 +54,10 @@ async function dress(page, id) {
   page.look = look; return ready;
 }
 async function pose(page, s) {
-  if (process.env.UI) await page.evaluate(() => { for (const m of document.querySelectorAll('.modal [data-close]')) m.click(); });   // the first visit's question
   if (s === 'game') { await page.evaluate(([look]) => window.__start({ mode: 'ai', color: 'white', level: 0, tc: 'none', fen: '', look }), [page.look]); await page.waitForTimeout(3500); await page.evaluate(() => window.__view.roomReady()); return; }
   await page.evaluate(([s, P, ui]) => {
-    const v = window.__view, fly = window.__fly;
-    if (s === 'home') { fly.on = false; if (ui) window.dispatchEvent(new Event('resize')); else v.setInsets(innerWidth > 700 ? { top: 300, left: 200, right: 200 } : { top: 66 }, true); v.setAttract(true, true); return; }
+    const v = window.__view, fly = window.__fly, cam = window.__cam, home = /^home(\d*)$/.exec(s);
+    if (home) { cam.yaw = cam.tYaw = home[1] * Math.PI / 180; fly.on = false; if (ui) window.dispatchEvent(new Event('resize')); else v.setInsets(innerWidth > 700 ? { top: 300, left: 200, right: 200 } : { top: 66 }, true); v.setAttract(true, true); return; }
     v.setAttract(false, true);
     if (s === 'seat' || s === 'low') { fly.on = false; v.setInsets({ top: 60, bottom: 40 }, true); v.setView('white', 'player', true); if (s === 'low') v.setFocus({ pitch: 0.33 }, true); return; }
     const p = P[s]; if (!p) throw new Error('no pose ' + s);

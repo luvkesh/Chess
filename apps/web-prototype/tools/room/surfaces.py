@@ -4,7 +4,7 @@ OUT/<name>-c.png (colour), -n.png (which way it faces) and -r.png (roughness, me
 import math, os, sys
 import numpy as np
 from PIL import Image
-from relief import Relief, slopes, openness, blur as rblur, shrink, TAU
+from relief import Relief, slopes, blur as rblur, TAU
 import trims
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'

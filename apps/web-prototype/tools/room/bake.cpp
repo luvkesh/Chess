@@ -30,8 +30,10 @@ static vector<Light> LI;
 static Tree tree;
 static int SW = 0, SH = 0; static vector<float> SKY;
 
+// What stands still does not see what moves in the game: it would keep a shadow of the place where that was drawn.
+static thread_local bool still = true;
 static bool through(int id, float u, float v) {
-  const Full& f = F[id]; if (!(f.flags & 4)) return false;
+  const Full& f = F[id]; if ((f.flags & 16) && still) return true; if (!(f.flags & 4)) return false;
   const Cut& c = CUTS[M[f.mat].cut]; float a = 1 - u - v, U = f.uv[0] * a + f.uv[2] * u + f.uv[4] * v, W = f.uv[1] * a + f.uv[3] * u + f.uv[5] * v;
   U -= floorf(U); W -= floorf(W);
   return c.a[min(c.h - 1, (uint32_t)((1 - W) * c.h)) * c.w + min(c.w - 1, (uint32_t)(U * c.w))] < 115;
@@ -125,14 +127,14 @@ int main(int c, char** a) {
   { auto t = rd(D + "/tris.f32"); size_t nt = t.size() / 36; F.resize(nt); P.resize(nt * 3);
     for (size_t i = 0; i < nt; i++) { const float* q = &t[i * 36]; Full& f = F[i]; for (int k = 0; k < 3; k++) { P[i * 3 + k] = V(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]); f.n[k] = V(q[9 + k * 3], q[10 + k * 3], q[11 + k * 3]); } for (int k = 0; k < 6; k++) { f.luv[k] = q[18 + k]; f.uv[k] = q[24 + k]; } f.mat = (int)q[30]; f.flags = (int)q[31]; f.chart = (int)q[32]; f.tint = V(q[33], q[34], q[35]); } }
   { auto l = rd(D + "/lights.f32"); for (size_t i = 0; i + 14 < l.size(); i += 15) { Light x; x.type = (int)l[i]; x.p = V(l[i + 1], l[i + 2], l[i + 3]); if (x.type == 2) x.p = norm(x.p); x.r = l[i + 4]; x.L = V(l[i + 5], l[i + 6], l[i + 7]); x.e1 = V(l[i + 8], l[i + 9], l[i + 10]); x.e2 = V(l[i + 11], l[i + 12], l[i + 13]); V n = cross(x.e1, x.e2); x.area = len(n); x.n = norm(n); x.fire = l[i + 14] > 0; LI.push_back(x); } }
-  { vector<int> ids; for (size_t i = 0; i < F.size(); i++) if (!(F[i].flags & 2)) ids.push_back(i); tree.passes = CUTS.empty() ? nullptr : through; tree.make(P, ids);
+  { vector<int> ids; for (size_t i = 0; i < F.size(); i++) if (!(F[i].flags & 2)) ids.push_back(i); bool any = !CUTS.empty(); for (const Full& f : F) any = any || (f.flags & 16); tree.passes = any ? through : nullptr; tree.make(P, ids);
     fprintf(stderr, "%zu triangles, %zu cast shadows, %zu lights, %.1fs to sort\n", F.size(), ids.size(), LI.size(), omp_get_wtime() - t0); }
 
   // ---- corners
-  auto vv = rd(D + "/verts.f32"); size_t nv = vv.size() / 24; vector<float> vo(nv * 8); vector<char> known(nv); int sq = max(1, (int)sqrtf(VSPP)); t0 = omp_get_wtime();
+  auto vv = rd(D + "/verts.f32"); size_t nv = vv.size() / 24; vector<float> vo(nv * 8); vector<char> known(nv), moves(nv, 0); { ifstream f(D + "/moving.txt"); size_t a, n; while (f >> a >> n) for (size_t i = a; i < min(nv, a + n); i++) moves[i] = 1; } int sq = max(1, (int)sqrtf(VSPP)); t0 = omp_get_wtime();
   #pragma omp parallel for schedule(dynamic, 256)
   for (long i = 0; i < (long)nv; i++) {
-    const float* q = &vv[i * 24]; Rng R(i + 77); V n = norm(V(q[3], q[4], q[5])), E, e; Sum s; int m = 0;
+    const float* q = &vv[i * 24]; still = !moves[i]; Rng R(i + 77); V n = norm(V(q[3], q[4], q[5])), E, e; Sum s; int m = 0;
     for (int k = 0; k < sq * sq; k++) { const float* w = q + 6 + (k * 7 % 6) * 3; if (path(V(w[0], w[1], w[2]) + n * 0.012f, n, R, k, sq, s, e)) { E = E + e; m++; } }
     known[i] = m * 6 >= sq * sq; E = E * (1.f / max(1, m)); float iw = s.w > 0 ? 1 / s.w : 0, r[8] = {E.x, E.y, E.z, s.dom.x * iw, s.dom.y * iw, s.dom.z * iw, s.fire * iw, s.near}; copy(r, r + 8, &vo[i * 8]);
   }
@@ -146,7 +148,7 @@ int main(int c, char** a) {
   struct Px { V e, d; float f = 0; }; vector<Px> E(S * S); vector<float> var(S * S); vector<char> seen(S * S); sq = max(1, (int)sqrtf(SPP));
   #pragma omp parallel for schedule(dynamic, 512)
   for (long z = 0; z < (long)list.size(); z++) {
-    int q = list[z]; Rng R(q + 991); const Full& f = F[sp.tid[q]]; const V* c3 = &P[sp.tid[q] * 3]; float u = sp.u[q], v = sp.v[q]; V g = norm(cross(c3[1] - c3[0], c3[2] - c3[0]));
+    int q = list[z]; Rng R(q + 991); const Full& f = F[sp.tid[q]]; still = !(f.flags & 16); const V* c3 = &P[sp.tid[q] * 3]; float u = sp.u[q], v = sp.v[q]; V g = norm(cross(c3[1] - c3[0], c3[2] - c3[0]));
     float x[3], y[3]; for (int k = 0; k < 3; k++) { x[k] = f.luv[k * 2] * S; y[k] = f.luv[k * 2 + 1] * S; } float ar = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
     V sum, e; Sum s; float s1 = 0, s2 = 0; int m = 0;
     for (int k = 0; k < sq * sq; k++) {   // each path starts somewhere else within the texel

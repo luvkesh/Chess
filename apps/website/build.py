@@ -182,6 +182,35 @@ def showroom(campaign, catalog):
     return out
 
 
+STAR = '<svg class="star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.3 6.3L12 16.8 6.4 20l1.3-6.3L2.9 9.4l6.4-.7z"/></svg>'
+
+
+def rank_road():
+    """The Progress chapter's rank road: each chess rank of the game's level road (progress.js RANKS)
+    with the level it starts at and its emblem (img/ic-rank-<rank>, tools/shoot.js ranks)."""
+    src = (game / 'src' / 'progress.js').read_text()
+    table = json.loads(re.search(r'const RANKS = (\[\[.*?\]\]);', src, re.S).group(1).replace("'", '"'))
+    out = []
+    for level, rank, step in table:
+        if step > 1:
+            continue
+        top = rank == 'grandmaster'   # no steps; it gains a gold star every few levels past the end of the road
+        out.append('<li%s><span class="medal"><img src="@@IMG:ic-rank-%s@@" alt="" width="120" height="120" loading="lazy"></span><b>%s</b><small>%sLevel %d</small></li>'
+                   % (' class="top"' if top else '', rank, rank.capitalize(), STAR if top else '', level))
+    return ''.join(out)
+
+
+def home_place():
+    """The room, board and set every player starts with (catalog.json defaults, one suite): the Grand
+    Cocoa Salon, where the page's puzzles are solved. Shaped like an era, so the table can stand there."""
+    catalog = load('catalog.json')
+    pick = {k: next(i for i in catalog['items'] if i['id'] == catalog['defaults'][k]) for k in ('room', 'board', 'pieces')}
+    room = pick['room']
+    return {'id': room['data']['room'], 'name': room['name'], 'board': pick['board']['data']['board'],
+            'set': {'id': pick['pieces']['data']['set'], 'name': pick['pieces']['name']},
+            'room': {'id': room['data']['room'], 'name': room['name'], 'desc': room['desc']}}
+
+
 def data_uri(path):
     kind = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml'}[path.suffix]
     return 'data:%s;base64,%s' % (kind, base64.b64encode(path.read_bytes()).decode())
@@ -211,20 +240,39 @@ def web_packs():
     return set(const('CHACKLATE_PACKS')), const('CHACKLATE_OFF'), const('CHACKLATE_ROOMS'), const('CHACKLATE_TABLE')
 
 
-def preview_packs(out):
-    """The mesh packs the web game carries (web_packs) beside the preview page, every one in
-    tools/model/pack.py's version 2 as meshes/<pack>.wasm (the name the live table asks for first,
-    since artifacts serve no .bin), with each texture 2048 px wide or more at half size. The
-    preview's host caps a published version at 256 MB, and the sculpted sets' maps (4096 x 2048
-    colour, 2048 x 1024 normal, roughness and glow) are most of each pack; the game and the site
-    the game server serves keep the full maps. The packs of finished rooms, sets and boards go along
-    as they are."""
+def set_packs():
+    """The mesh pack each set asks for (`mesh` in the game's pieces3d.js), by the set's id; None for a
+    set the game's code draws (Ming China's)."""
+    src, out = (game / 'src' / 'pieces3d.js').read_text(), {}
+    for sid, entry in re.findall(r"^    '?([\w-]+)'?: \{(.*?)(?=^    \S)", src, re.S | re.M):
+        pack = re.search(r"\bmesh: '(\w+)'", entry)
+        out[sid] = pack.group(1) if pack else out.get(sid)
+    return out
+
+
+def table_packs():
+    """The mesh packs of the sets that stand on the page's live table: the one every player starts with
+    and the nine eras'. Every other pack is drawn by the showroom's stage alone."""
+    of = set_packs()
+    return {of[sid] for sid in {home_place()['set']['id']} | {e['set'] for e in load('campaign.json')['eras']}} - {None}
+
+
+def preview_packs(out, packs=None, quality=90):
+    """The mesh packs the live table and the showroom's stage fetch beside the preview page, each in
+    tools/model/pack.py's version 2 as meshes/<pack>.wasm (the name the page asks for first, since
+    artifacts serve no .bin), with each texture 2048 px wide or more at half size. The sculpted sets'
+    maps (4096 x 2048 colour, 2048 x 1024 normal, roughness and glow) are most of each pack; the game
+    and the site the game server serves keep the full maps. Left out is only what nothing on the page
+    draws: a set in a pack that no set asks for any more, and in a pack only the showroom needs the
+    table's lighter meshes ('play': the stage draws every piece at 'show'). The packs of finished
+    rooms, sets and boards go along as they are. fit_preview writes some of them again (packs) at a lower texture quality."""
     import io
     import sys
+    from concurrent.futures import ThreadPoolExecutor
     from PIL import Image   # the preview alone needs Pillow and numpy
     sys.path.insert(0, str(game / 'tools' / 'model'))
     sys.dont_write_bytecode = True   # no __pycache__ left in the game's tools
-    import pack as packs
+    import pack as mesh
 
     def half(data, kind):
         im = Image.open(io.BytesIO(data))
@@ -232,21 +280,32 @@ def preview_packs(out):
             return data, kind
         im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
         buf = io.BytesIO()
-        im.save(buf, 'WEBP', quality=90, method=6)
+        im.save(buf, 'WEBP', quality=quality, method=6)
         return buf.getvalue(), 'image/webp'
 
-    (out / 'meshes').mkdir(exist_ok=True)
-    web, _, rooms, table = web_packs()
-    for name in list(rooms.values()) + table:
-        (out / 'meshes' / (name + '.wasm')).write_bytes((game / 'meshes' / (name + '.bin')).read_bytes())
-    files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
-    for f in sorted({f.stem: f for f in files if f.stem in web}.values()):
-        sets = packs.read_pack(str(f))
+    def write(f):
+        held = mesh.read_pack(str(f))
+        sets = {sid: d for sid, d in held.items() if asked.get(sid) == f.stem}
+        assert sets, '%s holds no set that asks for it' % f.name
         for d in sets.values():
+            if f.stem not in table:
+                geo = mesh._raw(d['bin'])
+                d['bin'] = mesh._buffer({k: g for k, g in geo.items() if not (k.endswith('.play') and k[:-4] + 'show' in geo)})
             for side in ('w', 'b'):
                 if d.get(side):
                     d[side] = {k: half(b, kind) for k, (b, kind) in d[side].items()}
-        packs.write_bin(str(out / 'meshes' / (f.stem + '.wasm')), sets)
+        mesh.write_bin(str(out / 'meshes' / (f.stem + '.wasm')), sets)
+
+    (out / 'meshes').mkdir(exist_ok=True)
+    web, _, rooms, finished = web_packs()
+    asked, table = set_packs(), table_packs()
+    if packs is None:
+        for name in list(rooms.values()) + finished:
+            (out / 'meshes' / (name + '.wasm')).write_bytes((game / 'meshes' / (name + '.bin')).read_bytes())
+    files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
+    # Pillow and zlib let go of the interpreter while they work, so the packs are written side by side
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(write, {f.stem: f for f in files if f.stem in (web if packs is None else packs)}.values()))
 
 
 def guide(coach, collection):
@@ -347,7 +406,7 @@ class Texts(HTMLParser):
             self.out.add(text)
 
 
-def i18n(page, eras, opponents, collection, guide_lines, keep):
+def i18n(page, eras, opponents, collection, guide_lines, keep, play):
     """Each translation, with a report of the English the build found and the file does not cover."""
     t = Texts()
     t.feed(page)
@@ -361,6 +420,8 @@ def i18n(page, eras, opponents, collection, guide_lines, keep):
             wanted |= {it['desc'], it['line'], it['how']} | {c[1] for c in it['chips']}
     for line in guide_lines.values():
         wanted |= {c['text'] for c in line['cues']}
+    # the training modules' puzzles: their names, and an opening's reason from the opening book
+    wanted |= {x[k] for l in play['modules'].values() for x in l for k in ('name', 'note') if k in x}
     # Rooky's lesson on the live table: the move names and his line on each move (LESSON in the page script)
     lesson = re.search(r'var LESSON = \[(.*?)\n  \];', page, re.S)
     assert lesson, 'the page script has no LESSON'
@@ -370,6 +431,10 @@ def i18n(page, eras, opponents, collection, guide_lines, keep):
     script = ''.join(re.findall(r'<script[^>]*>(.*?)</script>', page, re.S))
     said = re.compile(r"(?:\.textContent|\.title|setAttribute\('(?:aria-label|title|data-tip)',)\s*=?\s*(?:[^;'\n]*\?\s*)?'((?:[^'\\]|\\.)*)'(?:\s*:\s*'((?:[^'\\]|\\.)*)')?\s*[;)]")
     wanted |= {g.replace("\\'", "'") for m in said.finditer(script) for g in m.groups() if g and re.search('[A-Za-z]', g)}
+    # the puzzle card's words (THEME and MOD) and what Rooky says over the boards: say(['…', '…'])
+    quoted = re.compile(r"'((?:[^'\\]|\\.)*)'")
+    wanted |= {g.replace("\\'", "'") for m in re.finditer(r"\b(?:name|ask|why): '((?:[^'\\]|\\.)*)'", script) for g in m.groups()}
+    wanted |= {g.replace("\\'", "'") for m in re.finditer(r"\bsay\(\[(.*?)\]", script) for g in quoted.findall(m.group(1)) if ' ' in g}
     out = {}
     for code, name in LANGS[1:]:
         shared = content / 'i18n' / 'text' / (code + '.json')
@@ -413,10 +478,14 @@ def build(target):
     art = {k: v for k, v in art.items() if k in tpl or ("'%s-'" % k.rsplit('-', 1)[0]) in tpl}
     img = {p.stem: data_uri(p) for p in sorted((here / 'img').iterdir()) if p.suffix in ('.webp', '.jpg', '.png', '.svg')}
     img['crest'] = data_uri(game / 'src' / 'crest.webp')  # one crest for game and website (packages/style/README.md)
-    for e in eras:
+    home = home_place()
+    for e in eras + [home]:
         # stills: shown before the 3D table is ready, and instead of it where WebGL is missing
-        assert e['id'] + '-hero' in img, 'missing img/%s-hero' % e['id']
-        assert 'set-' + e['id'] in img, 'missing img/set-%s' % e['id']
+        assert e['id'] + '-hero' in img, 'missing img/%s-hero; run tools/shoot.js %s and tools/to-webp.py' % (e['id'], e['id'])
+    play = json.loads((here / 'play.json').read_text())
+    play.pop('note', None)
+    for m in play['modules']:
+        assert m == 'tactics' or 'pz-' + m in img, 'missing img/pz-%s; run tools/shoot-puzzles.js %s' % (m, m)
 
     page = (here / 'src' / 'index.html').read_text()
     fonts = (game / 'vendor' / 'fonts.css').read_text()
@@ -424,17 +493,18 @@ def build(target):
     for items in collection.values():
         for it in items:
             assert it['key'] in img, 'missing img/%s; run tools/shoot.js items and tools/to-webp.py' % it['key']
-    shown = {k: v for k, v in img.items() if k.endswith('-hero') or k.startswith('set-') or k.startswith('item-')}
+    shown = {k: v for k, v in img.items() if k.endswith('-hero') or k.startswith(('item-', 'pz-'))}
     if target == 'preview':
         # the preview's host caps a page at 16 MB, so the collection's pictures sit beside it (--preview copies img/item-*)
         shown.update({p.stem: 'img/' + p.name for p in (here / 'img').glob('item-*.*') if p.stem in shown})
         # and so do the icons and the studio's brand pictures (logos, the footer's chocolate band),
         # which the page only ever names in a src
         img = dict(img, **{p.stem: 'img/' + p.name for g in ('ic-*.webp', 'brand-*.webp') for p in (here / 'img').glob(g)})
-        # and the era stills and set pedestals (posters and the no-WebGL fallback)
-        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', 'set-*.webp') for p in (here / 'img').glob(g)}
+        # and the era stills (posters and the no-WebGL fallback) and the training modules' puzzle pictures;
+        # the Worlds' own stills go along here only (without them the page shows the era stills there too)
+        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', '*-world.webp', '*-tall.webp', '*-phone.webp', 'pz-*.webp') for p in (here / 'img').glob(g)}
         img = dict(img, **beside)
-        shown.update({k: v for k, v in beside.items() if k in shown})
+        shown.update({k: v for k, v in beside.items() if k in shown or k.endswith(('-world', '-tall', '-phone'))})
     lines = guide(coach['name'], collection)
     catalog = load('catalog.json')
     items = catalog['items']
@@ -457,13 +527,11 @@ def build(target):
     assert '</style' not in css.lower()
     page = page.replace('/*CSS*/', css)
     filled = fill(page, img, art, counts, coach, target)
-    langs = i18n(filled, eras, opponents, collection, lines, keep)
+    langs = i18n(filled, eras, opponents, collection, lines, keep, play)
     # the coach's sentences in each language (one column per language), and the positions to play
     coach_table = json.loads((content / 'i18n' / 'coach.json').read_text())
     coach_strings = {c: {k: v[c] for k, v in coach_table.items() if isinstance(v, dict) and c in v} for c, _ in LANGS[1:]}
-    play = json.loads((here / 'play.json').read_text())
-    play.pop('note', None)
-    data = 'window.SITE = %s;' % json.dumps({'play': play, 'coachStrings': coach_strings, 'eras': eras, 'opponents': opponents, 'art': art, 'img': shown, 'guide': lines, 'voices': voices(), 'coach': coach['name'], 'collection': collection, 'fx': fx,
+    data = 'window.SITE = %s;' % json.dumps({'play': play, 'coachStrings': coach_strings, 'eras': eras, 'home': home, 'opponents': opponents, 'art': art, 'img': shown, 'guide': lines, 'voices': voices(), 'coach': coach['name'], 'collection': collection, 'fx': fx,
                                              'langs': [{'code': c, 'name': n} for c, n in LANGS], 'i18n': langs, 'keep': sorted(keep), 'landmarks': sorted(LANDMARKS.values()),
                                              'fonts': {k: (game / 'vendor' / ('fonts-%s.css' % k)).read_text() for k in sorted({META[c]['fonts'] for c, _ in LANGS if 'fonts' in META.get(c, {})})}},
                                             separators=(',', ':'), ensure_ascii=False)
@@ -493,6 +561,7 @@ def build(target):
 
 
 def fill(page, img, art, counts, coach, target):
+    page = page.replace('<!--RANKS-->', rank_road())
     page = re.sub(r'@@IMG:([\w-]+)@@', lambda m: img[m.group(1)], page)
     # a picture the page shows more than once (Rooky's portrait) is written out once; the other
     # <img> tags take it from SITE.art when the page runs (see the script after window.SITE)
@@ -518,9 +587,51 @@ def fill(page, img, art, counts, coach, target):
     return page
 
 
+def story_rooms():
+    """The rooms the page's own story stands in (src/index.html HERO, PUZZLES, JOURNEY): the hero's era,
+    the room every player starts in, and the first era of the Journey."""
+    campaign = load('campaign.json')
+    hero = re.search(r"var HERO = '(\w+)'", (here / 'src' / 'index.html').read_text()).group(1)
+    room = {e['id']: e['room'] for e in campaign['eras']}
+    return {room[hero], home_place()['room']['id'], campaign['eras'][0]['room']}
+
+
+def fit_preview(out, mib):
+    """Keep the copy within a host's cap (--max-mib; the Claude preview's host takes 256 MiB a version,
+    the story site's Worker has no such cap). Over it, first the packs only the showroom's stage draws
+    are written again with lighter textures, a step at a time and no further than needed: a set there
+    is a few hundred pixels tall. Should that not be enough, the finished rooms the story does not
+    stand in are left out, the largest first, and the page is told so: those rooms show as the game
+    draws them without their pack."""
+    size = lambda: sum(f.stat().st_size for f in out.rglob('*') if f.is_file())
+    if not mib:
+        print('preview: %.1f MiB' % (size() / 2 ** 20))
+        return
+    cap = mib * 2 ** 20
+    for quality in (86, 82, 78, 74, 70):
+        if size() <= cap:
+            break
+        print('preview: %.1f MiB, over the host\'s cap: the showroom\'s own sets at texture quality %d' % (size() / 2 ** 20, quality))
+        preview_packs(out, web_packs()[0] - table_packs(), quality)
+    page = (out / 'index.html').read_text()
+    m = re.search(r'const CHACKLATE_ROOMS = (\{[^;]*\});', page)
+    rooms, keep = json.loads(m.group(1)), story_rooms()
+    for rid in sorted((r for r in rooms if r not in keep), key=lambda r: -(out / 'meshes' / (rooms[r] + '.wasm')).stat().st_size):
+        if size() <= cap:
+            break
+        (out / 'meshes' / (rooms.pop(rid) + '.wasm')).unlink()
+        print('preview: left out the finished room', rid, '(over the host\'s cap)')
+    page = page.replace(m.group(0), 'const CHACKLATE_ROOMS = %s;' % json.dumps(rooms, separators=(',', ':')))
+    (out / 'index.html').write_text(page)
+    total = size()
+    assert total <= cap, 'the preview is %.1f MiB, over the %g MiB asked for' % (total / 2 ** 20, mib)
+    print('preview: %.1f of %g MiB' % (total / 2 ** 20, mib))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--preview', metavar='DIR', help='write a stand-alone copy with privacy and terms beside it')
+    ap.add_argument('--max-mib', type=float, metavar='N', help='keep the stand-alone copy within N MiB (256 for the Claude preview): lighter textures for the showroom\'s own sets, then fewer finished rooms')
     ap.add_argument('--missing', metavar='LANG', help='list every string LANG misses')
     args = ap.parse_args()
     global SHOW_MISSING
@@ -531,43 +642,45 @@ def main():
         (out / 'index.html').write_text(build('preview'))
         (out / 'audio').mkdir(exist_ok=True)
         (out / 'img').mkdir(exist_ok=True)
-        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'set-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
+        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', '*-world.webp', '*-tall.webp', '*-phone.webp', 'pz-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page
         preview_packs(out)
         for clip in [c for c in sorted((here / 'audio').glob('*.mp3')) if beside(c.stem)]:
             (out / 'audio' / clip.name).write_bytes(clip.read_bytes())
-        # The same pitches in other languages, joined per language into base64 parts of about 4 MB of
-        # sound (the preview's host caps how many files a page may serve); the page plays
-        # "audio/<lang>/part-<n>.txt#start-end" as that clip's slice of the part.
+        # The same pitches in other languages, joined per language into parts of about 5 MB of sound
+        # (the preview's host caps how many files a page may serve); the page plays
+        # "audio/<lang>/part-<n>.wasm#start-end" as those bytes of the part. The parts hold the clips'
+        # own bytes, a quarter smaller than base64 text, under the one binary name the host serves
+        # as it is (like the mesh packs).
         page = (out / 'index.html').read_text()
         for d in sorted(x for x in (here / 'audio').iterdir() if x.is_dir()):
             clips = sorted(d.glob('item-*.mp3')) + sorted(d.glob('fx-*.mp3')) + [d / (k + '.mp3') for k in BESIDE if (d / (k + '.mp3')).exists()]
             if not clips:
                 continue
             (out / 'audio' / d.name).mkdir(exist_ok=True)
-            text, n = '', 0
+            data, n = b'', 0
             for i, clip in enumerate(clips):
-                b64 = base64.b64encode(clip.read_bytes()).decode()
-                name = 'audio/%s/part-%d.txt' % (d.name, n)
-                url = '%s#%d-%d' % (name, len(text), len(text) + len(b64))
+                raw = clip.read_bytes()
+                name = 'audio/%s/part-%d.wasm' % (d.name, n)
+                url = '%s#%d-%d' % (name, len(data), len(data) + len(raw))
                 assert page.count('"audio/%s/%s"' % (d.name, clip.name)) == 1, clip
                 page = page.replace('"audio/%s/%s"' % (d.name, clip.name), '"%s"' % url)
-                text += b64
-                if len(text) > 5.5 * 1024 * 1024 or i == len(clips) - 1:
-                    (out / name).write_text(text)
-                    text, n = '', n + 1
-        # the characters' voices: one base64 part per language, the same way
+                data += raw
+                if len(data) > 5.5 * 1024 * 1024 or i == len(clips) - 1:
+                    (out / name).write_bytes(data)
+                    data, n = b'', n + 1
+        # the characters' voices: one part per language, the same way
         for d in sorted((here / 'audio' / 'voices').iterdir()) if (here / 'audio' / 'voices').exists() else []:
             (out / 'audio' / 'voices').mkdir(exist_ok=True)
-            name, text = 'audio/voices/%s.txt' % d.name, ''
+            name, data = 'audio/voices/%s.wasm' % d.name, b''
             for clip in [d / (k + '.mp3') for k in sorted(json.loads((d / 'index.json').read_text()))]:
-                b64 = base64.b64encode(clip.read_bytes()).decode()
+                raw = clip.read_bytes()
                 ref = '"audio/voices/%s/%s"' % (d.name, clip.name)
                 assert page.count(ref) == 1, clip
-                page = page.replace(ref, '"%s#%d-%d"' % (name, len(text), len(text) + len(b64)))
-                text += b64
-            (out / name).write_text(text)
+                page = page.replace(ref, '"%s#%d-%d"' % (name, len(data), len(data) + len(raw)))
+                data += raw
+            (out / name).write_bytes(data)
         (out / 'index.html').write_text(page)
         (out / 'fx').mkdir(exist_ok=True)
         for clip in (here / 'fx').glob('*.*'):
@@ -578,6 +691,7 @@ def main():
             text = text.replace('href="/"', 'href="index.html"').replace('href="/parent"', 'href="privacy.html#rights"')
             text = text.replace('href="/privacy"', 'href="privacy.html"').replace('href="/terms"', 'href="terms.html"')
             (out / (name + '.html')).write_text(text)
+        fit_preview(out, args.max_mib)
         print(out, 'written')
     else:
         page = build('server')

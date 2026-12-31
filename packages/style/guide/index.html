@@ -31,7 +31,8 @@
 
   Build marks: a block between both and /both marks is drawn twice, once in each look; {{pane}}
   inside it becomes d or l, so radio groups stay apart. {{icon:name}} is the game's own line icon,
-  {{pic:name}} a 3D picture from apps/web-prototype/src/art (ui-<name>.webp), {{crest}} the crest.
+  {{pic:name}} a 3D picture from apps/web-prototype/src/art (ui-<name>.webp), {{face:name}} an
+  animal's portrait (avatar-<name>.webp), {{crest}} the crest.
   {{colours}}, {{materials}} and {{scale}} are drawn from tokens.css.
 -->
 <body class="gs">
@@ -80,7 +81,7 @@
 
 <section class="gs-sec" id="buttons">
   <h2 class="gs-h">Buttons</h2>
-  <p class="gs-note">In menus and pop-ups: the gold button for the one main step (<code>.cta</code>, <code>.btn.primary</code>), the glass button beside it (<code>.cta2</code>, <code>.btn</code>). Over the board, the smaller buttons of the game panel. A round gold arrow ends every card.</p>
+  <p class="gs-note">In menus and pop-ups: the gold button for the one main step (<code>.cta</code>, <code>.btn.primary</code>), the glass button beside it (<code>.cta2</code>, <code>.btn</code>). Over the board, the smaller buttons of the game panel. A round gold arrow ends every card. In the action bar each icon is as wide as its drawing, 9px from its words (<code>.btn-lbl</code>, gold capitals on the icon's middle line), so every gap is the same; the layout sweep measures it on every screen.</p>
   <!--both-->
   <div class="page gs-in">
     <div class="gs-row"><button class="cta"><svg class="crown" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 6l6.5 5L15 2l6.5 9L28 6l-2.6 12H4.6z" fill="currentColor"/><rect x="4.4" y="19" width="21.2" height="2.6" rx="1" fill="currentColor"/></svg> Let's play</button><button class="cta2">Cancel</button></div>
@@ -91,6 +92,8 @@
     <span class="gs-cap">Over the board</span>
     <div class="gs-row"><button class="btn">Let's play!</button><button class="btn primary small">Next</button><button class="btn small ghost">PGN</button><button class="btn small">{{icon:x}} Resign</button></div>
     <div class="gs-row"><button class="round" aria-label="Settings">{{icon:gear}}</button><button class="round on" aria-label="Music">{{icon:play}}</button><span class="go">{{icon:arrow}}</span><span class="go2">{{icon:arrow}}</span></div>
+    <span class="gs-cap gs-gap">The action bar</span>
+    <div class="gs-bar glass"><button class="btn ghost">{{icon:undo}}<span class="btn-lbl">Undo</span></button><button class="btn ghost">{{icon:hint}}<span class="btn-lbl">Hint</span></button><button class="btn ghost">{{icon:draw}}<span class="btn-lbl">Draw</span></button><button class="btn ghost">{{icon:flag}}<span class="btn-lbl">Resign</span></button></div>
   </div>
   <!--/both-->
 </section>
@@ -132,7 +135,7 @@
 
 <section class="gs-sec" id="cards">
   <h2 class="gs-h">Cards</h2>
-  <p class="gs-note">The action card: a 3D picture on the left, a title with its italic line, a round gold arrow on the right. The tall card stands a big picture over its words and a gold button; the slim one keeps to one line.</p>
+  <p class="gs-note">The action card: a 3D picture on the left, a title with its italic line, a round gold arrow on the right. The tall card stands a big picture over its words and a gold button; the slim one keeps to one line. Three faces share one picture box (<code>.faces</code>), each placed by its own class, never by its place among the others: a moving portrait puts a canvas beside its picture.</p>
   <!--both-->
   <div class="page gs-in">
     <div class="ac-grid gs-cards">
@@ -140,6 +143,7 @@
         <button class="ac"><span class="pic"><img src="{{pic:quick}}" alt=""></span><span class="tx"><h3>Quick Play</h3><p>Start a match.</p></span><span class="go2">{{icon:arrow}}</span></button>
         <button class="ac"><span class="pic"><img src="{{pic:friend2}}" alt=""></span><span class="tx"><span class="badge">Coming soon</span><h3>Play a Friend</h3><p>Challenge a friend.</p></span><span class="go2">{{icon:arrow}}</span></button>
         <button class="ac slim"><span class="pic"><img src="{{pic:missions}}" alt=""></span><span class="tx"><h3>Today's missions</h3><p>Complete daily goals.</p></span><span class="go2">{{icon:arrow}}</span></button>
+        <button class="ac"><span class="pic"><span class="faces"><img class="fc f1" src="{{face:bunny}}" alt=""><img class="fc f2" src="{{face:squirrel}}" alt=""><img class="fc f3" src="{{face:tortoise}}" alt=""></span></span><span class="tx"><h3>Play vs AI</h3><p>Choose from 8 rivals</p></span><span class="go2">{{icon:arrow}}</span></button>
       </div>
       <button class="ac tall"><span class="pic"><img src="{{pic:academy}}" alt=""></span><span class="tx"><span class="badge">Next lesson</span><h3>Continue Academy</h3><p>The board and its squares</p><span class="cta">Continue {{icon:arrow}}</span></span></button>
     </div>
@@ -165,13 +169,14 @@
 
 <section class="gs-sec" id="notes">
   <h2 class="gs-h">Notes, pills and progress</h2>
-  <p class="gs-note">A note slides in under the menu bar and leaves by itself. Pills carry a fact; badges sit on cards.</p>
+  <p class="gs-note">A note slides in under the menu bar and leaves by itself. Pills carry a fact; badges sit on cards. A row of steps (<code>.steprow</code>: today's missions, an era's stages) joins its circles with short lines that run from rim to rim; a card sets only its sizes and colours.</p>
   <!--both-->
   <div class="page gs-in">
     <div class="gs-row"><div class="toast glass ach gs-still"><i class="coin-i">{{icon:coin}}</i><div><small>Choco Coins</small><b>+20</b> · 20 Choco Coins in all</div></div></div>
     <div class="gs-row"><div class="toast glass gs-still">Copied</div><div class="toast glass bad gs-still">No connection. Check it and try again.</div></div>
     <div class="gs-row"><span class="pill">2600 BCE</span><span class="pill gold">{{icon:flame}} 3-day streak</span><span class="pill lock">{{icon:lock}} Premium</span><span class="pill coins">{{icon:coin}} <b>20</b></span></div>
     <div class="gs-row gs-bars"><div class="bar"><i class="gs-w25"></i></div><div class="bar"><i class="gs-w60"></i></div><div class="bar"><i class="gs-w100"></i></div></div>
+    <div class="gs-row"><span class="steprow"><i></i><i></i><i></i></span><span class="steprow"><i class="on">{{icon:check}}</i><i></i><i></i></span><span class="steprow"><i class="on">{{icon:check}}</i><i class="on">{{icon:check}}</i><i></i></span><span class="steprow"><i class="on">{{icon:check}}</i><i class="on">{{icon:check}}</i><i class="on">{{icon:check}}</i></span></div>
   </div>
   <!--/both-->
 </section>

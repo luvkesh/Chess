@@ -1,7 +1,7 @@
 """Helpers for the parts of a room modelled in Blender (run with Blender's Python, /opt/bv/bin/python).
 A part is made twice: a dense model with every fold and nail, and a light one of a few thousand triangles.
 The dense one's detail is kept in pictures the light one wears (detail.cpp works them out)."""
-import json, os, struct, subprocess, sys
+import json, os, struct, subprocess
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -71,7 +71,10 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 
 **Claude-only previews (will not carry over):** the game and website were also published as
 claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB website page). Those
-limits shaped some code (packs served as `.wasm`, voice as base64 `bundle/*.txt` parts). On
+limits shaped some code (packs served as `.wasm`, the game's voice as base64 `bundle/*.txt` parts,
+the website's voices as raw `audio/*/part-*.wasm` parts, and `build.py --preview D --max-mib 256`,
+which would pass 256 MB and so gives the sets that only the Collect showroom draws lighter textures;
+today all 26 set packs and all ten finished rooms fit, and rooms outside the story go next). On
 Cloudflare Pages the limits are 20,000 files and 25 MiB a file, so files over 25 MiB are left out
 when deploying (the priya, dev and nicole voice MP3s). Those three are served instead from the R2
 bucket `chackmate-voices` at `https://voices.chacklate.com/voice/<id>-<hash>.mp3`: `encode.js`
@@ -109,15 +112,23 @@ check for both builds, the server tests, Docker and Unity core. Most important C
 - **Every new string in all 10 languages** (section 5).
 - **One style guide**: no styles in `shell.html`/page templates, no fixed `style=""`, a token is
   defined once, no colour written out in the game's stylesheets (only `tokens.css` holds colours),
-  every themed token has a light and a dark value, no byte-identical duplicate files
+  every themed token has a light and a dark value, no byte-identical duplicate files, no rule
+  that finds a picture by its neighbours (`img + img`, `img:nth-child()`: a moving portrait puts a
+  canvas beside its picture, so place each by its own class), and `.lbl` only on headings (a
+  button's words are `.btn-lbl`; the heading rule once leaked into the game's action bar)
   (`packages/style/test/style.test.js`).
 - **Voice clips must match their text**: changing a guide line, coach line or translation means
   re-recording it, or `voice.test.js`/`guide.test.js` fail.
 
-Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 27
-sizes × 10 languages: overlap, clipped text, sideways scroll), `tools/puzzle-flow.js`,
-`tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and the contrast check in both
-looks (`--scheme=light`). The style guide page: `python3 packages/style/guide/build.py` writes
+Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 36
+sizes × 10 languages: overlap, clipped text, sideways scroll, an icon off its words' middle line,
+uneven gaps in a row, a small icon, a control's content off centre, a picture over words, a cut
+face), `tools/puzzle-flow.js`, `tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and
+the contrast check in both looks (`--scheme=light`). **Before every merge or release** run
+`node apps/web-prototype/tools/layout-sweep.js --sizes=core,between --gate` in both looks: it
+mounts the moving portraits as a real device does (`window.__liveLayout`, no WebGL needed; a sweep
+with still faces missed the Play vs AI faces covering their title) and exits 1 on any finding of
+the kinds a player sees. The style guide page: `python3 packages/style/guide/build.py` writes
 `packages/style/guide/dist/style-guide.html` (not committed).
 
 **Merging (owner's standing approval):** PRs merge on their own once CI is green. The owner
@@ -355,13 +366,16 @@ the owner's word.
 On 24 Dec the owner asked to "significantly upscale all rooms, areas and visuals in the game". The way
 chosen: a room is modelled in Blender and code, its light is worked out ahead of time by our own path
 tracer, and the game fetches it as one pack (`tools/room/README.md`: steps, formats, limits, traps).
-Two rooms are finished this way, the Grand Cocoa Salon and Giza; the other 46 are still the coded rooms
-of `world3d.js`, and the owner decides whether and in which order they follow. Every finished room keeps
-within 150,000 triangles and 60 meshes in view, 45 MB on the graphics card and 6 MB to fetch
-(`test/looks.test.js`), and its board reads at 3 to 1 or better from the seat (`tools/room/check.js`).
-The owner sees pictures of a room before it goes live. The website shows the same finished rooms (its
-Worlds chapter and the Collect showroom load the same packs), so a new one also needs its website
-pictures: `shoot.js <era>` for an era's room and `shoot.js items room.<id>.v1`, then `to-webp.py`.
+Ten rooms are finished this way: the Grand Cocoa Salon and the nine rooms of the Journey (Giza, Athens,
+Rome, the Taj Mahal, Ming China, Venice, Paris, the Winter Palace, Times Square). The other 38 are
+still the coded rooms of `world3d.js`, and the owner decides whether and in which order they follow.
+Every finished room keeps within 150,000 triangles and 60 meshes in view, 45 MB on the graphics card
+and 6 MB to fetch (`test/looks.test.js`), and its board reads at 3 to 1 or better from the seat
+(`tools/room/check.js`). The owner sees pictures of a room before it goes live. The website shows the
+same finished rooms (its Worlds chapter and the Collect showroom load the same packs), so a new one
+also needs its website pictures: `shoot.js <era>` for an era's room and `shoot.js items room.<id>.v1`,
+then `to-webp.py`, and for an era's room `shoot-worlds.js` and its landmark's place in the Worlds chapter
+(`LANDMARK` in `apps/website/src/index.html`), so the title never covers it.
 
 ## 8. Characters
 
@@ -388,6 +402,8 @@ A board picture draws its suite's king and knight and a place picture eight of i
 shoot `items pieces.<set>.v1,board.<board>.v1,room.<room>.v1` together (the suite is in
 `src/suites3d.js`), plus `shoot.js <era>` for an era set, then `tools/to-webp.py` and both builds.
 A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as the site shows it.
+The nine places' stills (`shoot-worlds.js`) follow their sets and boards too, and the starting set and
+board are also in `shoot.js salon,ranks` and `shoot-puzzles.js` (the README there lists every tool).
 The playable tables zoom (the − / + pill, the wheel over the board, a pinch). The puzzle also has
 a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
 bar move into a layer over the table, which takes the whole screen, and move back on Esc.

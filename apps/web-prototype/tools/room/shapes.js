@@ -30,8 +30,11 @@ function group(m, mode, side) {
 }
 // pos, nor, uv: flat lists. chart: { w, h, uv2 (flat, in units), k (how finely) }, or null for light kept at
 // the corners. o: tint (one colour or one a corner), shade (one a corner), side
+// WHERE=1 node layout.js ...: which lines of the room's own file make how many triangles, the costliest first
+const WHERE = process.env.WHERE ? {} : null; if (WHERE) { Error.stackTraceLimit = 40; process.on('exit', () => { for (const [k, n] of Object.entries(WHERE).sort((a, b) => b[1] - a[1]).slice(0, +process.env.WHERE > 1 ? +process.env.WHERE : 40)) console.log(String(n).padStart(7), k); }); }
 function mesh(m, pos, nor, uv, idx, chart, o) {
   o = o || {}; const n = pos.length / 3; if (!n || !idx.length) return;
+  if (WHERE) { const at = new Error().stack.split('\n').map((s) => (s.match(/rooms\/\w+\.js:(\d+)/) || [])[1]).filter(Boolean), k = `line ${at.join(' < ')}  ${m}`; WHERE[k] = (WHERE[k] || 0) + idx.length / 3; }
   if (!MATS[m]) throw new Error('no material ' + m);
   let c = [0, 0, 0]; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) c[j] += pos[i * 3 + j] / n;
   const g = group(m, chart ? 'map' : 'vert', partName ? '' : o.side || sideOf(...c)), b = g.pos.length / 3; let ci = -1;
@@ -68,14 +71,15 @@ function readPart(file) {
 }
 // o: mats (other names for its materials), tint, only / skip (materials), side
 function use(file, mx, o) {
-  o = o || {}; mx = mx || new THREE.Matrix4(); const nm = new THREE.Matrix3().getNormalMatrix(mx), v = new THREE.Vector3(), flip = mx.determinant() < 0; void flip;
+  o = o || {}; mx = mx || new THREE.Matrix4(); const nm = new THREE.Matrix3().getNormalMatrix(mx), v = new THREE.Vector3();
   for (const g of readPart(file)) {
     if ((o.only && !o.only.includes(g.mat)) || (o.skip && o.skip.includes(g.mat))) continue;
     const n = g.pos.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { v.fromArray(g.pos, i * 3).applyMatrix4(mx).toArray(pos, i * 3); v.fromArray(g.nor, i * 3).applyMatrix3(nm).normalize().toArray(nor, i * 3); }
     let tint = g.tint; const by = o.tint && (Array.isArray(o.tint) ? o.tint : o.tint[g.mat]);
     if (by) { const t = tint || new Float32Array(n * 3).fill(1); tint = Array.from(t, (x, i) => x * by[i % 3]); }
-    mesh((o.mats && o.mats[g.mat]) || g.mat, pos, nor, g.uv, g.idx, null, { tint, shade: g.shade, side: o.side });
+    const uv = o.shift ? Array.from(g.uv, (x, i) => x + (i % 2 ? -o.shift[1] : o.shift[0]) / 4) : g.uv;      // shift: so many fields to the right and down on a sheet of four by four, for a part to be of another stuff
+    mesh((o.mats && o.mats[g.mat]) || g.mat, pos, nor, uv, g.idx, null, { tint, shade: g.shade, side: o.side });
   }
 }
 
@@ -194,6 +198,16 @@ function turn(m, P, n, mx, o) {
   for (let i = 0; i < n; i++) for (let r = 0; r < R - 1; r++) { if (rows[r].end) continue; const a = i * R + r, b = a + 1, e = a + R, f = e + 1; if (rows[r].a > 1e-6) idx.push(a, b, e); if (rows[r + 1].a > 1e-6) idx.push(b, f, e); }
   put(m, pos, nor, uv, idx, mx, o);
 }
+// A fluted shaft standing on the foot of the matrix mx, h high, n flutes round it, rad(t) its radius up the way.
+// o: depth (of the radius), fillet (the flat between two flutes, a share of the pair; 0: they meet in an edge),
+//    arc [from, to], seg corners to a flute, nv rings, tile, uv (round 0..1, up 0..1), tint, side
+function fluted(m, mx, h, n, rad, o) {
+  o = Object.assign({ depth: 0.055, fillet: 0, arc: [0, TAU], seg: 4, nv: 6, tile: 4, u0: 0 }, o); const c = o.seg + (o.fillet ? 1 : 0), v = new THREE.Vector3(), one = TAU * rad(0) / n * (o.arc[1] - o.arc[0]) / TAU;
+  sheet(m, (s, t) => {
+    const q = s * n * c, k = Math.min(n, Math.floor(q / c + 1e-9)), j = q - k * c, w = o.fillet ? Math.max(0, j - 1) / o.seg : j / o.seg, a = o.fillet ? (j < 1 ? j * o.fillet : o.fillet + (1 - o.fillet) * w) : w, e = 1 - (2 * w - 1) ** 2;
+    const dip = o.fillet ? (j < 1 ? 0 : Math.sqrt(Math.max(0, e))) : e, A = -(o.arc[0] + (o.arc[1] - o.arc[0]) * (k + a) / n), r = rad(t) * (1 - o.depth * dip); return v.set(Math.cos(A) * r, h * t, Math.sin(A) * r).applyMatrix4(mx).toArray();
+  }, n * c, o.nv, one * n, h, Object.assign({ vert: true, uv: (s, t) => [o.u0 + s * n * one / o.tile, o.u0 + t * h / o.tile] }, o));
+}
 // raw lists under a matrix, their light kept at the corners
 function put(m, pos, nor, uv, idx, mx, o) {
   if (mx) { const v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(mx); for (let i = 0; i < pos.length; i += 3) { v.fromArray(pos, i).applyMatrix4(mx).toArray(pos, i); v.fromArray(nor, i).applyMatrix3(nm).normalize().toArray(nor, i); } }
@@ -236,4 +250,4 @@ function cbox(m, w, h, d, c, o) {
 // a turned part, traced with kit3d's profiles
 function lathe(m, P, segs, mx, o) { o = o || {}; const D = K.DETAIL, old = D.along; D.along = (o.along || 0.12) * 0.72; const g = K.revolve(P(K.profile(0, 0)), { segs: Math.max(8, Math.round(segs * 0.82)), mod: o.mod }); D.along = old; geo(m, g, mx, o); }
 
-module.exports = { THREE, K, TAU, V3: THREE.Vector3, add3, cross, dot, nrm, smooth, rng, MATS, groups, charts, hex, mat, part, inPart: () => partName, sides, mesh, geo, xf, use, readPart, sheet, plane, flat, outline, pf, Pf, profRows, trims, trimUV, sweep, turn, put, FLOORP, rect, circle, arch, box, block, cbox, lathe };
+module.exports = { THREE, K, TAU, V3: THREE.Vector3, add3, cross, dot, nrm, smooth, rng, MATS, groups, charts, hex, mat, part, inPart: () => partName, sides, mesh, geo, xf, use, readPart, sheet, plane, flat, outline, pf, Pf, profRows, trims, trimUV, sweep, turn, fluted, put, FLOORP, rect, circle, arch, box, block, cbox, lathe };
