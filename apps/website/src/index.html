@@ -660,8 +660,10 @@
       return { top: Math.max(0, fs.top - fr.top), bottom: Math.max(0, fr.bottom - fs.bottom), left: 6, right: 6 };
     }
     if (mode === 'mates' && flowOn) {
-      var wr = world.getBoundingClientRect(), sb = $('pz-space').getBoundingClientRect();
-      return { top: sb.top - wr.top, bottom: Math.max(0, wr.bottom - sb.bottom), left: Math.max(8, sb.left - wr.left), right: Math.max(8, wr.right - sb.right) };
+      // on an upright screen the camera keeps the trays before and behind the board in view: the board
+      // stands a little lower between them, so its far pieces are clear of the zoom buttons above
+      var wr = world.getBoundingClientRect(), sb = $('pz-space').getBoundingClientRect(), low = W < H * 0.8 ? 26 : 0;
+      return { top: sb.top - wr.top + low, bottom: Math.max(0, wr.bottom - sb.bottom - low), left: Math.max(8, sb.left - wr.left), right: Math.max(8, wr.right - sb.right) };
     }
     // the puzzle table fills the space its section leaves for it, beside the puzzle card
     if (mode === 'mates') {
