@@ -579,15 +579,18 @@
     (view.ready ? view.ready() : Promise.resolve()).then(function () { setTimeout(prepareNext, 2500); });
   }
   // Changing place: the new place's picture shows at once, the room is built behind it, and
-  // the picture fades away once the table has drawn the new room.
+  // the picture fades away once the table has drawn the finished room (its pack may still be on
+  // its way). The Worlds have pictures of their own in the chapter's framing, for wide screens and for
+  // tall ones (tools/shoot-worlds.js), so next to nothing moves when the live table takes over.
   var swapT = 0;
+  function still(id, worlds) { return ((worlds || mode === 'wonders') && IMG[id + (window.innerWidth > window.innerHeight ? '-world' : '-tall')]) || IMG[id + '-hero']; }
   function drawn(fn) {
     var info = view.three.renderer.info.render, f0 = info.frame, t0 = Date.now();
     (function wait() { if (info.frame > f0 + 1 || Date.now() - t0 > 6000) fn(); else requestAnimationFrame(wait); })();
   }
   function place(id) {
     var e = eraById[id];
-    $('poster').src = IMG[id + '-hero'];
+    $('poster').src = still(id);
     if (!view || cur === id) { cur = id; return; }
     cur = id;
     prepared[id] = true;
@@ -598,7 +601,7 @@
       view.setBoard(startPieces(), null);
       view.setHighlights({});
       if (mode === 'wonders' && !World.on()) showPlace(true);
-      drawn(function () { if (cur === id) world.classList.remove('swap'); });
+      view.roomReady().then(function () { drawn(function () { if (cur === id) world.classList.remove('swap'); }); });
     };
     clearTimeout(swapT);
     if (mode === 'wonders' && world.classList.contains('live')) {
@@ -626,6 +629,7 @@
     var go = function () {
       if (!resting || Date.now() - scrolledAt < 900 || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
       prepared[next.id] = true;
+      new Image().src = still(next.id, true);
       view.prepare({ room: next.room.id, board: next.board, set: next.set.id });
       prepT = setTimeout(prepareNext, 1200);
     };
@@ -685,11 +689,12 @@
   // title has every landmark under it. As seen from the table, in radians: `rise` is how far the landmark
   // reaches above the horizon, `half` how far it spreads to either side of its middle, and `at` how far that
   // lies from straight ahead of White's seat, where every finished place keeps what it is known for.
-  // (In Paris the board stands `shift` of the screen aside too, or a street lamp would hide the tower.)
+  // (In Paris the board stands `shift` of the screen aside too, or a street lamp would hide the tower;
+  // a little further in a low window, where the camera has to stand further round.)
   var LANDMARK = {
     egypt: { side: 1, at: -0.04, rise: 0.16, half: 0.31 }, greece: { side: 1, at: -0.07, rise: 0.28, half: 0.15 }, rome: { side: 0, at: 0, rise: 0.13, half: 0.2 },
     mughal: { side: 1, at: 0, rise: 0.17, half: 0.11 }, ming: { side: 0, at: 0, rise: 0.14, half: 0.13 }, venice: { side: 0, at: 0, rise: 0.15, half: 0.2 },
-    paris: { side: -1, at: 0, rise: 0.32, half: 0.045, shift: 0.065 }, russia: { side: 0, at: 0, rise: 0.12, half: 0.08 }, deco: { side: 0, at: 0, rise: 0.03, half: 0.1 }
+    paris: { side: -1, at: 0, rise: 0.32, half: 0.045, shift: 0.11 }, russia: { side: 0, at: 0, rise: 0.12, half: 0.08 }, deco: { side: 0, at: 0, rise: 0.03, half: 0.1 }
   };
   function showcase(W, H, phone) {
     var sec = $('worlds').getBoundingClientRect(), st = $('w-stage').getBoundingClientRect(), hd = document.querySelector('.w-head').getBoundingClientRect();
@@ -705,7 +710,7 @@
     var px = Math.min(0.98 * H, ((beside ? gap / 2 : W / 2) + 4) / L.half), top = beside ? 100 : y0 + 12;
     var horizon = Math.min(Math.max(beside ? y0 + 12 : 0, top + L.rise * px), y1 - Math.min((y1 - y0) * 0.6, (W - 2 * pad) * 0.34));
     px = Math.min(px, (horizon - top) / L.rise);
-    var by = beside ? L.side * (L.shift || 0) * W : 0;
+    var by = beside && L.shift ? L.side * (L.shift + Math.max(0, Math.min(0.04, (800 - H) / 2000))) * W : 0;
     out.ins = { top: horizon + (beside ? 24 : 6), bottom: Math.max(0, H - y1 - (roomy ? 22 : 0)), left: pad + by, right: pad - by };
     out.frame = { horizon: horizon, at: L.at, lens: Math.max(34, Math.min(68, 2 * Math.atan(H / 2 / px) * 180 / Math.PI)) };
     if (beside) out.frame.aim = W / 2 + L.side * Math.min((W - gap) / 2, text / 2 + 24 + (L.half + 0.045) * px);
@@ -1551,7 +1556,7 @@
       // the board sits in the clear window above the coach's line (on a phone the strip of worlds steps
       // aside while you play, so the window grows); the section comes to the top of the screen, where
       // the window is measured from
-      sec.classList.add('seated');
+      sec.classList.add('seated'); world.classList.remove('swap');
       say(['You are White. Make your first move.']);
       var top = sec.getBoundingClientRect().top;
       if (Math.abs(top) > 4) scrollTo({ top: scrollY + top, behavior: reduce ? 'auto' : 'smooth' });
@@ -1579,6 +1584,8 @@
     playBtn.addEventListener('click', sit); lookBtn.addEventListener('click', look);
     return { look: look, on: function () { return on; }, resit: function () { if (on) sit(); } };
   })();
+  // the title's width decides where the landmark stands, and it changes with the language
+  if (view && 'ResizeObserver' in window) new ResizeObserver(function () { if (mode === 'wonders' && !World.on()) showPlace(); }).observe(document.querySelector('.w-head'));
   function choose(id, user) {
     wonder = id;
     var e = eraById[id], k = D.eras.map(function (x) { return x.id; }).indexOf(id);

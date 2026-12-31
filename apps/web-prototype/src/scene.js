@@ -747,7 +747,7 @@ function ChacklateScene(canvas, options) {
   // and red (wrong) keep their meaning in calmer tones.
   const ARROW_TONE = { '#2fd8ff': '#f2a93b', '#3ee07a': '#3fbf6f', '#ff4a40': '#e4524a' };
   const arrowTone = (c) => ARROW_TONE[(c || '#2fd8ff').toLowerCase()] || c;
-  const arrowLayer = { mesh: null, canvas: null, size: 0, shownAt: 0 };
+  const arrowLayer = { mesh: null, size: 0, shownAt: 0 };
   function arrowPath(a) {
     const x0 = sqX(a.from), z0 = sqZ(a.from), x1 = sqX(a.to), z1 = sqZ(a.to);
     const df = Math.abs((a.from & 7) - (a.to & 7)), dr = Math.abs((a.from >> 3) - (a.to >> 3));
@@ -822,25 +822,33 @@ function ChacklateScene(canvas, options) {
     g.restore();
     return L;
   }
+  // the layer itself, and the arrows painted on it
+  function arrowPlane(S) {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = S;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const geo = new THREE.PlaneGeometry(8, 8); geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, premultipliedAlpha: false }));
+    mesh.position.y = 0.012; mesh.renderOrder = 4;
+    return mesh;
+  }
+  function paintArrows(mesh, list) {
+    const tex = mesh.material.map, S = tex.image.width, g = tex.image.getContext('2d');
+    g.clearRect(0, 0, S, S);
+    for (const a of list) { g.globalAlpha = a.alpha || 0.94; paintArrow(g, a, S); }
+    g.globalAlpha = 1;
+    tex.needsUpdate = true;
+  }
   function drawArrows() {
     const lay = arrowLayer;
     if (!arrows.length) { if (lay.mesh) lay.mesh.visible = false; return; }
     const S = lvl() >= 3 ? 1024 : 2048;
     if (!lay.mesh || lay.size !== S) {
       if (lay.mesh) { fxGroup.remove(lay.mesh); lay.mesh.geometry.dispose(); lay.mesh.material.map.dispose(); lay.mesh.material.dispose(); }
-      lay.canvas = document.createElement('canvas'); lay.canvas.width = lay.canvas.height = S; lay.size = S;
-      const tex = new THREE.CanvasTexture(lay.canvas);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      const geo = new THREE.PlaneGeometry(8, 8); geo.rotateX(-Math.PI / 2);
-      lay.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, premultipliedAlpha: false }));
-      lay.mesh.position.y = 0.012; lay.mesh.renderOrder = 4;
+      lay.mesh = arrowPlane(S); lay.size = S;
       fxGroup.add(lay.mesh);
     }
-    const g = lay.canvas.getContext('2d');
-    g.clearRect(0, 0, S, S);
-    for (const a of arrows) { g.globalAlpha = a.alpha || 0.94; paintArrow(g, a, S); }
-    g.globalAlpha = 1;
-    lay.mesh.material.map.needsUpdate = true;
+    paintArrows(lay.mesh, arrows);
     lay.mesh.visible = true;
     // a new set of arrows fades in (a quarter second) unless motion is off
     lay.shownAt = reducedMotion() || window.__SHOT ? 0 : performance.now();
@@ -3140,7 +3148,8 @@ function ChacklateScene(canvas, options) {
   // tooling (apps/website/tools/shoot-tabs.js) builds its own little scenes with the game's parts
   // and draws them as the snapshots are drawn
   if (window.__SHOT) window.__icon = (fn, w, h) => {
-    const built = fn({ THREE, K, P, W, renderer, buildSpec: (spec) => buildSpec(spec, w, h, (style) => W.environment(renderer, style)), envFor: (style) => W.environment(renderer, style) });
+    const arrowsOn = (list) => { const m = arrowPlane(1024); paintArrows(m, list); return m; };
+    const built = fn({ THREE, K, P, W, renderer, arrows: arrowsOn, buildSpec: (spec) => buildSpec(spec, w, h, (style) => W.environment(renderer, style)), envFor: (style) => W.environment(renderer, style) });
     return drawSnapshot(built, w, h).then((b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }));
   };
 

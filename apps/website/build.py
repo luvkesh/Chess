@@ -240,8 +240,19 @@ def web_packs():
     return set(const('CHACKLATE_PACKS')), const('CHACKLATE_OFF'), const('CHACKLATE_ROOMS')
 
 
+def table_packs():
+    """The mesh packs of the sets that stand on the page's live table: the one every player starts with
+    and the nine eras'. (A set without a pack, such as Ming China's, is drawn by the game's code.)"""
+    src, out = (game / 'src' / 'pieces3d.js').read_text(), set()
+    for sid in {home_place()['set']['id']} | {e['set'] for e in load('campaign.json')['eras']}:
+        entry = re.search(r"\n    '?%s'?: \{(.*?)\n    \S" % re.escape(sid), src, re.S)
+        assert entry, 'pieces3d.js has no set ' + sid
+        out.update(re.findall(r"\bmesh: '(\w+)'", entry.group(1)))
+    return out
+
+
 def preview_packs(out):
-    """The mesh packs the web game carries (web_packs) beside the preview page, every one in
+    """The mesh packs of the live table's sets (table_packs) beside the preview page, every one in
     tools/model/pack.py's version 2 as meshes/<pack>.wasm (the name the live table asks for first,
     since artifacts serve no .bin), with each texture 2048 px wide or more at half size. The
     preview's host caps a published version at 256 MB, and the sculpted sets' maps (4096 x 2048
@@ -265,6 +276,7 @@ def preview_packs(out):
 
     (out / 'meshes').mkdir(exist_ok=True)
     web, _, rooms = web_packs()
+    web &= table_packs()
     for name in rooms.values():
         (out / 'meshes' / (name + '.wasm')).write_bytes((game / 'meshes' / (name + '.bin')).read_bytes())
     files = sorted((game / 'meshes').glob('*.txt')) + sorted((game / 'meshes').glob('*.bin'))
@@ -469,10 +481,11 @@ def build(target):
         # and so do the icons and the studio's brand pictures (logos, the footer's chocolate band),
         # which the page only ever names in a src
         img = dict(img, **{p.stem: 'img/' + p.name for g in ('ic-*.webp', 'brand-*.webp') for p in (here / 'img').glob(g)})
-        # and the era stills (posters and the no-WebGL fallback) and the training modules' puzzle pictures
-        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', 'pz-*.webp') for p in (here / 'img').glob(g)}
+        # and the era stills (posters and the no-WebGL fallback) and the training modules' puzzle pictures;
+        # the Worlds' own stills go along here only (without them the page shows the era stills there too)
+        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', '*-world.webp', '*-tall.webp', 'pz-*.webp') for p in (here / 'img').glob(g)}
         img = dict(img, **beside)
-        shown.update({k: v for k, v in beside.items() if k in shown})
+        shown.update({k: v for k, v in beside.items() if k in shown or k.endswith(('-world', '-tall'))})
     lines = guide(coach['name'], collection)
     catalog = load('catalog.json')
     items = catalog['items']
@@ -603,7 +616,7 @@ def main():
         (out / 'index.html').write_text(build('preview'))
         (out / 'audio').mkdir(exist_ok=True)
         (out / 'img').mkdir(exist_ok=True)
-        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', 'pz-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
+        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', '*-world.webp', '*-tall.webp', 'pz-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page
         preview_packs(out)

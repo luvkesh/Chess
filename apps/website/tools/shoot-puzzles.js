@@ -18,7 +18,7 @@ const first = (k) => catalog.items.find((i) => i.id === catalog.defaults[k]).dat
 const SET = first('pieces').set, BOARD = first('board').board;
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const W = 900, H = 600;   // each picture is drawn at twice its size on the strip
-const RED = '#ff3c22', GOLD = '#ff9c1a';
+const RED = '#e4524a', AMBER = '#f2a93b';   // the coach's arrows, as on the page's own table
 
 const sq = (u) => [u.charCodeAt(0) - 97, +u[1] - 1];
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
@@ -31,15 +31,15 @@ function men(fen) {
 // answer; for an opening the men that have left home, for an endgame every man that is left), at
 // least five files by four ranks.
 function spec(mod, ex) {
-  const side = ex.fen.split(' ')[1], arrows = [];
-  const arrow = (u, c) => arrows.push([...sq(u), ...sq(u.slice(2)), c]);
+  const side = ex.fen.split(' ')[1], arrows = [], pointed = [];
+  const arrow = (u, color) => { const a = sq(u), b = sq(u.slice(2)); pointed.push(a, b); arrows.push({ from: a[1] * 8 + a[0], to: b[1] * 8 + b[0], color, width: 1.25 }); };
   if (ex.threat) arrow(ex.threat, RED);
   if (ex.played) arrow(ex.played, RED);
-  (ex.options || []).forEach((u) => arrow(u, GOLD));
+  (ex.options || []).forEach((u) => arrow(u, AMBER));
   const home = men(START).map(String), all = men(ex.fen);
   let key = mod === 'openings' ? all.filter((m) => !home.includes(String(m))).map((m) => [m[2], m[3]])
     : mod === 'endgame' ? all.map((m) => [m[2], m[3]])
-    : [sq(ex.answers[0]), sq(ex.answers[0].slice(2))].concat(arrows.flatMap((a) => [[a[0], a[1]], [a[2], a[3]]]));
+    : [sq(ex.answers[0]), sq(ex.answers[0].slice(2))].concat(pointed);
   if (ex.mate) key = key.concat(all.filter((m) => m[0] === 'k' && m[1] !== side).map((m) => [m[2], m[3]]));
   const span = (i, n) => {
     let a = Math.min(...key.map((k) => k[i])), b = Math.max(...key.map((k) => k[i]));
@@ -61,22 +61,14 @@ function draw(X, a) {
   s.add(new THREE.HemisphereLight('#fff0dc', '#1c120c', 0.22));
   T.add(W.board(a.board, flip ? 'black' : 'white'));
   a.men.forEach(([t, side, f, r]) => { const p = P.make(a.set, t, side, 'show'); p.position.set(f - 3.5, 0, 3.5 - r); if (side === 'b') p.rotation.y = Math.PI; T.add(p); });
-  a.arrows.forEach(([f1, r1, f2, r2, c]) => {
-    const dx = f2 - f1, dz = r1 - r2, len = Math.hypot(dx, dz) - 0.12, head = Math.min(0.55, len * 0.45), g = new THREE.Group();
-    const mat = new THREE.MeshBasicMaterial({ color: c }), shaft = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.05, len - head), mat), sh = new THREE.Shape();
-    shaft.position.z = (len - head) / 2;
-    sh.moveTo(-0.29, 0); sh.lineTo(0.29, 0); sh.lineTo(0, head);
-    const tip = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }), mat);
-    tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.025, len - head);
-    g.add(shaft, tip); g.position.set(f1 - 3.5, 0.05, 3.5 - r1); g.rotation.y = Math.atan2(dx, dz); T.add(g);
-  });
+  if (a.arrows.length) T.add(X.arrows(a.arrows));
   if (flip) T.rotation.y = Math.PI;
   s.add(T);
   // the camera steps back until the part it looks at stands inside the picture, a little above the
   // middle: the puzzle's name lies over the foot of the card
   const cam = new THREE.PerspectiveCamera(26, a.w / a.h, 0.05, 400), v = new THREE.Vector3();
   cam.setViewOffset(a.w, a.h, 0, a.h * 0.06, a.w, a.h);
-  const [x0, z0, x1, z1] = a.box, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, el = 0.56, yaw = 0.2;
+  const [x0, z0, x1, z1] = a.box, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, el = a.arrows.length ? 0.8 : 0.56, yaw = 0.2;   // higher over an arrow, or the men would hide it
   for (let d = 4; d < 40; d *= 1.02) {
     cam.position.set(cx + d * Math.cos(el) * Math.sin(yaw), 0.35 + d * Math.sin(el), cz + d * Math.cos(el) * Math.cos(yaw));
     cam.lookAt(cx, 0.35, cz); cam.updateMatrixWorld(); cam.updateProjectionMatrix();

@@ -30,12 +30,13 @@ header.top .wrap { max-width: 1560px; }
 #world { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; overflow: hidden; background: #0c0806; }
 /* phones and upright tablets: over the puzzles the table scrolls with the page, so the board stays in its place among the cards */
 #world.flow { position: absolute; }
-#world .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s ease; }
-#world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s ease; }
+/* the place's picture lies over the table and fades off it, both under the shading */
+#world .poster { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity .5s ease; }
+#world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
 #world.live canvas { opacity: 1; }
 #world.live .poster { opacity: 0; }
-#world.swap .poster { z-index: 1; opacity: 1; transition: opacity .14s ease; }
-#world::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--shade, radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)); transition: background .8s; }
+#world.swap .poster { opacity: 1; transition: opacity .14s ease; }
+#world::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: var(--shade, radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)); transition: background .8s; }
 main, footer, header.top { position: relative; z-index: 1; }
 .solid { background: var(--bg); }
 .see { background: transparent; }
@@ -801,7 +802,7 @@ header.top.snug .htools .btn.small { white-space: normal; text-align: center; li
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .motes { display: none; }
-  #world canvas, #world .poster { transition: none; }
+  #world .poster { transition: none; }
   .ic3d, .friend .bust, .strip button .thumb, .fx-th { transition: none; transform: none !important; }
   .dash.drawn .chart .you { animation: none; }
 }
