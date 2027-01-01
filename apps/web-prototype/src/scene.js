@@ -2049,26 +2049,25 @@ function ChacklateScene(canvas, options) {
     camera.updateProjectionMatrix();
   }
   function placeChandelier() {
-    // the chandelier steps aside when it would hang between the camera and the board, and
-    // when the free camera comes up close to it
-    if (room && room.chandelier) {
-      const c = camera.position, cy = room.chandelierY, wide = room.chandelierR || 3;
-      let hide = false;
-      if (fly.on || fly.glide) hide = Math.hypot(c.x, c.z) < wide + 0.6 && c.y > cy - 3.2;
-      else if (cam.free > 0.15 || lookUpNow() > 0.15) hide = true;   // out of the way of the opening view
-      else if (attract && layoutPortrait) hide = true;   // it would hang right behind the title of the home screen
-      else if (c.y > cy - 1.2) {
-        for (const [x, z] of [[0, 0], [4, 4], [-4, 4], [4, -4], [-4, -4], [0, 6.6], [0, -6.6], [2.7, 6.6], [-2.7, -6.6]]) {
-          for (const h of [cy - 0.9, cy + 1]) {
-            if (c.y <= h) continue;
-            const t = (c.y - h) / c.y, px = c.x + (x - c.x) * t, pz = c.z + (z - c.z) * t;
-            if (px * px + pz * pz < wide * wide) { hide = true; break; }
-          }
-          if (hide) break;
+    // what hangs over the table steps aside when it would come between the camera and the board, and when
+    // the free camera comes up close to it. hangs: from how low to how high it is, and how far out it reaches
+    if (!room || !room.chandelier) return;
+    const c = camera.position, [y0, y1, wide] = room.hangs || [room.chandelierY - 0.9, room.chandelierY + 1, room.chandelierR || 3], high = !!room.hangsHigh;
+    let hide = false;
+    if (fly.on || fly.glide) hide = Math.hypot(c.x, c.z) < wide + 0.6 && c.y > y0 - (high ? 0.6 : 2.3);
+    else if (!high && (cam.free > 0.15 || lookUpNow() > 0.15)) hide = true;   // out of the way of the opening view
+    else if (!high && attract && layoutPortrait) hide = true;   // it would hang right behind the title of the home screen
+    else if (c.y > y0) {
+      for (const [x, z] of [[0, 0], [4, 4], [-4, 4], [4, -4], [-4, -4], [0, 6.6], [0, -6.6], [2.7, 6.6], [-2.7, -6.6]]) {
+        for (const h of [y0, y0 + 1.9, (y0 + y1) / 2, Math.min(y1, c.y)]) {
+          if (h > c.y) continue;
+          const t = (c.y - h) / c.y, px = c.x + (x - c.x) * t, pz = c.z + (z - c.z) * t;
+          if (px * px + pz * pz < wide * wide) { hide = true; break; }
         }
+        if (hide) break;
       }
-      if (room.chandelier.visible === hide) { room.chandelier.visible = !hide; dirtyShadows(); }
     }
+    if (room.chandelier.visible === hide) { room.chandelier.visible = !hide; dirtyShadows(); }
   }
   const portraitNow = () => (canvas.clientWidth || 1) / (canvas.clientHeight || 1) < 0.8;
 

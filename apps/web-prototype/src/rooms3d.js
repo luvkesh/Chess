@@ -916,11 +916,16 @@ function ChacklateRooms(THREE, renderer, o) {
       }
     }
     for (const w of H.moves || []) if (w.in && parts[w.in] && parts[w.part]) parts[w.in].add(parts[w.part]);      // `in`: a part that goes with another, and is hidden with it
+    // what hangs over the table, the part `chand` and all that goes round with it: [how low, how high, how far out]
+    const hangs = H.groups.filter((g) => g.part === 'chand' || (moving[g.part] || {}).in === 'chand').reduce((b, g) => {
+      const at = ((moving[g.part] || {}).spin || {}).at || g.pivot || [0, 0, 0], s = g.span.map((x, i) => x + at[i % 3]);
+      return [Math.min(b[0], s[1]), Math.max(b[1], s[4]), Math.max(b[2], -s[0], s[3], -s[2], s[5])];
+    }, [99, -99, 0]);
     travel(U.uTime.value);
     const asideOf = (L.aside || []).map((n) => ({ part: parts[n], box: H.groups.filter((g) => g.part === n).reduce((b, g) => b.union(new THREE.Box3(V3(g.span), V3(g.span.slice(3)))), new THREE.Box3()).expandByScalar(1) }));   // (and room for its flames)
     return {
       group: grp, parts, finished: true, uniforms: U, textures: Object.keys(tex).filter((n) => n !== 'envtable').map((n) => tex[n]), def, flames: [], reflect, environment, live: true,
-      floorY: L.floorY, tableY: L.tableY, chandelier: parts.chand || null, chandelierY: L.chandelierY || 7.8, chandelierR: L.chandelierR || 3, vista: !!L.vista, outdoor: !!L.outdoor, bounds: L.bounds, card: L.card || null,
+      floorY: L.floorY, tableY: L.tableY, chandelier: parts.chand || null, chandelierY: L.chandelierY || 7.8, chandelierR: L.chandelierR || 3, hangs: parts.chand ? hangs : null, hangsHigh: !!L.hangsHigh, vista: !!L.vista, outdoor: !!L.outdoor, bounds: L.bounds, card: L.card || null,
       fog: L.fog, fogDensity: L.fogDensity || 0, hemi: L.hemi, lights: L.lights, key: L.key || null, glow: L.glow, env: def.env, chandelierLight: new THREE.Vector3(0, 7.2, 0),
       // Leaves out the sides of the room the eye does not look at. (three.js tests round balls, and a
       // whole wall's ball always reaches into the view.) In the open air an upright phone's Home stands
