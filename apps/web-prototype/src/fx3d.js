@@ -49,7 +49,7 @@ function ChacklateFx(THREE, o) {
     puff: { cols: 8, rows: 7, n: 56, fps: 36, wd: 3.9, up: 0.8, heat: 0, max: 48 },
     mist: { cols: 6, rows: 4, n: 24, fps: 10, wd: 3.9, up: 0.8, heat: 0, max: 64 },
     burn: { cols: 8, rows: 5, n: 40, fps: 30, wd: 1.25, tall: 2, up: 1.28, heat: 7.4, loop: true, max: 24 },
-    flame: { cols: 8, rows: 4, n: 32, fps: 30, wd: 1, tall: 2, up: 1, heat: 5, loop: true, max: 76 },
+    flame: { cols: 8, rows: 4, n: 32, fps: 30, wd: 1, tall: 2, up: 1, heat: 5, loop: true, max: 100 },
     wisp: { cols: 8, rows: 6, n: 48, fps: 24, wd: 1.15, tall: 2, up: 1.15, heat: 0, loop: true, max: 16 },
   };
   Object.assign(FILMS, o.films || {});
@@ -222,15 +222,15 @@ function ChacklateFx(THREE, o) {
     lamp: () => { const g = new THREE.LatheGeometry([[0.001, 0], [0.4, 0], [0.46, 0.05], [0.76, 0.16], [0.98, 0.38], [1, 0.45], [0.9, 0.45], [0.68, 0.26], [0.3, 0.16], [0.001, 0.15]].map(([x, y]) => new THREE.Vector2(x, y)), 24), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 0.35) continue; const s = Math.pow(Math.max(0, x / r), 7) * smooth(0.35, 0.9, r); p.setXYZ(i, x * (1 + 0.5 * s), p.getY(i) + 0.07 * s, z * (1 - 0.5 * s)); } g.computeVertexNormals(); return g; },
     foil: () => { const g = new THREE.PlaneGeometry(1, 1, 3, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.16 * Math.sin(p.getX(i) * 7 + p.getY(i) * 4) + 0.08 * Math.cos(p.getY(i) * 9)); g.computeVertexNormals(); return g; },
     drop: () => new THREE.SphereGeometry(1, 10, 7),
-    crystal: () => { const g = new THREE.CylinderGeometry(0.5, 0.62, 0.78, 6, 1, true).toNonIndexed(), t = new THREE.ConeGeometry(0.5, 0.22, 6, 1, true).toNonIndexed(); g.translate(0, 0.39, 0); t.translate(0, 0.89, 0); const all = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const A = g.attributes[k].array, B = t.attributes[k].array, q = new Float32Array(A.length + B.length); q.set(A); q.set(B, A.length); all.setAttribute(k, new THREE.BufferAttribute(q, g.attributes[k].itemSize)); } all.computeVertexNormals(); return all; },
+    crystal: () => { const g = new THREE.CylinderGeometry(0.41, 0.5, 0.68, 6, 1, true).toNonIndexed(), t = new THREE.ConeGeometry(0.41, 0.32, 6, 1, true).toNonIndexed(); g.translate(0, 0.34, 0); t.translate(0, 0.84, 0); { const P = t.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0.9) { P.setX(i, 0.14); P.setZ(i, -0.09); } t.computeVertexNormals(); } const all = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const A = g.attributes[k].array, B = t.attributes[k].array, q = new Float32Array(A.length + B.length); q.set(A); q.set(B, A.length); all.setAttribute(k, new THREE.BufferAttribute(q, g.attributes[k].itemSize)); } all.computeVertexNormals(); return all; },
     ash: () => { const g = new THREE.CircleGeometry(1, 6), p = g.attributes.position; for (let i = 1; i < p.count; i++) { const s = 0.5 + 0.6 * Math.abs(Math.sin(i * 7.7) * 91.7 % 1); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * 0.7, 0.25 * Math.sin(i * 2.1)); } g.computeVertexNormals(); return g; },
   };
   const LOOK = {
-    chip: { max: 260, m: { roughness: 0.88, metalness: 0, flatShading: true }, shadow: true },
-    petal: { max: 520, m: { roughness: 0.55, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.16, shadow: true },
+    chip: { max: 420, m: { roughness: 0.88, metalness: 0, flatShading: true }, shadow: true },
+    petal: { max: 900, m: { roughness: 0.55, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.16, shadow: true },
     rose: { max: 40, m: { roughness: 0.52, metalness: 0, side: THREE.DoubleSide }, flower: 1, shadow: true },
     lotus: { max: 40, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide }, flower: 2, shadow: true },
-    rosette: { max: 300, m: { roughness: 0.52, metalness: 0, side: THREE.DoubleSide }, flower: 1, shadow: true },
+    rosette: { max: 460, m: { roughness: 0.52, metalness: 0, side: THREE.DoubleSide }, flower: 1, shadow: true },
     lily: { max: 320, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide }, flower: 2, shadow: true },
     leaf: { max: 130, m: { roughness: 0.46, metalness: 0, side: THREE.DoubleSide }, shadow: true },
     drum: { max: 60, m: { roughness: 0.78, metalness: 0 }, rock: true, shadow: true },
@@ -238,9 +238,9 @@ function ChacklateFx(THREE, o) {
     lintel: { max: 14, m: { roughness: 0.78, metalness: 0 }, rock: true, shadow: true },
     streamer: { max: 60, m: { roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }, shadow: true },
     lamp: { max: 30, m: { roughness: 0.62, metalness: 0, side: THREE.DoubleSide }, shadow: true },
-    foil: { max: 440, m: { roughness: 0.24, metalness: 1, side: THREE.DoubleSide } },
+    foil: { max: 1000, m: { roughness: 0.24, metalness: 1, side: THREE.DoubleSide } },
     drop: { max: 300, m: { roughness: 0.1, metalness: 0 }, shadow: true },
-    crystal: { max: 200, m: { roughness: 0.08, metalness: 0, flatShading: true, transparent: true, opacity: 0.72 }, glow: 0.1 },
+    crystal: { max: 340, m: { roughness: 0.06, metalness: 0, flatShading: true }, ice: true },
     ash: { max: 220, m: { roughness: 1, metalness: 0, side: THREE.DoubleSide } },
   };
   const bits = {};
@@ -248,6 +248,16 @@ function ChacklateFx(THREE, o) {
     if (bits[kind]) return bits[kind];
     const L = LOOK[kind], m = new THREE.InstancedMesh(SHAPE[kind](), new THREE.MeshStandardMaterial(L.m), L.max); m.castShadow = !!L.shadow; m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     if (L.glow) { m.material.emissive.set('#ffffff'); m.material.emissiveIntensity = L.glow; m.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); }; m.material.customProgramCacheKey = () => 'fx-glow'; }
+    // clear ice: the room seen through it, bent; white where it is cracked and frosted at the foot
+    if (L.ice) { m.material.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uSky: sky, uFallC: fall.color, uFallAt: fall.at, uFallK: fall.k });
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIq, vIw; varying float vIh;').replace('#include <project_vertex>', '#include <project_vertex>\nvIh = position.y; vIq = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + instanceMatrix[3].xyz; vIw = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vIq, vIw; varying float vIh; uniform vec3 uSky, uFallC, uFallAt; uniform float uFallK; ${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
+          vec3 iceC = diffuseColor.rgb; float iceN = fxB(vIq * 5.0), iceF = clamp(0.85 * fxS(0.34, 0.0, vIh) + 0.5 * fxS(0.52, 0.80, iceN), 0.0, 1.0); diffuseColor.rgb = iceC * mix(0.07, 0.80, iceF);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.05, 0.6, iceF);').replace('#include <emissivemap_fragment>', `{ vec3 iv = normalize(vViewPosition), d = uFallAt - vIw; float fr = pow(1.0 - clamp(abs(dot(iv, normal)), 0.0, 1.0), 2.0); vec3 inn = uSky * 0.5;
+          #ifdef ENVMAP_TYPE_CUBE_UV
+            inn = textureCubeUV(envMap, envMapRotation * inverseTransformDirection(refract(-iv, normal, 0.76), viewMatrix), 0.16).rgb * envMapIntensity * 2.0;
+          #endif
+          float crack = pow(1.0 - abs(2.0 * fxN(vIq * 4.2 + 2.0 * iceN) - 1.0), 16.0); totalEmissiveRadiance = iceC * ((inn + uSky * 0.16) * (1.0 - iceF) + (uSky * 0.7 + 0.05) * fr + uFallC / (1.0 + uFallK * dot(d, d)) * (0.35 + fr)) + vec3(0.8, 0.92, 1.0) * crack * (uSky * 0.6 + 0.06); }`); };
+      m.material.customProgramCacheKey = () => 'fx-ice'; }
     // carved stone: clouded and veined, each block its own
     if (L.rock) { m.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRk = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + instanceColor.g * 91.0;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRk; ${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\nfloat kn = fxB(vRk * 3.2), kv = fxS(0.045, 0.0, abs(fxN(vRk * 2.1 + 2.0 * kn) - 0.5)); diffuseColor.rgb *= (0.74 + 0.42 * kn + 0.10 * fxN(vRk * 38.0)) * (1.0 - 0.28 * kv);'); }; m.material.customProgramCacheKey = () => 'fx-rock'; }
     // a flower's leaf: deeper at the foot (a lotus: paler), veined, light comes through it and its edge has a bloom
@@ -364,7 +374,8 @@ function ChacklateFx(THREE, o) {
       return v * fxS(grown, grown - 0.12, r + 0.14 * (fxB(vec3(p * 4.0, 5.0)) - 0.5));
     }
     void main() {
-      vec2 p = vP; float r = length(p), al = u.w, a = 0.0; vec3 glow = vec3(0.0), body = c0; vec3 q = vec3(p * uR.y, uR.x * 7.0);
+      if (vW.y > -0.2 && max(abs(vW.x), abs(vW.z)) > 5.07) discard;
+      vec2 p = vP; float r = length(p), al = u.w, a = 0.0, shine = u.w; vec3 glow = vec3(0.0), body = c0; vec3 q = vec3(p * uR.y, uR.x * 7.0);
       vec3 d = uFallAt - vW; vec3 light = uSun * 0.8 + uSky + uFall / (1.0 + uFallK * dot(d, d));
       if (u.x < 0.5) {          // scorch: burnt black in the middle, brown at a torn edge, its cracks glow and cool
         float n = fxB(q * 3.0), e = r + 0.42 * (n - 0.5); a = fxS(0.92, 0.30, e) * 0.88; body = mix(c0 * 2.6, c0, fxS(0.75, 0.35, e));
@@ -381,11 +392,11 @@ function ChacklateFx(THREE, o) {
           float r0 = 0.16 + 0.42 * fxH(vec3(id, 3.0 + f, uR.x)), a2 = abs(r - r0 - o * 0.3 * (h - 0.5)); v = max(v, fxS(0.011, 0.004, a2) * step(h, 0.55) * fxS(u.z, u.z - 0.1, r + 0.2)); }
         a = max(v * 0.85, l * 0.35); body = mix(c1, c0, step(l, v));
       } else if (u.x < 5.5) {   // a ring of light that runs out over the board
-        float w = r - u.z * 0.92; glow = c0 * (exp(-w * w * 260.0) + 0.25 * exp(-max(-w, 0.0) * 9.0) * step(w, 0.0)) * fxS(1.0, 0.8, r) * al; al = 0.0;
+        float w = r - u.z * 0.92; glow = c0 * (exp(-w * w * 260.0) + 0.25 * exp(-max(-w, 0.0) * 9.0) * step(w, 0.0)) * fxS(1.0, 0.8, r) * al; shine = 1.0; al = 0.0;
       } else if (u.x < 6.5) {   // ink: it turns, deeper and darker toward the eye of the whirl, wet where it catches the light
         vec2 o = p / max(r, 1e-3); float e = u.z * (0.84 + 0.20 * fxN(vec3(o * 1.7, u.y * 0.9 + uR.x))), g = atan(p.y, p.x) + 2.6 * log(r + 0.06) + u.y * 5.0, n = fxB(vec3(p * 3.0, u.y * 0.4)), s = 0.5 + 0.5 * sin(g * 3.0 + 3.5 * n); a = fxS(e, e - 0.045, r) * 0.985; float hole = fxS(0.42 * u.z, 0.03, r), f = 0.5 + 0.5 * sin(g * 7.0 + 6.0 * n);
         body = mix(c0, c1, s * 0.5 * (1.0 - hole)) * (1.0 - 0.85 * hole); float rim = fxS(0.05, 0.0, abs(r - e + 0.03)); glow = (light * 0.22 + 0.03) * mix(c1 * 2.4, vec3(1.0), 0.22) * (pow(s, 9.0) * (0.35 + 0.65 * f) * (1.0 - hole) * fxS(0.0, 0.5, r) + rim * 0.5) * step(r, e);
-      } else if (u.x < 7.5) { float g = exp(-r * r * 4.5) - 0.011; glow = c0 * max(g, 0.0) * u.z * al; al = 0.0;
+      } else if (u.x < 7.5) { float g = exp(-r * r * 4.5) - 0.011; glow = c0 * max(g, 0.0) * u.z * al; shine = 1.0; al = 0.0;
       } else if (u.x < 8.5) {   // rime: feathers of ice that grow in from the edge of the board
         float n = fxB(q * 1.1), e = max(abs(p.x), abs(p.y)) + 0.34 * (n - 0.5), v = pow(1.0 - abs(2.0 * fxN(q * 3.2 + 1.5 * n) - 1.0), 5.0) + 0.6 * pow(1.0 - abs(2.0 * fxN(q * 8.0 + 3.0 * n) - 1.0), 5.0), c = fxS(1.0 - u.z, 1.16 - u.z, e) * fxS(1.0, 0.985, max(abs(p.x), abs(p.y)));
         a = clamp(c * (0.30 + 0.6 * v), 0.0, 0.92); body = mix(c1, c0, clamp(0.3 + v, 0.0, 1.0)); glow = vec3(1.0) * fxS(0.82, 0.95, fxN(vec3(p * uR.y * 42.0, 1.0))) * c * 0.7 + c0 * fxS(0.09, 0.0, abs(e - 1.02 + u.z)) * 0.30 * step(u.z, 0.98);
@@ -394,7 +405,7 @@ function ChacklateFx(THREE, o) {
         float age = u.y - abs(fract(s * 0.25 - uR.z + 0.5) - 0.5) * 2.0 * uR.w, on = fxS(0.0, 0.05, age), heat = on * exp(-max(age, 0.0) * uCool), n = fxN(vec3(w * 7.0, 2.0)), core = exp(-d * d * 700.0), halo = exp(-d * d * 26.0);
         glow = (c1 * (halo * 0.34 + core * 2.4) * heat * (0.7 + 0.6 * n) + vec3(1.0, 0.9, 0.7) * core * pow(heat, 5.0) * 4.0); a = on * fxS(0.11, 0.02, d + 0.05 * n) * 0.75;
       }
-      gl_FragColor = vec4(body * light * a * al + glow * max(al, step(al, 0.0)), a * al);${END}
+      gl_FragColor = vec4(body * light * a * al + glow * shine, a * al);${END}
     }`;
   const TRACE_V = 'varying vec2 vP; varying vec3 vW; void main() { vP = position.xy * 2.0; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
   const flatG = new THREE.PlaneGeometry(1, 1), traces = Array.from({ length: 16 }, (_, i) => { const m = new THREE.Mesh(flatG, new THREE.ShaderMaterial({ uniforms: { uCool: { value: 0.5 }, u: { value: new THREE.Vector4() }, uR: { value: new THREE.Vector4(0, 1, 0, 0) }, c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, uSun: sun, uSky: sky, uFallAt: fall.at, uFall: fall.color, uFallK: fall.k }, vertexShader: TRACE_V, fragmentShader: TRACE_F, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); shown(m, 2); if (o.reflect) m.layers.disable(o.reflect); m.rotation.x = -Math.PI / 2; m.visible = false; m.position.y = 0.003 + i * 0.0003; return m; });
@@ -429,6 +440,7 @@ function ChacklateFx(THREE, o) {
         void main() {
           float v = vP.y, l = vP.z, r = mix(uB.x, uB.y, pow(v, uB.z)) * (0.34 + 0.66 * l), a = vP.x * 6.28318 - uC.x * 6.28318 * uC.y * (1.45 - 0.45 * l) + v * uE.x; vec2 o = vec2(cos(a), sin(a));
           float h = v * uA.w, n = fxB(vec3(o * (1.1 + r * 2.0), h * 4.6 - uC.x * 1.1 + l * 7.0 + uE.y)), b = 0.5 + 0.5 * sin(2.0 * a + h * 11.0 + 7.0 * n + l * 2.0), f = fxN(vec3(o * (5.0 + 9.0 * r), h * 24.0 + uE.y));
+          if (uE.w > 0.5) { float w = fxB(vec3(o * 0.34 * r, h * 0.7 - uC.x * 0.3 + l * 5.0 + uE.y)); n = 0.62 * fxB(vec3(o * 0.75 * r, h * 2.3 + 3.2 * w + uE.y)) + 0.38 * w; b = 0.5 * n + 0.5 * fxN(vec3(o * 2.6 * r, h * 11.0 + 7.0 * w)); f = 0.5 * n + 0.5 * fxN(vec3(o * 11.0 * r, h * 34.0 + 9.0 * w)); }
           float d = 0.62 * n + 0.26 * b + 0.12 * f, e = clamp(abs(dot(normalize(cameraPosition - vW), vN)), 0.0, 1.0);
           float al = fxS(0.38 + 0.3 * uE.z, 0.80 + 0.2 * uE.z, d) * uC.z * fxS(0.0, 0.10, v) * fxS(1.0, 0.62, v) * fxS(0.02, 0.55, e); al *= 1.0 - uE.w * fxS(-0.25, 0.45, dot(vN.xz, normalize(cameraPosition.xz - uA.xz))); if (al < 0.004) discard;
           vec3 q = uFallAt - vW; float s = clamp(0.55 + 0.45 * dot(vN, normalize(vec3(-0.55, 0.0, 0.6))) + 0.5 * (d - 0.55), 0.0, 1.2); vec3 c = mix(c1, c0, clamp(d * 1.5 - 0.35, 0.0, 1.0));
@@ -474,7 +486,7 @@ function ChacklateFx(THREE, o) {
   // blobs: [{ x, z, r, delay, grow }] about (x, z) in squares; the puddle stays for life ms, then draws together and dries
   function puddle(q) {
     while (pools.length < POOLS) makePool(); const p = pools.find((w) => !w.m.visible) || pools[0], e = Object.assign({ x: 0, z: 0, r: 1.4, color: '#3a1a0c', rough: 0.09, life: 5000, dry: 1100, sheen: '#000000', born: clock }, q); p.e = e;
-    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.u.uSheen.value.copy(tone(e.sheen)); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, floorY(e.x, e.z) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
+    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.u.uSheen.value.copy(tone(e.sheen)); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
     return e;
   }
   function stepPools() {
@@ -522,18 +534,48 @@ function ChacklateFx(THREE, o) {
   let vineM = null, vine = null;
   function makeVine() {
     const N = 300, R = 5, p = [], n = [], c = [], ix = [], a = new THREE.Vector3(), b = new THREE.Vector3(), t = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3();
-    for (let j = 0; j < 2; j++) for (let i = 0; i <= N; i++) { vinePath(i / N, j, a); vinePath(i / N + 0.002, j, b); t.subVectors(b, a).normalize(); q.crossVectors(t, w.set(0, 1, 0)).normalize(); w.crossVectors(q, t); const r = 0.034 + 0.012 * Math.sin(i * 1.7 + j * 2); for (let k = 0; k <= R; k++) { const g = k / R * TAU, nx = q.x * Math.cos(g) + w.x * Math.sin(g), ny = q.y * Math.cos(g) + w.y * Math.sin(g), nz = q.z * Math.cos(g) + w.z * Math.sin(g); p.push(a.x, a.y, a.z); n.push(nx, ny, nz); c.push(i / N, r); } if (i < N) for (let k = 0; k < R; k++) { const o2 = (j * (N + 1) + i) * (R + 1) + k; ix.push(o2, o2 + 1, o2 + R + 1, o2 + R + 1, o2 + 1, o2 + R + 2); } }
+    for (let j = 0; j < 2; j++) for (let i = 0; i <= N; i++) { vinePath(i / N, j, a); vinePath(i / N + 0.002, j, b); t.subVectors(b, a).normalize(); q.crossVectors(t, w.set(0, 1, 0)).normalize(); w.crossVectors(q, t); const r = 0.055 + 0.016 * Math.sin(i * 1.7 + j * 2); for (let k = 0; k <= R; k++) { const g = k / R * TAU, nx = q.x * Math.cos(g) + w.x * Math.sin(g), ny = q.y * Math.cos(g) + w.y * Math.sin(g), nz = q.z * Math.cos(g) + w.z * Math.sin(g); p.push(a.x, a.y, a.z); n.push(nx, ny, nz); c.push(i / N, r); } if (i < N) for (let k = 0; k < R; k++) { const o2 = (j * (N + 1) + i) * (R + 1) + k; ix.push(o2, o2 + 1, o2 + R + 1, o2 + R + 1, o2 + 1, o2 + R + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('aV', new THREE.Float32BufferAttribute(c, 2)); g.setIndex(ix);
-    const u = { uV: { value: new THREE.Vector4() } }, mt = new THREE.MeshStandardMaterial({ color: '#3c5a26', roughness: 0.6, metalness: 0 });
+    const u = { uV: { value: new THREE.Vector4() } }, mt = new THREE.MeshStandardMaterial({ color: '#5a8038', roughness: 0.55, metalness: 0 });
     mt.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aV; uniform vec4 uV; ${STEP}`).replace('#include <begin_vertex>', 'float vd = abs(fract(aV.x - uV.x + 0.5) - 0.5) * 2.0; vec3 transformed = position + normal * aV.y * fxS(uV.y, uV.y - 0.08, vd) * uV.z; if (vd > uV.y) transformed.y -= 60.0;'); }; mt.customProgramCacheKey = () => 'fx-vine';
     vineM = shown(new THREE.Mesh(g, mt), 1); vineM.visible = false; vineM.castShadow = true; vineM.userData.u = u; return vineM;
   }
   // a place on stem j: s from 0 to 1 round the board, its corners rounded
-  const VINE = 4.62;
-  function vinePath(s, j, out) { s = ((s % 1) + 1) % 1; const a = s * 4, i = Math.floor(a), f = (a - i) * 2 - 1, h = VINE, e = Math.pow(Math.abs(f), 14) * 0.16, w = s * TAU * 22 + j * Math.PI, d = h + 0.07 * Math.cos(w) - e + 0.05 * Math.sin(s * TAU * 7), y = 0.03 + 0.07 * Math.sin(w) + 0.05 * Math.sin(s * TAU * 9 + 1), l = f * (h - 0.02); return i === 0 ? out.set(l, y, d) : i === 1 ? out.set(d, y, -l) : i === 2 ? out.set(-l, y, -d) : out.set(-d, y, l); }
+  const VINE = 4.56;
+  function vinePath(s, j, out) { s = ((s % 1) + 1) % 1; const a = s * 4, i = Math.floor(a), f = (a - i) * 2 - 1, h = VINE, e = Math.pow(Math.abs(f), 14) * 0.16, w = s * TAU * 22 + j * Math.PI, d = h + 0.07 * Math.cos(w) - e + 0.05 * Math.sin(s * TAU * 7), y = 0.13 + 0.08 * Math.sin(w) + 0.05 * Math.sin(s * TAU * 9 + 1), l = f * (h - 0.02); return i === 0 ? out.set(l, y, d) : i === 1 ? out.set(d, y, -l) : i === 2 ? out.set(-l, y, -d) : out.set(-d, y, l); }
   // q: { start (0 to 1), grow (ms until it has gone all round), life, fadeOut (ms) }
   function grow(q) { if (!vineM) makeVine(); vine = Object.assign({ start: 0, grow: 3000, life: 9000, fadeOut: 900, born: clock }, q); vineM.visible = true; stepVine(); o.wake(); return vine; }
   function stepVine() { if (!vine) return; const t = clock - vine.born; if (t >= vine.life) { vine = null; vineM.visible = false; moved = true; return; } vineM.userData.u.uV.value.set(vine.start, 1.1 * smooth(0, 1, clamp01(t / vine.grow)), 1 - smooth(vine.life - vine.fadeOut, vine.life, t), 0); if (t < vine.grow) moved = true; }
+
+  // ------------------------------------------------------------------ the chocolate fountain
+  // Three tiers of gold rise out of the table, chocolate wells up at the top and falls from dish to dish.
+  // Made for a height of 1; up to three stand at once.
+  let fountG = null, fountC = null, fount = null;
+  function makeFountain() {
+    const pts = (l) => l.map(([x, y]) => new THREE.Vector2(x, y)), u = { uFt: { value: 0 }, uFk: { value: new THREE.Vector2(0, 0) }, uFy: { value: 0 } };
+    const gold = new THREE.LatheGeometry(pts([[0.17, 0], [0.182, 0.008], [0.172, 0.022], [0.12, 0.034], [0.06, 0.052], [0.046, 0.085], [0.075, 0.104], [0.2, 0.124], [0.275, 0.152], [0.3, 0.176], [0.306, 0.184], [0.299, 0.19], [0.27, 0.168], [0.1, 0.148], [0.035, 0.15], [0.03, 0.18], [0.05, 0.225], [0.056, 0.262], [0.036, 0.31], [0.026, 0.352], [0.05, 0.374], [0.14, 0.392], [0.195, 0.416], [0.214, 0.438], [0.219, 0.445], [0.212, 0.45], [0.18, 0.432], [0.06, 0.416], [0.026, 0.42], [0.024, 0.45], [0.038, 0.49], [0.042, 0.52], [0.026, 0.56], [0.02, 0.588], [0.04, 0.604], [0.095, 0.62], [0.13, 0.64], [0.142, 0.656], [0.146, 0.662], [0.14, 0.666], [0.115, 0.652], [0.04, 0.642], [0.018, 0.646], [0.018, 0.68], [0.03, 0.712], [0.03, 0.735], [0.018, 0.775], [0.016, 0.8], [0.034, 0.814], [0.06, 0.826], [0.072, 0.842], [0.075, 0.848], [0.07, 0.852], [0.0, 0.84]]), 40);
+    const flow = new THREE.LatheGeometry(new THREE.SplineCurve(pts([[0.0, 0.9], [0.02, 0.897], [0.045, 0.884], [0.066, 0.866], [0.08, 0.848], [0.085, 0.82], [0.089, 0.76], [0.094, 0.7], [0.098, 0.668], [0.108, 0.66], [0.128, 0.663], [0.143, 0.67], [0.153, 0.662], [0.158, 0.63], [0.164, 0.56], [0.17, 0.49], [0.174, 0.452], [0.184, 0.443], [0.2, 0.447], [0.215, 0.454], [0.226, 0.446], [0.231, 0.41], [0.238, 0.33], [0.244, 0.25], [0.248, 0.196], [0.258, 0.183], [0.28, 0.184], [0.299, 0.192]])).getSpacedPoints(88), 40);
+    const inst = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFu; varying float vFy;').replace('#include <project_vertex>', '#include <project_vertex>\nvFu = uv; vFy = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;'); };
+    const mg = new THREE.MeshStandardMaterial({ color: '#e6b551', metalness: 1, roughness: 0.22 }), mc = new THREE.MeshPhysicalMaterial({ color: '#642e12', metalness: 0, roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.05, side: THREE.DoubleSide });
+    mg.onBeforeCompile = (s) => { inst(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFy; uniform float uFy;').replace('#include <clipping_planes_fragment>', 'if (vFy < uFy) discard;'); };
+    mg.customProgramCacheKey = () => 'fx-fount-gold';
+    mc.onBeforeCompile = (s) => { inst(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFu; varying float vFy; uniform float uFy, uFt; uniform vec2 uFk; ${NOISE}`)
+      .replace('#include <clipping_planes_fragment>', `if (vFy < uFy) discard; float fa = vFu.x * 6.28318, fs = vFu.y; vec2 fo = vec2(cos(fa), sin(fa)); float fn = fxN(vec3(fo * 3.0, 2.0)) + 0.4 * fxN(vec3(fo * 9.0, 6.0)); if (fs > uFk.x - 0.10 * fn || fs < uFk.y - 0.08 * fn) discard;
+        float fh = fxN(vec3(fo * 2.6, fs * 19.0 - uFt * 2.3)) + 0.55 * fxN(vec3(fo * 8.5, fs * 7.0 - uFt * 2.3)) + 0.18 * fxN(vec3(fo * 20.0, fs * 12.0 - uFt * 3.0));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), dx = clamp(dFdx(fh), -0.35, 0.35), dy = clamp(dFdy(fh), -0.35, 0.35); normal = normalize(abs(det) * normal + 0.11 * sign(det) * (dx * r1 + dy * r2)); }`)
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normal;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.0); totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.5 * fr);'); };
+    mc.customProgramCacheKey = () => 'fx-fount-choc';
+    fountG = shown(new THREE.InstancedMesh(gold, mg, 3), 1); fountC = shown(new THREE.InstancedMesh(flow, mc, 3), 1); fountG.castShadow = true; for (const m of [fountG, fountC]) { m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } fountC.userData.u = u; u.uFy.value = floorY(20, 20) + 0.004; return fountG;
+  }
+  // q: { list: [{ x, z, h (how tall), delay }], rise (ms), pour (ms until it runs over the last dish), life, sink (ms) }
+  function fountain(q) { if (!fountG) makeFountain(); fount = Object.assign({ rise: 900, pour: 1900, life: 9000, sink: 900, born: clock }, q); fountG.count = fountC.count = Math.min(3, fount.list.length); fountG.visible = fountC.visible = true; stepFountain(); o.wake(); return fount; }
+  function stepFountain() {
+    if (!fount) return; const t = clock - fount.born, f = fount, u = fountC.userData.u; if (t >= f.life) { fount = null; fountG.visible = fountC.visible = false; moved = true; return; }
+    f.list.forEach((e, i) => { if (i > 2) return; const k = smooth(0, f.rise, t - (e.delay || 0)) * (1 - smooth(f.life - f.sink, f.life, t)), y = floorY(20, 20) - e.h * 0.93 * (1 - k); M.makeScale(e.h, e.h, e.h).setPosition(e.x, y, e.z); fountG.setMatrixAt(i, M); fountC.setMatrixAt(i, M); });
+    fountG.instanceMatrix.needsUpdate = fountC.instanceMatrix.needsUpdate = true; u.uFt.value = t / 1000; u.uFk.value.set(1.15 * clamp01((t - f.rise * 0.7) / f.pour), 1.15 * smooth(f.life - f.sink * 1.9, f.life - f.sink * 0.5, t)); if (t < f.rise * 1.4 || t > f.life - f.sink) moved = true;
+  }
 
   // ------------------------------------------------------------------ skin: what happens to the piece itself
   // The piece's own materials are copied once with this shader in them and lent to the piece while the
@@ -678,14 +720,14 @@ function ChacklateFx(THREE, o) {
 
   // ------------------------------------------------------------------ driving it
   // The effects have a clock of their own (ms, and T in seconds), so a moment can run in slow motion.
-  let onTick = null, clock = 1, T = 0, moved = false, last = 0, slowTo = 1, slowFor = 0, rate = 1;
+  let onTick = null, clock = 1, T = 0, moved = false, last = 0, slowTo = 1, slowFor = 0, rate = 1, pace = 1;
   const winds = [];
   // time runs at r (0.3: slow) for ms of real time, then picks up again
   function slow(r, ms) { slowTo = r; slowFor = ms; rate = r; }
   function step(now) {
-    let real = last && now > last && now - last < 400 ? (now - last) / 1000 : 1 / 60; last = now; moved = false;
+    let real = last && now >= last && now - last < 400 ? (now - last) / 1000 : 1 / 60; last = now; moved = false;
     if (slowFor > 0) { slowFor -= real * 1000; if (slowFor <= 0) slowTo = 1; } rate += (slowTo - rate) * Math.min(1, real * 9); if (Math.abs(slowTo - rate) < 0.01) rate = slowTo;
-    real = Math.min(0.1, real) * rate; const n = Math.max(1, Math.ceil(real / 0.034)); let on = false;
+    real = Math.min(0.1, real) * rate * pace; const n = Math.max(1, Math.ceil(real / 0.034)); let on = false;
     for (let i = 0; i < n; i++) on = tick(real / n, i === n - 1);
     return on;
   }
@@ -695,13 +737,13 @@ function ChacklateFx(THREE, o) {
     const l = light(); if (l) { fall.at.value.set(l.x, l.y, l.z); fall.color.value.copy(l.color).multiplyScalar(l.power * 0.06); fall.k.value = 1.6 / (l.reach * l.reach); } else fall.color.value.setRGB(0, 0, 0);
     if (o.lights) { const q = o.lights(); sun.value.copy(q.sun); sky.value.copy(q.sky); }
     if (onTick) onTick(dt);
-    stepParts(dt); stepBits(dt, winds); stepFilms(dt); if (!draws) return true; stepBolts(); stepTraces(); stepPools(); stepWhirls(); stepJets(); stepVine();
+    stepParts(dt); stepBits(dt, winds); stepFilms(dt); if (!draws) return true; stepBolts(); stepTraces(); stepPools(); stepWhirls(); stepJets(); stepVine(); stepFountain();
     const s = spark.m; s.visible = T < spark.until; s.material.uniforms.uT.value = T;
-    if (spark.from >= 0) { for (const k of ['iO', 'iV', 'iK', 'iC', 'iE']) { const a = spark.a[k]; a.clearUpdateRanges(); a.addUpdateRange(spark.from * 4, (spark.to - spark.from + 1) * 4); a.needsUpdate = true; } spark.from = spark.to = -1; }
+    if (spark.from >= 0) { for (const k of ['iO', 'iV', 'iK', 'iC', 'iE']) { const a = spark.a[k]; a.addUpdateRange(spark.from * 4, (spark.to - spark.from + 1) * 4); a.needsUpdate = true; } spark.from = spark.to = -1; }
     return active();
   }
   function light() { let b = null, p = 0; for (const e of flashes) { const s = strength(e); if (s > p) { p = s; b = e; } } return b && p > 0.01 ? { x: b.x, y: b.y, z: b.z, color: tone(b.color), power: p, walls: b.walls, reach: b.reach } : null; }
-  const active = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || whirls.some((w) => w.m.visible) || jets.length > 0 || !!vine || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
+  const active = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || whirls.some((w) => w.m.visible) || jets.length > 0 || !!vine || !!fount || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
   // everything that is there fades within ms (a tap ends a celebration)
   function calm(ms) {
     for (const id in films) for (const q of films[id].list) { const t = clock - q.born; if (q.life - t > ms) { q.a *= q.fadeOut ? 1 : 1; q.life = t + ms; q.fadeOut = Math.min(1, ms / q.life); } }
@@ -710,15 +752,15 @@ function ChacklateFx(THREE, o) {
     for (const p of pools) if (p.m.visible) { const t = clock - p.e.born; if (p.e.life - t > ms) { p.e.life = t + ms; p.e.dry = ms; } }
     for (const b of broke) { const t = clock - b.born; if (b.life - t > ms) { b.life = t + ms; b.gone = ms; } }
     for (const w of whirls) if (w.m.visible) { const t = clock - w.e.born; if (w.e.life - t > ms) { w.e.life = t + ms; w.e.fadeOut = ms; } }
-    for (const e of jets) { e.flow = Math.max(0, Math.min(e.flow, clock - e.born)); e.life = Math.min(e.life, clock - e.born + ms); } if (vine && vine.life - (clock - vine.born) > ms) { vine.life = clock - vine.born + ms; vine.fadeOut = ms; }
+    for (const e of jets) { e.flow = Math.max(0, Math.min(e.flow, clock - e.born)); e.life = Math.min(e.life, clock - e.born + ms); } if (vine && vine.life - (clock - vine.born) > ms) { vine.life = clock - vine.born + ms; vine.fadeOut = ms; } if (fount && fount.life - (clock - fount.born) > ms) { fount.life = clock - fount.born + ms; fount.sink = ms; }
     for (const f of flashes) { const t = clock - f.born; if (f.life - t > ms) { f.hold = 0; f.rise = Math.min(f.rise, t); f.fade = ms; f.life = f.rise + ms; } }
     for (const b of bolts) b.life = Math.min(b.life, clock - b.born + ms);
     if (spark.until - T > ms / 1000) { for (let i = 0; i < SPARKS; i++) { const born = spark.a.iO.getW(i), life = spark.a.iV.getW(i); if (born > T) spark.a.iO.setW(i, -1e6); else if (born + life - T > ms / 1000) spark.a.iV.setW(i, T - born + ms / 1000); } spark.from = 0; spark.to = SPARKS - 1; spark.until = T + ms / 1000; }
   }
   function clear() {
-    flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; for (const w of whirls) w.m.visible = false; jets.length = 0; if (jetM) jetM.visible = false; vine = null; if (vineM) vineM.visible = false; while (broke.length) broke[0].end();
+    flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; for (const w of whirls) w.m.visible = false; jets.length = 0; if (jetM) jetM.visible = false; vine = fount = null; if (vineM) vineM.visible = false; if (fountG) fountG.visible = fountC.visible = false; while (broke.length) broke[0].end();
     slowFor = 0; slowTo = rate = 1; spark.until = 0; spark.a.iO.array.fill(-1e6); spark.from = 0; spark.to = SPARKS - 1; spark.m.visible = false; boltM.visible = false; fall.color.value.setRGB(0, 0, 0); winds.length = 0;
   }
-  return { THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, bit, bitKind, bolt, zig, trace, puddle, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
+  return { THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
 }
 if (typeof module !== 'undefined') module.exports = ChacklateFx;

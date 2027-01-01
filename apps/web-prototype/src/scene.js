@@ -1055,7 +1055,8 @@ function ChacklateScene(canvas, options) {
   const EL = typeof ChacklateElements !== 'undefined' ? ChacklateElements(THREE, {
     scene, camera, renderer, level: lvl, rich: hq, wake: () => requestRender(), reflect: REFLECT,
     // where things land: the board, or the table around it
-    floorY: (x, z) => (Math.abs(x) < 4.6 && Math.abs(z) < 4.6 ? 0 : TABLE_Y),
+    // the squares, the frame round them, the table
+    floorY: (x, z) => { const m = Math.max(Math.abs(x), Math.abs(z)); return m < 4.03 ? 0 : m < 5.09 ? 0.062 : TABLE_Y; },
     // the room's light, for smoke and dust: its lamp from above, and what comes from all round
     lights: () => ({ sun: filmSun.copy(key.color).multiplyScalar(key.intensity * 0.42), sky: filmSky.copy(hemi.color).multiplyScalar(0.16 + hemi.intensity * 0.3) }),
   }) : null;

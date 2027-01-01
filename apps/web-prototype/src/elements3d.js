@@ -381,10 +381,12 @@ function ChacklateElements(THREE, o) {
   };
 
   // ------------------------------------------------------------------ wins
-  const STORM_MS = 10000, STORMS = {}, blown = [];
+  const WINS = (typeof ChacklateWins !== 'undefined' ? ChacklateWins : require('./wins3d.js'))(X, { V, UP, pick, bell, cols, per, every, once, cloud, fling, shake, ember, burstOf, glitter, floorY: o.floorY || (() => 0), COCOA, GRAIN });
+  const STORM_MS = 10000, STORMS = WINS.storms, blown = [];
 
   // ------------------------------------------------------------------ driving it
-  const acts = [], shows = [], sizes = new WeakMap();
+  // captures run the kit at twice its pace (small things move fast), wins at its own
+  const acts = [], shows = [], sizes = new WeakMap(), BRISK = 2;
   const wants = (kind, form) => { const H = HITS[kind]; if (!H) return { films: [], cut: false }; return { films: H.films, cut: typeof H.cut === 'function' ? H.cut({ form }) : !!H.cut }; };
   // how tall the piece stands, from its own shape (once for each)
   function heightOf(obj) { let g = null; obj.traverse((m) => { if (!g && m.isMesh) g = m.geometry; }); if (!g) return 1; if (!sizes.has(g)) { obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(obj); sizes.set(g, (b.max.y - b.min.y) / (obj.scale.y || 1)); } return sizes.get(g); }
@@ -396,7 +398,7 @@ function ChacklateElements(THREE, o) {
     const H = HITS[kind]; if (!H || !q.obj) return null; const w = wants(kind, q.form);
     const a = Object.assign({ kind, acc: {}, fired: new Set(), t: 0, k: 0, P: 1, L: 2, life: 700, left: 1e4, dx: 0, dz: 1, el: {}, state: 0, v: { y: 0, yaw: 0, tilt: 0, bow: 0, squash: 0 }, m: { x: q.x, y: 0, z: q.z }, eye: V(0, 0, 1) }, q);
     a.H = heightOf(q.obj); a.pts = X.pointsOn(q.obj, 320); for (const f of w.films) X.film(f).want(); if (w.cut && a.key) X.prepare(a.key, q.obj);
-    acts.push(a); o.wake();
+    acts.push(a); X.pace = BRISK; o.wake();
     return {
       pose: a.v, get gone() { return !!a.gone; },
       run(left) { a.left = left; },
@@ -424,9 +426,11 @@ function ChacklateElements(THREE, o) {
     // a win: the storm of the family, centred on the winner's king (x, z); colors, form as for a capture
     storm(kind, x, z, opt) {
       for (const e of shows) e.calm = 1; const S = STORMS[kind]; if (!S) return null;
-      const e = Object.assign({ kind, S, x: x || 0, z: z || 0, t: 0, acc: {}, fired: new Set(), el: {} }, opt || {}); for (const f of S.films || []) X.film(f).want(); shows.push(e); if (S.start) S.start(e); o.wake();
+      const e = Object.assign({ kind, S, x: x || 0, z: z || 0, kx: -(x || 0), kz: -(z || 0), top: 1.7, men: [], t: 0, lastLit: -1e9, back: Math.atan2(-camera.position.x, -camera.position.z), acc: {}, fired: new Set(), el: {} }, opt || {}); for (const f of S.films || []) X.film(f).want(); shows.push(e); X.pace = 1; if (S.start) S.start(e); o.wake();
       return e;
     },
+    // The blow that fells the beaten king: q { obj, x, z, H, dx, dz, colors, form, el }.
+    smite: WINS.smite,
     // Calms a storm early (a tap on the table): nothing new is made and what is there fades within half a second.
     calm() { if (!shows.length) return false; for (const e of shows) e.calm = 1; X.calm(500); return true; },
     // Everything gone at once (a new game, the home screen).

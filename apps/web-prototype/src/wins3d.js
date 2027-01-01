@@ -10,8 +10,9 @@
 // (x, z), the beaten one (kx, kz), the pieces standing on the board (men: { x, z, h, own }), colours and
 // form as for a capture, t in ms, and `back`, which way is straight behind the board for the eye.
 function ChacklateWins(X, h) {
-  const { THREE, TAU, rnd, clamp01, lerp, smooth, tone } = X, { V, UP, pick, bell, cols, per, every, once, cloud, fling, shake, ember, burstOf, glitter, camera, floorY, COCOA, GRAIN, GOLD, ROSE, LOTUS } = h;
-  const TABLE = floorY(20, 20), RIM = 4.42, W = {}, ease = (k) => smooth(0, 1, k);
+  const { THREE, TAU, rnd, clamp01, lerp, smooth, tone } = X, { V, UP, pick, bell, cols, per, every, once, cloud, fling, shake, ember, burstOf, glitter, floorY, COCOA, GRAIN } = h;
+  const GOLD = ['#ffd98a', '#e8b65c', '#fff0c4', '#c98f35'];
+  const TABLE = floorY(20, 20), RIM = 4.56, LIP = 0.064, OFF = 5.55, W = {}, ease = (k) => smooth(0, 1, k);
   const wrap = (s) => ((s % 1) + 1) % 1, qOf = (ax, a) => new THREE.Quaternion().setFromAxisAngle(ax, a), XX = V(1, 0, 0);
   // places: round the edge of the board (s from 0 to 1; r: how far out), and behind it (a: how far to the side, in radians)
   const rim = (s, r) => { s = wrap(s) * 4; const i = Math.floor(s), f = ((s - i) * 2 - 1) * r; return i === 0 ? [f, r] : i === 1 ? [r, -f] : i === 2 ? [-f, -r] : [-r, f]; };
@@ -20,41 +21,46 @@ function ChacklateWins(X, h) {
   const behind = (e, a, r) => [Math.sin(e.back + a) * r, Math.cos(e.back + a) * r], depth = (e, x, z) => x * Math.sin(e.back) + z * Math.cos(e.back);
   // a bright flash; one that comes too soon after another swells up softly instead
   const lit = (e, f) => { if (e.t - e.lastLit < 520) return X.flash(Object.assign({}, f, { rise: Math.max(170, f.rise || 0), power: f.power * 0.5 })); e.lastLit = e.t; return X.flash(f); };
-  // every second man of the winner's, for light that jumps from one to the next
+  // a ring of light that runs out over the board and on over the table
+  const halo = (x, z, r, q) => { for (const y of [LIP, TABLE]) X.trace('ring', Object.assign({ x, z, y, r, life: 1100, grow: 1000, fadeIn: 30, fadeOut: 560, a: 0.6 }, q)); };
+  // the winner's men, for light that jumps from one to the next
   const own = (e) => e.men.filter((m) => m.own);
 
   // ------------------------------------------------------------------ Fire Storm
   // Fire runs round the edge of the board both ways from the fallen king, the corners blow up as it passes, two whirls of
   // fire rise at the sides and walk in behind the board until they burst, and it rains embers.
   const RUN = 2200;
-  function fireball(e, x, y, z, s) {
+  function fireball(e, x, y, z, s, calm) {
     for (const [k, d, dx] of [[1, 0, 0], [0.7, 60, 0.32]]) X.play('fire', { x: x + dx * s, y, z, s: s * k, s1: s * k * 1.12, delay: d, pull: 0.5, tint: '#584a42', gain: 0.42, gain1: 0.26, er: 0.85, erFrom: 0.4, a: 0.92 });
-    X.sparks(64, { x, y: y + 0.5 * s, z, r: 0.25, speed: 6.4, low: 0.1, high: 1.4, life: 1.6, size: 0.034, colors: ['#ffb347', '#ff7a20', '#ffe0a0'], gain: 3, streak: 0.045 });
-    lit(e, { x: x * 0.85, y: y + 1.6, z: z * 0.85, color: '#ff9a4a', power: 42, rise: 30, hold: 60, fade: 720, flicker: 0.2, reach: 2, walls: 1.6 }); shake(0.035);
+    X.sparks(70, { x, y: y + 0.5 * s, z, r: 0.25, speed: 6.4, low: 0.1, high: 1.4, life: 1.6, size: 0.04, colors: ['#ffb347', '#ff7a20', '#ffe0a0'], gain: 3, streak: 0.045 });
+    if (!calm) { lit(e, { x: x * 0.85, y: y + 1.6, z: z * 0.85, color: '#ff9a4a', power: 42, rise: 30, hold: 60, fade: 720, flicker: 0.2, reach: 2, walls: 1.6 }); shake(0.035); }
   }
   W.fire = { films: ['fire', 'flame', 'burn', 'puff', 'wisp'],
     start(e) {
       e.s0 = rimOf(e.kx, e.kz); e.n = X.count(64); e.i = 0; e.w = [];
-      X.trace('seam', { r: 5, half: RIM, start: e.s0, grow: RUN, life: 8800, cool: 0.34, c0: '#120806', c1: '#ff6416', fadeIn: 20, fadeOut: 1800 });
-      X.flash({ x: 0, y: 3, z: 0, color: '#ff8436', power: 12, rise: 1600, hold: 4300, fade: 2400, flicker: 0.35, reach: 3 });
+      X.trace('seam', { r: 5.2, half: RIM, y: LIP, start: e.s0, grow: RUN, life: 9700, cool: 0.3, c0: '#120806', c1: '#ff6416', fadeIn: 20, fadeOut: 1500 });
+      X.flash({ x: 0, y: 3, z: 0, color: '#ff8436', power: 12, rise: 1600, hold: 5300, fade: 2400, flicker: 0.35, reach: 3 });
     },
     run(e, t, dt) {
       const q = clamp01(t / RUN);
       while (e.i < e.n && (e.i + 0.5) / e.n <= q) {
-        const i = e.i++, s = e.s0 + (i % 2 ? 0.5 : -0.5) * (i + 0.5) / e.n, [x, z] = rim(s, RIM), front = depth(e, x, z) < -2, b0 = rnd(0.34, 0.62) * (front ? 0.6 : 1), f0 = rnd(0, TAU), life = 7300 + rnd(-700, 700) - t;
-        const burn = (kind, b, gain, k) => X.play(kind, { x: x * k, y: -0.03, z: z * k, s: 0.01, life, fadeIn: 0.02, fadeOut: 0.16, up: 1, gain, pull: 0.12, er: 0.7, erFrom: 0.8, a: 0.92, follow(p, k2, ms) { p.s = p.s1 = b * smooth(0, 420, ms) * (1 + 0.14 * Math.sin(ms / 170 + f0)) * (1 - 0.55 * smooth(0.78, 1, k2)); } });
+        const i = e.i++, s = e.s0 + (i % 2 ? 0.5 : -0.5) * (i + 0.5) / e.n, [x, z] = rim(s, RIM), front = depth(e, x, z) < -2, b0 = rnd(0.5, 0.95) * (front ? 0.5 : 1), f0 = rnd(0, TAU), life = 8500 + rnd(-900, 700) - t;
+        const burn = (kind, b, gain, k) => X.play(kind, { x: x * k, y: LIP - 0.03, z: z * k, s: 0.01, life, fadeIn: 0.02, fadeOut: 0.18, up: 1, gain, pull: 0.12, er: 0.7, erFrom: 0.8, a: 0.92, follow(p, k2, ms) { const u = Math.exp(-Math.pow((e.t - 6300) / 420, 2)); p.s = p.s1 = b * smooth(0, 420, ms) * (1 + 0.14 * Math.sin(ms / 170 + f0) + 0.5 * u) * (1 - 0.55 * smooth(0.8, 1, k2)); } });
         burn('flame', b0, 0.5, 1); if (i % 4 === 0 && !front) burn('burn', b0 * 1.3, 0.42, 1.02);
-        X.sparks(4, { x, y: 0.1, z, speed: 2.4, low: 0.5, high: 1.5, life: 0.9, size: 0.026, colors: ['#ffb347', '#ff7a20'], gain: 2.6 });
+        X.sparks(4, { x, y: 0.1, z, speed: 2.4, low: 0.5, high: 1.5, life: 0.9, size: 0.03, colors: ['#ffb347', '#ff7a20'], gain: 2.6 });
       }
-      for (let c = 0; c < 4; c++) once(e, 'c' + c, apart(c / 4, e.s0) * RUN, t, () => { const [x, z] = rim(c / 4, RIM + 0.4); fireball(e, x, TABLE, z, 0.66); });
-      once(e, 'whirls', 2300, t, () => { for (const sd of [-1, 1]) e.w.push(X.whirl({ h: 5.6, r0: 0.26, r1: 1.15, flare: 1.7, sway: 0.34, spin: 1.7, a: 0.9, twist: 5.5, c0: '#ffc060', c1: '#d83a08', hot: 2.4, life: 4200, fadeIn: 800, fadeOut: 500, follow(w, k) { const [x, z] = behind(e, sd * (1.8 - 1.25 * ease(k)), 6.2); w.x = x; w.z = z; } })); });
+      for (let c = 0; c < 4; c++) once(e, 'c' + c, apart(c / 4, e.s0) * RUN, t, () => { const [x, z] = rim(c / 4, OFF); fireball(e, x, TABLE, z, 0.66); });
+      once(e, 'whirls', 2300, t, () => { for (const sd of [-1, 1]) e.w.push(X.whirl({ h: 5.6, r0: 0.26, r1: 1.15, flare: 1.7, sway: 0.34, spin: 1.7, a: 0.9, twist: 5.5, c0: '#ffb850', c1: '#d03206', hot: 1.5, life: 4300, fadeIn: 800, fadeOut: 400, follow(w, k) { const [x, z] = behind(e, sd * (1.8 - 1.56 * ease(k)), 6.3); w.x = x; w.z = z; } })); });
       if (t > 2300 && t < 6300) for (const w of e.w) {
         if (every(e, 'f' + e.w.indexOf(w), 105, t)) { const g0 = rnd(0, TAU), s = rnd(0.34, 0.6); X.play('flame', { x: w.x, y: TABLE, z: w.z, s, s1: s * 0.7, life: 800, fadeIn: 0.2, fadeOut: 0.5, up: 0.8, gain: 0.5, pull: 0.3, er: 0.6, follow(p, k) { const r = 0.3 + 0.7 * k, g = g0 + 7 * k; p.x = w.x + Math.cos(g) * r; p.z = w.z + Math.sin(g) * r; p.y = TABLE + 2.6 * k; } }); }
-        for (let i = per(e, 'we', 60, dt); i > 0; i--) { const g = rnd(0, TAU), y = rnd(0.2, 4), r = 0.4 + y * 0.2; X.spark(w.x + Math.cos(g) * r, y, w.z + Math.sin(g) * r, -Math.sin(g) * 3.4, rnd(0.8, 2.6), Math.cos(g) * 3.4, rnd(0.5, 1.1), 0.032, pick(['#ffb347', '#ff7a20', '#ffe0a0']), { g: -0.3, drag: 0.7, streak: 0.04, gain: 2.6 }); }
+        for (let i = per(e, 'we', 60, dt); i > 0; i--) { const g = rnd(0, TAU), y = rnd(0.2, 4), r = 0.4 + y * 0.2; X.spark(w.x + Math.cos(g) * r, y, w.z + Math.sin(g) * r, -Math.sin(g) * 3.4, rnd(0.8, 2.6), Math.cos(g) * 3.4, rnd(0.5, 1.1), 0.036, pick(['#ffb347', '#ff7a20', '#ffe0a0']), { g: -0.3, drag: 0.7, streak: 0.04, gain: 2.6 }); }
       }
-      once(e, 'burst', 6250, t, () => { for (const w of e.w) { X.play('fire', { x: w.x, y: 0.6, z: w.z, s: 0.95, s1: 1.1, pull: 0.5, tint: '#54463e', gain: 0.44, gain1: 0.26, er: 0.85, erFrom: 0.35 }); for (let i = X.count(130); i > 0; i--) { const g = rnd(0, TAU), v = rnd(1, 5); X.spark(w.x, rnd(1, 4.5), w.z, Math.cos(g) * v, rnd(0.5, 5), Math.sin(g) * v, rnd(1.6, 3.6), rnd(0.02, 0.04), pick(['#ffb347', '#ff7a20', '#ffd890']), { g: 1.1, drag: 1.1, flutter: 0.2, streak: 0.012, twinkle: 0.6, gain: 2.8, white: 0.6 }); } } const [x, z] = behind(e, 0, 4); lit(e, { x, y: 3.4, z, color: '#ffa050', power: 50, rise: 40, hold: 120, fade: 1300, flicker: 0.2, reach: 3.4, walls: 2 }); shake(0.05); });
-      if (t < 7900) for (let i = per(e, 'em', 90, dt); i > 0; i--) { const [x, z] = rim(e.s0 + rnd(-0.5, 0.5) * q, RIM); ember(x, rnd(0.1, 0.7), z, 0.034, 2.6, 2.4); }
-      if (t > 6900 && t < 9000 && every(e, 'smoke', 170, t)) { const [x, z] = rim(rnd(0, 1), RIM); X.play('wisp', { x, y: 0, z, s: 0.5, s1: 0.95, life: 2500, a: 0.42, tint: '#544c46', up: 1, fadeIn: 0.25, fadeOut: 0.55, er: 0.5, pull: 0.2 }); }
+      // they meet behind the board and go up in one great ball of fire; embers rain on the table
+      once(e, 'burst', 6250, t, () => { const [x, z] = behind(e, 0, 6.3), L = [Math.cos(e.back), -Math.sin(e.back)]; fireball(e, x, 0.1, z, 1.3, true); for (const sd of [-1, 1]) { const u = sd * 1.9; X.play('fire', { x: x + L[0] * u, y: 0.5, z: z + L[1] * u, s: 0.85, s1: 1, delay: 70, pull: 0.5, tint: '#54463e', gain: 0.42, gain1: 0.26, er: 0.85, erFrom: 0.35 }); }
+        for (let i = X.count(330); i > 0; i--) { const g = rnd(0, TAU), v = rnd(1, 9); X.spark(x, rnd(1, 4), z, Math.cos(g) * v, rnd(1, 7), Math.sin(g) * v, rnd(1.6, 3.6), rnd(0.028, 0.055), pick(['#ffb347', '#ff7a20', '#ffd890']), { g: 1.7, drag: 0.9, flutter: 0.2, streak: 0.012, twinkle: 0.6, gain: 2.8, white: 0.6 }); }
+        lit(e, { x: x * 0.6, y: 3.4, z: z * 0.6, color: '#ffa050', power: 52, rise: 40, hold: 120, fade: 1400, flicker: 0.2, reach: 3.4, walls: 2 }); shake(0.06); });
+      if (t < 8300) for (let i = per(e, 'em', 90, dt); i > 0; i--) { const [x, z] = rim(e.s0 + rnd(-0.5, 0.5) * q, RIM); ember(x, rnd(0.1, 0.7), z, 0.04, 2.6, 2.4); }
+      if (t > 7900 && t < 9500 && every(e, 'smoke', 170, t)) { const [x, z] = rim(rnd(0, 1), RIM); X.play('wisp', { x, y: 0, z, s: 0.5, s1: 0.95, life: 2200, a: 0.42, tint: '#544c46', up: 1, fadeIn: 0.25, fadeOut: 0.55, er: 0.5, pull: 0.2 }); }
     },
   };
 
@@ -64,24 +70,25 @@ function ChacklateWins(X, h) {
   const BLUE = tone('#6f97ff');
   const over = (p, q, w, life, n) => { const b = X.bolt(p, q, { width: w, life, branches: n, rough: 0.24, color: BLUE, deep: 4 }); for (const l of b.lines) for (const v of l.p) v.y = floorY(v.x, v.z) + 0.03 + Math.abs(v.y - p.y) * 0.3; };
   function strike(e, x, y, z, w, flat) {
-    const top = V(x * 1.06 + rnd(-1.2, 1.2), 7, z * 1.06 + rnd(-1.2, 1.2)), foot = V(x, y, z); X.bolt(top, foot, { width: w, life: 470, branches: 8, rough: 0.17, color: BLUE, deep: 6 }); X.bolt(top.clone().add(V(rnd(-1, 1), 0, rnd(-1, 1))), foot, { width: w * 0.5, life: 340, branches: 3, rough: 0.2, color: BLUE, deep: 6 });
+    const top = V(x * 1.06 + rnd(-1.2, 1.2), 7, z * 1.06 + rnd(-1.2, 1.2)), foot = V(x, y, z); X.bolt(top, foot, { width: w, life: 620, branches: 9, rough: 0.17, color: BLUE, deep: 6 }); X.bolt(top.clone().add(V(rnd(-1, 1), 0, rnd(-1, 1))), foot, { width: w * 0.5, life: 430, branches: 4, rough: 0.2, color: BLUE, deep: 6 });
     lit(e, { x: x * 0.92, y: Math.max(1.6, y + 1.8), z: z * 0.92, color: '#aec6ff', power: 46, rise: 16, hold: 50, fade: 560, walls: 2, reach: 3.2 }); X.sparks(48, { x, y: y + 0.05, z, r: 0.08, speed: 5, low: 0, high: 1.3, life: 1, size: 0.028, colors: ['#cfe0ff', '#8fb0ff', '#ffffff'], gain: 3.4, streak: 0.04 }); shake(0.03);
     if (flat) { X.trace('star', { x, z, r: 1.1, life: 4800, heat: 1500, grow: 80, c0: '#0c0b10', c1: '#7fa4ff', fadeIn: 50, fadeOut: 1400 }); for (let i = 0; i < 5; i++) { const g = rnd(0, TAU), r = rnd(0.9, 2); over(V(x, y + 0.03, z), V(x + Math.cos(g) * r, y + 0.03, z + Math.sin(g) * r), 0.036, rnd(240, 420), 1); } }
   }
-  W.lightning = { films: ['mist', 'wisp'],
+  W.lightning = { films: ['puff', 'wisp'],
     start(e) {
-      const n = X.count(32); for (let i = 0; i < n; i++) { const a = lerp(-2, 2, (i + rnd(0, 1)) / n), r = rnd(6, 9.6), [x, z] = behind(e, a, r), s = rnd(0.7, 1.25), v = rnd(0.2, 0.55); X.play('mist', { x, y: rnd(3.5, 6.2), z, up: -1, s: s * 0.72, s1: s, life: 8500 + rnd(-600, 700), f0: rnd(2, 8), fps: 1.3, fadeIn: 0.14, fadeOut: 0.22, a: 0.85, tint: pick(['#464d62', '#566078', '#343a4b']), pull: 0.1, vx: Math.cos(e.back + a) * v, vz: -Math.sin(e.back + a) * v, drag: 0, rot: rnd(-0.4, 0.4), spin: rnd(-0.05, 0.05), er: 0.4 }); }
-      const [x, z] = rim(rimOf(e.kx, e.kz), 5.2), B = (a, r) => behind(e, a, r); e.plan = [[300, x, z], [1150, ...B(-0.8, 6.3)], [1750, ...B(0.75, 6.5)], [2700, ...B(-1.45, 6)], [3300, ...B(1.35, 6)], [4200, ...B(0.05, 6.1)]]; e.s0 = rimOf(e.kx, e.kz);
+      // heavy cloud: an upper bank, dark, and a lower one in front of it, torn and paler
+      const n = X.count(36); for (let i = 0; i < n; i++) { const low = i % 3 === 0, a = lerp(-1.75, 1.75, (i + rnd(0, 1)) / n), r = low ? rnd(6.4, 7.2) : rnd(7.2, 9), [x, z] = behind(e, a, r), s = low ? rnd(0.42, 0.66) : rnd(0.8, 1.2), v = rnd(0.12, 0.4); X.play('puff', { x, y: low ? rnd(3.5, 4.2) : rnd(4.5, 5.8), z, up: -1, s: s * 0.8, s1: s, life: 8700 + rnd(-600, 800), f0: rnd(18, 30), fps: 1.6, fadeIn: 0.13, fadeOut: 0.2, a: 0.96, tint: pick(low ? ['#8d96ad', '#a3abc0'] : ['#5c6479', '#6f788e', '#4b5265']), pull: 0.1, vx: Math.cos(e.back + a) * v, vz: -Math.sin(e.back + a) * v, drag: 0, rot: rnd(-0.5, 0.5), spin: rnd(-0.04, 0.04), er: 0.5, erFrom: 0.6 }); }
+      const [x, z] = rim(rimOf(e.kx, e.kz), OFF), B = (a, r) => behind(e, a, r); e.plan = [[300, x, z], [900, ...B(-0.75, 6.3)], [1450, ...B(0.7, 6.5)], [2050, ...B(-1.4, 6.1)], [2600, ...B(0.25, 6.2)], [3200, ...B(1.35, 6)], [3800, ...B(-0.35, 6.4)], [4400, ...B(0.95, 6.3)]]; e.s0 = rimOf(e.kx, e.kz);
     },
     run(e, t, dt) {
-      e.plan.forEach(([at, x, z], i) => once(e, 'b' + i, at, t, () => strike(e, x, TABLE, z, 0.13, true)));
+      e.plan.forEach(([at, x, z], i) => once(e, 'b' + i, at, t, () => strike(e, x, TABLE, z, 0.19, true)));
       // between the bolts it glows inside the cloud
       if (t < 7600 && every(e, 'glow', 640, t) && e.t - e.lastLit > 260) { const [x, z] = behind(e, rnd(-1.3, 1.3), rnd(6.5, 8)); X.flash({ x, y: rnd(4, 5.4), z, color: '#8fa8ff', power: 15, rise: 90, hold: 40, fade: 420, reach: 2.4, flicker: 0.5 }); }
       if (t < 7800) for (let i = per(e, 'rain', 210 * smooth(200, 1100, t), dt); i > 0; i--) { const [x, z] = [rnd(-9, 9), rnd(-9, 9)]; X.spark(x, 6.4, z, -0.8, -15, 0.3, 0.45, 0.0075, '#9fb6e6', { g: 0, drag: 0, streak: 0.045, gain: 0.85, white: 0 }); if (i % 2) X.spark(x * 0.8, floorY(x * 0.8, z * 0.8) + 0.02, z * 0.8, rnd(-0.6, 0.6), rnd(0.6, 1.4), rnd(-0.6, 0.6), 0.22, 0.012, '#b8cbf0', { gain: 0.9, white: 0, streak: 0.02 }); }
       // it runs along the edge of the board, both ways, to the winner's side
-      if (t > 4900 && t < 6250 && every(e, 'run', 36, t)) { const k = (t - 4900) / 1350 / 2; for (const sd of [-1, 1]) { const a = rim(e.s0 + sd * k, RIM), b = rim(e.s0 + sd * (k + 0.03), RIM), c = rim(e.s0 + sd * Math.max(0, k - 0.05), RIM); X.bolt(V(a[0], 0.08, a[1]), V(b[0], 0.08, b[1]), { width: 0.06, life: 260, branches: 1, rough: 0.3, color: BLUE, deep: 4 }); X.bolt(V(c[0], 0.08, c[1]), V(a[0], 0.08, a[1]), { width: 0.04, life: 200, branches: 0, rough: 0.3, color: BLUE, deep: 4 }); X.sparks(5, { x: a[0], y: 0.1, z: a[1], speed: 3.4, low: 0.2, high: 1.4, life: 0.8, size: 0.026, colors: ['#cfe0ff', '#8fb0ff'], gain: 3.2 }); } if (every(e, 'runlit', 200, t)) { const a = rim(e.s0 + k, 3); X.flash({ x: a[0], y: 1.2, z: a[1], color: '#9db8ff', power: 11, rise: 90, fade: 260, reach: 2 }); } }
+      if (t > 4900 && t < 6250 && every(e, 'run', 36, t)) { const k = (t - 4900) / 1350 / 2; for (const sd of [-1, 1]) { const a = rim(e.s0 + sd * k, RIM), b = rim(e.s0 + sd * (k + 0.03), RIM), c = rim(e.s0 + sd * Math.max(0, k - 0.05), RIM); X.bolt(V(a[0], 0.12, a[1]), V(b[0], 0.12, b[1]), { width: 0.09, life: 260, branches: 1, rough: 0.3, color: BLUE, deep: 4 }); X.bolt(V(c[0], 0.12, c[1]), V(a[0], 0.12, a[1]), { width: 0.06, life: 200, branches: 0, rough: 0.3, color: BLUE, deep: 4 }); X.sparks(5, { x: a[0], y: 0.1, z: a[1], speed: 3.4, low: 0.2, high: 1.4, life: 0.8, size: 0.026, colors: ['#cfe0ff', '#8fb0ff'], gain: 3.2 }); } if (every(e, 'runlit', 200, t)) { const a = rim(e.s0 + k, 3); X.flash({ x: a[0], y: 1.2, z: a[1], color: '#9db8ff', power: 11, rise: 90, fade: 260, reach: 2 }); } }
       // the king draws it down
-      const top = V(e.x, e.top, e.z); once(e, 'king', 6500, t, () => { strike(e, e.x, e.top, e.z, 0.17); for (let i = 0; i < 2; i++) X.bolt(V(e.x + rnd(-3, 3), 7, e.z + rnd(-3, 3)), top, { width: 0.07, life: 420, branches: 5, rough: 0.18, color: BLUE, deep: 6 }); X.trace('ring', { x: e.x, z: e.z, r: 4.4, life: 900, grow: 840, c0: '#7fa4ff', fadeIn: 20, fadeOut: 420, a: 0.8 }); X.trace('glow', { x: e.x, z: e.z, r: 2, life: 2600, c0: '#6f97ff', grow: 120, fadeOut: 2000, a: 0.7 }); e.near = own(e).sort((p, q) => Math.hypot(p.x - e.x, p.z - e.z) - Math.hypot(q.x - e.x, q.z - e.z)).slice(0, 12); });
+      const top = V(e.x, e.top, e.z); once(e, 'king', 6500, t, () => { strike(e, e.x, e.top, e.z, 0.24); for (let i = 0; i < 2; i++) X.bolt(V(e.x + rnd(-3, 3), 7, e.z + rnd(-3, 3)), top, { width: 0.07, life: 420, branches: 5, rough: 0.18, color: BLUE, deep: 6 }); halo(e.x, e.z, 4.6, { life: 900, grow: 840, c0: '#7fa4ff', fadeIn: 20, fadeOut: 420, a: 0.8 }); X.trace('glow', { x: e.x, z: e.z, r: 2, life: 2600, c0: '#6f97ff', grow: 120, fadeOut: 2000, a: 0.7 }); e.near = own(e).sort((p, q) => Math.hypot(p.x - e.x, p.z - e.z) - Math.hypot(q.x - e.x, q.z - e.z)).slice(0, 12); });
       (e.near || []).forEach((m, i) => once(e, 'm' + i, 6640 + i * 85, t, () => { const p = V(m.x, m.h, m.z); X.bolt(top, p, { width: 0.05, life: 300, branches: 1, rough: 0.22, color: BLUE, deep: 5 }); X.sparks(12, { x: p.x, y: p.y, z: p.z, speed: 2.4, life: 0.8, size: 0.024, colors: ['#cfe0ff', '#8fb0ff'], gain: 3.2 }); }));
       if (t > 6600 && t < 8800 && every(e, 'elmo', 60, t)) { const m = Math.random() < 0.4 || !e.near.length ? { x: e.x, z: e.z, h: e.top } : pick(e.near), g = rnd(0, TAU), p = V(m.x, m.h * 0.98, m.z); X.bolt(p, V(m.x + Math.cos(g) * 0.3, m.h * rnd(0.3, 1.2), m.z + Math.sin(g) * 0.3), { width: 0.02, life: 130, branches: 0, rough: 0.34, color: BLUE, deep: 4 }); X.spark(p.x, p.y, p.z, 0, 0, 0, 0.12, 0.13, '#9db8ff', { g: 0, streak: 0, gain: 2.2, white: 0.6 }); }
     },
@@ -92,23 +99,24 @@ function ChacklateWins(X, h) {
   // and burst, and the board is covered in blossom.
   W.petals = { films: [],
     start(e) {
-      const c = e.c = cols(e, ['#ff9fb8', '#ffc4d4', '#ffe4ec', '#e86a8a']); e.P2 = 5300; e.P3 = 7000;
+      const c = e.c = cols(e, ['#ff9fb8', '#ffc4d4', '#ffe4ec', '#e86a8a']); e.P2 = 4700; e.P3 = 6300; e.dt = 0.016;
       e.wind = (b) => {
-        if (b.tag !== e) return; const t = e.t; if (t > e.P3) return; const g = smooth(e.P2, e.P3 - 300, t), cx = e.x * g, cz = e.z * g, x = b.x - cx, z = b.z - cz, r = Math.hypot(x, z) + 1e-3, R = lerp(4.7 + 1.3 * Math.sin(b.seed), 0.55 + 0.35 * b.y, g), s = lerp(4.6, 6.4, g), yt = lerp(1.3 + 1.5 * (0.5 + 0.5 * Math.sin(b.seed * 3 + t / 900)), 1 + 3.4 * ((b.seed * 7) % 1), g), k = -(r - R) * 1.5;
-        b.wx += -z / r * s + x / r * k; b.wz += x / r * s + z / r * k; b.wy += (yt - b.y) * 1.3 + 0.74;
+        if (b.tag !== e) return; const t = e.t; if (t > e.P3) return; const g = smooth(e.P2, e.P3 - 300, t), cx = e.x * g, cz = e.z * g, x = b.x - cx, z = b.z - cz, r = Math.hypot(x, z) + 1e-3, j = Math.floor(b.seed * 3 / TAU) % 3, u = (b.seed * 7) % 1, v = (b.seed * 13) % 1, ph = Math.atan2(z, x) + j * TAU / 3 - t / 1500;
+        const R = lerp(5.2 + 0.9 * Math.sin(ph + 1) + 0.9 * (u - 0.5), 0.35 + 0.3 * b.y + 0.3 * u, g), s = lerp(5, 7.4, g), yt = lerp(1.55 + 1.2 * Math.sin(ph) + 0.8 * (v - 0.5), 0.6 + 3.6 * v, g), k = (R - r) * lerp(2.4, 6, g), c = 1 - Math.exp(-e.dt * lerp(3.5, 16, g));
+        b.vx += (-z / r * s + x / r * k - b.vx) * c; b.vz += (x / r * s + z / r * k - b.vz) * c; b.vy += ((yt - b.y) * 2.2 + 0.74 - b.vy) * c; b.rest = false;
       };
       X.flash({ x: 0, y: 4, z: 0, color: c[1] || c[0], power: 7, rise: 1400, hold: 5200, fade: 2200, reach: 2 }); for (let i = X.count(50); i > 0; i--) petal(e, e.kx + rnd(-0.4, 0.4), rnd(0.2, 1.4), e.kz + rnd(-0.4, 0.4), rnd(-1.5, 1.5), rnd(1, 3.4), rnd(-1.5, 1.5));
     },
     run(e, t, dt) {
-      if (t < 4700) for (let i = per(e, 'p', 96, dt); i > 0; i--) { const sd = Math.random() < 0.5 ? -1 : 1, [x, z] = behind(e, sd * rnd(0.7, 1.7), rnd(7, 9)); petal(e, x, rnd(0.6, 4.2), z, -z * 0.5, rnd(-0.5, 1), x * 0.5); }
+      e.dt = dt; if (t < 4300) for (let i = per(e, 'p', 165, dt); i > 0; i--) { const sd = Math.random() < 0.5 ? -1 : 1, [x, z] = behind(e, sd * rnd(0.7, 1.7), rnd(7, 9)); petal(e, x, rnd(0.6, 4.2), z, -z * 0.5, rnd(-0.5, 1), x * 0.5); }
       if (t < 7000) for (let i = per(e, 'g', 40, dt); i > 0; i--) { const g = rnd(0, TAU), r = rnd(3, 6.5); X.spark(Math.cos(g) * r, rnd(0.3, 4), Math.sin(g) * r, -Math.sin(g) * 2.6, rnd(-0.2, 0.6), Math.cos(g) * 2.6, rnd(0.9, 1.8), 0.026, '#fff2e4', { g: -0.1, drag: 0.4, flutter: 0.1, streak: 0, twinkle: 1.2, gain: 1.9 }); }
       once(e, 'burst', e.P3, t, () => {
         for (const b of X.bits('petal')) if (b.tag === e) { const x = b.x - e.x, z = b.z - e.z, g = Math.atan2(z, x) + rnd(-0.5, 0.5), v = rnd(2.5, 9); b.vx = Math.cos(g) * v; b.vz = Math.sin(g) * v; b.vy = rnd(1, 6); b.rest = false; }
-        X.sparks(120, { x: e.x, y: 3, z: e.z, ball: true, speed: 5.5, life: 2, g: 1.6, drag: 1.7, size: 0.032, streak: 0.02, twinkle: 1, gain: 2.6, colors: ['#fff6f0', e.c[1] || e.c[0], e.c[0]] }); lit(e, { x: e.x, y: 3, z: e.z, color: '#ffd8e0', power: 26, rise: 50, hold: 120, fade: 1500, reach: 2.6, walls: 1.5 }); X.trace('ring', { x: e.x, z: e.z, r: 4.6, life: 1300, grow: 1200, c0: e.c[0], fadeIn: 30, fadeOut: 600, a: 0.6 });
+        X.sparks(120, { x: e.x, y: 3, z: e.z, ball: true, speed: 5.5, life: 2, g: 1.6, drag: 1.7, size: 0.032, streak: 0.02, twinkle: 1, gain: 2.6, colors: ['#fff6f0', e.c[1] || e.c[0], e.c[0]] }); lit(e, { x: e.x, y: 3, z: e.z, color: '#ffd8e0', power: 26, rise: 50, hold: 120, fade: 1500, reach: 2.6, walls: 1.5 }); halo(e.x, e.z, 4.8, { life: 1300, grow: 1200, c0: e.c[0], fadeOut: 600 });
       });
     },
   };
-  function petal(e, x, y, z, vx, vy, vz) { const s = rnd(0.10, 0.17); return X.bit('petal', { x, y, z, vx, vy, vz, s: [s, s * rnd(1.15, 1.4), s], way: 'flutter', color: pick(e.c), shade: rnd(0.9, 1.1), spin: rnd(3, 9), life: Math.max(1600, 9900 - e.t + rnd(-900, 500)), gone: 800, tag: e }); }
+  function petal(e, x, y, z, vx, vy, vz) { const s = rnd(0.14, 0.25); return X.bit('petal', { x, y, z, vx, vy, vz, s: [s, s * rnd(1.15, 1.4), s], way: 'flutter', color: pick(e.c), shade: rnd(0.9, 1.1), spin: rnd(3, 9), life: Math.max(1600, 9900 - e.t + rnd(-900, 500)), gone: 800, tag: e }); }
 
   // ------------------------------------------------------------------ Stone Whirlwind
   // Stones whirl up round the table and build a colonnade behind the board, drum on drum; fires are lit on top of it, and it
@@ -120,9 +128,9 @@ function ChacklateWins(X, h) {
       const whole = 8100, tint = () => tone(light).clone().lerp(tone(dark), rnd(0, 0.35)), q1 = new THREE.Quaternion();
       // one block: it goes round with the whirl until its time comes, flies to its place and drops onto it
       const block = (kind, x, y, z, s, turn, land, fall) => {
-        const g0 = rnd(0, TAU), y0 = rnd(0.7, 3), sp = rnd(1.5, 2), rr = rnd(6, 7), ph = rnd(0, TAU), ax = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), up = qOf(UP, turn), from = V(0, 0, 0), at = V(0, 0, 0), go = land - 760, orbit = (ms, v) => { const g = g0 + ms / 1000 * sp, k = smooth(0, 800, ms); return v.set(Math.sin(g) * rr, lerp(TABLE - 0.6, y0 + 0.5 * Math.sin(ms / 420 + ph), k), Math.cos(g) * rr); };
-        const b = X.bit(kind, { way: 'stay', s, color: tint(), life: fall, gone: 130, grow: 300, pose(b2, ms) {
-          if (ms < go) { orbit(ms, at); b2.q.setFromAxisAngle(ax, ms / 1000 * 2.4); } else if (ms < land) { const k = (ms - go) / (land - go), f = Math.min(1, k / 0.82); orbit(go, from); at.lerpVectors(from, V(x, y + 0.55, z), ease(f)); at.y += 0.9 * bell(f) ; if (k > 0.82) at.y = y + 0.55 * (1 - Math.pow((k - 0.82) / 0.18, 2)); b2.q.setFromAxisAngle(ax, go / 1000 * 2.4).slerp(up, ease(f)); } else { at.set(x, y, z); b2.q.copy(up); if (!b2.down) { b2.down = true; thud(e, x, y - (kind === 'drum' ? s[1] / 2 : 0), z, s[0]); } }
+        const g0 = rnd(0, TAU), y0 = rnd(0.7, 3), sp = rnd(1.5, 2), rr = rnd(6, 7), ph = rnd(0, TAU), ax = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), up = qOf(UP, turn), from = V(0, 0, 0), at = V(0, 0, 0), go = land - (kind === 'lintel' ? 1100 : 760), rnd2 = rnd(-1, 1), far = kind === 'lintel', late = far ? go - 900 : 0, orbit = (ms, v) => { if (far) { const [fx, fz] = behind(e, rnd2 * 1.5, 13); return v.set(fx, lerp(-3, 2.4, smooth(late, go, ms)), fz); } const g = g0 + ms / 1000 * sp, k = smooth(0, 800, ms), near = smooth(0.1, 0.75, -Math.cos(g - e.back)); return v.set(Math.sin(g) * rr, lerp(TABLE - 0.6, lerp(y0 + 0.5 * Math.sin(ms / 420 + ph), TABLE + 0.3, near), k), Math.cos(g) * rr); };
+        const b = X.bit(kind, { way: 'stay', s, color: tint(), life: fall - late, delay: late, gone: 130, grow: 300, pose(b2, ms) {
+          ms += late; if (ms < go) { orbit(ms, at); b2.q.setFromAxisAngle(ax, ms / 1000 * 2.4); } else if (ms < land) { const k = (ms - go) / (land - go), f = Math.min(1, k / 0.82); orbit(go, from); at.lerpVectors(from, V(x, y + 0.55, z), ease(f)); at.y += 0.9 * bell(f) ; if (k > 0.82) at.y = y + 0.55 * (1 - Math.pow((k - 0.82) / 0.18, 2)); b2.q.setFromAxisAngle(ax, go / 1000 * 2.4).slerp(up, ease(f)); } else { at.set(x, y, z); b2.q.copy(up); if (!b2.down) { b2.down = true; thud(e, x, y - (kind === 'drum' ? s[1] / 2 : 0), z, s[0]); } }
           b2.x = at.x; b2.y = at.y; b2.z = at.z; } }); e.stones.push(b); return b;
       };
       P.forEach(([x, z], i) => { const ord = Math.round(Math.abs(i - mid) * 2) ? (mid - Math.abs(i - mid)) * 2 + (i > mid ? 1 : 0) : N - 1; for (let j = 0; j < D; j++) { const r = 0.36 - 0.012 * j; block('drum', x, TABLE + HD * (j + 0.5), z, [r, HD, r], rnd(0, TAU), 1250 + ord * 210 + j * 300, whole + 120 * (D - j) + 60 * i); } block('capital', x, TABLE + HD * D, z, [0.31, 0.33, 0.31], -Math.atan2(z, x), 1250 + ord * 210 + D * 300 + 60, whole + 30 * i); e.tops.push([x, TABLE + HD * D + 0.28, z]); });
@@ -174,7 +182,7 @@ function ChacklateWins(X, h) {
       e.s0 = rimOf(e.kx, e.kz); e.ice = []; e.fire = 6900; const n = X.count(64);
       X.trace('rime', { r: 4.62, life: 9700, grow: 3400, from: 0, to: 0.92, c0: '#ffffff', c1: '#9fd0f4', fadeIn: 200, fadeOut: 1700, a: 0.9 }); X.flash({ x: 0, y: 4, z: 0, color: '#a8d4ff', power: 9, rise: 1400, hold: 5200, fade: 1800, reach: 2.4 });
       for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, s = e.s0 + (i % 2 ? 0.5 : -0.5) * k, big = i % 3 === 0, r = big ? rnd(5.2, 5.9) : rnd(4.72, 5.3), [x, z] = rim(s, r), front = depth(e, x, z) < -2.5, hh = (big ? rnd(0.9, 1.9) : rnd(0.35, 0.8)) * (front ? 0.5 : 1), w = (big ? rnd(0.16, 0.27) : rnd(0.08, 0.15)), g = Math.atan2(z, x) + rnd(-0.6, 0.6), lean = rnd(0.05, 0.42); const b = X.bit('crystal', { x, y: TABLE - 0.02, z, s: [w, hh, w], way: 'stay', delay: 300 + 2500 * k, grow: 420, color: pick(ICY), life: e.fire + 900 * k - 300 - 2500 * k, gone: 40 }); b.q.copy(qOf(V(Math.sin(g), 0, -Math.cos(g)).normalize(), -lean)).multiply(qOf(UP, rnd(0, TAU))); e.ice.push(b); }
-      for (const sd of [-1, 1]) X.whirl({ y: TABLE, h: 5.6, r0: 0.5, r1: 1.7, flare: 1.4, sway: 0.4, spin: 1.1, a: 0.55, twist: 3.6, c0: '#ffffff', c1: '#a9c8e6', glow: 0.12, life: 6900, fadeIn: 1100, fadeOut: 1100, follow(w, k) { const [x, z] = behind(e, sd * (0.55 + 0.9 * (0.5 + 0.5 * Math.cos(k * 7 + sd))), 6.9); w.x = x; w.z = z; } });
+      for (const sd of [-1, 1]) X.whirl({ h: 5.6, r0: 0.5, r1: 1.7, flare: 1.4, sway: 0.4, spin: 1.1, a: 0.55, twist: 3.6, c0: '#ffffff', c1: '#a9c8e6', glow: 0.12, life: 6900, fadeIn: 1100, fadeOut: 1100, follow(w, k) { const [x, z] = behind(e, sd * (0.55 + 0.9 * (0.5 + 0.5 * Math.cos(k * 7 + sd))), 6.9); w.x = x; w.z = z; } });
     },
     run(e, t, dt) {
       const S = [Math.cos(e.back), -Math.sin(e.back)];
@@ -205,7 +213,7 @@ function ChacklateWins(X, h) {
       const c = cols(e, ['#ffcf62', '#ff5a7a', '#7ac8ff', '#8affb0']), T = ['peony', 'willow', 'double', 'ring', 'palm', 'crackle'], k = (i) => [c[i % c.length], c[(i + 1) % c.length], c[(i + 2) % c.length]]; e.c = c; e.shells = []; e.diwali = e.form === 'diwali';
       // [when, how far to the side, how far out, how high, which burst]
       e.plan = [[300, -0.5, 6.6, 4.0, 'peony'], [950, 0.55, 7, 4.4, 'willow'], [1650, -0.95, 7, 3.6, 'double'], [2250, 0.1, 7.2, 4.9, 'ring'], [2950, 0.95, 6.8, 3.7, 'palm'], [3650, -0.35, 7.2, 4.6, 'crackle'], [4300, 0.5, 7, 4.1, 'double'], [5000, -0.75, 7, 4.4, 'willow'], [5700, 0.2, 7.2, 4.2, 'peony'], [6400, -0.3, 7, 3.7, 'palm'], [6620, 0.75, 7, 4.5, 'peony'], [6900, -0.9, 7, 4.2, 'double'], [7150, 0.3, 7.2, 4.9, 'ring'], [7400, -0.1, 7, 4.3, 'willow']].map((p, i) => [...p, k(i)]);
-      if (e.diwali) for (let n = X.count(24), i = 0; i < n; i++) { const [x, z] = rim((i + 0.5) / n, 4.95), g = Math.atan2(z, x), at = apart((i + 0.5) / n, rimOf(e.kx, e.kz)) * 1900, f0 = rnd(0, TAU), s = 0.17; const b = X.bit('lamp', { way: 'stay', x, y: TABLE, z, s: [0.2, 0.2, 0.2], color: '#b4552a', shade: rnd(0.85, 1.1), life: 9500, gone: 500, grow: 260, delay: at }); b.q.copy(qOf(UP, -g)); const fx = x + Math.cos(g) * 0.26, fz = z + Math.sin(g) * 0.26; X.play('flame', { x: fx, y: TABLE + 0.09, z: fz, s: 0.01, life: 9100 - at, delay: at + 240, fadeIn: 0.02, fadeOut: 0.08, up: 1, gain: 0.6, pull: 0.1, er: 0.4, follow(p, k2, ms) { p.s = p.s1 = s * smooth(0, 260, ms) * (1 + 0.12 * Math.sin(ms / 140 + f0)); } }); X.trace && 0; }
+      if (e.diwali) for (let n = X.count(24), i = 0; i < n; i++) { const [x, z] = rim((i + 0.5) / n, 4.95), g = Math.atan2(z, x), at = apart((i + 0.5) / n, rimOf(e.kx, e.kz)) * 1900, f0 = rnd(0, TAU), s = 0.17; const b = X.bit('lamp', { way: 'stay', x, y: TABLE, z, s: [0.2, 0.2, 0.2], color: '#b4552a', shade: rnd(0.85, 1.1), life: 9500, gone: 500, grow: 260, delay: at }); b.q.copy(qOf(UP, -g)); const fx = x + Math.cos(g) * 0.26, fz = z + Math.sin(g) * 0.26; X.play('flame', { x: fx, y: TABLE + 0.09, z: fz, s: 0.01, life: 9100 - at, delay: at + 240, fadeIn: 0.02, fadeOut: 0.08, up: 1, gain: 0.6, pull: 0.1, er: 0.4, follow(p, k2, ms) { p.s = p.s1 = s * smooth(0, 260, ms) * (1 + 0.12 * Math.sin(ms / 140 + f0)); } });}
       X.flash({ x: 0, y: 2.4, z: 0, color: '#ffc07a', power: 7, rise: 1500, hold: 6000, fade: 1900, flicker: 0.2, reach: 2 });
     },
     run(e, t, dt) {
@@ -255,7 +263,7 @@ function ChacklateWins(X, h) {
         for (let c = 0; c < 4; c++) { const [x, z] = rim(c / 4, 4.1); X.trace('powder', { x, z, r: 1.7, life: 9800, c0: '#e0c08a', fadeIn: 3600, fadeOut: 1600, a: 0.9, delay: 300 * c }); } X.flash({ x: 0, y: 4, z: 0, color: '#ffd9a0', power: 7, rise: 1500, hold: 4600, fade: 1600, reach: 2.4 }); return;
       }
       X.trace('ink', { x: 0, z: 0, y: TABLE, r: 7.7, life: 7700, grow: 2300, from: 0.55, to: 0.98, close: 900, c0: '#04030a', c1: '#38278a', fadeIn: 300, fadeOut: 120 });
-      for (const sd of [-1, 1]) X.whirl({ y: TABLE, h: 5.8, r0: 0.24, r1: 1.25, flare: 2, sway: 0.5, spin: 1.5, a: 1.1, twist: 5, c0: '#5a44b8', c1: '#0a0716', glow: 0.1, life: 6600, fadeIn: 1200, fadeOut: 900, delay: 500, follow(w, k) { const [x, z] = behind(e, sd * (1.55 - 1.15 * ease(k)), 6.3); w.x = x; w.z = z; } });
+      for (const sd of [-1, 1]) X.whirl({ h: 5.8, r0: 0.24, r1: 1.25, flare: 2, sway: 0.5, spin: 1.5, a: 1.1, twist: 5, c0: '#5a44b8', c1: '#0a0716', glow: 0.1, life: 6600, fadeIn: 1200, fadeOut: 900, delay: 500, follow(w, k) { const [x, z] = behind(e, sd * (1.55 - 1.15 * ease(k)), 6.3); w.x = x; w.z = z; } });
       X.flash({ x: 0, y: 3.4, z: 0, color: '#8a74ff', power: 9, rise: 1400, hold: 4600, fade: 900, reach: 2.4 });
       // threads of ink that wind round the table
       const n = X.count(170); for (let i = 0; i < n; i++) { const th = i % 5, u = Math.floor(i / 5) / (n / 5), g0 = th / 5 * TAU, r = 5.6 + 0.35 * th, s = rnd(0.02, 0.055) * (1 - 0.5 * u), at = 500 + u * 1300; X.bit('drop', { s: [s, s, s], way: 'stay', delay: at, grow: 260, life: 7150 - at, gone: 60, color: pick(['#0a0812', '#1a1236', '#2c1f66']), pose(b, ms) { const T = (ms + at) / 1000, in2 = smooth(5.7, 7.05, T), g = g0 - u * 1.9 + T * 1.5 + 5 * in2 * in2, y = 0.5 + 1.5 * (0.5 + 0.5 * Math.sin(g * 2 + th)) + 0.2 * Math.sin(T * 5 + i), rr = r * (1 - in2); b.x = lerp(0, e.x, in2) + Math.sin(g) * rr; b.z = lerp(0, e.z, in2) + Math.cos(g) * rr; b.y = lerp(y, 3.3, in2); } }); }
