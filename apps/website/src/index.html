@@ -535,8 +535,9 @@
       // built straight away in the opening era's look, so no other room is built first
       var e0 = eraById[HERO];
       // smoothOrbit: the turning room is drawn on every display frame one level further down than in
-      // the game (phones start there), so the hero's slow turn doesn't step
-      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true }, tableHooks));
+      // the game (phones start there), so the hero's slow turn doesn't step. patience: a picture of the place
+      // stands in for the table until its finished room and pieces are there, for a quarter of a minute at most
+      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true, patience: 15000 }, tableHooks));
       if (!view) world.removeChild(cv);
     }
   } catch (err) { view = null; }
@@ -579,8 +580,9 @@
         for (var h = 0; h <= 0.9; h += 0.3) { var sq = squareAt(t.clientX, t.clientY, h); if (sq >= 0 && active.can(sq)) { e.preventDefault(); return; } }
       }, { passive: false });
     }
-    var shown = false;
-    var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); }, 350); } };
+    var shown = false, learnSec = $('learn');
+    learnSec.classList.add('waits');   // nothing to try or to zoom in a picture
+    var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); learnSec.classList.remove('waits'); }, 350); } };
     // the poster stays until the table's shaders are compiled and its first frame is drawn
     if (view.ready) view.ready().then(reveal); else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
     // the other places are got ready once the first one is on screen
@@ -589,6 +591,7 @@
       Rooky = window.ChackmateRooky ? window.ChackmateRooky(view, '@@FILM@@rooky.webp', { still: reduce }) : null; if (!Rooky) return;
       if (window.__SHOT) window.__rooky = Rooky;
       if (mode === 'hero' || mode === 'learn') { poseCoach(true); Rooky.show(true, true); }
+      rest();
       addEventListener('pointermove', function (e) { if (mode === 'learn' || mode === 'hero') Rooky.look(e.clientX, e.clientY); }, { passive: true });
     }, 0);
   }
@@ -604,32 +607,34 @@
     if (!view || cur === id) { cur = id; return; }
     cur = id;
     prepared[id] = true;
+    if (ahead) { ahead = null; clearTimeout(prepT); prepT = setTimeout(prepareNext, 2500); }
     view.setTheme({ board: e.board }, { set: e.set.id });
-    view.setRoom({ room: e.room.id });
+    view.setRoom({ room: e.room.id, wait: mode !== 'wonders' });   // a chosen world rather comes plain than late
     view.setBoard(startPieces(), null);
     view.setHighlights({});
   }
-  // Between scrolls, the places not yet seen are got ready one at a time: their textures
-  // painted and pieces sculpted, so choosing one later only has to put it on the table. Only
-  // while a solid section hides the table: each one holds the page up for a moment, which
-  // showed as the hero's turning room catching every second or two. Phones skip it: they have
-  // little memory to spare, and build a place when it is chosen.
-  var prepared = {}, prepT = 0, scrolledAt = 0, resting = false, hiding = false;
+  // The place the story comes to next is got ready, one place ahead and no more (the table keeps the files of
+  // two rooms). Its files are fetched as soon as the place before it is up. Unpacking them holds the page up for
+  // moments, which showed as the hero's turning room catching: that waits for a rest between scrolls, while a
+  // solid section hides the table. Of the worlds after the first, which the visitor may or may not choose, only
+  // the next one's files are fetched; and a phone builds no world before the visitor wants to play there.
+  var prepared = {}, ahead = null, prepT = 0, scrolledAt = 0, resting = false, hiding = false;
   var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), smallTouch = coarse && Math.min(screen.width, screen.height) < 600;
   function prepareNext() {
     clearTimeout(prepT);
-    if (!view || !view.prepare || smallTouch) return;
-    // the places the story comes to next first (the puzzles' salon, the first world), then the worlds
-    // after the one chosen
-    var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || JOURNEY), list = [D.home, eraById[JOURNEY]], next = null;
-    for (var k = 1; k <= ids.length; k++) list.push(D.eras[(at + k) % ids.length]);
-    for (var j = 0; j < list.length && !next; j++) if (!prepared[list[j].id]) next = list[j];
-    if (!next) return;
+    if (!view || !view.prepare) return;
+    if (!ahead) {
+      var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || JOURNEY), list = [D.home];
+      if (!smallTouch) for (var k = 0; k <= ids.length; k++) list.push(k ? D.eras[(at + k) % ids.length] : eraById[JOURNEY]);
+      ahead = list.filter(function (e) { return !prepared[e.id] && e.id !== cur; })[0];
+      if (!ahead) return;
+      prepared[ahead.id] = true;
+      view.prepare({ room: ahead.room.id, set: ahead.set.id }, true);
+    }
+    if (ahead !== D.home && ahead.id !== JOURNEY) return;
     var go = function () {
       if (!hiding || Date.now() - scrolledAt < 900 || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
-      prepared[next.id] = true;
-      view.prepare({ room: next.room.id, board: next.board, set: next.set.id });
-      prepT = setTimeout(prepareNext, 1200);
+      if (ahead) view.prepare({ room: ahead.room.id, board: ahead.board, set: ahead.set.id });
     };
     prepT = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else go(); }, 300);
   }
@@ -651,16 +656,16 @@
   // Rooky himself sits across the coach's table (src/rooky.js), as in the owner's mock-up. While he shows the
   // opening the camera stands low before the board, with him and the Taj Mahal over it; for the visitor's own
   // moves it comes up to their seat, and he leans in over the far side. Numbers: the board's squares.
-  // On a phone the chapter's card comes by first: he waits under it (`under`), and rises into the clear once it has gone.
+  // On a phone the chapter's card comes by first: the table waits under it (`under`), and rises into the clear once it has gone.
   var Rooky = null, seated = false, under = true, card1 = document.querySelector('.learn-copy');
   addEventListener('scroll', function () {
-    if (!view || seated || window.innerWidth > 760 || (mode !== 'learn' && mode !== 'hero')) return;
+    if (!view || window.innerWidth > 760 || (mode !== 'learn' && mode !== 'hero')) return;
     var low = card1.getBoundingClientRect().bottom > window.innerHeight * (under ? 0.26 : 0.34);
     if (low !== under) { under = low; poseCoach(reduce); }
   }, { passive: true });
   function coachTable(W, H, phone, rtl) {
     var s = rtl ? -1 : 1, near = { left: 10, right: 10 };
-    if (phone) return seated ? { ins: { top: H * 0.3, bottom: H * 0.5, left: 4, right: 4 }, focus: { pitch: 0.62, lookY: 1 }, rooky: { x: 0, top: 7.4, z: -8.8, h: 13, tilt: -0.2 } }
+    if (phone) return seated ? { ins: { top: H * (under ? 0.6 : 0.285), bottom: H * (under ? 0.1 : 0.395), left: 4, right: 4 }, focus: { pitch: 0.62, lookY: 1 }, rooky: { x: 0, top: 7.4, z: -8.8, h: 13, tilt: -0.2 } }
       : { ins: { top: H * (under ? 0.66 : 0.34), bottom: H * (under ? 0.12 : 0.5), left: 4, right: 4 }, frame: { horizon: H * (under ? 0.63 : 0.3), lens: 46 }, rooky: { x: 2, top: 10.8, z: -8.6, h: 14 } };
     near[rtl ? 'right' : 'left'] = W * 0.47;
     return seated ? { ins: Object.assign({ top: H * 0.43, bottom: 84 }, near), focus: { pitch: 0.5, lookY: 1.2 }, rooky: { x: 0.9 * s, top: 8.2, z: -8.7, h: 16, tilt: -0.18 } }
@@ -672,7 +677,7 @@
     view.setInsets(t.ins, instant);
     if (t.frame) view.setAttract(true, instant, t.frame); else view.setFocus(t.focus, instant);
     if (Rooky) Rooky.seat(t.rooky, instant);
-    world.classList.toggle('under', under && !seated && window.innerWidth <= 760);
+    world.classList.toggle('under', under && window.innerWidth <= 760);
     keepZoom();
   }
   function insetsFor(mode) {
@@ -984,6 +989,7 @@
       fresh();
       var next = function () {
         if (mine !== run || (view && mode !== 'learn')) return;
+        if (view && (!shown || hiding)) { timer = setTimeout(next, 300); return; }   // the table is not there yet, or out of sight
         if (step >= LESSON.length) { timer = setTimeout(invite, 1800); return; }
         var s = LESSON[step], m = moveOf(board.game.pos, LESSON_UCI[step]); step++;
         say(s[0], [s[4]]);
@@ -1033,11 +1039,12 @@
       };
     }
     tryBtn.addEventListener('click', function () {
+      under = false;   // the page brings the board out from under the chapter's card, see below
       invite();
       // on a phone the board has its own space under the card (the table shows through it, or the flat
       // board fills it): the button brings that space up to the top of the screen, the coach's line under it
       if (window.innerWidth <= 760) {
-        var gap = $('learn-flat').parentNode.getBoundingClientRect().top - insetsFor('learn').top;
+        var gap = $('learn-flat').parentNode.getBoundingClientRect().top - (view ? 72 : 92);
         if (Math.abs(gap) > 4) scrollTo({ top: scrollY + gap, behavior: reduce ? 'auto' : 'smooth' });
       }
     });
@@ -1539,7 +1546,11 @@
 
   // Which clear section is on screen decides what the table shows; when none is, it rests. It rests behind a
   // world's picture too, once it stands there.
-  function rest() { if (view) view.setPaused(!standing && (resting || (mode === 'wonders' && !!Film && !lifted))); }
+  function rest() {
+    if (!view) return;
+    var away = !standing && (resting || (mode === 'wonders' && !!Film && !lifted));
+    view.setPaused(away); if (Rooky) Rooky.rest(away);
+  }
   var seen = new Map();
   var clear = [].slice.call(document.querySelectorAll('[data-mode]'));
   var shownSec = null, heroSec = document.querySelector('.hero'), hid = true;
