@@ -45,17 +45,23 @@ const dir = path.join(__dirname, '../public/voice');
 const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
 const want = {};
 for (const j of lines.jobs()) (want[j.voice] = want[j.voice] || []).push(j.key);
+const packFiles = [];
 for (const v of V.voices) {
   const entry = index.voices[v.id];
   assert(entry, v.id + ' has a pack');
   assert.deepStrictEqual(index.keys[v.lang], want[v.id].slice().sort(), v.id + ' index matches the script');
   assert.strictEqual(entry.sizes.length, index.keys[v.lang].length, v.id + ' has a size for every clip');
   assert(entry.sizes.every((n) => n > 0), v.id + ' has no empty clips');
-  const size = fs.statSync(path.join(dir, v.id + '.mp3')).size;
+  // a pack over 25 MiB (Cloudflare Pages' limit) is cut into files of whole clips: voice/<id>.p1.mp3, .p2 ...
+  const files = entry.parts ? entry.parts.map((q) => q.url.replace(/^voice\//, '').replace(/\?.*$/, '')) : [v.id + '.mp3'];
+  if (entry.parts) assert.strictEqual(entry.parts.reduce((a, q) => a + q.n, 0), entry.sizes.length, v.id + ' parts hold every clip');
+  const size = files.reduce((a, f) => a + fs.statSync(path.join(dir, f)).size, 0);
+  for (const f of files) assert(fs.statSync(path.join(dir, f)).size <= 25 * 1024 * 1024, f + ' fits Cloudflare Pages');
   assert.strictEqual(entry.sizes.reduce((a, n) => a + n, 0), size, v.id + ' clip sizes add up to the pack');
+  packFiles.push(...files);
 }
 assert.deepStrictEqual(Object.keys(index.voices).sort(), V.voices.map((v) => v.id).sort(), 'no packs for voices that are gone');
-assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['index.json', 'samples.json'].concat(V.voices.map((v) => v.id + '.mp3')).sort(), 'nothing else in the voice folder');
+assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['index.json', 'samples.json'].concat(packFiles).sort(), 'nothing else in the voice folder');
 
 // Voices in the settings list carry what the picker groups them by, and mixed voices have names of their own.
 const names = new Set();

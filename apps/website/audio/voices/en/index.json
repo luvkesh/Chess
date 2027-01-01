@@ -4,7 +4,7 @@
   "voice": "af_sky",
   "speed": 1.04,
   "pitch": 5.5,
-  "text": "Hi! I'm Truffle. I only just learned how the pieces move. Let's have fun!"
+  "text": "Hi, I'm Truffle! I only just learned how the pieces move. Let's have fun!"
  },
  "friend-bramble": {
   "who": "bramble",
@@ -32,7 +32,7 @@
   "voice": "am_eric",
   "speed": 1.02,
   "pitch": 1.8,
-  "text": "Psst! I'm Rocco. I have a few tricks up my sleeve. Can you spot them?"
+  "text": "Psst. I'm Rocco. I've got a few tricks up my sleeve. Think you can spot them?"
  },
  "friend-ivy": {
   "who": "ivy",
@@ -46,28 +46,28 @@
   "voice": "bm_lewis",
   "speed": 0.94,
   "pitch": 0,
-  "text": "Caw! I'm Onyx. I calculate every move. Do you?"
+  "text": "I'm Onyx. I calculate every move. Do you?"
  },
  "friend-ember": {
   "who": "ember",
   "voice": "bm_george,am_fenrir",
   "speed": 0.86,
   "pitch": -3.2,
-  "text": "So, you dare to face Ember the Dragon? Let us play!"
+  "text": "So, you dare to face Ember the Dragon? Then let us play."
  },
  "world-egypt": {
   "who": "miu",
   "voice": "af_bella",
   "speed": 0.95,
   "pitch": 0,
-  "text": "You have learned well. Now play me! Win, and the Pharaoh's Treasure set is yours."
+  "text": "You've learned well. Now, play me. Win, and the Pharaoh's Treasure set is yours."
  },
  "world-greece": {
   "who": "sophie",
   "voice": "bf_isabella",
   "speed": 0.95,
   "pitch": 0,
-  "text": "Let us see if you are as wise as an owl. Win, and the Olympian Marble set is yours."
+  "text": "Let's see if you're as wise as an owl. Win, and the Olympian Marble set is yours."
  },
  "world-rome": {
   "who": "marcus",
@@ -95,14 +95,14 @@
   "voice": "bm_george,bm_fable",
   "speed": 0.95,
   "pitch": 0,
-  "text": "Benvenuto! Let us see what you can do with a queen. Win, and the Murano Glass set is yours."
+  "text": "Benvenuto! Let's see what you can do with a queen. Win, and the Murano Glass set is yours."
  },
  "world-paris": {
   "who": "gaston",
   "voice": "am_puck",
   "speed": 0.95,
   "pitch": 0,
-  "text": "Bonjour! In Paris every pawn dreams of becoming a queen. Win, and the Ruby & Pearl set is yours."
+  "text": "Bonjour! In Paris, every pawn dreams of becoming a queen. Win, and the Ruby and Pearl set is yours."
  },
  "world-russia": {
   "who": "mishka",
@@ -116,6 +116,6 @@
   "voice": "af_nova",
   "speed": 0.95,
   "pitch": 0,
-  "text": "Welcome to the top of the world! This is the final challenge. Win, and the Manhattan Deco set is yours."
+  "text": "Welcome to the top of the world. This is the final challenge. Win, and the Manhattan Deco set is yours."
  }
 }

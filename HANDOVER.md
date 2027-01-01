@@ -74,11 +74,11 @@ the website's voices as raw `audio/*/part-*.wasm` parts, and `build.py --preview
 which would pass 256 MB and so gives the sets that only the Collect showroom draws lighter textures;
 since the seventeen finished rooms that is not enough, and five of the largest (Winter Palace, Stonehenge,
 Rome, Midnight Library, Mohenjo-daro) show there as the game draws them without their pack). On
-Cloudflare Pages the limits are 20,000 files and 25 MiB a file, so files over 25 MiB are left out
-when deploying (the priya, dev and nicole voice MP3s). Those three are served instead from the R2
-bucket `chackmate-voices` at `https://voices.chacklate.com/voice/<id>-<hash>.mp3`: `encode.js`
-writes that URL into `voice/index.json` for any pack over 25 MiB, and `tools/voice/r2-upload.py`
-uploads it (R2 keys from the owner's Cloudflare account, never in the repo). The last game preview (18 Dec) holds the packs of the 20 web
+Cloudflare Pages the limits are 20,000 files and 25 MiB a file. Since 25 Dec `encode.js` cuts any
+voice pack over 25 MiB (priya, dev, nicole) into files of whole clips, `voice/<id>.p1.mp3`, `.p2` ...,
+listed as `parts` in `voice/index.json`, so every pack deploys with the site. (Before that those three
+were served from the R2 bucket `chackmate-voices` through `tools/voice/r2-upload.py`, which needed the
+owner's R2 keys after every re-recording; the script stays for that bucket.) The last game preview (18 Dec) holds the packs of the 20 web
 sets plus Royal Army (`india2`): the other `KEEP` packs did not fit in its 256 MB, so those sets
 show their coded pieces there only. The public site has no such limit and gets every pack.
 
@@ -360,8 +360,8 @@ and 6 MB to fetch (`test/looks.test.js`), and its board reads at 3 to 1 or bette
 (`tools/room/check.js`). The owner sees pictures of a room before it goes live. The website shows the
 same finished rooms (its Worlds chapter and the Collect showroom load the same packs), so a new one
 also needs its website pictures: `shoot.js <era>` for an era's room and `shoot.js items room.<id>.v1`,
-then `to-webp.py`, and for an era's room `shoot-worlds.js` and its landmark's place in the Worlds chapter
-(`LANDMARK` in `apps/website/src/index.html`), so the title never covers it.
+then `to-webp.py`, and for an era's room its film stills (`tools/film`, The film in the README there) and its
+landmark's place in the Worlds chapter (`LANDMARK` in `apps/website/src/index.html`), so the title never covers it.
 
 ## 8. Characters
 
@@ -371,7 +371,8 @@ panda, lion, rooster, bear, eagle (named Skye). Portraits are cut from the owner
 sheets (`tools/characters/from-refs.py` → `src/art/avatar-<animal>.webp`) and animated in WebGL
 by `src/live.js` (breathing, sway, blink, Rooky talks). The owner approved this ("looks great").
 Code-sculpted 3D characters were rejected (all looked the same, "old school and goofy", thin
-necks); do not go back to them. The full-body poses on the sheets are unused so far. The owner
+necks); do not go back to them. The website seats the sheets' full figures at its tables (`tools/cut-figure.py`
+there); the game does not use them so far. The owner
 wants characters "like AAA games", cute and modern, each with its own face, clearly distinct.
 
 ## 9. The website
@@ -388,8 +389,12 @@ A board picture draws its suite's king and knight and a place picture eight of i
 shoot `items pieces.<set>.v1,board.<board>.v1,room.<room>.v1` together (the suite is in
 `src/suites3d.js`), plus `shoot.js <era>` for an era set, then `tools/to-webp.py` and both builds.
 A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as the site shows it.
-The nine places' stills (`shoot-worlds.js`) follow their sets and boards too, and the starting set and
-board are also in `shoot.js salon,ranks` and `shoot-puzzles.js` (the README there lists every tool).
+The film stills (`tools/film`) follow their rooms, sets and boards too, and the starting set and board are
+also in `shoot.js salon,ranks`, `shoot-puzzles.js` and the details chapter's still (the README there lists every tool).
+On 1 Jan 2027 the owner asked for a site that is "a lot more attractive. Gotta have it types": since then every
+chapter opens on a place, in full view and before its cards. The first screen passes through nine ages in a ring of
+light, Rooky sits across the live board, the friend a visitor picks sits across the board in Paris, and the
+pictures are stills of the game's own rooms taken with a film camera (`tools/film`), never painted or generated ones.
 The playable tables zoom (the − / + pill, the wheel over the board, a pinch). The puzzle also has
 a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
 bar move into a layer over the table, which takes the whole screen, and move back on Esc.

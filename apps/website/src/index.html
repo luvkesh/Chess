@@ -24,7 +24,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div id="world" aria-hidden="true"><img class="poster" id="poster" src="@@IMG:mughal-hero@@" alt=""></div>
+<div id="world" aria-hidden="true"><img class="poster" id="poster" src="@@IMG:mughal-hero@@" alt=""><div class="film" id="w-film"><img alt=""></div></div>
 
 <header class="top" id="top"><div class="wrap">
   <a class="logo" href="#main" data-tip="Back to the top"><span class="crest"><img src="@@IMG:crest@@" alt="" width="36" height="36"></span><span>Chackmate</span></a>
@@ -48,26 +48,36 @@
   <a href="#pricing" data-tip="Pricing" aria-label="Pricing"><b data-no-i18n>VII</b></a>
 </nav>
 <main id="main">
-<section class="hero see" data-mode="hero" data-guide="hero">
+<section class="hero see" data-mode="hero" data-guide="hero"><div class="hero-pin">
+  <div class="film ages-view" id="ages" data-dir="@@FILM@@" data-first="mughal" aria-hidden="true"><picture><source media="(max-aspect-ratio: 1/1)" srcset="@@FILM@@age-mughal-tall.webp"><img src="@@FILM@@age-mughal-wide.webp" alt="" fetchpriority="high"></picture></div>
   <div class="inner">
     <span class="crest big"><img src="@@IMG:crest@@" alt="" width="122" height="122"></span>
     <p class="wordmark">Chackmate</p>
     <h1>Chess, <em>through the ages.</em></h1>
-    <span class="rule" aria-hidden="true"></span>
     <p class="lede">From the timeless game to today.</p>
     <ul class="feats">
-      <li><img class="ic3d" src="@@IMG:ic-coach@@" alt="" width="78" height="78"><span>AI Coach</span></li>
-      <li><img class="ic3d" src="@@IMG:ic-lessons@@" alt="" width="78" height="78"><span><b>@@N:lessons@@</b> Lessons</span></li>
-      <li><img class="ic3d" src="@@IMG:ic-online@@" alt="" width="78" height="78"><span>Play Online</span></li>
-      <li><img class="ic3d" src="@@IMG:ic-boards@@" alt="" width="78" height="78"><span><b>@@N:boards@@</b> Boards</span></li>
+      <li><img class="ic3d" src="@@IMG:ic-coach@@" alt="" width="104" height="104"><span>AI Coach</span></li>
+      <li><img class="ic3d" src="@@IMG:ic-lessons@@" alt="" width="104" height="104"><span><b>@@N:lessons@@</b> Lessons</span></li>
+      <li><img class="ic3d" src="@@IMG:ic-online@@" alt="" width="104" height="104"><span>Play Online</span></li>
+      <li><img class="ic3d" src="@@IMG:ic-boards@@" alt="" width="104" height="104"><span><b>@@N:boards@@</b> Boards</span></li>
     </ul>
     <div class="cta-row">
       <a class="btn gold big" href="@@PLAY@@" target="_top"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Play free</a>
     </div>
-    <div class="place glass" aria-live="polite"><span id="heroplace">Mughal India · <b>The Taj Mahal</b></span></div>
+    <div class="ages" id="ages-nav" role="group" aria-label="Travel through the ages">
+      <div class="ages-now glass">
+        <button type="button" class="ages-prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <p><!--AGE-NAMES--></p>
+        <button type="button" class="ages-next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="ages-line"><ol><!--AGE-BEADS--></ol><button type="button" class="ages-hold" aria-pressed="false" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="bars" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="arrow" d="M8 5.5v13l11-6.5z"/></svg></button></div>
+    </div>
   </div>
   <a class="begin" href="#learn"><span>Begin the story</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
-</section>
+</div></section>
+<script>/*FILM*/</script>
+<script>/*AGES*/</script>
+<script>/*ROOKY*/</script>
 
 <section id="learn" class="see play" data-mode="learn" data-guide="learn"><div class="wrap learn">
   <div>
@@ -77,7 +87,7 @@
       <p class="sub">After every move, @@COACH@@ tells you why it was played, in one short sentence, out loud. Watch him coach this game.</p>
       <span class="peek" aria-hidden="true"><img src="@@ART:coach@@" alt="" width="150" height="150"></span>
     </div>
-    <div class="coach-card glass hit"><span class="crest"><img src="@@ART:coach@@" alt="@@COACHFULL@@" width="72" height="72"></span><div><b><span class="cc-move" id="cmove">White: pawn to e4</span></b><p id="cline">Pawn to e4 grabs the centre and opens a road for your queen and bishop.</p></div></div>
+    <div class="coach-card glass hit"><span class="crest"><img src="@@ART:coach@@" alt="@@COACHFULL@@" width="72" height="72"></span><div><b><span class="cc-move" id="cmove">White: pawn to e4</span></b><div class="cc-says"><p id="cline">Pawn to e4 grabs the centre and opens a road for your queen and bishop.</p></div></div></div>
     <div class="l-btns hit"><button type="button" class="btn small gold" id="l-try">Try a move yourself</button><button type="button" class="btn small" id="l-again" hidden>Watch the opening again</button><span class="zoompair"><button type="button" class="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
     <ul class="ticks hit">
       <li class="glass"><img class="ic3d" src="@@IMG:ic-explain@@" alt="" width="74" height="74" loading="lazy"><span>Explains each move</span></li>
@@ -89,14 +99,13 @@
   <div><div class="pz-flat hit" id="learn-flat" hidden></div></div>
 </div></section>
 
-<section class="solid glow-amber" id="train" data-guide="train"><div class="wrap">
-  <div class="center reveal">
+<section class="solid" id="train" data-guide="train"><div class="vista" aria-hidden="true"><div><img src="@@FILM@@place-train.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></div></div><div class="wrap">
+  <div class="center opens reveal">
     <div class="chapter"><b data-no-i18n>II</b><span>Train your skills</span></div>
     <h2>Train every part of <em>your game.</em></h2>
     <p class="sub wide">Build a complete chess mindset, from openings to endgames, tactics to strategy.</p>
   </div>
   <div class="t360 reveal">
-    <span class="t360-sky" aria-hidden="true"></span>
     <svg class="t360-horizon" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="t360-hz" x1="0" x2="1"><stop offset="0" stop-color="#e89a40" stop-opacity="0"/><stop offset=".1" stop-color="#e89a40" stop-opacity=".55"/><stop offset=".3" stop-color="#ffcf78"/><stop offset=".5" stop-color="#ffe1a0"/><stop offset=".6" stop-color="#fff6de"/><stop offset=".72" stop-color="#ffd27e"/><stop offset=".9" stop-color="#e89a40" stop-opacity=".5"/><stop offset="1" stop-color="#e89a40" stop-opacity="0"/></linearGradient><radialGradient id="t360-fl"><stop offset="0" stop-color="#fffbef"/><stop offset=".45" stop-color="#ffdc96" stop-opacity=".75"/><stop offset="1" stop-color="#ffb050" stop-opacity="0"/></radialGradient></defs><path d="M0 6Q500 40 1000 6" fill="none" stroke="url(#t360-hz)" stroke-width="2" vector-effect="non-scaling-stroke"/><ellipse cx="600" cy="22.3" rx="90" ry="3" fill="url(#t360-fl)"/></svg>
     <div class="t360-mark">
       <span class="t360-face" aria-hidden="true">
@@ -177,13 +186,12 @@
   </div>
 </div></section>
 
-<section class="solid glow-amber" id="progress" data-guide="progress"><div class="wrap pg">
+<section class="solid" id="progress" data-guide="progress"><div class="vista" aria-hidden="true"><div><img src="@@FILM@@place-progress.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></div></div><div class="wrap pg">
   <div class="pg-copy reveal">
     <div class="chapter"><b data-no-i18n>III</b><span>Your progress</span></div>
     <h2>See yourself <em>get better.</em></h2>
     <p class="sub">Track your practice, build skills and watch your game grow over time.</p>
     <p class="pg-note"><i aria-hidden="true">*</i><span>Not a standard chess rating (e.g., FIDE, USCF, etc.)</span></p>
-    <img class="pg-knight" src="@@ART:fx-piece-n@@" alt="" width="300" height="300" loading="lazy">
   </div>
   <div class="dash2 lux reveal" id="dash">
     <span class="sample2" tabindex="0" data-tip="These charts are an example. In the game they are drawn from your own games, and stay on your device."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v6c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12v6c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3v-6"/></svg>Sample Data<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.1"/></svg></span>
@@ -221,23 +229,22 @@
   </div>
 </div></section>
 
-<section class="solid glow-amber" id="friends" data-guide="ages"><div class="wrap fr">
-  <div class="center reveal">
+<section class="solid" id="friends" data-guide="ages"><div class="vista seat"><div>
+  <div class="plate"><img src="@@FILM@@place-friends.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"><div class="fr-pose"><img id="fr-pose" src="" alt="" width="732" height="916"></div><img class="front" src="@@FILM@@place-friends-front.webp" alt="" width="1024" height="379" loading="lazy" decoding="async"></div>
+  <blockquote class="fr-says" id="fr-says" aria-live="polite"><p id="fr-line"></p><footer id="fr-plays"></footer></blockquote>
+</div></div><div class="wrap fr">
+  <div class="center opens reveal">
     <div class="chapter"><b data-no-i18n>IV</b><span>Friends to play</span></div>
     <h2>From first move <em>to full strength.</em></h2>
     <p class="sub wide ital">Eight unique companions, each with increasing difficulty, challenge and strength.</p>
   </div>
-  <div class="ladder2 reveal" aria-hidden="true"><span class="end"><img src="@@IMG:ic-lv-pawn@@" alt="" width="56" height="80" loading="lazy">Beginner</span><span class="track" id="fr-track"></span><span class="end"><img src="@@IMG:ic-lv-crown@@" alt="" width="106" height="80" loading="lazy">Full strength</span></div>
-  <p class="fr-note reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.1"/></svg><span>Ratings are game difficulty ranges (not official FIDE ratings).</span></p>
   <div class="mods fr-car reveal">
     <button type="button" class="strip-arrow" id="fprev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div class="mods-view" id="fr-view"><div class="mods-track" id="friend-row" role="tablist" aria-label="Friends to play"></div></div>
     <button type="button" class="strip-arrow" id="fnext" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
-  <div class="fr-stage reveal" aria-live="polite">
-    <div class="fr-pose"><img id="fr-pose" src="" alt="" width="430" height="460" loading="lazy"></div>
-    <blockquote class="fr-says" id="fr-says"><p id="fr-line"></p><footer id="fr-plays"></footer></blockquote>
-  </div>
+  <div class="ladder2 reveal" aria-hidden="true"><span class="end"><img src="@@IMG:ic-lv-pawn@@" alt="" width="56" height="80" loading="lazy">Beginner</span><span class="track" id="fr-track"></span><span class="end"><img src="@@IMG:ic-lv-crown@@" alt="" width="106" height="80" loading="lazy">Full strength</span></div>
+  <p class="fr-note reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.1"/></svg><span>Ratings are game difficulty ranges (not official FIDE ratings).</span></p>
 </div></section>
 
 <section id="worlds" class="see play" data-mode="wonders" data-guide="wonders">
@@ -257,6 +264,7 @@
         <div class="w-btns"><button type="button" class="btn small gold" id="w-play">Play a few moves here</button>
         <button type="button" class="btn small" id="w-look" hidden>Look around</button></div>
         <div class="w-era"><svg class="laurel" viewBox="0 -7 28 67" fill="currentColor" aria-hidden="true"><path d="M24.1,59.1 L22.1,57.3 L20.3,55.5 L18.6,53.6 L17.1,51.7 L15.7,49.7 L14.5,47.7 L13.4,45.6 L12.4,43.4 L11.6,41.2 L11.0,39.0 L10.5,36.7 L10.1,34.4 L9.9,32.0 L9.8,29.6 L9.9,27.1 L10.1,24.6 L10.4,22.0 L10.9,19.4 L11.5,16.8 L12.3,14.1 L13.2,11.4 L14.2,8.6 L15.4,5.7 L16.7,2.9 L17.3,3.1 L16.1,6.0 L15.0,8.9 L14.1,11.7 L13.3,14.4 L12.6,17.1 L12.1,19.7 L11.7,22.2 L11.5,24.7 L11.4,27.2 L11.4,29.5 L11.6,31.9 L11.9,34.1 L12.3,36.3 L12.9,38.5 L13.6,40.5 L14.4,42.6 L15.4,44.5 L16.5,46.5 L17.7,48.3 L19.1,50.1 L20.6,51.9 L22.3,53.6 L24.0,55.3 L25.9,56.9ZM18.3,51.2 Q12.2,54.3 6.4,50.6 Q12.5,47.4 18.3,51.2ZM14.0,44.2 Q7.5,45.8 2.9,41.0 Q9.3,39.4 14.0,44.2ZM14.0,44.2 Q12.9,39.4 16.5,36.3 Q17.6,41.0 14.0,44.2ZM11.4,36.4 Q5.0,36.5 1.8,31.0 Q8.1,30.9 11.4,36.4ZM11.4,36.4 Q11.4,31.8 15.5,29.6 Q15.5,34.3 11.4,36.4ZM10.6,28.0 Q4.6,26.7 2.7,20.9 Q8.7,22.2 10.6,28.0ZM10.6,28.0 Q11.6,23.7 15.9,22.5 Q14.9,26.8 10.6,28.0ZM11.6,18.9 Q6.2,16.7 5.5,10.9 Q10.9,13.1 11.6,18.9ZM11.6,18.9 Q13.3,15.0 17.6,14.7 Q15.9,18.6 11.6,18.9ZM14.2,9.8 Q9.4,7.0 9.5,1.4 Q14.3,4.3 14.2,9.8ZM14.2,9.8 Q16.3,6.4 20.4,6.6 Q18.3,10.1 14.2,9.8ZM17.0,3.0 Q16.3,-2.5 20.9,-5.6 Q21.6,-0.1 17.0,3.0Z"/></svg><div class="w-name"><span id="w-name"></span></div><svg class="laurel" viewBox="0 -7 28 67" fill="currentColor" aria-hidden="true"><path d="M24.1,59.1 L22.1,57.3 L20.3,55.5 L18.6,53.6 L17.1,51.7 L15.7,49.7 L14.5,47.7 L13.4,45.6 L12.4,43.4 L11.6,41.2 L11.0,39.0 L10.5,36.7 L10.1,34.4 L9.9,32.0 L9.8,29.6 L9.9,27.1 L10.1,24.6 L10.4,22.0 L10.9,19.4 L11.5,16.8 L12.3,14.1 L13.2,11.4 L14.2,8.6 L15.4,5.7 L16.7,2.9 L17.3,3.1 L16.1,6.0 L15.0,8.9 L14.1,11.7 L13.3,14.4 L12.6,17.1 L12.1,19.7 L11.7,22.2 L11.5,24.7 L11.4,27.2 L11.4,29.5 L11.6,31.9 L11.9,34.1 L12.3,36.3 L12.9,38.5 L13.6,40.5 L14.4,42.6 L15.4,44.5 L16.5,46.5 L17.7,48.3 L19.1,50.1 L20.6,51.9 L22.3,53.6 L24.0,55.3 L25.9,56.9ZM18.3,51.2 Q12.2,54.3 6.4,50.6 Q12.5,47.4 18.3,51.2ZM14.0,44.2 Q7.5,45.8 2.9,41.0 Q9.3,39.4 14.0,44.2ZM14.0,44.2 Q12.9,39.4 16.5,36.3 Q17.6,41.0 14.0,44.2ZM11.4,36.4 Q5.0,36.5 1.8,31.0 Q8.1,30.9 11.4,36.4ZM11.4,36.4 Q11.4,31.8 15.5,29.6 Q15.5,34.3 11.4,36.4ZM10.6,28.0 Q4.6,26.7 2.7,20.9 Q8.7,22.2 10.6,28.0ZM10.6,28.0 Q11.6,23.7 15.9,22.5 Q14.9,26.8 10.6,28.0ZM11.6,18.9 Q6.2,16.7 5.5,10.9 Q10.9,13.1 11.6,18.9ZM11.6,18.9 Q13.3,15.0 17.6,14.7 Q15.9,18.6 11.6,18.9ZM14.2,9.8 Q9.4,7.0 9.5,1.4 Q14.3,4.3 14.2,9.8ZM14.2,9.8 Q16.3,6.4 20.4,6.6 Q18.3,10.1 14.2,9.8ZM17.0,3.0 Q16.3,-2.5 20.9,-5.6 Q21.6,-0.1 17.0,3.0Z"/></svg></div>
+        <span class="w-year" id="w-year"></span>
         <span class="zoompair"><button type="button" class="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
       </div>
       <div class="mods w-car">
@@ -285,8 +293,9 @@
   </div>
 </section>
 
-<section class="solid glow-ruby" id="collect" data-guide="collect"><div class="wrap">
-  <div class="collect-head reveal">
+<section class="solid" id="collect" data-guide="collect">
+<div class="part"><div class="vista" aria-hidden="true"><div><img src="@@FILM@@place-collect.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></div></div><div class="wrap">
+  <div class="collect-head opens reveal">
     <div class="chapter"><b data-no-i18n>VI</b><span>Pieces, sets and more</span></div>
     <h2>Build Your Perfect <em>Chess Collection.</em></h2>
     <p class="sub">Discover unique chess sets, stunning boards and immersive places.</p>
@@ -315,8 +324,9 @@
     </div>
   </div>
 
-  <div class="details" data-guide="details">
-    <div class="minihead reveal"><h3>And the details</h3><span class="rule" aria-hidden="true"></span></div>
+</div></div>
+<div class="part details" data-guide="details"><div class="vista" aria-hidden="true"><div><img src="@@FILM@@place-details.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></div></div><div class="wrap">
+    <div class="minihead opens reveal"><h3>And the details</h3><span class="rule" aria-hidden="true"></span></div>
     <div class="fx reveal" id="fx">
       <div class="fx-tabs" role="tablist" aria-label="The details" aria-orientation="vertical">
         <button type="button" role="tab" id="fxt-capture" data-fx="capture" aria-controls="fx-panel" aria-selected="true" tabindex="0"><span class="fx-ic"><span><img src="@@IMG:ic-fx-capture@@" alt="" loading="lazy"></span></span><span class="fx-tl">Capture effects</span></button>
@@ -339,10 +349,9 @@
         <div class="fx-pips" id="fx-pips"><button type="button" aria-label="Demo 1 of 2"></button><button type="button" aria-label="Demo 2 of 2"></button></div>
       </div>
     </div>
-  </div>
-
-  <div class="earn" data-guide="earn">
-    <div class="center reveal"><h2 class="earn-h">Play. Earn. Unlock.</h2><p class="sub wide">Play your favourite games, earn rewards, and unlock more worlds.</p></div>
+</div></div>
+<div class="part earn" data-guide="earn"><div class="vista" aria-hidden="true"><div><img src="@@FILM@@place-rewards.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></div></div><div class="wrap">
+    <div class="center opens reveal"><h2 class="earn-h">Play. Earn. Unlock.</h2><p class="sub wide">Play your favourite games, earn rewards, and unlock more worlds.</p></div>
     <div class="earn-cards">
       <div class="lux reveal"><img class="ic3d" src="@@IMG:ic-earn-trophy@@" alt="" width="220" height="220" loading="lazy"><h4>Win Games</h4><p>Every game you finish earns Choco Coins, and a win earns more.</p></div>
       <div class="lux reveal"><img class="ic3d" src="@@IMG:ic-earn-campaign@@" alt="" width="220" height="220" loading="lazy"><h4>Complete Campaigns</h4><p>Beat each world's champion to win its set, board and place.</p></div>
@@ -365,8 +374,8 @@
   </div>
 </div></section>
 
-<section class="solid" id="pricing" data-guide="pricing"><div class="wrap">
-  <div class="center reveal">
+<section class="solid" id="pricing" data-guide="pricing"><div class="vista" aria-hidden="true"><div><img src="@@FILM@@place-pricing.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></div></div><div class="wrap">
+  <div class="center opens reveal">
     <div class="chapter"><b data-no-i18n>VII</b><span>Pricing</span></div>
     <h2>Unlock the <em>Full Experience</em></h2>
     <p class="sub">Free to start</p>
@@ -390,25 +399,24 @@
   <p class="fine price-note reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg><span><span>These are the planned launch prices. Buying opens at launch, so nothing can be bought or charged yet.</span> <span>Prices in Indian rupees. Other currencies are shown in the game at checkout. Nothing you buy makes you stronger.</span></span></p>
 </div></section>
 
-<section class="closing see" data-mode="close" data-guide="close"><div class="wrap reveal">
+<section class="closing solid" data-guide="close"><div class="vista" aria-hidden="true"><div><picture><source media="(max-aspect-ratio: 1/1)" srcset="@@FILM@@place-closing-tall.webp"><img src="@@FILM@@place-closing.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></picture></div></div><div class="wrap reveal">
   <p class="close-mark"><span class="crest"><img src="@@IMG:crest@@" alt="" width="64" height="64" loading="lazy"></span><span>Chackmate</span></p>
   <h2>Your Move <em>Awaits</em></h2>
   <p class="close-four"><span>Learn.</span><span>Play.</span><span>Collect.</span><span>Compete.</span></p>
   <div class="cta-row"><a class="btn gold big" href="@@PLAY@@" target="_top"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Play now</a></div>
-  <div class="place glass"><span id="closeplace"></span></div>
 </div></section>
-<section class="solid" id="about" data-guide="about"><div class="wrap">
-  <div class="house reveal">
-    <div class="house-story">
-      <div class="eyebrow left">The studio</div>
-      <h2 class="studio-h"><img src="@@IMG:brand-tile@@" alt="" width="288" height="285" loading="lazy"><span>Chacklate LLP</span></h2>
-      <p class="sub">A digital experiences studio crafting worlds to play, learn and grow in.</p>
-      <ul class="studio-three">
+<section class="solid" id="about" data-guide="about"><div class="vista" aria-hidden="true"><div><img src="@@FILM@@place-about.webp" alt="" width="2560" height="1456" loading="lazy" decoding="async"></div></div><div class="wrap">
+  <div class="center opens reveal">
+    <div class="eyebrow">The studio</div>
+    <h2 class="studio-h"><img src="@@IMG:brand-tile@@" alt="" width="288" height="285" loading="lazy"><span>Chacklate LLP</span></h2>
+    <p class="sub">A digital experiences studio crafting worlds to play, learn and grow in.</p>
+  </div>
+  <div class="house glass reveal">
+    <ul class="studio-three">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a5 5 0 0 1 5 5v2a3 3 0 0 1-5.6 1.500L15.500 15h-7l-.9 1.500A3 3 0 0 1 2 15v-2a5 5 0 0 1 5-5z"/><path d="M7 11v3M5.500 12.500h3M16 11.500h.1M18 13.500h.1"/></svg>Original Games</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 4.500-9 4.500-9-4.500z"/><path d="M3 12l9 4.500 9-4.500M3 16.500L12 21l9-4.500"/></svg>Rich Worlds</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.300-7-9.500A4 4 0 0 1 12 8a4 4 0 0 1 7 2.500C19 15.700 12 20 12 20z"/></svg>For All Ages</li>
       </ul>
-    </div>
     <aside class="house-contact" id="contact" aria-labelledby="contact-h">
       <h3 id="contact-h">Contact</h3>
       <ul>
@@ -494,11 +502,11 @@
     pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
   };
-  // Where the table stands as the story goes on. The opening and Rooky's game look out on the Taj Mahal,
-  // as in the owner's mock-ups; the puzzles are solved by the fire in the Grand Cocoa Salon; the worlds
-  // open where the Journey begins, at Giza, and the story ends there at sunset, at the first table.
+  // Where the table stands as the story goes on. The first screen has pictures of its own (src/ages.js), and
+  // clears for Rooky's game, which looks out on the Taj Mahal as in the owner's mock-ups; the puzzles are solved by
+  // the fire in the Grand Cocoa Salon; the worlds open where the Journey begins, at Giza.
   var HERO = 'mughal', PUZZLES = D.home.id, JOURNEY = D.eras[0].id;
-  function placeFor(m) { return m === 'mates' ? PUZZLES : m === 'wonders' ? wonder || JOURNEY : m === 'close' ? JOURNEY : HERO; }
+  function placeFor(m) { return m === 'mates' ? PUZZLES : m === 'wonders' ? wonder || JOURNEY : HERO; }
   // the 3D table tells the board in play which square was pressed or where a piece was dropped
   var tableHooks = {
     onSquare: function (s, kind) { if (active) active.tap(s, kind); },
@@ -506,7 +514,7 @@
     onDrop: function (from, to) { return !!active && active.drop(from, to); },
     // the GPU let go of the table (memory pressure, a driver reset): the place's picture stands in
     // until the browser gives it back, instead of a black window
-    onContextLost: function () { world.classList.remove('live'); },
+    onContextLost: function () { world.classList.remove('live'); if (mode === 'wonders' && World) World.look(); },
     onContextRestored: function () { if (shown) requestAnimationFrame(function () { requestAnimationFrame(function () { world.classList.add('live'); }); }); }
   };
 
@@ -527,8 +535,9 @@
       // built straight away in the opening era's look, so no other room is built first
       var e0 = eraById[HERO];
       // smoothOrbit: the turning room is drawn on every display frame one level further down than in
-      // the game (phones start there), so the hero's slow turn doesn't step
-      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true }, tableHooks));
+      // the game (phones start there), so the hero's slow turn doesn't step. patience: a picture of the place
+      // stands in for the table until its finished room and pieces are there, for a quarter of a minute at most
+      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true, patience: 15000 }, tableHooks));
       if (!view) world.removeChild(cv);
     }
   } catch (err) { view = null; }
@@ -539,7 +548,7 @@
     // In full screen there is no page to scroll, so the wheel zooms wherever it turns.
     world.addEventListener('wheel', function (e) {
       e.stopPropagation();   // the table's own handler would always swallow the wheel
-      if (zoomOf[mode] === undefined || (!immersed && !overBoard(e.clientX, e.clientY))) return;
+      if (zoomOf[mode] === undefined || (mode === 'wonders' && !World.on()) || (!immersed && !overBoard(e.clientX, e.clientY))) return;
       var px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 4 : 1);
       if (zoomStep(Math.exp(Math.max(-120, Math.min(120, px)) * 0.0012))) e.preventDefault();
     }, { capture: true, passive: false });
@@ -571,67 +580,61 @@
         for (var h = 0; h <= 0.9; h += 0.3) { var sq = squareAt(t.clientX, t.clientY, h); if (sq >= 0 && active.can(sq)) { e.preventDefault(); return; } }
       }, { passive: false });
     }
-    var shown = false;
-    var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); }, 350); } };
+    var shown = false, learnSec = $('learn');
+    learnSec.classList.add('waits');   // nothing to try or to zoom in a picture
+    var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); learnSec.classList.remove('waits'); }, 350); } };
     // the poster stays until the table's shaders are compiled and its first frame is drawn
     if (view.ready) view.ready().then(reveal); else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
     // the other places are got ready once the first one is on screen
     (view.ready ? view.ready() : Promise.resolve()).then(function () { setTimeout(prepareNext, 2500); });
+    setTimeout(function () {
+      Rooky = window.ChackmateRooky ? window.ChackmateRooky(view, '@@FILM@@rooky.webp', { still: reduce }) : null; if (!Rooky) return;
+      if (window.__SHOT) window.__rooky = Rooky;
+      if (mode === 'hero' || mode === 'learn') { poseCoach(true); Rooky.show(true, true); }
+      rest();
+      addEventListener('pointermove', function (e) { if (mode === 'learn' || mode === 'hero') Rooky.look(e.clientX, e.clientY); }, { passive: true });
+    }, 0);
   }
-  // Changing place: the new place's picture shows at once, the room is built behind it, and
-  // the picture fades away once the table has drawn the finished room (its pack may still be on
-  // its way). The Worlds have pictures of their own in the chapter's framing, for wide screens, tall ones
-  // and phones (tools/shoot-worlds.js), so next to nothing moves when the live table takes over.
-  var swapT = 0;
-  function still(id, worlds) { var W = window.innerWidth; return ((worlds || mode === 'wonders') && IMG[id + (W > window.innerHeight ? '-world' : W <= 760 ? '-phone' : '-tall')]) || IMG[id + '-hero']; }
+  // Changing place: the room is built behind what hides the table, a solid section or the worlds' film. Until its
+  // first frame ever is drawn, or without WebGL, the place's picture stands in.
   function drawn(fn) {
     var info = view.three.renderer.info.render, f0 = info.frame, t0 = Date.now();
     (function wait() { if (info.frame > f0 + 1 || Date.now() - t0 > 6000) fn(); else requestAnimationFrame(wait); })();
   }
   function place(id) {
     var e = eraById[id];
-    $('poster').src = still(id);
+    if (mode !== 'wonders') $('poster').src = IMG[id + '-hero'];
     if (!view || cur === id) { cur = id; return; }
     cur = id;
     prepared[id] = true;
-    var build = function () {
-      if (cur !== id) return;
-      view.setTheme({ board: e.board }, { set: e.set.id });
-      view.setRoom({ room: e.room.id });
-      view.setBoard(startPieces(), null);
-      view.setHighlights({});
-      if (mode === 'wonders' && !World.on()) showPlace(true);
-      view.roomReady().then(function () { drawn(function () { if (cur === id) world.classList.remove('swap'); }); });
-    };
-    clearTimeout(swapT);
-    if (mode === 'wonders' && world.classList.contains('live')) {
-      world.classList.add('swap');
-      // two frames, so the picture is on screen before the build holds up the page
-      requestAnimationFrame(function () { requestAnimationFrame(function () { swapT = setTimeout(build, reduce ? 0 : 140); }); });
-    } else build();
+    if (ahead) { ahead = null; clearTimeout(prepT); prepT = setTimeout(prepareNext, 2500); }
+    view.setTheme({ board: e.board }, { set: e.set.id });
+    view.setRoom({ room: e.room.id, wait: mode !== 'wonders' });   // a chosen world rather comes plain than late
+    view.setBoard(startPieces(), null);
+    view.setHighlights({});
   }
-  // Between scrolls, the places not yet seen are got ready one at a time: their textures
-  // painted and pieces sculpted, so choosing one later only has to put it on the table. Only
-  // while a solid section hides the table: each one holds the page up for a moment, which
-  // showed as the hero's turning room catching every second or two. Phones skip it: they have
-  // little memory to spare, and build a place when it is chosen.
-  var prepared = {}, prepT = 0, scrolledAt = 0, resting = false;
+  // The place the story comes to next is got ready, one place ahead and no more (the table keeps the files of
+  // two rooms). Its files are fetched as soon as the place before it is up. Unpacking them holds the page up for
+  // moments, which showed as the hero's turning room catching: that waits for a rest between scrolls, while a
+  // solid section hides the table. Of the worlds after the first, which the visitor may or may not choose, only
+  // the next one's files are fetched; and a phone builds no world before the visitor wants to play there.
+  var prepared = {}, ahead = null, prepT = 0, scrolledAt = 0, resting = false, hiding = false;
   var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), smallTouch = coarse && Math.min(screen.width, screen.height) < 600;
   function prepareNext() {
     clearTimeout(prepT);
-    if (!view || !view.prepare || smallTouch) return;
-    // the places the story comes to next first (the puzzles' salon, the first world), then the worlds
-    // after the one chosen
-    var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || JOURNEY), list = [D.home, eraById[JOURNEY]], next = null;
-    for (var k = 1; k <= ids.length; k++) list.push(D.eras[(at + k) % ids.length]);
-    for (var j = 0; j < list.length && !next; j++) if (!prepared[list[j].id]) next = list[j];
-    if (!next) return;
+    if (!view || !view.prepare) return;
+    if (!ahead) {
+      var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || JOURNEY), list = [D.home];
+      if (!smallTouch) for (var k = 0; k <= ids.length; k++) list.push(k ? D.eras[(at + k) % ids.length] : eraById[JOURNEY]);
+      ahead = list.filter(function (e) { return !prepared[e.id] && e.id !== cur; })[0];
+      if (!ahead) return;
+      prepared[ahead.id] = true;
+      view.prepare({ room: ahead.room.id, set: ahead.set.id }, true);
+    }
+    if (ahead !== D.home && ahead.id !== JOURNEY) return;
     var go = function () {
-      if (!resting || Date.now() - scrolledAt < 900 || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
-      prepared[next.id] = true;
-      new Image().src = still(next.id, true);
-      view.prepare({ room: next.room.id, board: next.board, set: next.set.id });
-      prepT = setTimeout(prepareNext, 1200);
+      if (!hiding || Date.now() - scrolledAt < 900 || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
+      if (ahead) view.prepare({ room: ahead.room.id, board: ahead.board, set: ahead.set.id });
     };
     prepT = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else go(); }, 300);
   }
@@ -650,6 +653,33 @@
   // the board's space moves when anything above it changes height (pictures arriving, a longer
   // puzzle title): the table follows it
   if ('ResizeObserver' in window) new ResizeObserver(function () { if (flowOn) { world.style.top = flowTop() + 'px'; if (view) view.setInsets(insetsFor('mates'), true); } }).observe(document.body);
+  // Rooky himself sits across the coach's table (src/rooky.js), as in the owner's mock-up. While he shows the
+  // opening the camera stands low before the board, with him and the Taj Mahal over it; for the visitor's own
+  // moves it comes up to their seat, and he leans in over the far side. Numbers: the board's squares.
+  // On a phone the chapter's card comes by first: the table waits under it (`under`), and rises into the clear once it has gone.
+  var Rooky = null, seated = false, under = true, card1 = document.querySelector('.learn-copy');
+  addEventListener('scroll', function () {
+    if (!view || window.innerWidth > 760 || (mode !== 'learn' && mode !== 'hero')) return;
+    var low = card1.getBoundingClientRect().bottom > window.innerHeight * (under ? 0.26 : 0.34);
+    if (low !== under) { under = low; poseCoach(reduce); }
+  }, { passive: true });
+  function coachTable(W, H, phone, rtl) {
+    var s = rtl ? -1 : 1, near = { left: 10, right: 10 };
+    if (phone) return seated ? { ins: { top: H * (under ? 0.6 : 0.285), bottom: H * (under ? 0.1 : 0.395), left: 4, right: 4 }, focus: { pitch: 0.62, lookY: 1 }, rooky: { x: 0, top: 7.4, z: -8.8, h: 13, tilt: -0.2 } }
+      : { ins: { top: H * (under ? 0.66 : 0.34), bottom: H * (under ? 0.12 : 0.5), left: 4, right: 4 }, frame: { horizon: H * (under ? 0.63 : 0.3), lens: 46 }, rooky: { x: 2, top: 10.8, z: -8.6, h: 14 } };
+    near[rtl ? 'right' : 'left'] = W * 0.47;
+    return seated ? { ins: Object.assign({ top: H * 0.43, bottom: 84 }, near), focus: { pitch: 0.5, lookY: 1.2 }, rooky: { x: 0.9 * s, top: 8.2, z: -8.7, h: 16, tilt: -0.18 } }
+      : { ins: Object.assign({ top: H * 0.56, bottom: 10 }, near), frame: { horizon: H * 0.47, aim: rtl ? W * 0.385 : W * 0.615, lens: 44 }, rooky: { x: 3.5 * s, top: 12.7, z: -8.5, h: 16 } };
+  }
+  function poseCoach(instant) {
+    if (!view) return;
+    var t = coachTable(window.innerWidth, world.clientHeight || window.innerHeight, window.innerWidth <= 760, document.documentElement.dir === 'rtl');
+    view.setInsets(t.ins, instant);
+    if (t.frame) view.setAttract(true, instant, t.frame); else view.setFocus(t.focus, instant);
+    if (Rooky) Rooky.seat(t.rooky, instant);
+    world.classList.toggle('under', under && window.innerWidth <= 760);
+    keepZoom();
+  }
   function insetsFor(mode) {
     // the table's own height, which stays the same while a phone's toolbars slide in and out
     var W = window.innerWidth, H = world.clientHeight || window.innerHeight, phone = W <= 760, rtl = document.documentElement.dir === 'rtl';
@@ -671,7 +701,7 @@
       return { top: top, bottom: Math.max(20, H - (bx.bottom - sx.top)), left: Math.max(8, bx.left), right: Math.max(8, W - bx.right) };
     }
     // the coach's table sits beside the card: on the right, or on the left when the page reads right to left
-    if (mode === 'learn') return phone ? { top: 80, bottom: H * 0.5, left: 8, right: 8 } : rtl ? { top: 90, bottom: 60, left: 40, right: W * 0.5 } : { top: 90, bottom: 60, left: W * 0.5, right: 40 };
+    if (mode === 'learn') return coachTable(W, H, phone, rtl).ins;
     // worlds: the table fills the clear window between the title and the world's name (#w-stage), as it
     // lies on screen once the section is at the top of the screen; at rest it stands in its place
     // (showcase). The arrows ride level with the table (--aim).
@@ -769,35 +799,40 @@
     if (m === mode) return;
     // without the 3D table the place's picture stands in for it: the chosen world's in the worlds, bright as the
     // table would be, the hero's elsewhere
+    world.classList.toggle('at-worlds', m === 'wonders'); world.classList.remove('under');
     if (!view) { mode = m; place(placeFor(m)); world.style.setProperty('--shade', m === 'wonders' ? shade(m) : ''); return; }
     mode = m;
-    Lesson.stop(); Pz.stop(); Closing.stop();
-    var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl';
+    Lesson.stop(); Pz.stop();
+    var play = m === 'learn' || m === 'mates';
     // A board that is read closely draws at full detail and up to twice the screen's resolution,
     // as the game does when an item is tried on the table. Not on touch screens: there the switch
     // rebuilt the picture at a new resolution, which blinked, and full detail made a phone stutter.
     if (view.setFullDetail && !coarse) view.setFullDetail(play);
     setFlow(m === 'mates' && window.innerWidth <= 1100);
+    if (Rooky) Rooky.show(m === 'learn' || m === 'hero', m !== 'learn');
     if (play) {
       place(placeFor(m));
-      view.setInsets(insetsFor(m));
-      if (m === 'learn') Lesson.start(); else Pz.start();
+      if (m === 'learn') Lesson.start(); else { view.setInsets(insetsFor(m)); Pz.start(); }
     } else {
-      active = null; if (World) World.look();   // the first call comes before World exists
-      place(placeFor(m));
+      active = null;
       view.setHighlights({}); view.setArrows([]);
-      if (m === 'wonders') showPlace();
-      else { view.setInsets(insetsFor(m)); view.setAttract(true); if (phone) view.setFocus({ zoom: 0.6 }); }   // phones come in close on the hero and the closing room
-      if (m === 'close') Closing.start();
+      // the worlds are pictures until the visitor sits down in one
+      if (m === 'wonders') standSoon();
+      // the first screen's picture clears for the coach's table, which stands ready behind it
+      else { place(placeFor(m)); view.setView('white', 'player', true); seated = false; poseCoach(true); }
     }
+    if (World) World.look();   // the first call comes before World exists
     world.style.setProperty('--shade', shade(m));
   }
   // the shading over the table, so the cards and text beside it stay easy to read
   function shade(m) {
-    var play = m === 'learn' || m === 'mates', phone = window.innerWidth <= 760, rtl = document.documentElement.dir === 'rtl', side = (m === 'mates') !== rtl ? '270deg' : '90deg';
     // full screen: only a light band under the card at the top and under Rooky's bar at the foot
     if (immersed) return 'linear-gradient(180deg, rgba(18,12,10,.62) 0%, transparent 20%, transparent 74%, rgba(18,12,10,.8) 100%)';
-    return flowOn ? 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)' : play ? (phone ? 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)' : 'linear-gradient(' + side + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, rgba(18,12,10,.8), transparent 32%)') : m === 'wonders' ? 'linear-gradient(180deg, rgba(18,12,10,.5) 0%, transparent 18%, transparent 62%, rgba(18,12,10,.84) 100%)' : 'radial-gradient(ellipse 70% 60% at 50% 42%, rgba(18,12,10,.45), rgba(18,12,10,.75) 80%)';
+    if (flowOn) return 'linear-gradient(180deg, rgba(18,12,10,.94) 0%, rgba(18,12,10,.3) 16%, transparent 28%, transparent 78%, rgba(18,12,10,.97) 100%)';
+    if (m === 'wonders') return 'linear-gradient(180deg, rgba(18,12,10,.5) 0%, transparent 18%, transparent 62%, rgba(18,12,10,.84) 100%)';
+    if (window.innerWidth <= 760) return 'linear-gradient(0deg, rgba(18,12,10,.92) 0%, rgba(18,12,10,.6) 38%, transparent 60%)';
+    // beside the card, and under the top bar: at the coach's table (which the first screen clears for) Rooky's face is up there
+    return 'linear-gradient(' + ((m === 'mates') !== (document.documentElement.dir === 'rtl') ? '270deg' : '90deg') + ', rgba(18,12,10,.88) 0%, rgba(18,12,10,.45) 42%, transparent 60%), linear-gradient(180deg, ' + (m === 'mates' ? 'rgba(18,12,10,.8), transparent 32%' : 'rgba(18,12,10,.6), transparent 15%') + ')';
   }
   zoomButtons();
   // the table is fitted again when the window changes, and when the page changes language (its direction, and the
@@ -808,7 +843,7 @@
     if (!view || !mode || (window.innerWidth === fitW && world.clientHeight === fitH && l === fitL)) return;
     fitW = window.innerWidth; fitH = world.clientHeight; fitL = l;
     if (!immersed && flowOn !== (mode === 'mates' && fitW <= 1100)) setFlow(!flowOn); else if (flowOn) world.style.top = flowTop() + 'px';
-    if (mode === 'wonders' && !World.on()) showPlace(true); else view.setInsets(insetsFor(mode), true);
+    if (mode === 'wonders' && !World.on()) showPlace(true); else if (mode === 'learn' || mode === 'hero') poseCoach(true); else view.setInsets(insetsFor(mode), true);
     world.style.setProperty('--shade', shade(mode));
   });
 
@@ -936,11 +971,17 @@
   var Lesson = (function () {
     var board = Board($('learn-flat')), timer = 0, step = 0, run = 0, trying = false;
     var moveEl = $('cmove'), lineEl = $('cline'), tryBtn = $('l-try'), againBtn = $('l-again');
+    // the card always has the room its longest line takes: the lines stand unseen behind the one he says, so the
+    // page under the card never moves while he talks
+    LESSON.forEach(function (s) { var p = document.createElement('p'); p.textContent = s[4]; p.setAttribute('aria-hidden', 'true'); lineEl.parentNode.appendChild(p); });
     function say(head, parts) {
       lineEl.style.opacity = 0;
-      setTimeout(function () { words(moveEl, [head]); words(lineEl, parts); lineEl.style.opacity = 1; }, reduce ? 0 : 220);
+      setTimeout(function () {
+        words(moveEl, [head]); words(lineEl, parts); lineEl.style.opacity = 1;
+        if (Rooky) Rooky.talk(0.5 + lineEl.textContent.length * 0.052);   // about as long as he takes to say it
+      }, reduce ? 0 : 220);
     }
-    function fresh() { board.show(new E.Game(), 1); }
+    function fresh() { board.show(new E.Game(), 1); seated = false; poseCoach(); }
     function watch() {
       clearTimeout(timer); var mine = ++run;
       trying = false; step = 0; board.locked = true; board.onPlay = null;
@@ -948,9 +989,11 @@
       fresh();
       var next = function () {
         if (mine !== run || (view && mode !== 'learn')) return;
+        if (view && (!shown || hiding)) { timer = setTimeout(next, 300); return; }   // the table is not there yet, or out of sight
         if (step >= LESSON.length) { timer = setTimeout(invite, 1800); return; }
         var s = LESSON[step], m = moveOf(board.game.pos, LESSON_UCI[step]); step++;
         say(s[0], [s[4]]);
+        if (Rooky) Rooky.nod();
         board.play(m, function () { timer = setTimeout(next, reduce ? 2600 : 3400); });
       };
       timer = setTimeout(next, 1400);
@@ -959,7 +1002,8 @@
     function invite() {
       clearTimeout(timer); var mine = ++run;
       if (!trying) { while (step < LESSON.length) { board.game.play(moveOf(board.game.pos, LESSON_UCI[step])); step++; } board.show(board.game, 1, board.last); }
-      trying = true; tryBtn.hidden = true; againBtn.hidden = false;
+      trying = seated = true; tryBtn.hidden = true; againBtn.hidden = false;
+      if (active === board) { if (view) view.setView('white', 'player'); poseCoach(); }
       board.locked = false;
       say('Your turn', ['You are White. Pick a piece, then a marked square, and I will tell you what I think.']);
       board.onPlay = function (m, placed) {
@@ -995,33 +1039,20 @@
       };
     }
     tryBtn.addEventListener('click', function () {
+      under = false;   // the page brings the board out from under the chapter's card, see below
       invite();
       // on a phone the board has its own space under the card (the table shows through it, or the flat
       // board fills it): the button brings that space up to the top of the screen, the coach's line under it
       if (window.innerWidth <= 760) {
-        var gap = $('learn-flat').parentNode.getBoundingClientRect().top - insetsFor('learn').top;
+        var gap = $('learn-flat').parentNode.getBoundingClientRect().top - (view ? 72 : 92);
         if (Math.abs(gap) > 4) scrollTo({ top: scrollY + gap, behavior: reduce ? 'auto' : 'smooth' });
       }
     });
     againBtn.addEventListener('click', watch);
     return {
       board: board,
-      start: function () { active = board; if (trying) { board.show(board.game, 1, board.last); board.locked = !!board.game.outcome || board.game.pos.side !== 1; } else watch(); },
+      start: function () { active = board; if (trying) { board.show(board.game, 1, board.last); seated = true; poseCoach(); board.locked = !!board.game.outcome || board.game.pos.side !== 1; } else watch(); },
       stop: function () { if (!trying) { clearTimeout(timer); run++; } }
-    };
-  })();
-
-  // Behind "Your Move Awaits" a real opening plays itself on the table, move by legal move.
-  var Closing = (function () {
-    var board = Board(null), timer = 0, run = 0, LINE = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7'];
-    return {
-      start: function () {
-        if (!view || reduce) return;
-        var mine = ++run, i = 0; active = board; board.locked = true; board.show(new E.Game(), 1); view.setAttract(true);
-        var next = function () { if (mine !== run) return; if (i >= LINE.length) { timer = setTimeout(function () { if (mine === run) Closing.start(); }, 4000); return; } board.play(moveOf(board.game.pos, LINE[i++]), function () { timer = setTimeout(next, 1900); }); };
-        timer = setTimeout(next, 1500);
-      },
-      stop: function () { run++; clearTimeout(timer); }
     };
   })();
 
@@ -1513,10 +1544,19 @@
     if (window.__SHOT) window.__dash = { pick: pick, open: open, reveal: reveal };
   })();
 
-  // Which clear section is on screen decides what the table shows; when none is, it rests.
+  // Which clear section is on screen decides what the table shows; when none is, it rests. It rests behind a
+  // world's picture too, once it stands there.
+  function rest() {
+    if (!view) return;
+    var away = !standing && (resting || (mode === 'wonders' && !!Film && !lifted));
+    view.setPaused(away); if (Rooky) Rooky.rest(away);
+  }
   var seen = new Map();
   var clear = [].slice.call(document.querySelectorAll('[data-mode]'));
-  var shownSec = null;
+  var shownSec = null, heroSec = document.querySelector('.hero'), hid = true;
+  addEventListener('scroll', function () { var c = covered(); if (c !== hid) { hid = c; pick(); } }, { passive: true });
+  // the first screen's own picture hides the table until the reader is well on the way into the story
+  function covered() { return !reduce && window.pageYOffset < (heroSec.offsetHeight - window.innerHeight) * 0.3; }
   function pick() {
     if (immersed) return;   // the puzzle has the whole screen; the page under it is not being read
     var best = null, bestR = 0;
@@ -1525,9 +1565,10 @@
     // clearly more of the screen, so scrolling slowly over the seam doesn't flip the table back and forth.
     var held = shownSec && seen.get(shownSec) || 0;
     if (best && held && best !== shownSec && bestR - held < window.innerHeight * 0.12) best = shownSec;
-    resting = !best;
-    if (view) view.setPaused(!best);
+    hiding = !best; resting = hiding || (best.dataset.mode === 'hero' && covered());
     if (best) { shownSec = best; setMode(best.dataset.mode); }
+    if (Film) Film.sight(!!best && mode === 'wonders');
+    rest();
   }
   if ('IntersectionObserver' in window) {
     var th = []; for (var i = 0; i <= 20; i++) th.push(i / 20);
@@ -1538,10 +1579,11 @@
   if (view) setMode('hero'); else Lesson.start();   // without 3D the lesson plays on its own flat board
 
   // ---------------------------------------------------------------- worlds
-  // The signature showcase: choosing a world changes the room, the board, the set and the light
-  // on the live table. Each has its own story (the game's first tale page), its music, and the
-  // champion to beat there, with what winning earns. "Play a few moves here" seats the visitor
-  // at that table against the engine.
+  // The signature showcase. Every world is a picture first, taken by a film camera from where the table's own
+  // camera rests in it (film/world-*.webp), and a ring of light runs from one to the next. "Play a few moves here"
+  // sets the live table in that world behind its picture, and the same ring clears the picture away: the visitor
+  // sits at that table, against the engine. Each world has its own story (the game's first tale page), its
+  // music, and the champion to beat there, with what winning earns.
   var places = $('places'), wonder = JOURNEY, worldCar = null;
   var TROPHY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v4M8 21h8M9 18h6"/></svg>';
   var CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -1550,26 +1592,75 @@
     b.type = 'button';
     b.setAttribute('aria-label', e.name + ' · ' + e.landmark);
     b.setAttribute('data-tip', e.name + '|' + (e.access === 'free' ? 'Free to play.' : 'Comes with Premium.') + ' Your table looks out on ' + e.landmark.replace(/^The /, 'the ') + '.');
-    b.innerHTML = '<span class="isle"><img src="' + IMG[e.id + '-hero'] + '" alt="" loading="lazy"></span>' + (e.access === 'free' ? '' : lock) + '<b>' + e.name + '</b>';
+    b.innerHTML = '<span class="isle"><img src="' + IMG['isle-' + e.id] + '" alt="" loading="lazy"></span>' + (e.access === 'free' ? '' : lock) + '<b>' + e.name + '</b>';
     b.onclick = function () { choose(e.id, true); };
+    b.addEventListener('pointerenter', function () { if (Film && mode === 'wonders') Film.warm(nth(e.id)); });
     places.appendChild(b);
   });
+  function nth(id) { return D.eras.map(function (x) { return x.id; }).indexOf(id); }
+  var Film = window.ChackmateFilm ? window.ChackmateFilm.reel({
+    box: $('w-film'), ids: D.eras.map(function (e) { return e.id; }), first: nth(JOURNEY), shapes: D.worldFilm,
+    url: function (id, shape) { return '@@FILM@@world-' + id + '-' + shape + '.webp'; },
+    map: function (shape) { return '@@FILM@@worlds-' + shape + '.webp'; },
+    next: function (at) { return (at + 1) % D.eras.length; },
+    pose: function (P, dt, age) { P.dive = 0.08 * (1 - window.ChackmateFilm.smooth(age / 2600)) + 0.016 * (1 + Math.sin(age / 4200)); }
+  }) : null;
+  // its first picture is fetched, and the canvas comes over, a screen or two before the chapter does
+  if (Film && 'IntersectionObserver' in window) new IntersectionObserver(function (es) { if (es[es.length - 1].isIntersecting) Film.wake(); }, { rootMargin: '150% 0px' }).observe($('worlds')); else if (Film) Film.wake();
+  // The live table takes its place in the world on show, behind the picture: quietly, once the ring has landed and
+  // the page is at rest, or at once when the visitor wants to play. A phone builds it only then. `lifted`: the
+  // picture is being cleared away, or has been.
+  var stood = null, standing = false, lifted = false, standT = 0;
+  function stand() {
+    if (stood && stood.id === wonder) return stood.p;
+    var id = wonder, p = new Promise(function (ok) {
+      // two frames, so what was pressed is on screen before the build holds up the page
+      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () {
+        if (wonder !== id || mode !== 'wonders') return ok(false);
+        place(id); showPlace(true);
+        view.roomReady().then(function () { drawn(function () { ok(wonder === id && mode === 'wonders'); }); });
+      }, 0); }); });
+    });
+    stood = { id: id, p: p }; standing = true; rest();
+    p.then(function (good) { if (!stood || stood.p !== p) return; standing = false; if (!good) stood = null; rest(); });
+    return p;
+  }
+  if (window.__SHOT) window.__seat = function (i) { choose(D.eras[i].id, true); return stand(); };   // tools/film/seats.js
+  function standSoon() {
+    clearTimeout(standT);
+    if (!view || smallTouch) return;
+    standT = setTimeout(function () {
+      if (mode !== 'wonders' || (stood && stood.id === wonder)) return;
+      if (document.hidden || (!resting && ((Film && Film.running) || Date.now() - scrolledAt < 900))) return standSoon();
+      stand();
+    }, 700);
+  }
   var World = (function () {
     var board = Board(null), on = false, run = 0, timer = 0, sec = $('worlds'), playBtn = $('w-play'), lookBtn = $('w-look'), sayEl = $('w-say');
     if (!view) { playBtn.hidden = true; }
     function say(parts) { sayEl.hidden = false; words(sayEl, parts); }
+    function busy(v) { if (v) playBtn.setAttribute('aria-busy', 'true'); else playBtn.removeAttribute('aria-busy'); }
     function sit() {
-      run++; clearTimeout(timer); on = true; active = board; playBtn.hidden = true; lookBtn.hidden = false;
-      // the board sits in the clear window above the coach's line (on a phone the strip of worlds steps
-      // aside while you play, so the window grows); the section comes to the top of the screen, where
-      // the window is measured from
-      sec.classList.add('seated'); world.classList.remove('swap');
-      say(['You are White. Make your first move.']);
-      var top = sec.getBoundingClientRect().top;
+      var mine = ++run, top = sec.getBoundingClientRect().top;
+      clearTimeout(timer); on = true; busy(true);
+      // the section comes to the top of the screen, where the board's window is measured from
       if (Math.abs(top) > 4) scrollTo({ top: scrollY + top, behavior: reduce ? 'auto' : 'smooth' });
-      view.setInsets(insetsFor('wonders'));
-      board.show(new E.Game(), 1); board.locked = false;
-      var mine = run;
+      stand().then(function (good) {
+        if (mine !== run) return;
+        if (!good) { look(); return; }
+        lifted = true; rest();
+        var begin = function () {
+          if (mine !== run) return;
+          // the title and the strip of worlds step aside, and the board sits in the clear window above the coach's line
+          busy(false); playBtn.hidden = true; lookBtn.hidden = false; sec.classList.add('seated');
+          say(['You are White. Make your first move.']);
+          active = board; board.locked = true;
+          // the light finds the board where the picture had it, and then the camera goes down to the visitor's seat
+          timer = setTimeout(function () { if (mine === run) { board.show(new E.Game(), 1); view.setInsets(insetsFor('wonders')); } }, reduce || !Film ? 0 : 420);
+        };
+        var free = function () { if (mine === run) board.locked = false; };
+        if (Film) Film.clear(begin, free); else { begin(); free(); }
+      });
       board.onPlay = function (m, placed) {
         board.locked = true;
         board.play(m, function () {
@@ -1584,12 +1675,23 @@
         }, placed);
       };
     }
+    // back to the picture: of this world, or of the one just chosen
     function look() {
-      run++; clearTimeout(timer); on = false; if (active === board) active = null; playBtn.hidden = !view; lookBtn.hidden = true; sayEl.hidden = true; sec.classList.remove('seated');
-      if (view && mode === 'wonders') { view.setHighlights({}); view.setArrows([]); view.setBoard(startPieces(), null); showPlace(); }
+      var was = lifted;
+      run++; clearTimeout(timer); on = false; if (active === board) active = null;
+      busy(false); playBtn.hidden = !view; lookBtn.hidden = true; sayEl.hidden = true; sec.classList.remove('seated');
+      if (!Film) return;
+      if (mode !== 'wonders') { lifted = false; stood = null; Film.lay(); return; }
+      if (!was) { Film.go(nth(wonder)); return; }
+      view.setHighlights({}); view.setArrows([]);
+      Film.cover(nth(wonder), null, function () {
+        if (on) return;
+        lifted = false; if (stood && stood.id === wonder) { view.setBoard(startPieces(), null); showPlace(true); }
+        rest(); standSoon();
+      });
     }
     playBtn.addEventListener('click', sit); lookBtn.addEventListener('click', look);
-    return { look: look, on: function () { return on; }, resit: function () { if (on) sit(); } };
+    return { look: look, on: function () { return on; } };
   })();
   // the title's width decides where the landmark stands, and it changes with the language
   if (view && 'ResizeObserver' in window) new ResizeObserver(function () { if (mode === 'wonders' && !World.on()) showPlace(); }).observe(document.querySelector('.w-head'));
@@ -1599,9 +1701,8 @@
     [].forEach.call(places.children, function (b, j) { b.setAttribute('aria-pressed', j === k ? 'true' : 'false'); });
     if (worldCar && user) worldCar.show(k);
     $('w-name').textContent = e.name;
-    var when = $('w-when'), date = document.createElement('span');
-    date.className = 'nw'; date.textContent = e.when;
-    when.textContent = e.landmark + ' · '; when.appendChild(date);
+    $('w-year').textContent = e.when;
+    $('w-when').textContent = e.landmark;
     $('w-title').textContent = e.title;
     $('w-tale').textContent = e.tale;
     words($('w-music'), ['Music:', e.music]);
@@ -1611,20 +1712,28 @@
     $('pprize').innerHTML = TROPHY + '<span>Win the ' + e.set.name + ' set</span>' + CHEV;
     $('w-access').textContent = e.access === 'free' ? 'Free to play' : 'Comes with Premium';
     if (user) {
-      if (mode === 'wonders') { place(id); World.resit(); } else $('worlds').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      if (mode === 'wonders') { World.look(); standSoon(); } else { if (Film) Film.go(k); $('worlds').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
       window.dispatchEvent(new CustomEvent('cm:world', { detail: id }));
       // and the world's champion says hello
       window.dispatchEvent(new CustomEvent('cm:voice', { detail: { key: 'world-' + id, el: 'w-hello', pitch: 1 } }));
     }
   }
   choose(JOURNEY, false);
-  // the closing's table stands where the Journey begins, and says so, as the hero's does
-  (function () { var e = eraById[JOURNEY], b = document.createElement('b'), el = $('closeplace'); b.textContent = e.landmark; el.textContent = e.name + ' · '; el.appendChild(b); })();
   worldCar = carousel($('w-view'), places, $('wprev'), $('wnext'), $('wdots'));
   // the arrows beside the table step through the worlds, round and round
   function step(d) { var ids = D.eras.map(function (x) { return x.id; }); choose(ids[(ids.indexOf(wonder) + d + ids.length) % ids.length], true); }
   $('w-back').addEventListener('click', function () { step(-1); });
   $('w-fwd').addEventListener('click', function () { step(1); });
+  // and so does a finger drawn across the picture
+  (function () {
+    var box = $('w-film'), from = null;
+    box.addEventListener('touchstart', function (e) { from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (!from) return;
+      var t = e.changedTouches[0], dx = t.clientX - from[0], dy = t.clientY - from[1]; from = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(dy)) step((dx < 0) === (document.documentElement.dir !== 'rtl') ? 1 : -1);
+    }, { passive: true });
+  })();
   // the prize leads to that set in the Collect showroom
   $('pprize').addEventListener('click', function () {
     var id = eraById[wonder].set.id, i = 0;
@@ -1950,7 +2059,8 @@
   // picked, who comes forward with their own greeting (their words are the game's:
   // campaign.json) and how they really play (the engine level behind each one).
   (function () {
-    var POSE = { truffle: '@@IMG:ic-pose-truffle@@', bramble: '@@IMG:ic-pose-bramble@@', zippy: '@@IMG:ic-pose-zippy@@', shelly: '@@IMG:ic-pose-shelly@@', rocco: '@@IMG:ic-pose-rocco@@', ivy: '@@IMG:ic-pose-ivy@@', onyx: '@@IMG:ic-pose-onyx@@', ember: '@@IMG:ic-pose-ember@@' };
+    // each friend's figure, cut from their character sheet, and how tall they sit at the table (in parts of the picture's height)
+    var SIT = { truffle: [732, 916, 0.41], bramble: [731, 777, 0.4], zippy: [668, 758, 0.4], shelly: [750, 749, 0.375], rocco: [733, 807, 0.415], ivy: [585, 826, 0.41], onyx: [751, 710, 0.37], ember: [858, 797, 0.415] };
     var BARS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14h3v6H4zM10.500 9h3v11h-3zM17 4h3v16h-3z"/></svg>';
     var row = $('friend-row'), track = $('fr-track'), pose = $('fr-pose'), poseBox = pose.parentNode, sel = -1, O = D.opponents;
     O.forEach(function (o, k) {
@@ -1969,7 +2079,7 @@
     function poseOf(id) {
       var im = poses[id];
       if (!im) {
-        im = poses[id] = new Image(); im.width = 430; im.height = 460; im.alt = ''; im.src = POSE[id];
+        im = poses[id] = new Image(); im.width = SIT[id][0]; im.height = SIT[id][1]; im.alt = ''; im.style.setProperty('--tall', SIT[id][2]); im.src = '@@FILM@@friend-' + id + '.webp';
         im.ready = (im.decode ? im.decode() : new Promise(function (res) { if (im.complete) res(); else im.onload = im.onerror = res; })).catch(function () {});
       }
       return im;
@@ -2007,6 +2117,15 @@
       e.preventDefault(); pick(j, true); car.show(j); row.children[j].focus({ preventScroll: true });
     });
     if (sel < 0) pick(0);
+    // the friend sits right under the chapter's name: in a wide window it keeps to one line, in every language
+    var name = document.querySelector('#friends h2');
+    function oneLine() {
+      name.style.removeProperty('--fit');
+      if (innerWidth <= innerHeight || name.offsetHeight < parseFloat(getComputedStyle(name).fontSize) * 1.6) return;
+      var all = document.createRange(), need; name.style.whiteSpace = 'nowrap'; all.selectNodeContents(name); need = all.getBoundingClientRect().width; name.style.whiteSpace = '';
+      name.style.setProperty('--fit', Math.max(0.5, Math.min(1, name.clientWidth / need * 0.985)).toFixed(3));
+    }
+    addEventListener('resize', oneLine); if (document.fonts) document.fonts.ready.then(oneLine);
   })();
 
   // ---------------------------------------------------------------- Rooky's guide
@@ -2329,12 +2448,13 @@
     btn.addEventListener('click', function () { setOn(!on); });
     $('r-yes').addEventListener('click', function () { setOn(true); });
     $('r-no').addEventListener('click', function () { invite.hidden = true; store.set(KEY, '0'); });
-    // The invite never sits on a button, a link or the hero's words. Where the pill would, only
-    // the round face stays (a tap on it starts the tour); where even that would, it waits.
-    var face = invite.querySelector('.r-face'), pill = invite.querySelector('.r-pill'), fitQ = 0;
+    // The pill asks in the opening and in Rooky's own chapter; from the next one on only the round face
+    // stays (a tap on it starts the tour), so every place is seen whole. The invite never sits on a button,
+    // a link or the hero's words: where the pill would, it is the face too; where even that would, it waits.
+    var face = invite.querySelector('.r-face'), pill = invite.querySelector('.r-pill'), fitQ = 0, next = $('train');
     function clash(el) {
       var a = el.getBoundingClientRect(); if (!a.width) return false;
-      var list = document.querySelectorAll('a, button, input, select, .hero h1, .hero .lede, .hero .feats li, .hero .place, .hero .begin');
+      var list = document.querySelectorAll('a, button, input, select, .hero h1, .hero .lede, .hero .feats li, .hero .place, .hero .begin, .ticks li');
       for (var i = 0; i < list.length; i++) {
         var e = list[i]; if (invite.contains(e)) continue;
         var q = e.getBoundingClientRect();
@@ -2347,7 +2467,7 @@
       fitQ = 0; if (invite.hidden) return;
       invite.classList.remove('mini', 'away');
       var b = pill.querySelector('b');
-      if (b.offsetHeight > 30 || invite.getBoundingClientRect().left < 8 || clash(pill) || clash(face)) invite.classList.add('mini');
+      if (next.getBoundingClientRect().top < innerHeight * 0.6 || b.offsetHeight > 30 || invite.getBoundingClientRect().left < 8 || clash(pill) || clash(face)) invite.classList.add('mini');
       if (invite.classList.contains('mini') && clash(face)) invite.classList.add('away');
       if (invite.classList.contains('mini')) { face.setAttribute('role', 'button'); face.tabIndex = 0; face.setAttribute('aria-label', b.textContent); }
       else { face.removeAttribute('role'); face.removeAttribute('tabindex'); face.removeAttribute('aria-label'); }
@@ -2470,16 +2590,16 @@
   document.addEventListener('click', function (e) { if (top.classList.contains('menu-open') && !e.target.closest('header.top')) menu(false); });
   if ('IntersectionObserver' in window) {
     var spy = new IntersectionObserver(function (es) {
-      es.forEach(function (en) { if (en.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id); }); });
+      es.forEach(function (en) { if (en.isIntersecting) { var id = en.target.id === 'mates' ? 'train' : en.target.id; links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + id); }); } });   // the puzzles belong to Train
     }, { rootMargin: '-45% 0px -50% 0px' });
-    links.forEach(function (a) { var s = document.querySelector(a.getAttribute('href')); if (s) spy.observe(s); });
+    document.querySelectorAll('main > section').forEach(function (s) { spy.observe(s); });
     var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); settle(en.target); } }); }, { threshold: 0.08 });
     // the wait a card had in its row is dropped once it has arrived, so its hover answers at once
     function settle(el) { setTimeout(function () { el.style.transitionDelay = ''; }, 1600); }
     document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
   } else document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
   // ---------------------------------------------------------------- depth and motion
-  // Gold dust behind each solid chapter drifts slower than the page (parallax in three depths),
+  // Gold dust over each solid chapter's place drifts slower than the page (parallax in three depths),
   // the hero's words lift away on the first scroll, and cards in a row arrive one after another.
   // One scroll handler, one frame at a time, touching only the chapters on screen.
   (function () {
@@ -2489,16 +2609,15 @@
     });
     if (reduce) return;
     var seed = 7, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    var secs = [].slice.call(document.querySelectorAll('section.solid')), shown = [], tick = 0, heroIn = document.querySelector('.hero .inner'), heroP = -1;
+    var secs = [].slice.call(document.querySelectorAll('section.solid')), shown = [], tick = 0;
     var small = innerWidth < 760;
     secs.forEach(function (sec) {
       var m = document.createElement('div'), h = sec.offsetHeight, n = Math.round(Math.min(small ? 22 : 48, Math.max(8, h / (small ? 130 : 60)))), html = '';
       m.className = 'motes'; m.setAttribute('aria-hidden', 'true');
       for (var i = 0; i < n; i++) {
-        var near = rnd(), size = 4 + near * near * 13, haze = i % 8 === 3;
-        if (haze) size = (small ? 200 : 320) + rnd() * 280;
         // far motes are small, faint and slow; near ones larger, brighter and faster
-        html += '<i' + (haze ? ' class="haze"' : i % 3 === 0 ? ' class="tw" ' : '') + ' style="--t:' + (3 + rnd() * 4).toFixed(1) + 's;--x:' + (2 + rnd() * 96).toFixed(1) + '%;--y:' + (rnd() * 100).toFixed(1) + '%;--s:' + size.toFixed(1) + 'px;--o:' + (haze ? 0.2 + rnd() * 0.12 : 0.32 + near * 0.55).toFixed(2) + ';--d:' + (haze ? -0.12 : -(0.08 + near * 0.34)).toFixed(3) + '"></i>';
+        var near = rnd(), size = 4 + near * near * 13;
+        html += '<i' + (i % 3 === 0 ? ' class="tw" ' : '') + ' style="--t:' + (3 + rnd() * 4).toFixed(1) + 's;--x:' + (2 + rnd() * 96).toFixed(1) + '%;--y:' + (rnd() * 100).toFixed(1) + '%;--s:' + size.toFixed(1) + 'px;--o:' + (0.32 + near * 0.55).toFixed(2) + ';--d:' + (-0.08 - near * 0.34).toFixed(3) + '"></i>';
       }
       m.innerHTML = html; sec.insertBefore(m, sec.firstChild); sec._motes = m;
     });
@@ -2506,7 +2625,6 @@
       tick = 0;
       var h = innerHeight;
       shown.forEach(function (sec) { var r = sec.getBoundingClientRect(); sec._motes.style.setProperty('--p', Math.round(r.top + r.height / 2 - h / 2)); });
-      if (heroIn) { var k = Math.max(0, Math.min(1, scrollY / (h * 0.9))); k = Math.round(k * 200) / 200; if (k !== heroP) { heroP = k; heroIn.parentNode.style.setProperty('--hp', k); } }
     }
     function ask() { if (!tick) tick = requestAnimationFrame(draw); }
     if ('IntersectionObserver' in window) {
@@ -2518,6 +2636,26 @@
     } else shown = secs;
     addEventListener('scroll', ask, { passive: true });
     addEventListener('resize', ask);
+    ask();
+  })();
+  // ---------------------------------------------------------------- the places
+  // Each chapter's picture (.vista in site.css): how far the chapter still has to come into the window (--in),
+  // and how far its cards have passed over the picture (--q).
+  (function () {
+    var all = [].slice.call(document.querySelectorAll('.vista')), shown = [], tick = 0;
+    function draw() {
+      tick = 0;
+      shown.forEach(function (v) { var t = v.getBoundingClientRect().top / innerHeight; v.style.setProperty('--in', Math.max(0, Math.min(1, t)).toFixed(3)); v.style.setProperty('--q', Math.max(0, Math.min(1, -t / 0.62)).toFixed(3)); });
+    }
+    function ask() { if (!tick) tick = requestAnimationFrame(draw); }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (en) { var i = shown.indexOf(en.target); if (en.isIntersecting && i < 0) shown.push(en.target); else if (!en.isIntersecting && i >= 0) shown.splice(i, 1); });
+        ask();
+      }, { rootMargin: '10% 0px' });
+      all.forEach(function (v) { io.observe(v); });
+    } else shown = all;
+    addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
     ask();
   })();
   // ---------------------------------------------------------------- the story rail

@@ -2,57 +2,57 @@
  "home.first": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Salut, je suis Rooky ! Touche Le Voyage pour voyager dans le temps avec moi, ou touche Partie rapide pour jouer avec un ami animal."
+  "text": "Salut, je suis Rooky, ton coach d'échecs. Touche Le Voyage pour traverser les époques avec moi, ou Partie rapide pour jouer tout de suite."
  },
  "home": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Te revoilà ! Touche Le Voyage pour continuer ton aventure, ou touche Partie rapide pour une partie amusante."
+  "text": "Bon retour ! Ton Voyage t'attend là où tu l'as laissé. Ou touche Partie rapide pour une nouvelle partie."
  },
  "home.resume": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ta partie t'attend ! Touche Reprendre la partie, et continue là où tu t'étais arrêté."
+  "text": "Ta partie est toujours sur l'échiquier. Touche Reprendre, et continue là où tu t'étais arrêté."
  },
  "play": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Choisis un ami animal pour jouer. Si tu débutes, commence avec Truffle le lapin. Chaque ami est un peu plus fort que le précédent."
+  "text": "Choisis ton adversaire. Si tu débutes, commence avec Truffle le lapin. Chaque ami joue un peu mieux que le précédent."
  },
  "journey": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Chaque époque est une nouvelle aventure ! Touche une époque ouverte, et rencontre l'ami qui y vit."
+  "text": "Neuf époques, neuf champions. Touche une époque ouverte, et rencontre l'ami qui y vit."
  },
  "learn": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Choisis une leçon, et je vais t'apprendre, pas à pas. Commence en haut, et descends petit à petit."
+  "text": "Voici ton parcours. Commence en haut, et je t'apprendrai, pas à pas."
  },
  "puzzles": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les problèmes sont de petites chasses au trésor. Choisis-en un, puis trouve le meilleur coup."
+  "text": "Chaque problème cache un grand coup. Choisis une série, et pars à sa recherche."
  },
  "training": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "On s'entraîne ! Choisis une compétence, et on va la travailler ensemble."
+  "text": "On s'affûte. Choisis une compétence, et on la travaille ensemble."
  },
  "progress": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Voici tes progrès ! Chaque partie que tu joues fait avancer ces lignes. Touche S'entraîner sur une compétence pour la rendre plus forte."
+  "text": "Voici tes progrès. Chaque partie que tu joues fait bouger ces courbes. Touche S'entraîner sur une compétence pour la renforcer."
  },
  "minis": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les mini-jeux, c'est rapide ! Choisis-en un, et bats ton meilleur score."
+  "text": "Des jeux rapides, d'une à trois minutes chacun. Choisis-en un, et bats ton meilleur score."
  },
  "mini": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Touche le parchemin si tu as besoin des règles. Amuse-toi bien !"
+  "text": "Les règles sont sur le parchemin si tu en as besoin. Bonne chance !"
  },
  "openings": {
   "who": "rooky",
@@ -62,302 +62,312 @@
  "dojo": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les finales, c'est la fin d'une partie, quand il ne reste que quelques pièces. Choisis-en une, et gagne-la, pas à pas."
+  "text": "C'est dans les finales qu'on gagne les parties. Il reste peu de pièces, alors chaque coup compte. Choisis-en une, et termine-la."
  },
  "collection": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Voici ta collection ! Touche n'importe quel objet pour le voir de près, et je vais tout te raconter. Ensuite, touche Équiper pour le mettre sur ta table."
+  "text": "Bienvenue dans ta collection. Touche n'importe quel objet pour le voir de près, et je te raconterai son histoire. Ensuite, touche Équiper pour le mettre sur ta table."
  },
  "profile": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "C'est toi ! Ici, tu peux voir ton niveau, tes parties et tes badges."
+  "text": "C'est toi : ton niveau, tes parties et tous les badges que tu as gagnés."
  },
  "club": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Bienvenue au Club ! Regarde ton classement, grimpe dans les ligues, et retrouve les amis avec qui tu joues grâce à un code."
+  "text": "Bienvenue au Club. Regarde ton classement, monte dans les ligues, et ajoute des amis avec un code."
  },
  "season": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Joue des parties, apprends et résous des problèmes pour monter dans la saison. Chaque palier a un cadeau !"
+  "text": "Joue, apprends et résous des problèmes pour grimper dans la saison. Chaque palier cache un prix."
  },
  "store": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ici, tu peux voir Premium et le Pass de saison. Tout ce que tu gagnes en jouant reste à toi."
+  "text": "Voici Premium et le Pass de saison. Tout ce que tu gagnes en jouant reste à toi, pour toujours."
  },
  "review": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Revoyons ta partie. Touche les flèches pour la parcourir, un coup à la fois."
+  "text": "Revoyons ta partie. Utilise les flèches pour la parcourir, coup par coup."
  },
  "game.white": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "C'est toi qui commences ! Touche une de tes pièces, puis touche la case où tu veux qu'elle aille."
+  "text": "Tu as les Blancs, donc tu joues en premier. Touche une pièce, puis la case où tu veux la mettre."
  },
  "game.black": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ton ami joue en premier. Regarde son coup, et ensuite c'est ton tour !"
+  "text": "Tu as les Noirs, donc ton adversaire commence. Regarde son coup, puis c'est à toi."
  },
  "game.check": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Oh oh, ton roi est en échec ! Mets-le à l'abri, bloque l'attaque ou prends l'attaquant."
+  "text": "Échec ! Ton roi est attaqué. Déplace-le, bloque l'attaque, ou prends l'attaquant."
  },
  "game.idle": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Prends ton temps. Si tu es bloqué, touche Indice, et je te montrerai une bonne idée."
+  "text": "Prends ton temps. Si tu bloques, touche Indice, et je te montrerai une bonne idée."
  },
  "game.over": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Bien joué ! Touche Revoir avec Rooky pour voir tes meilleurs coups, ou rejoue."
- },
- "lesson.steps": {
-  "who": "rooky",
-  "voice": "ff_siwis,am_puck",
-  "text": "On apprend ! Écoute et regarde l'échiquier. Puis touche Suivant quand tu es prêt."
+  "text": "Belle partie ! Touche Revoir avec Rooky pour voir tes meilleurs moments, ou rejoue."
  },
  "lesson.open.board": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Bonjour, explorateur ! Toute aventure aux échecs commence sur l'échiquier. Écoute, puis touche Suivant pour continuer."
+  "text": "Toute partie commence ici, sur soixante-quatre cases. Apprenons leurs noms."
  },
  "lesson.open.setup": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "C'est l'heure de réveiller l'armée ! Mettons chaque pièce à sa place."
+  "text": "Installons les armées, chaque pièce sur sa case de départ."
  },
  "lesson.open.rook-bishop": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Des lignes droites, des lignes en biais, et un roi très prudent. Prêt ? C'est parti !"
+  "text": "Des lignes droites, des diagonales et un roi très prudent. Voyons comment ils se déplacent."
  },
  "lesson.open.knight": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Boing ! Le cavalier est la seule pièce qui saute. Regarde-le bondir !"
+  "text": "Le cavalier est la seule pièce qui peut sauter. Regarde sa forme."
  },
  "lesson.open.pawns": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Petits pions, grands rêves ! Arrive de l'autre côté, et tu deviens une dame."
+  "text": "Les pions sont petits, mais ils voient grand. Atteins l'autre bout, et un pion devient une dame."
  },
  "lesson.open.values": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Quelle pièce vaut le plus ? Pesons-les, comme un trésor."
+  "text": "Quelle pièce vaut le plus ? Pesons-les, pour que tu saches toujours si un échange est bon."
  },
  "lesson.open.check": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Oh oh, le roi est en danger ! Apprenons trois façons de le sauver."
+  "text": "Ton roi est attaqué. Apprenons les trois façons de le sauver."
  },
  "lesson.open.checkmate": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "C'est la plus importante ! L'échec et mat fait gagner toute la partie."
+  "text": "Voici la grande leçon : comment gagner la partie."
  },
  "lesson.open.castling": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Un coup secret pour le roi et la tour ! Voyons comment ça marche."
+  "text": "Un coup spécial permet au roi et à la tour de bouger ensemble. Voyons comment ça marche."
  },
  "lesson.open.stalemate": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Toutes les parties n'ont pas de gagnant. Découvrons pourquoi !"
+  "text": "Toutes les parties n'ont pas de vainqueur. Découvrons pourquoi."
  },
  "lesson.open.centre": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Le centre de l'échiquier, c'est le meilleur endroit. Allons le prendre !"
+  "text": "Le centre de l'échiquier est le meilleur endroit. Prenons-le."
  },
  "lesson.open.king-safety": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Mets le roi bien à l'abri, et attention à la dame sournoise !"
+  "text": "Garde ton roi à l'abri, et surveille la dame adverse."
  },
  "lesson.open.traps": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Certaines parties finissent super vite ! Apprenons les pièges, pour ne jamais tomber dedans."
+  "text": "Certaines parties sont finies en quelques coups. Apprends ces pièges, et ils ne t'attraperont jamais."
  },
  "lesson.open.three-phases": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Chaque partie est un voyage en trois étapes ! Voyons comment les maîtres construisent une victoire."
+  "text": "Toute partie a trois phases. Voyons comment les maîtres construisent une victoire."
  },
  "lesson.open.forks": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Une pièce, deux cibles ! Les fourchettes, c'est mon tour préféré."
+  "text": "Une pièce, deux cibles. La fourchette est mon tour préféré."
  },
  "lesson.open.pins": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Certaines pièces sont coincées et ne peuvent pas bouger ! Apprenons le clouage et l'enfilade."
+  "text": "Certaines pièces ne peuvent pas bouger sans perdre ce qu'elles protègent derrière. Apprenons les clouages et les enfilades."
  },
  "lesson.open.discovered": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Bouge une pièce, et surprise ! Une autre attaque."
+  "text": "Tu bouges une pièce, et une autre attaque. C'est une attaque à la découverte."
  },
  "lesson.open.mates": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Collectionnons des échecs et mats célèbres, comme des autocollants brillants !"
+  "text": "Certains mats reviennent encore et encore. Apprenons les plus célèbres."
  },
  "lesson.open.scan": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "C'est l'heure de jouer au détective ! Que prépare ton adversaire ?"
+  "text": "Avant chaque coup, pose-toi une question : que prépare mon adversaire ?"
  },
  "lesson.open.blocking": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Construis un mur, et garde ton roi bien au chaud et en sécurité !"
+  "text": "Quand une attaque arrive, mets une pièce en travers."
  },
  "lesson.open.counter": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tu es attaqué ? Parfois, la meilleure réponse, c'est une attaque encore plus grosse !"
+  "text": "Attaqué ? Parfois, la meilleure réponse est une menace encore plus grande."
  },
  "lesson.open.pawn-islands": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les pions aiment rester ensemble. Voyons lesquels se sentent seuls."
+  "text": "Les pions sont plus forts ensemble. Voyons lesquels se retrouvent seuls."
  },
  "lesson.open.passed": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Un pion qui a la route libre devant lui, c'est une superstar. Poussons-le !"
+  "text": "Un pion que rien n'arrête peut gagner la partie. Poussons-le jusqu'au bout."
  },
  "lesson.open.outposts": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Trouvons une maison parfaite pour ton cavalier, où personne ne peut le chasser."
+  "text": "Trouvons pour ton cavalier une case d'où aucun pion ne pourra jamais le chasser."
  },
  "lesson.open.open-files": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les tours adorent les routes ouvertes, et les fous adorent le ciel dégagé !"
+  "text": "Les tours adorent les colonnes ouvertes, et les fous adorent les diagonales ouvertes."
  },
  "lesson.open.when-to-trade": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Échanger ou garder ? Apprenons quand un échange t'aide à gagner."
+  "text": "Échanger ou garder ? Apprenons quand un échange t'aide."
  },
  "lesson.open.three-questions": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tous les grands joueurs ont un plan. Faisons le tien !"
+  "text": "Tout joueur fort a un plan. Trois questions te donneront le tien."
  },
  "lesson.open.initiative": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Continue les menaces, et marche sur le roi !"
+  "text": "Enchaîne les menaces, et ton adversaire n'aura jamais le temps de souffler."
  },
  "lesson.open.activity": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Des pièces heureuses travaillent en équipe. Donnons-leur de la place pour jouer !"
+  "text": "Les pièces gagnent des parties quand elles ont de la place. Libérons-les."
  },
  "lesson.open.king-activity": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Surprise ! Dans la finale, le roi devient un héros."
+  "text": "Les finales demandent un roi courageux. Voyons pourquoi."
  },
  "lesson.open.opposition": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Deux rois face à face ! Qui cligne des yeux en premier ?"
+  "text": "Cette petite idée décide de beaucoup de finales. On l'appelle l'opposition."
  },
  "lesson.open.lucena": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les finales de tours sont difficiles, mais je connais deux positions magiques !"
+  "text": "Les finales de tours sont les plus fréquentes de toutes. Deux positions te feront gagner la plupart d'entre elles."
  },
  "lesson.open.candidates": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Avant de jouer, choisis quelques idées, puis teste-les."
+  "text": "Avant de jouer, note quelques bonnes idées, puis teste-les une par une."
  },
  "lesson.open.visualise": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ferme les yeux, et imagine l'échiquier. Voyons plus loin !"
+  "text": "Entraînons-nous à voir les coups dans ta tête, avant de les jouer."
  },
  "lesson.open.blunder-check": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Un petit coup d'œil avant de jouer peut sauver toute la partie !"
+  "text": "Une petite vérification avant chaque coup peut sauver toute la partie."
  },
  "lesson.open.combinations": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Maintenant, mélangeons les astuces, pour un vrai feu d'artifice !"
+  "text": "Maintenant, on combine les astuces. C'est là que ça fait des étincelles."
  },
  "lesson.open.clock": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tic-tac ! Apprenons à bien utiliser ton temps."
+  "text": "Le temps est aussi une pièce. Apprenons à bien l'utiliser."
  },
  "lesson.open.repertoire": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Choisis tes ouvertures préférées, et apprends de chaque partie !"
+  "text": "Choisis des ouvertures que tu aimes, et apprends quelque chose de chaque partie."
  },
  "lesson.open.etiquette": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les bons joueurs sont aussi de bons amis. Jouons fair-play et restons calmes."
+  "text": "Les grands joueurs sont fair-play. Jouons loyalement, et restons calmes."
  },
  "lesson.open.table-words": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Apprenons les mots spéciaux que disent les joueurs d'échecs, partout dans le monde !"
+  "text": "Les joueurs d'échecs partagent leurs propres mots partout dans le monde. Apprenons-les."
  },
  "lesson.ex": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Maintenant, c'est ton tour ! Bouge une pièce sur l'échiquier pour répondre."
+  "text": "Maintenant, on s'entraîne."
  },
  "lesson.idle": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Besoin d'aide ? Touche Indice, et je te donnerai un coup de pouce."
+  "text": "Besoin d'un coup de pouce ? Touche Indice, et je te donnerai une piste."
  },
  "lesson.done": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Bravo, tu as fini la leçon ! Touche le bouton doré pour continuer."
+  "text": "Leçon terminée, bravo ! Touche Leçon suivante pour continuer."
+ },
+ "lesson.done.back": {
+  "who": "rooky",
+  "voice": "ff_siwis,am_puck",
+  "text": "Leçon terminée, bravo !"
+ },
+ "lesson.again": {
+  "who": "rooky",
+  "voice": "ff_siwis,am_puck",
+  "text": "En voici un autre."
+ },
+ "trainer.done": {
+  "who": "rooky",
+  "voice": "ff_siwis,am_puck",
+  "text": "Belle manche ! Touche Une autre manche pour recommencer."
  },
  "puzzle.start": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Trouve le meilleur coup ! Cherche les échecs, les prises et les menaces."
+  "text": "Trouve le meilleur coup. Regarde chaque échec, chaque prise et chaque menace."
  },
  "puzzle.mate": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Trouve l'échec et mat ! Mets le roi en échec, sans lui laisser d'issue."
+  "text": "Trouve le mat. Mets le roi en échec, et ne lui laisse aucune case."
  },
  "puzzle.mateN": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Prépare ton échec et mat ! Chaque coup doit laisser au roi moins d'issues."
+  "text": "Prépare le mat. Chaque coup doit enlever une case de plus au roi."
  },
  "puzzle.wrong": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Bien essayé ! Regarde encore, ou touche Indice pour un coup de pouce."
+  "text": "Pas tout à fait. Regarde encore, ou touche Indice pour une piste."
  },
  "puzzle.idle": {
   "who": "rooky",
@@ -367,242 +377,242 @@
  "puzzle.solved": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tu as réussi ! Touche Problème suivant pour continuer."
+  "text": "Résolu ! Touche Problème suivant pour continuer la série."
  },
  "era.egypt.tale": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Bienvenue dans l'Égypte ancienne ! Je suis Miu. Touche la première étape, Les jeux des pharaons, et je vais te raconter une histoire."
+  "text": "Bienvenue dans l'Égypte ancienne. Je suis Miu. Touche Les jeux des pharaons, et je te raconterai une histoire."
  },
  "era.egypt.lesson": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, La course de chars, et apprends quelque chose de nouveau."
+  "text": "Place à la leçon. Touche La course de chars, et je te montrerai comment bougent mes chevaux."
  },
  "era.egypt.puzzles": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Bravo ! Ensuite, touche Le trésor du tombeau, et résous mes problèmes."
+  "text": "Bien joué. Touche Le trésor du tombeau, et trouve les pièces laissées à l'abandon."
  },
  "era.egypt.champion": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Tu es prêt ! Touche Le défi de Miu, et joue contre moi. Gagne, et le jeu Pharaoh's Treasure est à toi !"
+  "text": "Tu es prêt à m'affronter. Touche Le défi de Miu. Gagne, et le jeu Pharaoh's Treasure est à toi."
  },
  "era.egypt.done": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Tu m'as battu ! Le jeu Pharaoh's Treasure est à toi. Touche Toutes les époques, et continue ton voyage vers la Grèce antique."
+  "text": "Tu m'as battue ! Le jeu Pharaoh's Treasure est à toi. Touche Toutes les époques, et vogue vers la Grèce antique."
  },
  "era.greece.tale": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Bienvenue dans la Grèce antique ! Je suis Sophie. Touche la première étape, Les penseurs et leurs jeux, et je vais te raconter une histoire."
+  "text": "Bienvenue en Grèce antique. Je suis Sophie. Touche Les penseurs et leurs jeux, et je te raconterai une histoire."
  },
  "era.greece.lesson": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, Le marché de l'agora, et apprends quelque chose de nouveau."
+  "text": "Maintenant, apprenons. Touche Le marché de l'agora, et compte avant de prendre."
  },
  "era.greece.puzzles": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Bravo ! Ensuite, touche Les yeux de la chouette, et résous mes problèmes."
+  "text": "Très sage. Touche Les yeux de la chouette, et vois ce que tu repères."
  },
  "era.greece.champion": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Tu es prêt ! Touche Le défi de Sophie, et joue contre moi. Gagne, et le jeu Olympian Marble est à toi !"
+  "text": "Maintenant, montre-moi ce que tu as appris. Touche Le défi de Sophie. Gagne, et le jeu Olympian Marble est à toi."
  },
  "era.greece.done": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Tu m'as battue ! Le jeu Olympian Marble est à toi. Touche Toutes les époques, et continue ton voyage vers la Rome antique."
+  "text": "Bien joué, tu as été plus malin qu'une chouette ! Le jeu Olympian Marble est à toi. Touche Toutes les époques, et marche vers la Rome antique."
  },
  "era.rome.tale": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Bienvenue dans la Rome antique ! Je suis Marcus. Touche la première étape, Le jeu des petits soldats, et je vais te raconter une histoire."
+  "text": "Ave, voyageur. Je suis Marcus. Touche Le jeu des petits soldats, et découvre comment jouait Rome."
  },
  "era.rome.lesson": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, Le mur de la légion, et apprends quelque chose de nouveau."
+  "text": "Maintenant, à l'entraînement. Touche Le mur de la légion, et apprends comment deux tours traquent un roi."
  },
  "era.rome.puzzles": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Bravo ! Ensuite, touche Piège le général, et résous mes problèmes."
+  "text": "Bien. Touche Piège le général, et termine chaque bataille en un coup."
  },
  "era.rome.champion": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Tu es prêt ! Touche Le défi de Marcus, et joue contre moi. Gagne, et le jeu Imperial Rome est à toi !"
+  "text": "L'arène est prête. Touche Le défi de Marcus. Gagne, et le jeu Imperial Rome est à toi."
  },
  "era.rome.done": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Tu m'as battu ! Le jeu Imperial Rome est à toi. Touche Toutes les époques, et continue ton voyage vers l'Inde moghole."
+  "text": "La victoire est à toi, et le jeu Imperial Rome aussi. Touche Toutes les époques, et voyage vers l'Inde moghole."
  },
  "era.mughal.tale": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Bienvenue dans l'Inde moghole ! Je suis Moti. Touche la première étape, Chaturanga, et je vais te raconter une histoire."
+  "text": "Namasté, et bienvenue en Inde moghole. Je suis Moti. Touche Chaturanga, et je te dirai où sont nés les échecs."
  },
  "era.mughal.lesson": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, Les éléphants au centre, et apprends quelque chose de nouveau."
+  "text": "Maintenant, une leçon. Touche Les éléphants au centre, et découvre pourquoi le centre compte."
  },
  "era.mughal.puzzles": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Bravo ! Ensuite, touche La fourchette de l'éléphant, et résous mes problèmes."
+  "text": "Shabash ! Touche La fourchette de l'éléphant, et attaque deux pièces à la fois."
  },
  "era.mughal.champion": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Tu es prêt ! Touche Le défi de Moti, et joue contre moi. Gagne, et le jeu Maharaja's Jade est à toi !"
+  "text": "La cour t'attend. Touche Le défi de Moti. Gagne, et le jeu Maharaja's Jade est à toi."
  },
  "era.mughal.done": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Tu m'as battu ! Le jeu Maharaja's Jade est à toi. Touche Toutes les époques, et continue ton voyage vers la Chine des Ming."
+  "text": "Tu m'as battu à la loyale ! Le jeu Maharaja's Jade est à toi. Touche Toutes les époques, et poursuis ton voyage vers la Chine des Ming."
  },
  "era.ming.tale": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "Bienvenue dans la Chine des Ming ! Je suis Bao. Touche la première étape, Des éléphants, des canons et une rivière, et je vais te raconter une histoire."
+  "text": "Ni hao, bienvenue dans la Chine des Ming. Je suis Bao. Touche Des éléphants, des canons et une rivière, et je te raconterai une histoire."
  },
  "era.ming.lesson": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, La lance en bambou de Bao, et apprends quelque chose de nouveau."
+  "text": "Maintenant, une leçon. Touche La lance en bambou de Bao, et apprends l'enfilade."
  },
  "era.ming.puzzles": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "Bravo ! Ensuite, touche L'enfilade du panda, et résous mes problèmes."
+  "text": "Bien joué. Touche L'enfilade du panda, et trouve la pièce cachée derrière."
  },
  "era.ming.champion": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "Tu es prêt ! Touche Le défi de Bao, et joue contre moi. Gagne, et le jeu Ming Porcelain est à toi !"
+  "text": "La patience t'a mené jusqu'ici. Touche Le défi de Bao. Gagne, et le jeu Ming Porcelain est à toi."
  },
  "era.ming.done": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "Tu m'as battu ! Le jeu Ming Porcelain est à toi. Touche Toutes les époques, et continue ton voyage vers Venise."
+  "text": "Tu m'as battu ! Le jeu Ming Porcelain est à toi. Touche Toutes les époques, et vogue vers Venise."
  },
  "era.venice.tale": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Bienvenue à Venise ! Je suis Marco. Touche la première étape, La dame devient puissante, et je vais te raconter une histoire."
+  "text": "Benvenuto à Venise ! Je suis Marco. Touche La dame devient puissante, et découvre comment les échecs ont changé pour toujours."
  },
  "era.venice.lesson": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, L'avertissement du doge, et apprends quelque chose de nouveau."
+  "text": "Maintenant, une leçon. Touche L'avertissement du doge, et apprends pourquoi la dame ne doit pas sortir trop vite."
  },
  "era.venice.endgame": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Bravo ! Ensuite, touche Couronne une nouvelle dame, et gagne la finale."
+  "text": "Bravo. Touche Couronne une nouvelle dame, et fais courir ton pion jusqu'à l'autre bout."
  },
  "era.venice.champion": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Tu es prêt ! Touche Le défi de Marco, et joue contre moi. Gagne, et le jeu Murano Glass est à toi !"
+  "text": "Le palais est prêt. Touche Le défi de Marco. Gagne, et le jeu Murano Glass est à toi."
  },
  "era.venice.done": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Tu m'as battu ! Le jeu Murano Glass est à toi. Touche Toutes les époques, et continue ton voyage vers Paris."
+  "text": "Bravissimo, tu m'as battu ! Le jeu Murano Glass est à toi. Touche Toutes les époques, et voyage vers Paris."
  },
  "era.paris.tale": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Bienvenue à Paris ! Je suis Gaston. Touche la première étape, L'âme des échecs, et je vais te raconter une histoire."
+  "text": "Bonjour, et bienvenue à Paris ! Je suis Gaston. Touche L'âme des échecs, et je te raconterai une histoire."
  },
  "era.paris.lesson": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, Les pions en marche, et apprends quelque chose de nouveau."
+  "text": "Maintenant, une leçon. Touche Les pions en marche, et vois ce que les pions savent vraiment faire."
  },
  "era.paris.puzzles": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Bravo ! Ensuite, touche Les problèmes du café, et résous mes problèmes."
+  "text": "Magnifique. Touche Les problèmes du café, et trouve l'astuce de chacun."
  },
  "era.paris.champion": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Tu es prêt ! Touche Le défi de Gaston, et joue contre moi. Gagne, et le jeu Ruby and Pearl est à toi !"
+  "text": "La table est mise. Touche Le défi de Gaston. Gagne, et le jeu Ruby and Pearl est à toi."
  },
  "era.paris.done": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Tu m'as battu ! Le jeu Ruby and Pearl est à toi. Touche Toutes les époques, et continue ton voyage vers la Russie impériale."
+  "text": "Formidable, tu m'as battu ! Le jeu Ruby and Pearl est à toi. Touche Toutes les époques, et voyage vers la Russie impériale."
  },
  "era.russia.tale": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Bienvenue dans la Russie impériale ! Je suis Mishka. Touche la première étape, L'école des finales, et je vais te raconter une histoire."
+  "text": "Privet, et bienvenue en Russie impériale. Je suis Mishka. Touche L'école des finales, et je te raconterai une histoire."
  },
  "era.russia.lesson": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, Des rois dans la neige, et apprends quelque chose de nouveau."
+  "text": "Maintenant, une leçon. Touche Des rois dans la neige, et apprends l'opposition."
  },
  "era.russia.endgame": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Bravo ! Ensuite, touche La marche du pion, et gagne la finale."
+  "text": "Molodets. Touche La marche du pion, et mène ton pion jusqu'au bout."
  },
  "era.russia.champion": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Tu es prêt ! Touche Le défi de Mishka, et joue contre moi. Gagne, et le jeu Tsarina's Treasure est à toi !"
+  "text": "Peux-tu battre un ours en finale ? Touche Le défi de Mishka. Gagne, et le jeu Tsarina's Treasure est à toi."
  },
  "era.russia.done": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Tu m'as battu ! Le jeu Tsarina's Treasure est à toi. Touche Toutes les époques, et continue ton voyage vers New York."
+  "text": "Tu m'as battu ! Le jeu Tsarina's Treasure est à toi. Touche Toutes les époques, et envole-toi vers New York."
  },
  "era.deco.tale": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Bienvenue à New York ! Je suis Skye. Touche la première étape, La ville des clubs d'échecs, et je vais te raconter une histoire."
+  "text": "Bienvenue à New York ! Je suis Skye. Touche La ville des clubs d'échecs, et je te raconterai une histoire."
  },
  "era.deco.lesson": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Tu as bien écouté ! Maintenant, touche la leçon, Des mats sur les toits, et apprends quelque chose de nouveau."
+  "text": "Maintenant, une leçon. Touche Des mats sur les toits, et apprends les mats que tout joueur new-yorkais connaissait par cœur."
  },
  "era.deco.puzzles": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Bravo ! Ensuite, touche Finale au sommet des gratte-ciel, et résous mes problèmes."
+  "text": "Beaux coups. Touche Finale au sommet des gratte-ciel, et force chaque mat."
  },
  "era.deco.champion": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Tu es prêt ! Touche Le défi de Skye, et joue contre moi. Gagne, et le jeu Manhattan Deco est à toi !"
+  "text": "Voici le défi final. Touche Le défi de Skye. Gagne, et le jeu Manhattan Deco est à toi."
  },
  "era.deco.done": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Tu m'as battu ! Le jeu Manhattan Deco est à toi. Quel voyage, à travers toute l'histoire des échecs !"
+  "text": "Tu m'as battue ! Le jeu Manhattan Deco est à toi. Neuf époques, neuf champions. Quel voyage !"
  },
  "placement.offer": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tu as déjà joué aux échecs ? Fais mon petit test, et je choisirai ta première leçon et un ami pour jouer. Ou passe-le, et on commencera depuis le début."
+  "text": "Tu as déjà joué aux échecs ? Fais mon petit test, et je trouverai la bonne première leçon et le bon adversaire pour toi. Ou passe-le, et on commencera par le tout début."
  },
  "placement.q01": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Touche toutes les cases que la tour peut atteindre. N'oublie pas : elle peut prendre une pièce noire, mais pas sauter par-dessus."
+  "text": "Touche chaque case que la tour peut atteindre. Elle peut prendre une pièce noire, mais pas sauter par-dessus."
  },
  "placement.q02": {
   "who": "rooky",
@@ -627,7 +637,7 @@
  "placement.q06": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Le roi noir est coincé derrière ses pions. Trouve l'échec et mat en un coup."
+  "text": "Le roi noir est enfermé par ses propres pions. Trouve le mat en un coup."
  },
  "placement.q07": {
   "who": "rooky",
@@ -637,12 +647,12 @@
  "placement.q08": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les Blancs jouent en premier. Le roi noir peut-il attraper le pion avant qu'il devienne une dame ?"
+  "text": "Les Blancs jouent. Le roi noir peut-il rattraper le pion avant qu'il devienne une dame ?"
  },
  "placement.q09": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ton adversaire vient de jouer. Trouve le meilleur coup, puis continue."
+  "text": "Ton adversaire vient de jouer. Trouve la meilleure réponse, puis continue."
  },
  "placement.q10": {
   "who": "rooky",
@@ -652,7 +662,7 @@
  "placement.r1": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Merci d'avoir essayé ! On va commencer tout au début, avec la façon dont bougent les pièces. Tu vas apprendre en un rien de temps !"
+  "text": "Merci d'avoir essayé ! On commencera par le début, avec la marche des pièces. Tu vas vite comprendre."
  },
  "placement.r2": {
   "who": "rooky",
@@ -667,27 +677,27 @@
  "placement.r4": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Waouh, tu as repéré la fourchette ! Tu es prêt pour la tactique, comme les fourchettes et les clouages."
+  "text": "Tu as repéré la fourchette ! Tu es prêt pour la tactique, comme les fourchettes et les clouages."
  },
  "placement.r5": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Incroyable, tu as presque tout trouvé ! Tu es prêt à apprendre la défense et la sécurité du roi."
+  "text": "Tu as presque tout trouvé ! Tu es prêt pour la défense et la sécurité du roi."
  },
  "variants": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les échecs ont des cousins partout dans le monde ! Choisis-en un pour apprendre ses règles, puis joue."
+  "text": "Les échecs ont des cousins partout dans le monde. Choisis-en un, apprends ses règles, puis joue-le."
  },
  "variant": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Voici les règles sur une seule page. Celles en doré ne sont pas comme aux échecs. Essaie ma petite leçon, puis choisis un ami pour jouer."
+  "text": "Voici les règles sur une page. Celles en or sont différentes des échecs. Essaie ma petite leçon, puis choisis un adversaire."
  },
  "variant.chaturanga.hello": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Il y a très longtemps en Inde, les échecs avaient un autre nom : le chaturanga. Ça veut dire les quatre parties d'une armée. Jouons à l'ancienne !"
+  "text": "Il y a longtemps, en Inde, les échecs avaient un autre nom : le chaturanga, les quatre corps d'une armée. Jouons à l'ancienne."
  },
  "variant.chaturanga.same": {
   "who": "rooky",
@@ -697,12 +707,12 @@
  "variant.chaturanga.mantri": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "À côté du roi se tient le Mantri, son sage conseiller. Il fait un petit pas, en biais. Bien plus tard, il est devenu la dame !"
+  "text": "À côté du roi se tient le Mantri, son sage conseiller. Il fait un petit pas en diagonale. Des siècles plus tard, il est devenu la dame."
  },
  "variant.chaturanga.gaja": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Le Gaja est un éléphant de guerre. Il saute exactement deux cases en biais, par-dessus tout ce qui est sur son chemin. Il est devenu le fou."
+  "text": "Le Gaja est un éléphant de guerre. Il saute exactement deux cases en diagonale, par-dessus tout ce qui se trouve sur son chemin. Il est devenu le fou."
  },
  "variant.chaturanga.soldier": {
   "who": "rooky",
@@ -712,12 +722,12 @@
  "variant.chaturanga.castle": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Il n'y a pas de roque au chaturanga. Mets ton roi à l'abri, un pas à la fois."
+  "text": "Il n'y a pas de roque au chaturanga. Mets ton roi à l'abri, un pas après l'autre."
  },
  "variant.chaturanga.win": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "L'échec et mat fait toujours gagner. Tu gagnes aussi si tu prends toutes les pièces ennemies sauf le roi. Et un roi qui n'a plus aucun coup perd aussi !"
+  "text": "Le mat gagne toujours. Tu gagnes aussi en prenant toutes les pièces adverses sauf le roi. Et un roi qui n'a plus aucun coup perd aussi."
  },
  "variant.chaturanga.ex.mantri": {
   "who": "rooky",
@@ -737,37 +747,37 @@
  "variant.chaturanga.ex.promote": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ce soldat à pied va bientôt atteindre l'autre bout. Qu'est-ce qu'il va devenir ?"
+  "text": "Ce fantassin est sur le point d'atteindre l'autre bout. Que devient-il ?"
  },
  "variant.chaturanga.ex.stuck": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Trouve un coup qui ne laisse aucun coup aux Noirs. Au chaturanga, ça fait gagner !"
+  "text": "Trouve un coup qui laisse les Noirs sans aucun coup possible. Au chaturanga, ça gagne."
  },
  "variant.chess960.hello": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Un champion du monde qui s'appelait Bobby Fischer a eu une idée amusante : mélanger la dernière rangée avant chaque partie ! Ça s'appelle les Échecs960."
+  "text": "Le champion du monde Bobby Fischer a eu une idée audacieuse : mélanger la dernière rangée avant chaque partie. Ça s'appelle les Échecs960."
  },
  "variant.chess960.mirror": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Regarde bien. Les pièces noires copient les blanches, colonne par colonne, comme dans un miroir. Les pions restent à leur place habituelle."
+  "text": "Regarde bien. Les pièces noires sont le reflet des blanches, colonne par colonne. Les pions restent exactement à leur place habituelle."
  },
  "variant.chess960.order": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Il n'y a que deux règles pour le mélange. Les fous sont sur des couleurs différentes, et le roi est entre les tours."
+  "text": "Le mélange n'a que deux règles. Les fous sont sur des couleurs différentes, et le roi est entre les tours."
  },
  "variant.chess960.castle": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Le roque finit exactement comme aux échecs : le roi sur la colonne g ou la colonne c, la tour juste à côté. Pour roquer, place ton roi sur ta tour."
+  "text": "Le roque se termine comme aux échecs : le roi sur la colonne g ou la colonne c, avec la tour juste à côté. Pour roquer, place ton roi sur ta tour."
  },
  "variant.chess960.think": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ici, personne ne connaît les ouvertures, alors réfléchis dès ton tout premier coup. Sors tes pièces et garde ton roi en sécurité."
+  "text": "Ici, personne ne connaît les ouvertures, alors réfléchis dès ton premier coup. Sors tes pièces, et garde ton roi à l'abri."
  },
  "variant.chess960.ex.short": {
   "who": "rooky",
@@ -792,27 +802,27 @@
  "variant.koth.hello": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Bienvenue au Roi de la colline ! Les quatre cases du centre sont la colline. Amène ton roi là-haut et tu gagnes."
+  "text": "Bienvenue au Roi de la colline ! Les quatre cases centrales sont la colline. Amène ton roi là-haut, et tu gagnes."
  },
  "variant.koth.hill": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tu vois les cases qui brillent ? d4, e4, d5 et e5. Un pas sur l'une d'elles fait gagner la partie tout de suite."
+  "text": "Tu vois les cases qui brillent ? d4, e4, d5 et e5. Un pas sur l'une d'elles gagne la partie sur-le-champ."
  },
  "variant.koth.safe": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Mais un roi ne peut jamais aller sur une case gardée par l'ennemi. Cette tour garde la quatrième rangée, donc ces cases de la colline sont fermées."
+  "text": "Mais un roi ne peut jamais aller sur une case contrôlée par l'adversaire. Cette tour contrôle la quatrième rangée, donc ces cases de la colline sont fermées."
  },
  "variant.koth.block": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Alors, surveille aussi le roi ennemi ! S'il s'approche de la colline, garde les cases de la colline avant qu'il monte."
+  "text": "Alors surveille aussi le roi adverse. S'il approche de la colline, protège les cases de la colline avant qu'il y monte."
  },
  "variant.koth.same": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "L'échec et mat fait toujours gagner, et chaque pièce bouge exactement comme aux échecs. Maintenant, on grimpe !"
+  "text": "Le mat gagne toujours, et chaque pièce bouge comme aux échecs. Maintenant, grimpons."
  },
  "variant.koth.ex.climb": {
   "who": "rooky",
@@ -827,12 +837,12 @@
  "variant.koth.ex.guarded": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Le fou garde une case de la colline. Trouve celle qui est sûre et grimpe."
+  "text": "Le fou contrôle une case de la colline. Trouve la case sûre, et grimpe."
  },
  "variant.threecheck.hello": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Aux Trois échecs, chaque échec compte ! Fais échec trois fois et tu gagnes, même sans échec et mat."
+  "text": "Aux Trois échecs, chaque échec compte. Fais échec trois fois, et tu gagnes, même sans mat."
  },
  "variant.threecheck.count": {
   "who": "rooky",
@@ -842,17 +852,17 @@
  "variant.threecheck.safe": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Alors, garde ton roi bien à l'abri. N'ouvre pas de lignes vers lui trop tôt, sinon les échecs s'accumulent vite."
+  "text": "Alors garde ton roi bien à l'abri. Ouvre des lignes vers lui trop tôt, et les échecs s'accumulent vite."
  },
  "variant.threecheck.same": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "L'échec et mat fait toujours gagner, et chaque pièce bouge exactement comme aux échecs. On s'entraîne !"
+  "text": "Le mat gagne toujours, et chaque pièce bouge comme aux échecs. Entraînons-nous."
  },
  "variant.threecheck.ex.third": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tu as déjà fait deux échecs. Fais le troisième et gagne."
+  "text": "Tu as donné deux échecs. Donne le troisième, et gagne."
  },
  "variant.threecheck.ex.knight": {
   "who": "rooky",
@@ -872,27 +882,27 @@
  "variant.xiangqi.points": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Regarde bien : les pièces sont sur les points où les lignes se croisent, pas dans les cases. La bande au milieu, c'est la rivière."
+  "text": "Regarde bien : les pièces se placent là où les lignes se croisent, pas dans les cases. La bande au milieu, c'est la rivière."
  },
  "variant.xiangqi.palace": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ces neuf points avec la croix forment le palais. Le général et ses deux conseillers ne le quittent jamais. Le général avance le long des lignes, les conseillers en biais."
+  "text": "Ces neuf points avec la croix forment le palais. Le général et ses deux conseillers n'en sortent jamais. Le général avance le long des lignes, les conseillers en diagonale."
  },
  "variant.xiangqi.horse": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Le cheval bouge comme un cavalier : un pas le long d'une ligne, puis un en biais. Mais une pièce juste à côté de lui bloque ce chemin. Tu vois comment le soldat en dessous empêche deux coups ?"
+  "text": "Le cheval bouge comme un cavalier : un pas le long d'une ligne, puis un en diagonale. Mais une pièce juste à côté lui barre la route. Tu vois comment le soldat en dessous bloque deux de ses coups ?"
  },
  "variant.xiangqi.elephant": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "L'éléphant saute exactement deux points en biais. C'est un garde de la maison : il ne peut jamais traverser la rivière."
+  "text": "L'éléphant saute exactement deux points en diagonale. Il garde son propre camp, et ne peut jamais traverser la rivière."
  },
  "variant.xiangqi.cannon": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Voici une pièce qui n'existe pas aux échecs : le canon ! Il bouge comme un char, mais pour prendre, il doit sauter par-dessus exactement une pièce, qu'on appelle l'écran."
+  "text": "Voici une pièce que les échecs n'ont pas : le canon. Il bouge comme un char, mais pour prendre, il doit sauter par-dessus exactement une pièce, appelée l'écran."
  },
  "variant.xiangqi.soldier": {
   "who": "rooky",
@@ -902,12 +912,12 @@
  "variant.xiangqi.generals": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Une règle spéciale : les deux généraux ne peuvent jamais se faire face sur une ligne ouverte. Donc ton général garde toute sa ligne, jusqu'en haut de l'échiquier !"
+  "text": "Une règle spéciale : les deux généraux ne peuvent jamais se faire face sur une ligne ouverte. Ton général contrôle donc toute sa ligne, jusqu'en haut de l'échiquier."
  },
  "variant.xiangqi.win": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "L'échec et mat fait gagner. Et un camp qui n'a plus aucun coup permis perd aussi. On s'entraîne !"
+  "text": "Le mat gagne. Et un camp sans aucun coup légal perd aussi. Entraînons-nous."
  },
  "variant.xiangqi.ex.horse": {
   "who": "rooky",
@@ -927,7 +937,7 @@
  "variant.xiangqi.ex.mate": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Échec et mat en un coup. Ton général peut t'aider !"
+  "text": "Mat en un coup. Ton général peut aider."
  },
  "variant.xiangqi.ex.river": {
   "who": "rooky",
@@ -937,91 +947,91 @@
  "trainers": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Treize entraîneurs, un pour chaque compétence des échecs. Choisis-en un et joue une manche rapide !"
+  "text": "Treize entraîneurs, un pour chaque compétence. Choisis-en un, et joue une manche rapide."
  },
  "lesson.open.openings": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "À vos marques, développez ! Commençons chaque partie comme un champion."
+  "text": "Développe tes pièces, prends le centre, roque tôt. Commençons chaque partie comme un pro."
  },
  "lesson.open.time": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tic, tac ! Faisons ami-ami avec la pendule."
+  "text": "L'horloge tourne. Apprenons à faire compter chaque seconde."
  },
  "lesson.open.resourcefulness": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ne lâche jamais ! Cherchons la sortie secrète dans les moments difficiles."
+  "text": "N'abandonne jamais. Même dans les positions difficiles, il y a souvent une issue."
  },
  "lesson.open.advantage": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Tu gagnes ? Génial ! Maintenant, finissons le travail."
+  "text": "Tu mènes ? Super. Maintenant, apprenons à conclure."
  },
  "lesson.open.endgame": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Plus que quelques pièces. C'est là que les rois deviennent des héros !"
+  "text": "Il ne reste que quelques pièces. Ici, chaque coup compte."
  },
  "lesson.open.tactics": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "C'est l'heure des astuces ! Attrapons des pièces avec des fourchettes, des clouages et des enfilades."
+  "text": "Fourchettes, clouages et enfilades. Allons gagner des pièces."
  },
  "lesson.open.blunders": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Construisons un bouclier magique contre les étourderies."
+  "text": "Construisons une habitude qui stoppe les étourderies avant qu'elles arrivent."
  },
  "lesson.open.intuition": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Entraînons ton sixième sens des échecs !"
+  "text": "Entraînons ton instinct pour voir le bon coup en un clin d'œil."
  },
  "lesson.open.three-sixty": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Faisons tourner l'échiquier et jetons un œil aux plans de ton adversaire."
+  "text": "Regarde l'échiquier du côté de ton adversaire, puis déjoue son plan."
  },
  "lesson.open.retry": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les moments oups sont des moments pour apprendre. Réparons-les ensemble !"
+  "text": "Chaque erreur est une leçon. Rejouons tes positions difficiles."
  },
  "lesson.open.defences": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Boucliers levés ! Apprenons à tenir bon sous l'attaque."
+  "text": "Attaqué ? Apprenons à tenir bon."
  },
  "lesson.open.blindfold": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Ferme les yeux... je plaisante ! Entraînons ta mémoire des échecs."
+  "text": "Interdit de regarder ! Entraînons ta mémoire de l'échiquier."
  },
  "lesson.open.patterns": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Certains mats sont si célèbres qu'ils ont un nom. Allons les rencontrer !"
+  "text": "Certains mats sont si célèbres qu'ils ont un nom. Allons les rencontrer."
  },
  "lesson.open.notation": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Les échecs ont leur propre code secret ! Apprenons à le lire, lettre par lettre."
+  "text": "Les échecs ont leur propre langage. Apprenons à le lire, lettre par lettre."
  },
  "lesson.open.notation-signs": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Un plus, un dièse et un petit O ! Chaque signe raconte une histoire."
+  "text": "Un plus, un dièse, un petit O. Chaque signe t'apprend quelque chose."
  },
  "lesson.open.chess-words": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Partout dans le monde, les joueurs utilisent les mêmes mots. Apprenons les premiers !"
+  "text": "Des joueurs du monde entier partagent les mêmes mots. Apprenons les premiers."
  },
  "lesson.open.tactic-words": {
   "who": "rooky",
   "voice": "ff_siwis,am_puck",
-  "text": "Fourchettes, clouages et enfilades ! Ces mots sont rigolos, mais ils gagnent des parties."
+  "text": "Fourchettes, clouages et enfilades. Des noms drôles, mais ils gagnent des parties."
  }
 }
