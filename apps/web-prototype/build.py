@@ -144,7 +144,10 @@ def set_packs(js):
 
 
 uses = set_packs((src / 'pieces3d.js').read_text())
-web = {p for sid, p in uses.items() if sid in WEB} | (KEEP & set(uses.values()))
+# The remodelled knights (tools/knights/): each set's knights alone, in a small pack of its own,
+# meshes/kn-<set id>.bin, named by the set's knight: line. They are on the web for every set.
+knights = {f.stem for f in (here / 'meshes').glob('kn-*.bin')}
+web = {p for sid, p in uses.items() if sid in WEB} | (KEEP & set(uses.values())) | knights
 every, packs = {}, {}
 # A finished room (src/rooms3d.js, tools/room/) is a pack too: meshes/room-<room id>.bin.
 rooms = {f.stem[5:]: f for f in sorted((here / 'meshes').glob('room-*.bin'))}
@@ -164,6 +167,7 @@ look = hashlib.sha1(b''.join((src / f).read_bytes() for f in ('kit3d.js', 'piece
 parts.append("const CHACKLATE_LOOK_ID = '%s';" % look)
 parts.append('const CHACKLATE_PACKS = %s;' % json.dumps({k: f.suffix[1:] for k, f in sorted(packs.items())}, separators=(',', ':')))
 parts.append('const CHACKLATE_OFF = %s;' % json.dumps(off, separators=(',', ':')))
+parts.append('const CHACKLATE_KNIGHTS = %s;' % json.dumps(sorted(k[3:] for k in knights), separators=(',', ':')))
 parts.append('const CHACKLATE_ROOMS = %s;' % json.dumps({k: f.stem for k, f in rooms.items()}, separators=(',', ':')))
 # The crest (the rendered gold knight, shared with the website), inlined so the game stays one file.
 parts.append("const CHACKLATE_CREST = 'data:image/webp;base64,%s';" % base64.b64encode((src / 'crest.webp').read_bytes()).decode())

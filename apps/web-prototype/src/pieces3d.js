@@ -7759,6 +7759,8 @@ function ChacklatePieces(THREE, K) {
     // a colourway modelled in Blender (tools/model) brings its pack; its coded pieces stand in until it loads
     if (c.mesh) Object.assign(SETS[id], { mesh: c.mesh, face: c.face, meshLook: c.meshLook });
   }
+  // every set whose remodelled knights are built (meshes/kn-<id>.bin, tools/knights/) takes them from that pack
+  if (typeof CHACKLATE_KNIGHTS !== 'undefined') for (const id of CHACKLATE_KNIGHTS) if (SETS[id] && !SETS[id].knight) SETS[id].knight = 'kn-' + id;
 
   // ------------------------------------------------------------------ building and caching
   // Two levels of detail. 'show' is the full sculpt for close-ups: menu art, the collection
@@ -7789,6 +7791,11 @@ function ChacklatePieces(THREE, K) {
   // a set whose pack the web page leaves out (build.py's web list, CHACKLATE_OFF) shows its coded pieces
   const OFF = new Set(typeof CHACKLATE_OFF !== 'undefined' ? CHACKLATE_OFF : []);
   const meshPack = (id) => { const s = SETS[id]; return s && s.mesh && !OFF.has(s.mesh) && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.mesh : null; };
+  // A set may take its knight alone from a small pack of its own (knight: '<pack>', made by
+  // tools/knights/): the remodelled knights, while the set's other pieces stay as they are, coded or
+  // from the set's own pack. The pack holds the set's id with only its knights, both sides.
+  const KNIGHTS = new Map();   // set id -> { geo, tex } as MODELLED, from the knight pack
+  const knightPack = (id) => { const s = SETS[id]; return s && s.knight && !OFF.has(s.knight) && typeof DecompressionStream !== 'undefined' && typeof fetch !== 'undefined' ? s.knight : null; };
   // The screenshot tool (tools/model/shots.js with TRIAL=<pack>) stands a set on a trial pack and
   // look, so a rebuilt set is judged in the real game without this table being edited.
   if (typeof window !== 'undefined' && window.__SHOT && window.__TRIAL) for (const id of Object.keys(window.__TRIAL)) if (SETS[id]) Object.assign(SETS[id], window.__TRIAL[id]);
@@ -7885,33 +7892,40 @@ function ChacklatePieces(THREE, K) {
     }
     return PACKS.get(pack);
   }
-  function loadModel(id) {
-    const pack = meshPack(id);
+  function loadModel(id, kn) {
+    const pack = kn ? knightPack(id) : meshPack(id);
     if (!pack) return Promise.resolve();
-    if (!SETS_IN.has(id)) {
-      SETS_IN.set(id, loadPack(pack).then(async (sets) => {
+    const key = kn ? id + '#n' : id, into = kn ? KNIGHTS : MODELLED;
+    if (!SETS_IN.has(key)) {
+      SETS_IN.set(key, loadPack(pack).then(async (sets) => {
         const d = sets[id];
         if (!d) return;
         delete sets[id];
         const side = async (t) => (t ? { albedo: await texture(picUrl(t.albedo), true), mr: await texture(picUrl(t.mr)), glow: t.glow ? await texture(picUrl(t.glow), true) : null, normal: t.normal ? await texture(picUrl(t.normal)) : null } : null);
         const [geo, w, b] = await Promise.all([gunzip(typeof d.bin === 'string' ? b64bytes(d.bin) : d.bin).then(decodeSet), side(d.w), side(d.b)]);
-        if (w && w.albedo && w.mr && b && b.albedo && b.mr) MODELLED.set(id, { geo, tex: { w, b } });
-      }).catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: set', id, 'not unpacked', e && e.message); })
-        .then(() => { DONE.add(id); }));
+        if (w && w.albedo && w.mr && b && b.albedo && b.mr) into.set(id, { geo, tex: { w, b } });
+      }).catch((e) => { if (typeof console !== 'undefined') console.warn('pieces: set', key, 'not unpacked', e && e.message); })
+        .then(() => { DONE.add(key); }));
     }
-    return SETS_IN.get(id);
+    return SETS_IN.get(key);
   }
-  // Resolves once a set's modelled pieces are in (at once for coded sets, and for a pack that fails).
-  function ready(id) { return meshPack(id) ? loadModel(id).then(() => !!MODELLED.get(id)) : Promise.resolve(false); }
-  // true while a modelled set's pack is still on its way (or not asked for yet)
-  const pending = (id) => !!meshPack(id) && !MODELLED.has(id) && !DONE.has(id) && !DONE.has(meshPack(id));
+  // Resolves once a set's modelled pieces (and its own knights) are in (at once for coded sets, and for a pack that fails).
+  function ready(id) {
+    const m = meshPack(id) ? loadModel(id).then(() => !!MODELLED.get(id)) : Promise.resolve(false);
+    const n = knightPack(id) ? loadModel(id, true).then(() => !!KNIGHTS.get(id)) : Promise.resolve(false);
+    return Promise.all([m, n]).then(([a, b]) => a || b);
+  }
+  // true while a modelled set's pack (or its knight pack) is still on its way (or not asked for yet)
+  const pending = (id) => (!!meshPack(id) && !MODELLED.has(id) && !DONE.has(id) && !DONE.has(meshPack(id)))
+    || (!!knightPack(id) && !KNIGHTS.has(id) && !DONE.has(id + '#n') && !DONE.has(knightPack(id)));
   // The painted skin of a modelled piece: the atlas colour, roughness and metalness from the
   // mr map (gold leaf shines as metal, enamel and stone stay glossy), and glowing gems and windows.
   const SKINS = new Map();
-  function skin(id, slot, side) {
-    const k = id + ':' + slot + ':' + side;
+  // a knight from its own pack (kn) wears that pack's maps and the set's knightLook (default: a baked material)
+  function skin(id, slot, side, kn) {
+    const k = id + ':' + slot + ':' + side + (kn ? ':n' : '');
     if (!SKINS.has(k)) {
-      const t = MODELLED.get(id).tex[side === 'b' ? 'b' : 'w'], ml = SETS[id].meshLook || {}, look = Object.assign({ clearcoat: 0.7, clearcoatRoughness: 0.08 }, ml, ml[side === 'b' ? 'b' : 'w'] || {}, ml[slot] || {});
+      const t = (kn ? KNIGHTS : MODELLED).get(id).tex[side === 'b' ? 'b' : 'w'], ml = (kn ? SETS[id].knightLook || { metal: 1, baked: 0, clearcoat: 0.3 } : SETS[id].meshLook) || {}, look = Object.assign({ clearcoat: 0.7, clearcoatRoughness: 0.08 }, ml, ml[side === 'b' ? 'b' : 'w'] || {}, ml[slot] || {});
       // the atlas is the photographed piece, its light and reflections already in it: metal only
       // part way, and a little of the photo shows through as its own light, so a warm room does not
       // turn ivory to mustard or gold to brass
@@ -7926,7 +7940,7 @@ function ChacklatePieces(THREE, K) {
     return SKINS.get(k);
   }
   const modelled = (id, type, detail, side) => {
-    const m = MODELLED.get(id);
+    const m = (type === 'n' && KNIGHTS.get(id)) || MODELLED.get(id);
     if (!m) return null;
     const sd = side === 'b' ? 'b.' : 'w.';
     return m.geo[sd + type + '.' + detail] || m.geo[type + '.' + detail] || m.geo[sd + type + '.show'] || m.geo[type + '.show'] || null;
@@ -7986,7 +8000,7 @@ function ChacklatePieces(THREE, K) {
     return modelled(set.id, type, detail, side) || geometry(set.id, type, detail, side);
   }
   function boxOf(setId, type, side, detail) {
-    const mod = MODELLED.has(setId) ? 'm' : 'c';
+    const mod = (MODELLED.has(setId) ? 'm' : 'c') + (KNIGHTS.has(setId) ? 'n' : '');
     const k = setId + type + side + detail + mod;
     if (!BOXES.has(k)) {
       const b = new THREE.Box3();
@@ -7997,7 +8011,7 @@ function ChacklatePieces(THREE, K) {
   }
   const SQUARE = 0.98, STEP = 0.96;
   function fit(setId, type, side, detail) {
-    const k = setId + type + side + detail + (MODELLED.has(setId) ? 'm' : 'c');
+    const k = setId + type + side + detail + (MODELLED.has(setId) ? 'm' : 'c') + (KNIGHTS.has(setId) ? 'n' : '');
     if (!FITS.has(k)) {
       // the width rule first, for the king and queen too, then the heights in order
       const wide = (t) => { const b = boxOf(setId, t, side, detail); return b.w > SQUARE ? SQUARE / b.w : 1; };
@@ -8014,12 +8028,14 @@ function ChacklatePieces(THREE, K) {
   function make(setId, type, side, detail) {
     const set = SETS[setId] || SETS.regency;
     const lod = LOD[detail] ? detail : 'show';
+    if (type === 'n' && knightPack(set.id)) loadModel(set.id, true);
     const mg = modelled(set.id, type, lod, side);
     let grp;
     if (mg) {
       grp = new THREE.Group();
+      const kn = type === 'n' && KNIGHTS.has(set.id);
       for (const slot of Object.keys(mg)) {
-        const m = new THREE.Mesh(mg[slot], skin(set.id, slot, side));
+        const m = new THREE.Mesh(mg[slot], skin(set.id, slot, side, kn));
         m.castShadow = true; m.receiveShadow = true;
         grp.add(m);
       }
