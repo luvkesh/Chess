@@ -755,6 +755,31 @@ function ChacklateScene(canvas, options) {
     m.userData.ripple = null;
     return m;
   }
+  // In the Room view a golden pearl lies on every square the piece in hand may go to: from low down the flat dots
+  // are slivers, and pieces stand before them. Where one does, the pearl shines through it.
+  const pearlGeo = new THREE.BufferGeometry(); pearlGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(32 * 3), 3)); pearlGeo.setDrawRange(0, 0);
+  const pearls = [THREE.LessEqualDepth, THREE.GreaterDepth].map((depthFunc, i) => {
+    const m = new THREE.Points(pearlGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthFunc, uniforms: { uPx: { value: new THREE.Vector3(500, 11, 20) }, uA: { value: i ? 0.66 : 1 } },
+      vertexShader: 'uniform vec3 uPx; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = clamp(0.28 * uPx.x / -p.z, uPx.y, uPx.z); }',
+      fragmentShader: `uniform float uA; void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length(q); if (r > 1.0) discard;
+        float b = r / 0.76, h = sqrt(max(0.0, 1.0 - b * b)); vec3 n = vec3(q.x, -q.y, h);
+        float up = dot(n, normalize(vec3(-0.25, 0.9, 0.35))) * 0.5 + 0.5;
+        vec3 c = mix(vec3(0.06, 0.014, 0.0007), vec3(0.44, 0.165, 0.012), smoothstep(0.12, 0.52, up)); c = mix(c, vec3(0.95, 0.49, 0.10), smoothstep(0.5, 0.9, up));
+        c += vec3(1.9, 1.5, 0.85) * smoothstep(0.95, 0.99, dot(n, normalize(vec3(-0.34, 0.5, 0.8)))); c += vec3(0.30, 0.10, 0.01) * smoothstep(0.55, 0.95, b) * smoothstep(0.45, 0.1, up);
+        float body = 1.0 - smoothstep(0.92, 1.05, b), rim = 1.0 - smoothstep(0.76, 1.0, r);
+        gl_FragColor = vec4(mix(vec3(0.03, 0.01, 0.004), c, body), uA * max(body, rim * 0.72));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+    m.onBeforeRender = (r, sc, c) => { const k = canvas.height / 2, d = r.getPixelRatio(); m.material.uniforms.uPx.value.set(k * c.projectionMatrix.elements[5], 11 * d, 20 * d); };
+    m.frustumCulled = false; m.renderOrder = 4; m.visible = false; fxGroup.add(m); return m;
+  });
+  function lay(squares) {
+    const n = Math.min(32, squares.length), at = pearlGeo.attributes.position;
+    for (let i = 0; i < n; i++) at.setXYZ(i, sqX(squares[i]), 0.13, sqZ(squares[i]));
+    at.needsUpdate = true; pearlGeo.setDrawRange(0, n); for (const m of pearls) m.visible = n > 0;
+  }
   // A square the coach points at ("this glowing square is e4"). Light and dark squares on
   // every era board need it to read at a glance, so it never relies on adding light alone
   // (additive gold on a cream square just turns white): a dark rim, a saturated tint and a
@@ -788,9 +813,9 @@ function ChacklateScene(canvas, options) {
     // in the Room view the marks of the piece in hand shine through the pieces that hide them
     if (cam.tLow > 0.5) {
       if (h.selected >= 0) hl(h.selected, '#ffd27a', 0.5, 1, 1, false, true);
-      for (const t of h.targets || []) { hl(t, '#1a0d04', 0.42, 2, 1.1, false, true); hl(t, '#ffd27a', 0.85, 2, 0.6, false, true); }
-      for (const t of h.captures || []) hl(t, '#ff6f88', 0.55, 3, 0.96, false, true);
+      for (const t of h.captures || []) hl(t, '#ff6f88', 0.6, 3, 0.96, false, true);
     }
+    lay(cam.tLow > 0.5 ? h.targets || [] : []);
     for (let i = hlUsed; i < hlPool.length; i++) hlPool[i].visible = false;
   }
   // Move arrows are painted, not built from triangles: one canvas the size of the board, laid on
@@ -2569,7 +2594,7 @@ function ChacklateScene(canvas, options) {
     const all = under(clientX, clientY), s = all.length ? all[0] : -1;
     if (cam.low < 0.5 || all.length < 2) return s;
     const marks = marked(), held = highlights.selected, g = marks.length ? groundPoint(clientX, clientY, 0) : null, m = g ? sqAt(g[0], g[1]) : -1;
-    if (m >= 0 && marks.includes(m) && Math.abs(g[0] - sqX(m)) < 0.3 && Math.abs(g[1] - sqZ(m)) < 0.45) return m;
+    if (m >= 0 && marks.includes(m)) { const x = g[0] - sqX(m), z = g[1] - sqZ(m), c = Math.cos(cam.yaw), n = Math.sin(cam.yaw); if (Math.abs(x * c - z * n) < 0.3 && Math.abs(x * n + z * c) < 0.5) return m; }
     if (!opts.canDrag(s) || canMove(s)) return s;
     const behind = all.find((q) => marks.includes(q) || (q !== held && canMove(q)));
     return behind !== undefined ? behind : all.includes(held) ? held : s;
@@ -2590,6 +2615,7 @@ function ChacklateScene(canvas, options) {
     }
     return best;
   }
+  if (window.__SHOT) window.__pick = { pick, under, held: () => highlights.selected };   // (looked at by the screenshot tooling)
   function setHover(sq) {
     if (alt) sq = -1;
     if (sq === hoverSq) return;

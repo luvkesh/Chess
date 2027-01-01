@@ -619,7 +619,7 @@ function ChacklateRooms(THREE, renderer, o) {
         float a = uTime * (0.9 + 1.7 * at.w) + at.w * 91.0, b = uTime * (0.6 + 1.3 * at.x) + at.y * 77.0; vec3 r = normalize(vec3(cos(a) * cos(b), 0.75 * sin(b), sin(a) * cos(b))), n = normalize(vec3(sin(b) * 0.6, cos(a) + 0.35, cos(b))), f = normalize(cross(r, n));
         vec3 w = uLo + q * uSpan; float far = distance(w, cameraPosition); w += (r * position.x + f * position.y) * uSize * (0.75 + 0.5 * at.w) * max(1.0, far / 34.0); vS = 0.55 + 0.45 * abs(n.y); vK = smoothstep(0.0, 0.03, min(e.x, min(e.y, e.z))) * smoothstep(3.0, 7.0, far); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       #else
-        vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;
+        vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); vK *= smoothstep(8.0, 16.0, -c.z); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;      // none so near that it lies on the board as a white dot
       #endif
     }`;
   const SNOW_F = `uniform vec3 uLight; varying vec2 u; varying float vK, vS;
