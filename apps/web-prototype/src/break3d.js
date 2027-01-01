@@ -1,7 +1,7 @@
 // Breaks a chess piece into solid parts of its own shape, with raw stone (or ice, or chocolate) inside.
 //
 // A piece of any set can be broken: it need not be one closed skin. Its triangles are shared out among
-// about twenty cells round points inside it; a triangle that lies across a border is cut there. The raw
+// about twenty cells round points inside it (small ones toward the head, where it is hit); a triangle that lies across a border is cut there. The raw
 // faces between two parts come from the cut itself: every point of a fine grid on it asks, along its row
 // and its column, how often the skin has been crossed on the way; more in than out means solid.
 //
@@ -54,13 +54,16 @@ function ChacklateBreak(THREE) {
     const nt = of.length; if (!nt) return null;
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < lo[k]) lo[k] = P[i]; if (P[i] > hi[k]) hi[k] = P[i]; }
     const H = hi[1] - lo[1], cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2;
-    // ---- the cells: points inside the piece, closer together toward its head, where it is hit
-    const S = [];
-    for (let guard = 0; S.length < want && guard < 5000; guard++) {
-      const v = tri[Math.floor(rnd() * nt) * 3] * 3, k = Math.sqrt(rnd() * 0.75), p = [cx + (P[v] - cx) * k, P[v + 1], cz + (P[v + 2] - cz) * k], h = (p[1] - lo[1]) / H;
-      if (rnd() > 0.28 + 0.72 * h) continue;
-      const near = (0.10 + 0.13 * (1 - h)) * Math.max(0.8, H);
-      if (!S.some((s) => Math.hypot(s[0] - p[0], s[1] - p[1], s[2] - p[2]) < near)) S.push(p);
+    // ---- the cells: points inside the piece, each as far from the others as it can be, closer together toward its
+    // head, where it is hit; the broad foot is split too, so no whole foot is left standing
+    const S = [], R0 = Math.max(hi[0] - lo[0], hi[2] - lo[2]) / 2;
+    while (S.length < want) {
+      let best = null, far = -1;
+      for (let t = 0; t < 46; t++) {
+        const v = tri[Math.floor(rnd() * nt) * 3] * 3, k = Math.sqrt(0.04 + rnd() * 0.62), p = [cx + (P[v] - cx) * k, P[v + 1], cz + (P[v + 2] - cz) * k], h = (p[1] - lo[1]) / H; p[1] = Math.max(p[1], lo[1] + 0.12 * R0);
+        let d = 9; for (const s of S) d = Math.min(d, Math.hypot(s[0] - p[0], s[1] - p[1], s[2] - p[2])); d /= 1.25 - 0.55 * h; if (d > far) { far = d; best = p; }
+      }
+      S.push(best);
     }
     const NC = S.length, pl = S.map((s, i) => S.map((q, j) => (j === i ? null : plane(s, q))));
     const nv = P.length / 3, cell = new Uint8Array(nv);
@@ -149,7 +152,7 @@ function ChacklateBreak(THREE) {
           }
         }
       });
-      if (j % 4 === 0) yield;
+      yield;
     }
     yield;
     // ---- one mesh: the skin by material, then the raw faces

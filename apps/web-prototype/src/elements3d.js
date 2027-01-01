@@ -112,7 +112,7 @@ function ChacklateElements(THREE, o) {
     run(a, t, dt) { const m = a.m, c = cols(a, ['#ff9fb8', '#ffc4d4', '#ffe4ec', '#e86a8a']); for (let i = per(a, 'p', 34, dt); i > 0; i--) { const s = rnd(0.06, 0.1); X.bit('petal', { x: m.x + rnd(-0.25, 0.25), y: m.y + rnd(0.1, 0.9), z: m.z + rnd(-0.25, 0.25), vx: rnd(-0.4, 0.4), vy: rnd(0, 0.7), vz: rnd(-0.4, 0.4), s: [s, s * 1.3, s], way: 'flutter', color: pick(c), spin: rnd(3, 8), life: rnd(1500, 2400) }); } },
     hit(a) {
       const c = a.c = cols(a, ['#ff9fb8', '#ffc4d4', '#ffe4ec', '#e86a8a']); a.skin = X.dress(a.obj, 'petal', [c[0], c[2] || c[0], c[1] || c[0]]); a.spun = 0;
-      X.flash({ x: a.x, y: a.H * 0.7, z: a.z, color: '#ffc2d2', power: 9 + 4 * a.P, rise: 70, hold: 120, fade: 900 }); X.trace('glow', { x: a.x, z: a.z, r: 0.9 + 0.3 * a.P, life: 1100, c0: c[0], grow: 160, fadeOut: 700, a: 0.5 });
+      X.flash({ x: a.x, y: a.H * 0.7, z: a.z, color: '#ffc2d2', power: 7 + 2 * a.P, rise: 70, hold: 120, fade: 900 }); X.trace('glow', { x: a.x, z: a.z, r: 0.9 + 0.3 * a.P, life: 1100, c0: c[0], grow: 160, fadeOut: 700, a: 0.5 });
       for (let i = X.count(18 * a.P + 6); i > 0; i--) X.spark(a.x + rnd(-0.3, 0.3), rnd(0.1, a.H), a.z + rnd(-0.3, 0.3), rnd(-0.6, 0.6), rnd(0.2, 1.2), rnd(-0.6, 0.6), rnd(0.6, 1.3), 0.024, '#fff0f4', { g: -0.2, flutter: 0.1, streak: 0, twinkle: 1, gain: 1.8 });
       const R = 0.5 + 0.22 * a.P, born = X.now, tall = a.H * 1.3; a.wind = (b) => { if (b.tag !== a) return; const x = b.x - a.x, z = b.z - a.z, r = Math.hypot(x, z) + 1e-3, e = (X.now - born) / (a.life * 1.25), w = e < 1 ? 1 : Math.max(0, 1 - (e - 1) * 2.2); if (w <= 0) return; const lift = b.y < tall ? 1 : 0.2; b.wx += (-z / r * 5.2 - x / r * (r - R * (0.8 + 0.5 * b.y)) * 5) * w; b.wz += (x / r * 5.2 - z / r * (r - R * (0.8 + 0.5 * b.y)) * 5) * w; b.wy += (2.1 * lift + 1.5) * w; };
     },
@@ -175,7 +175,7 @@ function ChacklateElements(THREE, o) {
   const ICE = { light: '#f0faff', dark: '#86bdec', rough: 0.07, rugged: 0.5, clear: 0.5 };
   HITS.freeze = { films: ['mist'], cut: true,
     run(a, t, dt) {
-      const m = a.m; if (every(a, 'mist', 80, t)) X.play('mist', { x: m.x, y: m.y, z: m.z, s: 0.14, s1: 0.26, life: 900, a: 0.45, tint: '#dff1ff', f0: 3, fadeOut: 0.6, pull: 0.4 });
+      const m = a.m; if (every(a, 'mist', 80, t)) X.play('mist', { x: m.x, y: m.y, z: m.z, s: 0.12, s1: 0.22, life: 620, a: 0.3, tint: '#e6f4ff', f0: 3, fadeOut: 0.7, pull: 0.4 });
       for (let i = per(a, 'g', 40, dt); i > 0; i--) X.spark(m.x + rnd(-0.25, 0.25), m.y + rnd(0.1, 0.9), m.z + rnd(-0.25, 0.25), rnd(-0.3, 0.3), rnd(-0.2, 0.4), rnd(-0.3, 0.3), rnd(0.4, 0.9), 0.02, '#cfeaff', { g: 0.6, streak: 0, twinkle: 1, gain: 2, white: 1 });
     },
     hit(a) {
@@ -351,22 +351,28 @@ function ChacklateElements(THREE, o) {
   // Ruby Rose and Lotus Bloom: big petals rise round it and close like a bud, then the flower opens ring by ring and nothing
   // is inside but light.
   // rings, from the heart out: petals, how far their feet stand from the middle, how long (of the bud's height), how far they
-  // lean out when it is open, and how wide for their length
-  const ROSE = { kind: 'rose', rings: [[4, 0.17, 0.96, 0.16, 1.0], [5, 0.21, 1.0, 0.50, 1.06], [6, 0.25, 0.94, 0.92, 1.1]] }, LOTUS = { kind: 'lotus', rings: [[6, 0.18, 0.92, 0.22, 1.0], [8, 0.24, 1.02, 0.62, 1.0], [9, 0.30, 0.96, 1.04, 1.02]] };
+  // lean out when it is open, and how wide for their length; a rose has green sepals round its foot
+  const ROSE = { kind: 'rose', rings: [[4, 0.17, 0.96, 0.16, 1.0], [5, 0.21, 1.0, 0.50, 1.06], [6, 0.25, 0.94, 0.92, 1.1]], sepals: [5, 0.27, 0.46, 1.25, 0.9] }, LOTUS = { kind: 'lotus', rings: [[6, 0.18, 0.92, 0.22, 1.0], [8, 0.24, 1.02, 0.62, 1.0], [9, 0.30, 0.96, 1.04, 1.02]] };
   HITS.bloom = { films: [],
     run(a, t, dt) { const m = a.m, c = cols(a, ['#d2466f', '#ff8fb0', '#b0204a', '#ffd0dc']); for (let i = per(a, 'p', 26, dt); i > 0; i--) { const s = rnd(0.07, 0.11); X.bit('petal', { x: m.x + rnd(-0.25, 0.25), y: m.y + rnd(0.1, 0.8), z: m.z + rnd(-0.25, 0.25), vx: rnd(-0.4, 0.4), vy: rnd(0, 0.6), vz: rnd(-0.4, 0.4), s: [s, s * 1.3, s], way: 'flutter', color: pick(c), spin: rnd(3, 8), life: rnd(1400, 2200) }); } },
     hit(a) {
-      const lotus = a.form === 'lotus', F = lotus ? LOTUS : ROSE, c = a.c = cols(a, ['#d2466f', '#ff8fb0', '#b0204a', '#ffd0dc']), h = a.H * 1.16 + 0.1; a.open = 0; a.shut = 0; a.leaf = []; a.lotus = lotus;
-      a.skin = X.dress(a.obj, 'light', [lotus ? '#a9bcff' : '#ff9a8a', '#ffe9c0']); X.flash({ x: a.x, y: a.H * 0.5 + 0.3, z: a.z, color: lotus ? '#b8c8ff' : '#ff90a8', power: 7, rise: 80, hold: 80, fade: 700 });
+      const lotus = a.form === 'lotus', F = lotus ? LOTUS : ROSE, c = a.c = cols(a, ['#d2466f', '#ff8fb0', '#b0204a', '#ffd0dc']), h = lotus ? a.H * 1.16 + 0.1 : Math.min(a.H * 1.16 + 0.1, 1.24 + 0.12 * a.P); a.open = 0; a.shut = 0; a.leaf = []; a.lotus = lotus;
+      a.skin = X.dress(a.obj, 'light', [lotus ? '#a9bcff' : '#ff9a8a', '#ffe9c0'], { plane: [0, 0, lotus ? 0 : 1, 0] }); X.flash({ x: a.x, y: a.H * 0.5 + 0.3, z: a.z, color: lotus ? '#b8c8ff' : '#ff90a8', power: 7, rise: 80, hold: 80, fade: 700 });
       const tint = lotus ? [c[2], c[1], c[0]] : [c[0], c[0], c[2] || c[0]], big = (lotus ? 0.62 : 0.56) + 0.04 * a.P;
-      F.rings.forEach(([n, r, k, out, wide], j) => { for (let i = 0; i < n; i++) {
-        const g = (i + (j % 2) * 0.5 + rnd(-0.05, 0.05)) / n * TAU + 0.3 + j * 0.37, hh = h * k * rnd(0.95, 1.03), b = X.bit(F.kind, { x: a.x, y: 0, z: a.z, s: [hh, hh, hh], way: 'stay', life: 99999, gone: 800, color: tint[j], shade: rnd(0.92, 1.06) }), turn = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2 - g), lean = new THREE.Quaternion(), ax = V(1, 0, 0), late = j * 0.14 + rnd(0, 0.06), sway = rnd(0, TAU);
+      F.rings.concat(F.sepals ? [F.sepals] : []).forEach(([n, r, k, out, wide], j) => { const green = j > 2; for (let i = 0; i < n; i++) {
+        const g = (i + (j % 2) * 0.5 + rnd(-0.05, 0.05)) / n * TAU + 0.3 + j * 0.37, hh = h * k * rnd(0.95, 1.03), b = X.bit(F.kind, { x: a.x, y: 0, z: a.z, s: [hh, hh, hh], way: 'stay', life: 99999, gone: 800, color: green ? '#3d6b2c' : tint[j], shade: rnd(0.92, 1.06) }), turn = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2 - g), lean = new THREE.Quaternion(), curl = new THREE.Quaternion(), ax = V(1, 0, 0), late = j * 0.14 + rnd(0, 0.06), sway = rnd(0, TAU);
         // hinged at its foot: shut, it leans in over the piece; open, it is smaller and lies out round the square
-        b.pose = (q) => { const s = smooth(late * 0.5, 0.78 + late * 0.5, a.shut), w = smooth((2 - j) * 0.16, 0.68 + (2 - j) * 0.16, a.open), len = Math.max(0.02, s) * lerp(1, big / h, w), ang = lerp(lerp(1.15, lotus ? -0.10 - 0.05 * j : -0.15 - 0.045 * j, s), out, w) + 0.018 * Math.sin(X.now / 300 + sway), rr = lerp(r * (0.45 + 0.55 * s), 0.34 + 0.05 * j, w); lean.setFromAxisAngle(ax, ang); q.q.copy(turn).multiply(lean); q.x = a.x + Math.cos(g) * rr; q.y = 0.012; q.z = a.z + Math.sin(g) * rr; q.s[0] = hh * len * wide * (lotus ? 1 : lerp(0.72, 1.06, w)); q.s[1] = hh * len; q.s[2] = hh * len * (lotus ? lerp(0.8, 1.25, w) : lerp(0.5, 1.3, w)); }; a.leaf.push(b); } });
+        b.pose = (q) => {
+          const late2 = green ? 0 : (2 - j) * 0.16, s = smooth(late * 0.5, 0.78 + late * 0.5, a.shut), w = smooth(late2, 0.68 + late2, a.open), len = Math.max(0.02, s) * lerp(1, big / h, w), ang = lerp(lerp(1.15, lotus ? -0.10 - 0.05 * j : green ? 0.05 : -0.04, s), out, w) + 0.018 * Math.sin(X.now / 300 + sway), rr = lerp(r * (0.45 + 0.55 * s), 0.34 + 0.05 * j, w);
+          lean.setFromAxisAngle(ax, ang); q.q.copy(turn).multiply(lean); q.x = a.x + Math.cos(g) * rr; q.y = 0.012; q.z = a.z + Math.sin(g) * rr; q.s[1] = hh * len;
+          if (lotus) { q.s[0] = hh * len * wide; q.s[2] = hh * len * lerp(0.8, 1.25, w); return; }
+          // a rose's bud: each petal is wrapped round the heart, one edge under its neighbour, and bends in to a point; as it opens it unrolls and its lip turns back
+          q.s[0] = lerp(0.7 * Math.max(0.1, s), hh * len * 1.06, w) * wide; q.s[2] = hh * len * lerp(-Math.max(0.12, (rr - (green ? -0.05 : 0.05) * hh) / (0.34 * hh)), 1.3, w); q.q.multiply(curl.setFromAxisAngle(UP, 0.5 * (1 - w) * (green ? 0 : 1))).multiply(curl.setFromAxisAngle(V(0, 0, 1), 0.16 * (1 - w) * (green ? 0 : 1)));
+        }; a.leaf.push(b); } });
       if (lotus) X.trace('ring', { x: a.x, z: a.z, r: 1.3 + 0.3 * a.P, life: 900, grow: 840, c0: c[0], fadeIn: 30, fadeOut: 420, a: 0.6 });
     },
     step(a, k, t, dt) {
-      a.shut = smooth(0, 0.42, k); a.open = clamp01((k - 0.54) / 0.46); if (a.skin) { a.skin.set(smooth(0.04, 0.4, k), smooth(0.34, 0.54, k)); if (k > 0.3) a.skin.shadow(false); }
+      a.shut = smooth(0, 0.42, k); a.open = clamp01((k - 0.54) / 0.46); if (a.skin) { a.skin.set(smooth(0.04, 0.4, k), a.lotus ? smooth(0.34, 0.54, k) : smooth(0.24, 0.5, k)); if (k > 0.3) a.skin.shadow(false); }
       const c = a.c; once(a, 'open', 0.56, k, () => { if (a.skin) hide(a); X.flash({ x: a.x, y: a.H * 0.6, z: a.z, color: a.lotus ? '#dfe6ff' : '#ffc0a8', power: 10 + 4 * a.P, rise: 140, hold: 100, fade: 900 }); X.trace('glow', { x: a.x, z: a.z, r: 0.95 + 0.25 * a.P, life: 1500, c0: a.lotus ? '#9fb4ff' : '#ff7a90', grow: 200, fadeOut: 900, a: 0.42 }); });
       if (k > 0.54) for (let i = per(a, 'dust', 110 * a.P + 60, dt); i > 0; i--) X.spark(a.x + rnd(-0.14, 0.14), rnd(0.05, 0.4), a.z + rnd(-0.14, 0.14), rnd(-0.5, 0.5), rnd(0.7, 2.1), rnd(-0.5, 0.5), rnd(0.8, 1.7), 0.024, pick(['#ffe9b0', '#fff6dc', c[3] || c[1]]), { g: -0.15, drag: 0.9, flutter: 0.16, streak: 0, twinkle: 1.2, gain: 2.4, white: 0.8 });
     },
