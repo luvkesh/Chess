@@ -2218,11 +2218,13 @@
       if (vs.length) voices[D.lang] = v;
       return v;
     }
+    // The recording that says a line in the page's language: none where the device's own voice reads it.
+    function clip(key) { var L = G[key]; return !D.lang || D.lang === 'en' ? L : (L.langs && L.langs[D.lang]) || null; }
     var buffers = {};
     function load(key) {
-      var own = D.lang && D.lang !== 'en' && G[key].langs && G[key].langs[D.lang];
-      if (own) key = D.lang + ':' + key;
-      if (!buffers[key]) buffers[key] = bytes(own ? own.src : G[key].src)
+      var c = clip(key); if (!c) return Promise.reject(new Error('read by the device'));
+      if (c !== G[key]) key = D.lang + ':' + key;
+      if (!buffers[key]) buffers[key] = bytes(c.src)
         .then(function (ab) { return new Promise(function (res, rej) { var r = actx.decodeAudioData(ab, res, function (e) { rej(e || new Error('decode')); }); if (r && r.catch) r.catch(function () {}); }); })
         .catch(function (e) { delete buffers[key]; throw e; });
       return buffers[key];
@@ -2230,7 +2232,7 @@
     // While the tour is on, the clips for sections coming up are fetched and decoded early.
     if ('IntersectionObserver' in window) {
       var ahead = new IntersectionObserver(function (es) {
-        es.forEach(function (en) { if (en.isIntersecting && on && actx && (!D.lang || D.lang === 'en')) load(en.target.dataset.guide).catch(function () {}); });
+        es.forEach(function (en) { if (en.isIntersecting && on && actx) load(en.target.dataset.guide).catch(function () {}); });
       }, { rootMargin: '1200px 0px' });
       sections.forEach(function (el) { ahead.observe(el); });
     }
@@ -2294,20 +2296,23 @@
       function viaElement(why) {
         trace('via ' + key + ' ' + why + ' ' + (audio === a)); if (audio !== a) return;
         if (!tag) return failed(a, why || 'no audio');
-        a.el = tag; tag.loop = false; tag.onended = ended; tag.onerror = function () { failed(a, 'clip would not load'); };
-        var seek = function () { if (from > 0) try { tag.currentTime = from; } catch (e) {} };
-        tag.onloadedmetadata = seek; if (L.src.indexOf('#') > 0 && L.src.indexOf('data:') !== 0) bytes(L.src).then(function (ab) { if (audio === a) { tag.src = URL.createObjectURL(new Blob([ab], { type: 'audio/mpeg' })); seek(); } }, function () { failed(a, 'clip would not load'); }); else tag.src = L.src; seek();
-        var p = tag.play();
-        var no = function (e) { trace('no ' + key + ' ' + (e && e.name)); if (a.retry) { if (audio === a) { audio = null; held = { key: key, at: from, cap: cap.textContent }; cap.textContent = 'Tap anywhere and I will carry on.'; peek(8000); } } else failed(a, (e && e.name) || 'blocked'); };
-        if (p && p.then) p.then(function () { if (audio === a) follow(function () { return tag.currentTime; }); }, no);
-        else follow(function () { return tag.currentTime; });
+        // a clip that is part of a file is fetched first: the element plays it once it is there
+        if (L.src.indexOf('#') > 0 && L.src.indexOf('data:') !== 0) bytes(L.src).then(function (ab) { if (audio === a) start(URL.createObjectURL(new Blob([ab], { type: 'audio/mpeg' }))); }, function () { failed(a, 'clip would not load'); });
+        else start(L.src);
+        function start(src) {
+          a.el = tag; tag.loop = false; tag.onended = ended; tag.onerror = function () { failed(a, 'clip would not load'); };
+          var seek = function () { if (from > 0) try { tag.currentTime = from; } catch (e) {} }, now = function () { return tag.currentTime; };
+          tag.onloadedmetadata = seek; tag.src = src; seek();
+          if (paused) return follow(now);   // the visitor's own tap plays it (setPaused)
+          var p = tag.play();
+          var no = function (e) { trace('no ' + key + ' ' + (e && e.name)); if (a.retry) { if (audio === a) { audio = null; held = { key: key, at: from, cap: cap.textContent }; cap.textContent = 'Tap anywhere and I will carry on.'; peek(8000); } } else failed(a, (e && e.name) || 'blocked'); };
+          if (p && p.then) p.then(function () { if (audio === a) follow(now); }, no);
+          else follow(now);
+        }
       }
       // Another language: its own recording when there is one, else the device's voice in that language.
-      if (D.lang && D.lang !== 'en') {
-        var own = L.langs && L.langs[D.lang];
-        if (!own) return viaSpeech();
-        L = { src: own.src, cues: own.cues }; cap.textContent = L.cues[0].text;
-      }
+      var mine = clip(key); if (!mine) return viaSpeech();
+      L = mine; cap.textContent = L.cues[0].text;
       function viaSpeech() {
         if (!('speechSynthesis' in window)) return failed(a, 'no voice for this language');
         var parts = L.cues.map(function (c) { return D.tr(c.text); }), i = 0, sv = speechVoice();
@@ -2335,7 +2340,7 @@
         src.start(0, Math.min(from, Math.max(0, buf.duration - 0.05)));
         follow(function () { return actx.currentTime - t0; });
         // fetch the neighbouring sections so the next one starts at once
-        var i = keys.indexOf(a.sec); if (!D.lang || D.lang === 'en') [keys[i + 1], keys[i - 1]].forEach(function (k) { if (k) load(k).catch(function () {}); });
+        var i = keys.indexOf(a.sec); [keys[i + 1], keys[i - 1]].forEach(function (k) { if (k) load(k).catch(function () {}); });
       }).catch(function (e) { viaElement((e && e.message) || 'decode'); });
     }
     // Leaving the page (another tab, a call, the lock screen) stops the clip where it is; coming back
