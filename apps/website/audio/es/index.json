@@ -1720,7 +1720,7 @@
    ]
   },
   "item-places-norse": {
-   "text": "¿Oyes crepitar el fuego? Estás en un claro de pinos hace mil años. Una casa larga brilla detrás de ti, piedras rúnicas bordean el camino y un barco vikingo espera en el fiordo, allá abajo. Norse Carved juega aquí, sobre Runewood.",
+   "text": "¿Oyes crepitar el fuego? Estás en un gran salón vikingo, hace mil años. Escudos pintados cubren las paredes, y las puertas están abiertas al fiordo, donde un barco vikingo espera bajo la aurora boreal. Norse Carved juega aquí, sobre Runewood.",
    "voice": "em_alex",
    "cues": [
     {
@@ -1729,14 +1729,14 @@
     },
     {
      "t": 1.8,
-     "text": "Estás en un claro de pinos hace mil años."
+     "text": "Estás en un gran salón vikingo, hace mil años."
     },
     {
-     "t": 4.62,
-     "text": "Una casa larga brilla detrás de ti, piedras rúnicas bordean el camino y un barco vikingo espera en el fiordo, allá abajo."
+     "t": 4.77,
+     "text": "Escudos pintados cubren las paredes, y las puertas están abiertas al fiordo, donde un barco vikingo espera bajo la aurora boreal."
     },
     {
-     "t": 11.45,
+     "t": 12.42,
      "text": "Norse Carved juega aquí, sobre Runewood."
     }
    ]
