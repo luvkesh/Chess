@@ -165,13 +165,15 @@ for (let k = 0; k < 16; k++) for (const q of [-1, 1]) { const x = q * 19, z = -4
 part('');
 
 // ---- over the table a ring of lights, hung from the sun in the ceiling ------------------------------------------------------------------
+part('chand');
 const V3 = THREE.Vector3, on = (m) => (x, y, z) => new V3(x, y, z).applyMatrix4(m).toArray();
 lights.push([1, -1.5, 14.5, -1.5, 0, 46, 37.5, 27.5, 3, 0, 0, 0, 0, 3, 0]);
 {
   const y = 15.6, m = xf(0, y, 0), p = on(m); made('gold', pf(1.72, -0.14).l(2.02, -0.22).c(2.16, 0, 0.45, 4).l(2.02, 0.22).l(1.72, 0.14).l(1.72, -0.14), 40, m); turn('art', pf(1.60, -0.62).band('lotus').c(2.0, -0.20, -0.2, 3), 40, m); burn(0, y, 0, 0.7, [36, 26, 15]);
   sheet('lattice', (s, t) => { const a = -s * TAU, b = (t - 0.5) * Math.PI * 0.94; return p(Math.cos(a) * Math.cos(b) * 1.05, Math.sin(b) * 1.05, Math.sin(a) * Math.cos(b) * 1.05); }, 18, 9, 1, 1, { vert: true, uv: (s, t) => [s * 8, t * 2] }); turn('glow', pf(0, -0.8).c(0.8, 0, 0.42, 4).c(0, 0.8, 0.42, 4), 12, m, { uv: () => of('ivory')(0.5, 0.5) }); made('gold', pf(0, -1.75).c(0.16, -1.52, 0.6, 3).l(0.05, -1.36).l(0.32, -1.02), 12, m); made('gold', pf(0.32, 1.02).l(0.10, 1.3).l(0.10, 3.0).thru([[0.34, 3.2], [0.10, 3.5]], 3).l(0.10, CE - y - 0.3).l(0.6, CE - y - 0.05), 12, m);
-  for (let i = 0; i < 6; i++) { const a = i * TAU / 6, c = Math.cos(a), s = Math.sin(a), n = xf(c * 1.9, y + 0.2, s * 1.9); pipe('gold', [[c * 1.9, 0.2, s * 1.9], [c * 0.3, 3.2, s * 0.3]], 0.045, m, { segs: 1, radial: 5 }); made('gold', pf(0.10, 0).l(0.09, 0.12).c(0.30, 0.42, 0.35, 3).l(0.30, 0.46), 10, n); turn('glow', pf(0.27, 0.42).c(0.34, 0.80, 0.25, 3).l(0.27, 1.0), 10, n, { uv: () => of('ivory')(0.5, 0.5) }); flames.push([c * 1.9, y + 1.12, s * 1.9]); }
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6, c = Math.cos(a), s = Math.sin(a), n = xf(c * 1.9, y + 0.2, s * 1.9); pipe('gold', [[c * 1.9, 0.2, s * 1.9], [c * 0.3, 3.2, s * 0.3]], 0.045, m, { segs: 1, radial: 5 }); made('gold', pf(0.10, 0).l(0.09, 0.12).c(0.30, 0.42, 0.35, 3).l(0.30, 0.46), 10, n); turn('glow', pf(0.27, 0.42).c(0.34, 0.80, 0.25, 3).l(0.27, 1.0), 10, n, { uv: () => of('ivory')(0.5, 0.5) }); flames.push([c * 1.9, y + 1.12, s * 1.9, 'chand']); }
 }
+part('');
 // ---- in three corners tall lamps of brass, five wicks each --------------------------------------------------------------------------------
 function oillamp(x, z) {
   const m = xf(x, FL, z); made('bronze', pf(1.05, 0).c(1.0, 0.2, 0.5, 3).l(0.72, 0.30).thru([[0.42, 0.62], [0.20, 0.95]], 3).l(0.30, 1.05).l(0.16, 1.2).l(0.13, 2.4).thru([[0.30, 2.6], [0.13, 2.8]], 3).l(0.11, 4.3).thru([[0.26, 4.5], [0.12, 4.7]], 3).l(0.12, 5.2).c(0.55, 5.5, -0.2, 3).l(1.02, 5.62).l(1.05, 5.76).l(0.9, 5.72).l(0.16, 5.64).l(0.12, 6.0).thru([[0.24, 6.2], [0.20, 6.5], [0, 6.9]], 3), 16, m);
@@ -295,7 +297,7 @@ module.exports = {
   pack: {
     flames, fires, simplify: { parts: { ontable: 0.003 } }, light: { gain: GAIN, k: 4, most: 14 }, mats, pics, mirrored: ['trees', 'lamps'], env: { k: 2.5, env: { face: 256, sizes: 6 }, envtable: { face: 256, sizes: 1 } },
     look: {
-      box: [[-C, FL, -C], [C, CE, C]], probe: [0, 3.2, 0], floorY: FL, tableY: TOP, chandelierY: 7.8, bounds: { r: 16, y0: -4, y1: 13.5, tableR: 11.0, tableY: TOP, solid: [] },
+      box: [[-C, FL, -C], [C, CE, C]], probe: [0, 3.2, 0], floorY: FL, tableY: TOP, hangsHigh: true, bounds: { r: 16, y0: -4, y1: 13.5, tableR: 11.0, tableY: TOP, solid: [] },
       outdoor: true, vista: true, fog: '#1a2a4c', fogDensity: 0, hemi: ['#9db4e4', '#6e5238'], lights: { hemi: 0.75, chand: 0, color: '#ffc78a', fire: 1 }, glow: 1.0,
       key: { from: [-15, 20, -13], color: '#ffdcb0', power: 3.6 },
     },
