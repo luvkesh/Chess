@@ -14,7 +14,8 @@
 // without a family use the room's own element.
 //
 // Nothing dims the screen. Bright flashes come at most twice a second, well under the limit of three
-// a second for photosensitive players, and a calmer player (reduced motion) gets no capture scenes.
+// a second for photosensitive players, and a calmer player (reduced motion) gets one quiet look for all
+// of them, `calm`: soft light, and nothing that flashes, flies or shakes.
 function ChacklateElements(THREE, o) {
   const X = (typeof ChacklateFx !== 'undefined' ? ChacklateFx : require('./fx3d.js'))(THREE, o);
   const { camera } = o, { TAU, rnd, clamp01, lerp, smooth, tone } = X;
@@ -378,6 +379,23 @@ function ChacklateElements(THREE, o) {
     },
     // the flower lies open round the winner's foot for a while, then its petals let go one by one
     end(a) { hide(a); a.open = 1; a.shut = 1; for (const b of a.leaf) { b.life = X.now - b.born + rnd(1500, 2700); b.gone = 420; const pose = b.pose; b.pose = (q, t, dt) => { pose(q, t, dt); if (!b.let && q.life - t < q.gone) { b.let = true; const g = Math.atan2(q.z - a.z, q.x - a.x); for (let i = 0; i < 2; i++) { const s = rnd(0.08, 0.12); X.bit('petal', { x: q.x + Math.cos(g) * rnd(0.05, 0.3), y: rnd(0.15, 0.45), z: q.z + Math.sin(g) * rnd(0.05, 0.3), vx: Math.cos(g) * rnd(0.3, 1), vy: rnd(0.2, 0.9), vz: Math.sin(g) * rnd(0.3, 1), s: [s, s * 1.3, s], way: 'flutter', color: q.color, spin: rnd(3, 8), life: rnd(1600, 2800) }); } } }; } },
+  };
+
+  // For a calmer player, whatever the effect: the piece goes in soft light, from the head down, while a few sparks rise
+  // slowly from it. Nothing flashes, flies or shakes.
+  const bright = (c) => { const q = tone(c); return 0.3 * q.r + 0.6 * q.g + 0.1 * q.b > 0.16; };
+  HITS.calm = { films: [],
+    hit(a) {
+      const own = cols(a, []).filter(bright), c = a.c = own.length ? own : ['#ffdf9a', '#fff3cf'];
+      X.flash({ x: a.x, y: a.H * 0.7 + 0.2, z: a.z, color: c[0], power: 8 + 3 * a.P, rise: 420, hold: 240, fade: 1300, reach: 1.2, walls: 0.4 });
+      X.trace('glow', { x: a.x, z: a.z, r: 0.85 + 0.15 * a.P, life: 3000, c0: c[0], grow: 500, fadeIn: 420, fadeOut: 1700, a: 0.6 });
+      a.skin = X.dress(a.obj, 'light', ['#ffe0c4', '#fff4e6'], { plane: [0, 0, 1, 0] });
+    },
+    step(a, k, t, dt) {
+      const d = smooth(0.22, 1, k); if (a.skin) { a.skin.set(0.85 * smooth(0, 0.4, k), d); if (d > 0.5) a.skin.shadow(false); }
+      if (d > 0 && d < 1) for (let i = per(a, 's', 42 + 30 * a.P, dt); i > 0; i--) { const p = skinAt(a, (d * 0.94 + rnd(-0.05, 0.05)) * a.pts.length); X.spark(p.x, p.y, p.z, rnd(-0.06, 0.06), rnd(0.12, 0.34), rnd(-0.06, 0.06), rnd(0.9, 1.9), 0.022, pick(a.c), { g: -0.05, drag: 0.6, flutter: 0.05, streak: 0, gain: 2, white: 0.3 }); }
+    },
+    end(a) { hide(a); },
   };
 
   // ------------------------------------------------------------------ wins

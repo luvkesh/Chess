@@ -29,6 +29,10 @@ SCRIPTS = [
     src / 'world3d.js',
     src / 'press.js',
     src / 'rooms3d.js',
+    src / 'break3d.js',
+    src / 'fx3d.js',
+    src / 'wins3d.js',
+    src / 'trails3d.js',
     src / 'elements3d.js',
     src / 'fall3d.js',
     src / 'scene.js',
@@ -148,6 +152,9 @@ web = {p for sid, p in uses.items() if sid in WEB} | (KEEP & set(uses.values()))
 every, packs = {}, {}
 # A finished room (src/rooms3d.js, tools/room/) is a pack too: meshes/room-<room id>.bin.
 rooms = {f.stem[5:]: f for f in sorted((here / 'meshes').glob('room-*.bin'))}
+# The effects' films (src/fx3d.js, tools/fx/): meshes/fx-<name>.webp, fire and smoke played back like film.
+films = {f.stem: f for f in sorted((here / 'meshes').glob('fx-*.webp'))}
+every.update(films)
 for f in sorted((here / 'meshes').glob('*.txt')) + sorted((here / 'meshes').glob('*.bin')):
     if f in rooms.values():
         every[f.stem] = f

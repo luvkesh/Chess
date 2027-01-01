@@ -1067,19 +1067,21 @@ function ChacklateScene(canvas, options) {
   // own. The website has no elements.
   const filmSun = new THREE.Color(), filmSky = new THREE.Color();
   const EL = typeof ChacklateElements !== 'undefined' ? ChacklateElements(THREE, {
-    scene, camera, renderer, level: lvl, rich: hq, wake: () => requestRender(), reflect: REFLECT,
+    scene, camera, renderer, level: () => Math.max(lvl(), fxPerf), rich: hq, calm: () => reducedMotion(), wake: () => requestRender(), reflect: REFLECT,
     // where things land: the board, or the table around it
     // the squares, the frame round them, the table
     floorY: (x, z) => { const m = Math.max(Math.abs(x), Math.abs(z)); return m < 4.03 ? 0 : m < 5.09 ? 0.062 : TABLE_Y; },
     // the room's light, for smoke and dust: its lamp from above, and what comes from all round
     lights: () => ({ sun: filmSun.copy(key.color).multiplyScalar(key.intensity * 0.42), sky: filmSky.copy(hemi.color).multiplyScalar(0.16 + hemi.intensity * 0.3) }),
   }) : null;
-  let elementsOn = true, stormHint = false;
+  let elementsOn = true, stormHint = false, fxPerf = 0;
   const element = () => (EL && ChacklateElements.ROOMS[roomId]) || (EL && ChacklateElements.ROOMS.salon);
   // the capture strike to play: the effect's own, else the room's ('none' plays nothing)
   const strikeKind = () => (fx.capture && fx.capture.kind === 'none' ? null : (fx.capture && fx.capture.strike) || element().strike);
   const stormKind = () => (fx.victory && fx.victory.kind === 'none' ? null : (fx.victory && fx.victory.storm) || element().storm);
   const strikeForm = () => (fx.capture && fx.capture.strike && fx.capture.form) || '';
+  // for a calmer player (animations on, but less motion asked for): every capture and win in soft light, whatever the effect
+  const takenBy = () => { const k = strikeKind(); return k && reducedMotion() ? 'calm' : k; }, wonBy = () => { const k = stormKind(); return k && reducedMotion() ? 'calm' : k; };
   const stormForm = () => (fx.victory && fx.victory.storm && fx.victory.form) || '';
   const stormColors = (own) => (own ? fx.victory.colors : stormKind() === 'petals' ? element().petals : null);
   const strikeColors = (kind) => (fx.capture && fx.capture.strike && fx.capture.colors) || (kind === 'petals' ? element().petals : null);
@@ -1101,7 +1103,7 @@ function ChacklateScene(canvas, options) {
   let armed = '', arming = '', armTimer = 0, backstage = null, tiny = null;
   const practised = new Set(), OFF_LAYER = 31, OFF_MIRROR = 30, offEye = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   const showsStrikes = () => elementsOn && captureFxOn && animations;
-  const armKey = () => [setId, !!P.pending(setId), fullDetail, hq(), lvl() >= 4, !!composer, roomId, !!(room && room.finished), showsStrikes() && strikeKind(), strikeForm(), elementsOn && animations && (reducedMotion() ? 'calm' : stormKind()), stormForm(), animations && fx.trail && fx.trail.style].join('|');
+  const armKey = () => [setId, !!P.pending(setId), fullDetail, hq(), lvl() >= 4, !!composer, roomId, !!(room && room.finished), showsStrikes() && takenBy(), strikeForm(), elementsOn && animations && wonBy(), stormForm(), animations && fx.trail && fx.trail.style].join('|');
   const armRest = () => !cine && !mate && !win && !stormWait && !drag && !paused && !glLost && !document.hidden && !compiling && !warmWanted && !holding && !EL.active() && !sprites.some((s) => s.anim);
   function armSoon() {
     if (!EL || attract || armTimer || arming || glLost || (window.__SHOT && !window.__ARM) || armed === armKey()) return;
@@ -1112,7 +1114,7 @@ function ChacklateScene(canvas, options) {
     // gives way to whatever the table is doing; false once there is no point in going on
     const rest = async () => { for (;;) { await breath(); if (!on()) return false; if (armRest()) return true; await new Promise((r) => setTimeout(r, 240)); } };
     try {
-      const strike = showsStrikes() ? strikeKind() : null, form = strikeForm(), storm = elementsOn && animations ? (reducedMotion() ? 'calm' : stormKind()) : null, trail = (animations && fx.trail) || null, way = trail && trail.style, w = EL.wants(strike, form);
+      const strike = showsStrikes() ? takenBy() : null, form = strikeForm(), storm = elementsOn && animations ? wonBy() : null, trail = (animations && fx.trail) || null, way = trail && trail.style, w = EL.wants(strike, form);
       for (const f of EL.films(strike, form, storm, way)) X.film(f).want();
       if (!(strike || storm || trail)) { armed = key; return; }
       if (!(await rest())) return;
@@ -1359,11 +1361,15 @@ function ChacklateScene(canvas, options) {
     1: { dur: 4000, impact: 1250, gone: 2700, on: [2660, 3240], tray: [3020, 3820], back: 2560, lean: 1, power: 1.5, slow: 560 },
     2: { dur: 2000, impact: 560, gone: 1260, on: [1090, 1500], tray: [1380, 1900], back: 1320, lean: 0.55, power: 0.85 },
     3: { dur: 1000, impact: 300, gone: 620, on: [570, 800], tray: [640, 960], power: 0.5 },
+    // for a calmer player: it glides there, the piece goes in soft light, and it glides onto the square
+    calm: { dur: 1500, impact: 420, gone: 1060, on: [760, 1180], tray: [1040, 1460], power: 0.7 },
   };
   function runTake(c, t) {
     const S = c.S, m = c.m, v = c.v, I = S.impact, [o0, o1] = S.on, k = seg(t, 0, I);
     face(c, t, 0, I * 0.45);
-    if (t < I) {
+    if (S === TAKES.calm) {
+      if (t < o0) at(m, c.sx, c.sz, c.px, c.pz, easeInOut(k), 0); else at(m, c.px, c.pz, c.tx, c.tz, easeInOut(seg(t, o0, o1)), 0);
+    } else if (t < I) {
       if (c.level === 1) {
         // it gathers itself and leaps, hangs over her while it turns once in the air, and comes down like a hammer
         if (t < 280) { at(m, c.sx, c.sz, c.px, c.pz, 0, 0); m.bow = -0.2 * easeOut(seg(t, 0, 280)); m.squash = 0.1 * easeOut(seg(t, 0, 280)); }
@@ -1403,7 +1409,7 @@ function ChacklateScene(canvas, options) {
       if (q > 0) { v.obj.visible = true; E.arrive(q); }
     }
     once(c, 'blow', I, t, () => {
-      E.hit(); bump(0.03 + 0.05 * S.power); if (S.slow) EL.slow(0.32, S.slow); flinch(c);
+      E.hit(); if (S === TAKES.calm) return; bump(0.03 + 0.05 * S.power); if (S.slow) EL.slow(0.32, S.slow); flinch(c);
       // the camera lifts its eyes after what goes up
       if (EL.kit && c.fate === 'fireworks' && c.form !== 'star' && !attract && !c.restored && S.lean) { cam.tLookY = c.level === 1 ? 1.7 : 1.1; cam.tZoom = Math.min(cam.tZoom * 1.35, c.saved.zoom); }
     });
@@ -1454,8 +1460,8 @@ function ChacklateScene(canvas, options) {
     return list[turn[level]++ % list.length];
   }
   function startCine(name, info, m, v, grave, gYaw, toGrave, done, o) {
-    const now = performance.now(), fate = !(o && o.elements === false) && EL && elementsOn && animations && v.obj ? strikeKind() : null, level = LEVEL[kindOf(v.piece)] || 3;
-    const S = fate ? TAKES[level] : SCENES[name];
+    const now = performance.now(), fate = !(o && o.elements === false) && EL && elementsOn && animations && v.obj ? takenBy() : null, level = LEVEL[kindOf(v.piece)] || 3;
+    const S = fate ? TAKES[fate === 'calm' ? 'calm' : level] : SCENES[name];
     const sx = m.x, sz = m.z, vx = v.x, vz = v.z;
     const L = Math.hypot(vx - sx, vz - sz) || 1, dx = (vx - sx) / L, dz = (vz - sz) / L;
     const gap = fate ? 0.66 : S.gap || 0.8;
@@ -1638,7 +1644,7 @@ function ChacklateScene(canvas, options) {
   function startMate(k, w, onHit, o) {
     const now = performance.now(), reason = o && o.reason;
     const style = reason === 'resignation' ? 'resign' : reason === 'timeout' ? 'time' : 'mate';
-    const fam = style === 'mate' && EL && elementsOn && animations ? stormKind() : null;
+    const fam = style === 'mate' && EL && elementsOn && animations ? wonBy() : null;
     const face = w ? Math.atan2(w.x - k.x, w.z - k.z) : k.yaw;
     const sh = FALL && k.obj ? bodyOf(k) : null;
     const t0 = style === 'mate' ? BLOW : style === 'resign' ? 650 : 1500;
@@ -1665,7 +1671,7 @@ function ChacklateScene(canvas, options) {
     k.pose = null;
     k.anim = Object.assign(a, { type: 'mate', style, start: now, dur, t0, tr, sh, hit, rest, upAt, bowAt, end, face, turn: style === 'mate' ? bestSide(k, sh, end) : 0, dx, dz, home: [k.x, k.z], yaw0: k.yaw, fired: new Set(), fam, last: now, sound: o && o.sound });
     mate = { k, w, onHit, saved: { yaw: cam.tYaw, pitch: cam.tPitch, zoom: cam.tZoom, lookY: cam.tLookY, lookZ: cam.tLookZ } };
-    if (style !== 'mate' || reducedMotion()) leanIn(k.x, k.z, 0.7);
+    if (style !== 'mate' && !reducedMotion()) leanIn(k.x, k.z, 0.7);
     if (!fam) spawn('ring', k.x, 0.06, k.z, vcol(), pn(36), { speed: -0.3 });
     clearTimeout(skipTimer); skipTimer = setTimeout(() => showSkip(true), 600);
     return hit;
@@ -1779,7 +1785,7 @@ function ChacklateScene(canvas, options) {
         spawn('dust', x, 0.08, z, ['#fff2dc', '#c8a27a'], pn(26));
         bump(0.07);
         // the camera follows him down to where he will come to rest
-        if (lead && a.end) { cam.tPanX = lerp(cam.tPanX, a.end.p[0] - Math.sin(cam.tYaw) * 0.8, 0.7); cam.tPanZ = lerp(cam.tPanZ, a.end.p[2] - Math.cos(cam.tYaw) * 0.8, 0.7); }
+        if (lead && a.end && !reducedMotion()) { cam.tPanX = lerp(cam.tPanX, a.end.p[0] - Math.sin(cam.tYaw) * 0.8, 0.7); cam.tPanZ = lerp(cam.tPanZ, a.end.p[2] - Math.cos(cam.tYaw) * 0.8, 0.7); }
       }
       if (mate && mate.k === s && mate.onHit) mate.onHit();
     });
@@ -1849,6 +1855,7 @@ function ChacklateScene(canvas, options) {
   function cheerOff() { if (cheerAt) cheerAt = Math.min(cheerAt, performance.now() - 8400); }
   // the wave through the beaten army, and the winners' jumps for joy
   function mateWave(k, w) {
+    if (reducedMotion()) return;
     const now = performance.now();
     // the line the king lies along at rest, foot to crown
     const a = k.anim && k.anim.type === 'mate' ? k.anim : null;
@@ -2455,10 +2462,14 @@ function ChacklateScene(canvas, options) {
   // The first two steps only lower the resolution and the edge smoothing, which hardly show,
   // so they come as soon as frames keep falling under about 37 fps; the later ones give up the
   // reflections and the glow, so they wait until frames fall under about 25 fps.
-  let govLate = 0, govN = 0;
+  // While an effect plays, the effects have a level of their own (fxPerf): when it makes the frames late, there is less of
+  // it from then on, and the table stays as it is.
+  let govLate = 0, govN = 0, fxLate = 0, fxN = 0;
   function govern(waitMs, drawMs) {
-    if (window.__SHOT || fullDetail || document.hidden || perf >= MAX_PERF || (EL && EL.active())) { govN = 0; return; }
+    if (window.__SHOT || document.hidden) { govN = fxN = 0; return; }
     const late = Math.min(80, Math.max(0, waitMs + drawMs - 17));
+    if (EL && EL.active()) { govN = 0; fxLate = fxN ? fxLate * 0.92 + late * 0.08 : late; if (++fxN >= 30 && fxLate > 12 && fxPerf < 3) { fxPerf++; fxN = 0; } return; }
+    fxN = 0; if (fullDetail || perf >= MAX_PERF) { govN = 0; return; }
     govLate = govN ? govLate * 0.94 + late * 0.06 : late;
     if (++govN >= 40 && govLate > (perf < 2 ? 10 : 22)) { setPerf(perf + 1); govN = 0; }
   }
@@ -3750,7 +3761,7 @@ function ChacklateScene(canvas, options) {
         const [gx, gz] = gravePos(capturer, graveIdx);
         const vx = victim.x, vz = victim.z;
         const impact = now + dur * 0.8;
-        const kind = !quick && captureFxOn && EL && elementsOn && !(o && o.elements === false) && victim.obj ? strikeKind() : null;
+        const kind = !quick && captureFxOn && EL && elementsOn && !(o && o.elements === false) && victim.obj ? takenBy() : null;
         if (!kind && !quick && captureFxOn && fx.capture && fx.capture.kind !== 'none') {
           later(() => spawn(fx.capture.kind, vx, 0.4, vz, fx.capture.colors, fx.capture.kind === 'sparks' ? 46 : 30), Math.max(0, impact - performance.now()));
         }
@@ -3792,7 +3803,7 @@ function ChacklateScene(canvas, options) {
           // for a calmer player, the same warm light whatever the effect
           // (behind the table, as the seat sees it: the camera may be circling the king just now)
           const yaw = mate && mate.saved ? mate.saved.yaw : cam.tYaw;
-          EL.storm(reducedMotion() ? 'calm' : stormKind(), w ? w.x : 0, w ? w.z : 0, { colors: stormColors(own), form: stormForm(), el, back: Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), kx: L[0], kz: L[1], top: w && w.obj ? EL.height(w.obj) : 1.7, men, tall: portraitNow() });
+          EL.storm(wonBy(), w ? w.x : 0, w ? w.z : 0, { colors: stormColors(own), form: stormForm(), el, back: Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), kx: L[0], kz: L[1], top: w && w.obj ? EL.height(w.obj) : 1.7, men, tall: portraitNow() });
           // the light gathers on the winner's king at the height of it
           later(() => { if (w && !w.dead && !w.anim) { w.anim = { type: 'glow', start: performance.now(), dur: 1800 }; requestRender(); } }, 6500);
           stormHint = true;

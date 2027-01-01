@@ -10,6 +10,7 @@
 //
 // A trail follows the piece frame by frame, however it moves. The king's and the queen's is the longest and
 // fullest, a pawn's is short and light. It is always a slim thing, never a beam: easy to see, never in the way.
+// For a calmer player (less motion asked for) it is only the light and what lies on the squares; nothing flies.
 function ChacklateTrails(THREE, X, o) {
   const { TAU, rnd, clamp01, lerp, smooth, tone, group, glsl } = X, { camera } = o;
   const V = (x, y, z) => new THREE.Vector3(x, y, z), pick = (l) => l[Math.floor(Math.random() * l.length)];
@@ -268,7 +269,7 @@ function ChacklateTrails(THREE, X, o) {
 
   const runs = [];
   function begin(f, x, y, z) {
-    const S = wayStyle(f.style), G = S.glow, own = S.colors ? S.colors.map(tone) : f.cs, h = { S, f, P: f.P, cs: own, pts: [], times: new Float32Array(NT).fill(1e9), len: 0, dx: 0, dz: 1, acc: {}, seek: 0, step: 0, last: V(x, y, z), head: V(x, y, z), t0: X.now, landed: -1, still: 0, seed: Math.random() * 10 };
+    const all = wayStyle(f.style), S = o.calm && o.calm() ? { colors: all.colors, glow: all.glow, way: all.way } : all, G = S.glow, own = S.colors ? S.colors.map(tone) : f.cs, h = { S, f, P: f.P, cs: own, pts: [], times: new Float32Array(NT).fill(1e9), len: 0, dx: 0, dz: 1, acc: {}, seek: 0, step: 0, last: V(x, y, z), head: V(x, y, z), t0: X.now, landed: -1, still: 0, seed: Math.random() * 10 };
     h.pts.push({ x, y, z, s: 0, t: now.value }); h.times[0] = now.value;
     const L = G.colors ? G.colors.map(tone) : own, dress = (u, cs) => { cs.slice(0, 6).forEach((c, i) => u.uC.value[i].copy(c)); u.uN.value = Math.min(6, cs.length); u.uSeed.value = h.seed; if (u.uP) u.uP.value = h.P; };
     h.light = lightOf(G.mode); dress(h.light.material.uniforms, L); h.light.material.uniforms.uR.value = G.r * (0.7 + 0.45 * h.P); h.light.material.uniforms.uTail.value = G.tail; h.light.visible = true;

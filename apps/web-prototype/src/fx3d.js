@@ -106,7 +106,7 @@ function ChacklateFx(THREE, o0) {
       uH0: { value: new THREE.Color(1.5, 0.36, 0.05) }, uH1: { value: new THREE.Color(2.6, 1.25, 0.34) }, uH2: { value: new THREE.Color(0.5, 0.46, 0.3) } };
     const m = shown(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: FILM_V, fragmentShader: FILM_F, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })), 7);
     m.visible = false;
-    const me = films[id] = { F, mesh: m, list, u, ready: null, want() { if (!me.ready) me.ready = picture(id).then((t) => { u.map.value = t; o.wake(); return true; }).catch((e) => { if (typeof console !== 'undefined') console.warn('fx: no film', id, e && e.message); return false; }); return me.ready; },
+    const me = films[id] = { F, mesh: m, list, u, ready: null, want() { if (!me.ready || (me.lost && Date.now() - me.lost > 15000)) { me.lost = 0; me.ready = picture(id).then((t) => { u.map.value = t; o.wake(); return true; }).catch((e) => { if (typeof console !== 'undefined') console.warn('fx: no film', id, e && e.message); me.lost = Date.now(); return false; }); } return me.ready; },
       upload() { if (u.map.value && o.renderer.initTexture) o.renderer.initTexture(u.map.value); },
       free() { if (u.map.value) u.map.value.dispose(); u.map.value = null; me.ready = null; list.length = 0; } };
     return me;
@@ -660,38 +660,6 @@ function ChacklateFx(THREE, o0) {
   }
   function stepStrokes() { for (const k of strokes) { if (!k.m.visible) continue; const e = k.e, t = clock - e.born; if (t >= e.life) { k.m.visible = false; continue; } const u = k.m.material.uniforms; u.uE.value.set(t < 0 ? -1 : clamp01(e.head(t)), t < 0 ? 0 : clamp01(e.tail(t)), e.len, e.seed); u.uK.value.set(T, e.w, e.a * (e.fade ? clamp01((e.life - t) / e.fade) : 1), e.gold); } }
 
-  // ------------------------------------------------------------------ jets
-  // Chocolate that leaps through the air: a stream of drops that run together, each where its own flight has brought
-  // it, thicker and thinner along its way. All of them are one mesh.
-  const JETS = 12, jets = []; let jetM = null, jetA = null;
-  function makeJets() {
-    const L = 46, R = 9, g = new THREE.InstancedBufferGeometry(), p = [], ix = []; for (let j = 0; j <= L; j++) for (let i = 0; i <= R; i++) p.push(j / L, i / R * TAU, 0); for (let j = 0; j < L; j++) for (let i = 0; i < R; i++) { const a = j * (R + 1) + i; ix.push(a, a + R + 1, a + 1, a + 1, a + R + 1, a + R + 2); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); jetA = {}; for (const k of ['jA', 'jB', 'jC']) { jetA[k] = new THREE.InstancedBufferAttribute(new Float32Array(JETS * 4), 4); jetA[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, jetA[k]); } g.instanceCount = 0;
-    const u = { uJT: { value: 0 } }, mt = new THREE.MeshPhysicalMaterial({ color: '#3a1a0c', roughness: 0.12, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.06 });
-    mt.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, u);
-      // jA: where it leaves, from when; jB: how fast, until when; jC: gravity, how thick, where it lands, seed
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 jA, jB, jC; uniform float uJT; ${NOISE}
-        vec3 jetP, jetN; void jet() {
-          float G = jC.x, T = (jB.y + sqrt(max(jB.y * jB.y + 2.0 * G * (jA.y - jC.z), 0.0))) / G, a0 = max(0.0, uJT - jB.w), a1 = min(uJT - jA.w, T), s = position.x; jetN = vec3(0.0, 1.0, 0.0); jetP = jA.xyz - vec3(0.0, 50.0, 0.0); if (a1 <= a0 || uJT < jA.w) return;
-          float a = mix(a0, a1, s), tau = uJT - a, k = a / T; vec3 c = jA.xyz + jB.xyz * a - vec3(0.0, 0.5 * G * a * a, 0.0), t = normalize(jB.xyz - vec3(0.0, G * a, 0.0)), q = normalize(cross(t, abs(t.x) < 0.8 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0))), w = cross(q, t);
-          float r = jC.y * (0.62 + 0.9 * fxN(vec3(tau * 9.0, jC.w, 0.0)) * (0.5 + 0.8 * k) + 0.3 * fxN(vec3(tau * 23.0, jC.w, 5.0)) * k); r *= sqrt(clamp(min((1.0 - s) * (a1 < T - 0.01 ? 16.0 : 400.0), s * (a0 > 0.0 ? 16.0 : 400.0)), 0.0, 1.0));
-          jetN = cos(position.y) * q + sin(position.y) * w; jetP = c + jetN * r; }`).replace('#include <beginnormal_vertex>', 'jet(); vec3 objectNormal = jetN;').replace('#include <begin_vertex>', 'vec3 transformed = jetP;');
-    };
-    mt.customProgramCacheKey = () => 'fx-jets';
-    jetM = shown(new THREE.Mesh(g, mt), 1); jetM.visible = false; jetM.userData.u = u; return jetM;
-  }
-  // q: { x, y, z, vx, vy, vz, g, r (how thick), floor, flow (ms it runs), color }; gives { T: its flight in ms, x, z: where it lands }
-  function jet(q) {
-    if (!jetM) makeJets(); const e = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 6, vz: 0, g: 9, r: 0.1, floor: -0.46, flow: 1200, delay: 0, seed: rnd(0, 50) }, q), fl = (e.vy + Math.sqrt(Math.max(0, e.vy * e.vy + 2 * e.g * (e.y - e.floor)))) / e.g; e.born = clock + e.delay; e.life = e.flow + fl * 1000; if (q.color) jetM.material.color.copy(tone(q.color)); if (jets.length >= JETS) jets.shift(); jets.push(e); o.wake();
-    e.T = fl * 1000; e.tx = e.x + e.vx * fl; e.tz = e.z + e.vz * fl; return e;
-  }
-  function stepJets() {
-    if (!jetM) return; for (let i = jets.length - 1; i >= 0; i--) if (clock - jets[i].born >= jets[i].life) jets.splice(i, 1);
-    jets.forEach((e, i) => { jetA.jA.setXYZW(i, e.x, e.y, e.z, e.born / 1000); jetA.jB.setXYZW(i, e.vx, e.vy, e.vz, (e.born + e.flow) / 1000); jetA.jC.setXYZW(i, e.g, e.r, e.floor, e.seed); });
-    jetM.userData.u.uJT.value = clock / 1000; jetM.geometry.instanceCount = jets.length; jetM.visible = jets.length > 0; if (jets.length) for (const k in jetA) jetA[k].needsUpdate = true;
-  }
-
   // ------------------------------------------------------------------ a vine
   // Two stems that wind round each other along the board's edge; they grow both ways from a place on it.
   let vineM = null, vine = null;
@@ -852,10 +820,9 @@ function ChacklateFx(THREE, o0) {
   const cuttings = new Map(), jobs = [];
   // Cuts a kind of piece ahead of time, a few milliseconds a frame (key: the set, the piece and its side)
   function prepare(key, obj, cells) { if (!Break || cuttings.has(key) || !o.rich() || o.level() >= 4) return; cuttings.set(key, null); let h = 7; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; jobs.push({ key, job: Break.cut(obj, { cells: cells || 20, seed: h }) }); }
-  function work(ms) { const end = performance.now() + ms; while (jobs.length && performance.now() < end) { const j = jobs[0]; let r; try { r = j.job.next(); } catch (e) { r = { done: true, value: null }; if (typeof console !== 'undefined') console.warn('fx: not cut', j.key, e && e.message); } if (r.done) { cuttings.set(j.key, r.value || null); jobs.shift(); if (r.value && warmParts) warmParts(r.value); } } return jobs.length > 0; }
+  function work(ms) { const end = performance.now() + ms; while (jobs.length && performance.now() < end) { const j = jobs[0]; let r; try { r = j.job.next(); } catch (e) { r = { done: true, value: null }; if (typeof console !== 'undefined') console.warn('fx: not cut', j.key, e && e.message); } if (r.done) { cuttings.set(j.key, r.value || null); jobs.shift(); } } return jobs.length > 0; }
   function finish(key) { const i = jobs.findIndex((j) => j.key === key); if (i >= 0) { const [j] = jobs.splice(i, 1); let r; do r = j.job.next(); while (!r.done); cuttings.set(key, r.value || null); } return cuttings.get(key) || null; }
   function forget(keep) { for (const [k, c] of cuttings) if (!keep || !keep(k)) { if (c) c.geometry.dispose(); cuttings.delete(k); } for (let i = jobs.length - 1; i >= 0; i--) if (!cuttings.has(jobs[i].key)) jobs.splice(i, 1); }
-  let warmParts = null;
   const broke = [];
   // The piece in its parts, standing where it stood. look: { mode, colours } for the skin they keep, raw: what is inside.
   // Gives null when this piece has not been cut (yet): the effect then does without.
@@ -911,14 +878,14 @@ function ChacklateFx(THREE, o0) {
     const l = light(); if (l) { fall.at.value.set(l.x, l.y, l.z); fall.color.value.copy(l.color).multiplyScalar(l.power * 0.06); fall.k.value = 1.6 / (l.reach * l.reach); } else fall.color.value.setRGB(0, 0, 0);
     if (o.lights) { const q = o.lights(); sun.value.copy(q.sun); sky.value.copy(q.sky); }
     if (onTick) onTick(dt);
-    stepParts(dt); stepBits(dt, winds); stepFilms(dt); if (!draws) return true; stepBolts(); stepTraces(); stepPools(); stepDunes(); stepStrokes(); stepWhirls(); stepJets(); stepVine(); stepFountain();
+    stepParts(dt); stepBits(dt, winds); stepFilms(dt); if (!draws) return true; stepBolts(); stepTraces(); stepPools(); stepDunes(); stepStrokes(); stepWhirls(); stepVine(); stepFountain();
     const s = spark.m; s.visible = T < spark.until; s.material.uniforms.uT.value = T; if (o.camera) s.material.uniforms.uPx.value = 2.4 * Math.tan(o.camera.fov * Math.PI / 360) / Math.max(1, o.renderer.domElement.height); if (spark.sea) spark.sea.visible = s.visible && s.material.uniforms.uSea.value > 0.01;
     if (spark.from >= 0) { for (const k of ['iO', 'iV', 'iK', 'iC', 'iE']) { const a = spark.a[k]; a.addUpdateRange(spark.from * 4, (spark.to - spark.from + 1) * 4); a.needsUpdate = true; } spark.from = spark.to = -1; }
     return active();
   }
   function light() { let b = null, p = 0; for (const e of flashes) { const s = strength(e); if (s > p) { p = s; b = e; } } return b && p > 0.01 ? { x: b.x, y: b.y, z: b.z, color: tone(b.color), power: p, walls: b.walls, reach: b.reach } : null; }
   const active = () => !unseen && busy();
-  const busy = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || (!!dune && dune.m.visible) || strokes.some((k) => k.m.visible) || whirls.some((w) => w.m.visible) || jets.length > 0 || !!vine || !!fount || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
+  const busy = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || (!!dune && dune.m.visible) || strokes.some((k) => k.m.visible) || whirls.some((w) => w.m.visible) || !!vine || !!fount || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
   // everything that is there fades within ms (a tap ends a celebration)
   function calm(ms) {
     for (const id in films) for (const q of films[id].list) { const t = clock - q.born; if (q.life - t > ms) { q.a *= q.fadeOut ? 1 : 1; q.life = t + ms; q.fadeOut = Math.min(1, ms / q.life); } }
@@ -928,13 +895,13 @@ function ChacklateFx(THREE, o0) {
     for (const b of broke) { const t = clock - b.born; if (b.life - t > ms) { b.life = t + ms; b.gone = ms; } }
     if (dune && dune.m.visible && dune.e.life - (clock - dune.e.born) > ms) { dune.e.life = clock - dune.e.born + ms; dune.e.go = ms; } for (const k of strokes) if (k.m.visible) { const t = clock - k.e.born; if (k.e.life - t > ms) { k.e.life = t + ms; k.e.fade = ms; } }
     for (const w of whirls) if (w.m.visible) { const t = clock - w.e.born; if (w.e.life - t > ms) { w.e.life = t + ms; w.e.fadeOut = ms; } }
-    for (const e of jets) { e.flow = Math.max(0, Math.min(e.flow, clock - e.born)); e.life = Math.min(e.life, clock - e.born + ms); } if (vine && vine.life - (clock - vine.born) > ms) { vine.life = clock - vine.born + ms; vine.fadeOut = ms; } if (fount && fount.life - (clock - fount.born) > ms) { fount.life = clock - fount.born + ms; fount.sink = ms; }
+    if (vine && vine.life - (clock - vine.born) > ms) { vine.life = clock - vine.born + ms; vine.fadeOut = ms; } if (fount && fount.life - (clock - fount.born) > ms) { fount.life = clock - fount.born + ms; fount.sink = ms; }
     for (const f of flashes) { const t = clock - f.born; if (f.life - t > ms) { f.hold = 0; f.rise = Math.min(f.rise, t); f.fade = ms; f.life = f.rise + ms; } }
     for (const b of bolts) b.life = Math.min(b.life, clock - b.born + ms);
     if (spark.until - T > ms / 1000) { for (let i = 0; i < SPARKS; i++) { const born = spark.a.iO.getW(i), life = spark.a.iV.getW(i); if (born > T) spark.a.iO.setW(i, -1e6); else if (born + life - T > ms / 1000) spark.a.iV.setW(i, T - born + ms / 1000); } spark.from = 0; spark.to = SPARKS - 1; spark.until = T + ms / 1000; }
   }
   function clear() {
-    flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; if (dune) dune.m.visible = false; for (const k of strokes) k.m.visible = false; for (const w of whirls) w.m.visible = false; jets.length = 0; if (jetM) jetM.visible = false; vine = fount = null; if (vineM) vineM.visible = false; if (fountG) fountG.visible = fountC.visible = false; while (broke.length) broke[0].end();
+    flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; if (dune) dune.m.visible = false; for (const k of strokes) k.m.visible = false; for (const w of whirls) w.m.visible = false; vine = fount = null; if (vineM) vineM.visible = false; if (fountG) fountG.visible = fountC.visible = false; while (broke.length) broke[0].end();
     slowFor = 0; slowTo = rate = 1; spark.until = 0; spark.a.iO.array.fill(-1e6); spark.from = 0; spark.to = SPARKS - 1; spark.m.visible = false; if (spark.sea) spark.sea.visible = false; spark.m.material.uniforms.uSea.value = 0; boltM.visible = false; fall.color.value.setRGB(0, 0, 0); winds.length = 0;
   }
   // ------------------------------------------------------------------ made ready ahead of time
@@ -952,6 +919,6 @@ function ChacklateFx(THREE, o0) {
   // The kit's own meshes, all shown at once with what little is in them (to be drawn once where nobody looks)
   function parade(draw) { const was = []; group.traverse((m) => { if (m !== group) { was.push([m, m.visible]); m.visible = true; } }); try { draw(group); } finally { for (const [m, v] of was) m.visible = v; } }
 
-  return { glsl: { END, NOISE, STEP }, sun, sky, practice, costume, parade, get unseen() { return unseen; }, THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, sea, makeSea, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, ripple, dunes, duneAt, makeDunes, stroke, makeStroke, strokes, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
+  return { glsl: { END, NOISE, STEP }, sun, sky, practice, costume, parade, get unseen() { return unseen; }, THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, sea, makeSea, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, ripple, dunes, duneAt, makeDunes, stroke, makeStroke, strokes, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break };
 }
 if (typeof module !== 'undefined') module.exports = ChacklateFx;

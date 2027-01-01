@@ -153,7 +153,6 @@ function ChacklateWins(X, h) {
   // ------------------------------------------------------------------ Chocolate Fountain
   // Three golden fountains rise out of the table behind the board. Chocolate wells up, falls from dish to dish and runs round
   // the board until it stands in a lake; gold leaf comes down, and a crown of chocolate goes up round the winner.
-  const MILK = '#6b3615';
   W.melt = { films: ['wisp', 'mist'],
     start(e) {
       e.at = [[0, 6.75, 5.2, 0], [-0.64, 6.55, 3.3, 240], [0.64, 6.55, 3.3, 380]].map(([a, r, h, d]) => { const [x, z] = behind(e, a, r); return { x, z, h, delay: 150 + d }; });
@@ -446,6 +445,7 @@ function ChacklateWins(X, h) {
   function smite(kind, q) {
     const a = Object.assign({ x: 0, z: 0, H: 1.7, dx: 0, dz: 1, el: {} }, q), c = cols(a, kind === 'petals' || kind === 'bloom' ? ['#ff9fb8', '#ffc4d4', '#ffe4ec', '#e86a8a'] : ['#ffcf62', '#ff5a7a', '#ffe6b0']), sand = a.form === 'sand', y = a.H * 0.55, at = { x: a.x, y, z: a.z }, e = { t: 0, lastLit: -1e9 };
     const [mode, own2, most] = sand ? ['sand', ['#d9b478', '#b48a4c'], 0.8] : DO[a.form] || DO[kind] || DO.burst, rock = [a.el.stone || '#b8ad9c', '#7d7263', '#ffe6bc'];
+    if (kind === 'calm') { X.flash({ x: a.x, y: a.H + 0.5, z: a.z, color: '#ffdf9a', power: 9, rise: 500, hold: 300, fade: 1400, reach: 1.4, walls: 0.4 }); X.trace('glow', { x: a.x, z: a.z, r: 1.1, life: 3200, c0: '#ffcf7a', grow: 500, fadeIn: 420, fadeOut: 1700, a: 0.5 }); return a.obj ? { most: 0.4, skin: X.dress(a.obj, 'light', ['#ffe0c4', '#fff4e6']) } : null; }
     const flash = (color, power, rise, fade) => lit(e, { x: a.x, y: a.H + 0.6, z: a.z, color, power, rise: rise || 24, hold: 60, fade: fade || 620, reach: 1.6, walls: 1.4 });
     if (sand) { X.whirl({ x: a.x, z: a.z, h: a.H * 1.5, r0: 0.34, r1: 0.7, flare: 1.7, sway: 0.1, spin: 1.9, a: 0.6, twist: 3.4, c0: '#ecd0a0', c1: '#b48c50', life: 1300, fadeIn: 240, fadeOut: 500 }); flash('#ffe0a8', 14, 60); cloud(a.x, 0, a.z, 6, { film: 'mist', s: 0.2, s1: 0.5, r: 0.25, speed: 1.6, tint: '#d9b680', a: 0.5, life: 1700, f0: 2 }); }
     else if (kind === 'fire') { X.play('fire', { x: a.x, z: a.z, s: 0.62, s1: 0.7, pull: 0.7, tint: '#5e5047', gain: 0.42, gain1: 0.26, er: 0.85, erFrom: 0.4, a: 0.9 }); for (let i = 0; i < 3; i++) X.play('burn', { x: a.x + rnd(-0.1, 0.1), z: a.z + rnd(-0.1, 0.1), s: a.H * 0.62, s1: a.H * 0.4, life: 1500, fadeIn: 0.1, fadeOut: 0.4, up: 1, a: 0.6, gain: 0.5, pull: 0.3 * i, er: 0.5 }); X.sparks(70, { ...at, r: 0.15, speed: 5.4, low: 0, high: 1.3, life: 1.2, size: 0.032, colors: ['#ffb347', '#ff7a20', '#ffe0a0'], gain: 3, streak: 0.04 }); flash('#ff9a4a', 44); X.trace('scorch', { x: a.x, z: a.z, r: 1.2, life: 6000, heat: 2800, grow: 160, c0: '#0d0806', c1: '#ff6418', fadeOut: 1500 }); }
