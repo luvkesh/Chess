@@ -1090,6 +1090,8 @@ function ChacklateScene(canvas, options) {
   // effects that wait a moment to start (a capture's burst, a win's confetti): forgotten when the
   // board is replaced, a new game starts, the menus take the table or a tap ends the celebration
   const fxTimers = new Set();
+  // light and sparks where a pawn has become a queen
+  function crowned(s) { const c = ['#ffe28a', '#ffffff']; if (EL && animations) EL.cheer(s.x, 0.9, s.z, { k: 0.55, kind: 'sparks', colors: c }); else spawn('sparks', s.x, 0.6, s.z, c, pn(46)); }
   function later(fn, ms) { const id = setTimeout(() => { fxTimers.delete(id); fn(); }, ms); fxTimers.add(id); }
   function dropLater() { for (const id of fxTimers) clearTimeout(id); fxTimers.clear(); }
   function bump(k) { if (!animations || window.__SHOT || reducedMotion()) return; jolt = Math.max(k, jolt * Math.exp(-(performance.now() - joltAt) / 170)); joltAt = performance.now(); }
@@ -1120,7 +1122,7 @@ function ChacklateScene(canvas, options) {
       if (!(await rest())) return;
       const any = sprites.find((s) => s.obj && !s.dead), play = [strike, form, storm, stormForm(), way].join('|'); if (!any) return;
       if (!practised.has(play)) {
-        const it = EL.rehearse({ strike, form, storm, stormForm: stormForm(), trail, obj: any.obj, el: element() });
+        const it = EL.rehearse({ strike, form, storm, stormForm: stormForm(), trail, cheer: fx.victory ? fx.victory.kind : '', obj: any.obj, el: element() });
         for (;;) {
           const t = performance.now(); let r; do r = it.next(); while (!r.done && performance.now() - t < 5);
           if (r.done) { if (!r.value) return; practised.add(play); break; }
@@ -1556,7 +1558,7 @@ function ChacklateScene(canvas, options) {
     Object.assign(v, { bow: 0, tilt: 0, squash: 0 });
     c.toGrave(v);
     Object.assign(m, { x: c.tx, z: c.tz, y: 0, bow: 0, tilt: 0, squash: 0, scale: 1, yaw: c.endYaw });
-    if (c.info.promo) { m.piece = c.info.promo; rebuildSprite(m); if (!skipped) spawn('sparks', m.x, 0.6, m.z, ['#ffe28a', '#ffffff'], pn(46)); }
+    if (c.info.promo) { m.piece = c.info.promo; rebuildSprite(m); if (!skipped) crowned(m); }
     placeSprite(m);
     if (!skipped) trailLand(m); else m.tp = m.way = null;
     if (skipped) particles = particles.filter((p) => p.kind === 'mote');
@@ -2321,7 +2323,7 @@ function ChacklateScene(canvas, options) {
           s.x = a.fx + (a.tx - a.fx) * e; s.z = a.fz + (a.tz - a.fz) * e;
           s.y = a.fy * (1 - e) + Math.sin(Math.PI * Math.min(1, t * 1.08)) * a.arc;
           if (!a.quick) { trailOf(s); if (t >= 1) trailLand(s); }
-          if (t >= 1 && a.promoteTo) { s.piece = a.promoteTo; rebuildSprite(s); spawn('sparks', s.x, 0.6, s.z, ['#ffe28a', '#ffffff'], 46); }
+          if (t >= 1 && a.promoteTo) { s.piece = a.promoteTo; rebuildSprite(s); crowned(s); }
           if (t >= 1 && a.land) a.land();
         } else if (a.type === 'grave') {
           const e = easeInOut(t);
@@ -3818,19 +3820,18 @@ function ChacklateScene(canvas, options) {
         // no animations: he is simply turned to face the winner
         else if (k) { k.anim = null; k.pose = null; if (w) k.yaw = Math.atan2(w.x - k.x, w.z - k.z); placeSprite(k); }
         if (w && animations && !drama) w.anim = { type: 'hop', start: now + 300, dur: 520 };
-        // without a win of the whole room (a lost game, the website): a burst over the winner's king
+        // without a win of the whole room (a puzzle, a lost game): a small cheer, over the winner's king if there is one
         if (!storm && animations && fx.victory && fx.victory.kind !== 'none') {
           const v = fx.victory;
           const at = w ? [w.x, 1.4, w.z] : [0, 1.2, 0];
           const burst = (dx, dz, delay) => later(() => spawn(v.kind === 'fireworks' ? 'firework' : v.kind === 'petals' ? 'petals' : v.kind === 'sparks' ? 'sparks' : 'confetti', at[0] + dx, at[1] + (v.kind === 'fireworks' ? 2 : 0), at[2] + dz, v.colors, v.kind === 'fireworks' ? 80 : 100), delay + hit);
-          burst(0, 0, 500);
-          if (v.kind === 'fireworks') { burst(-2, -1, 900); burst(2, 1, 1300); }
-          if (v.kind === 'confetti') burst(0, 0, 900);
+          if (EL) later(() => EL.cheer(at[0], at[1], at[2], { kind: v.kind, colors: v.colors }), 500 + hit);
+          else { burst(0, 0, 500); if (v.kind === 'fireworks') { burst(-2, -1, 900); burst(2, 1, 1300); } if (v.kind === 'confetti') burst(0, 0, 900); }
         }
       } else if (kind === 'draw') {
         for (const sq of kingSqs || []) {
           const k = sprites.find((s) => s.sq === sq && !s.dead);
-          if (k) { k.anim = { type: 'glow', start: now, dur: animations ? 1800 : 1 }; spawn('sparks', k.x, 1.2, k.z, ['#ffe6a8', '#ffffff'], 30); }
+          if (k) { k.anim = { type: 'glow', start: now, dur: animations ? 1800 : 1 }; if (EL && animations) EL.cheer(k.x, 1.2, k.z, { k: 0.4, kind: 'sparks', colors: ['#ffe6a8', '#ffffff'] }); else spawn('sparks', k.x, 1.2, k.z, ['#ffe6a8', '#ffffff'], 30); }
         }
       }
       requestRender();

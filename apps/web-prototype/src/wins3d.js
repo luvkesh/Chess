@@ -148,7 +148,7 @@ function ChacklateWins(X, h) {
       for (const b of e.stones) { if (b.dusted || X.now - b.born < b.life - 150) continue; b.dusted = true; X.play('mist', { x: b.x, y: b.y - 0.2, z: b.z, s: 0.26, s1: 0.6, life: 1800, f0: 1.5, tint: e.dust, a: 0.66, fadeOut: 0.7, pull: 0.3, vy: -0.5 }); fling('chip', 9, b.x, b.y, b.z, { up: 1.4, out: 1.4, r: 0.3, ry: 0.3, s0: 0.02, s1: 0.085, color: [b.color, '#8c8070'], life: 1900 }); if (every(e, 'rumble', 120, t)) shake(0.02); }
     },
   };
-  function thud(e, x, y, z, r) { shake(0.022); for (let i = X.count(3); i > 0; i--) { const g = rnd(0, TAU); X.play('mist', { x: x + Math.cos(g) * r * 0.9, y: y - 0.08, z: z + Math.sin(g) * r * 0.9, vx: Math.cos(g) * 0.7, vz: Math.sin(g) * 0.7, drag: 2, s: 0.1, s1: 0.24, life: 900, f0: 2, tint: e.dust, a: 0.5, fadeOut: 0.7, pull: 0.3 }); } fling('chip', 4, x, y, z, { up: 1, out: 1.5, r, s0: 0.012, s1: 0.035, color: e.dust, life: 1500 }); }
+  function thud(e, x, y, z, r) { if (e.calm !== undefined) return; shake(0.022); for (let i = X.count(3); i > 0; i--) { const g = rnd(0, TAU); X.play('mist', { x: x + Math.cos(g) * r * 0.9, y: y - 0.08, z: z + Math.sin(g) * r * 0.9, vx: Math.cos(g) * 0.7, vz: Math.sin(g) * 0.7, drag: 2, s: 0.1, s1: 0.24, life: 900, f0: 2, tint: e.dust, a: 0.5, fadeOut: 0.7, pull: 0.3 }); } fling('chip', 4, x, y, z, { up: 1, out: 1.5, r, s0: 0.012, s1: 0.035, color: e.dust, life: 1500 }); }
 
   // ------------------------------------------------------------------ Chocolate Fountain
   // Three golden fountains rise out of the table behind the board. Chocolate wells up, falls from dish to dish and runs round
@@ -466,6 +466,21 @@ function ChacklateWins(X, h) {
   W.calm = { films: [], start(e) { const c = e.c = cols(e, GOLD); X.flash({ x: e.x, y: 3.4, z: e.z, color: '#ffdf9a', power: 16, rise: 1600, hold: 3400, fade: 3200, reach: 2.6 }); X.trace('glow', { x: e.x, z: e.z, r: 2.6, life: 8200, c0: '#ffcf7a', grow: 1600, fadeIn: 1400, fadeOut: 3000, a: 0.6 }); for (let i = 0; i < 4; i++) { const [x, z] = rim(i / 4 + 0.125, 3); X.trace('glow', { x, z, r: 3, life: 8600, c0: c[i % c.length], grow: 2400, fadeIn: 2600, fadeOut: 3000, a: 0.22, delay: 400 }); } },
     run(e, t, dt) { if (t < 6400) for (let i = per(e, 'm', 20, dt); i > 0; i--) { const near = Math.random() < 0.4, g = rnd(0, TAU), r = near ? rnd(0.3, 1.6) : 4.4 * Math.sqrt(Math.random()); X.spark((near ? e.x : 0) + Math.cos(g) * r, rnd(0.1, 0.6), (near ? e.z : 0) + Math.sin(g) * r, 0, rnd(0.2, 0.5), 0, rnd(2, 3.2), 0.05, near ? '#ffe6b0' : pick(e.c), { g: 0, flutter: 0.06, streak: 0, gain: 2, white: 0.3 }); } } };
 
-  return { storms: W, smite, rim, rimOf };
+  // ------------------------------------------------------------------ a small cheer
+  // For a puzzle solved or a lesson done, for a pawn that becomes a queen: a warm light, sparks, and a few leaves of gold, petals
+  // or a little firework, as the player's own win effect has it. q: { k (how big, 1 for the middle of the board), kind, colors, quiet }
+  function cheer(x, y, z, q) {
+    const k = q.k || 1, kind = q.kind, c = q.colors && q.colors.length ? q.colors : GOLD, e = { c, t: 6700 }, soft = q.quiet;
+    X.flash({ x, y: y + 0.7, z, color: '#ffdb92', power: soft ? 7 : 20 * k, rise: soft ? 500 : 40, hold: soft ? 400 : 80, fade: soft ? 1500 : 900, reach: 1.2 + 0.8 * k, walls: k });
+    X.trace('ring', { x, z, r: 2.6 * k, life: 1100, grow: 1000, fadeIn: 30, fadeOut: 560, a: 0.55, c0: '#ffd98a' });
+    if (soft) { for (let i = X.count(18 * k); i > 0; i--) { const g = rnd(0, TAU), r = 1.4 * k * Math.sqrt(Math.random()); X.spark(x + Math.cos(g) * r, rnd(0.1, 0.7), z + Math.sin(g) * r, 0, rnd(0.2, 0.5), 0, rnd(1.6, 2.8), 0.045, pick(GOLD), { g: 0, flutter: 0.06, streak: 0, gain: 2, white: 0.3, delay: rnd(0, 0.6) }); } return; }
+    if (kind === 'fireworks') for (let i = 0; i < (k < 0.8 ? 1 : 3); i++) burstOf(x + [0, -1.7, 1.7][i], y + [1.6, 1, 1.2][i], z + [0, -0.8, 0.6][i], 76, [c[i % c.length], c[(i + 1) % c.length]], { speed: 3.6, delay: 0.42 * i });
+    else if (kind === 'petals') for (let i = X.count(90 * k); i > 0; i--) { const g = rnd(0, TAU), v = rnd(1, 8); petal(e, x + rnd(-0.3, 0.3), rnd(0.2, y), z + rnd(-0.3, 0.3), Math.cos(g) * v, rnd(2, 6), Math.sin(g) * v); }
+    else if (kind !== 'sparks') for (let i = X.count(96 * k); i > 0; i--) { const g = rnd(0, TAU), v = rnd(1, 9); foil(e, x + rnd(-0.15, 0.15), rnd(0.2, y), z + rnd(-0.15, 0.15), Math.cos(g) * v, rnd(2.5, 7), Math.sin(g) * v); }
+    X.sparks(Math.round((kind === 'sparks' ? 120 : 60) * k), { x, y: y * 0.5, z, r: 0.12, speed: 5 * (0.5 + 0.5 * k), low: 0.3, high: 1.5, life: 1.3, size: 0.03, colors: [...c, '#fff0c4'], gain: 3, streak: 0.035, twinkle: 0.5 });
+    glitter(x, y + 0.4, z, 34 * k, 0.5 + 0.8 * k, ['#fff2c8', c[0]]);
+  }
+
+  return { storms: W, smite, cheer, rim, rimOf };
 }
 if (typeof module !== 'undefined') module.exports = ChacklateWins;

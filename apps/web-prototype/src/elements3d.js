@@ -416,7 +416,7 @@ function ChacklateElements(THREE, o) {
   // Plays the capture and the win once ahead of time, unseen and with next to nothing in them, so that everything
   // they draw with exists and its shaders can be compiled before the first piece is taken. A generator: it gives way
   // every few steps. The real thing starting meanwhile ends it (`halt`).
-  // q: { strike, form, storm, stormForm, trail (the trail's data), obj (any piece), el }
+  // q: { strike, form, storm, stormForm, trail (the trail's data), cheer (the kind of small cheer), obj (any piece), el }
   let stage = null;
   function halt() { if (!stage) return; stage = null; for (const e of shows) if (e.S.end) e.S.end(e); shows.length = acts.length = blown.length = 0; shakeNow = 0; TRAILS.clear(); X.practice.off(); }
   function* rehearse(q) {
@@ -439,6 +439,7 @@ function ChacklateElements(THREE, o) {
       const t = TRAILS.follow(q.trail.style, q.trail.colors, 1); if (!(yield* run(300, 20, (k) => t.at(4 * k - 2, 0, k)))) return false;
       t.land(); if (!(yield* run(900, 90))) return false;
     }
+    WINS.cheer(0, 1, 0, { kind: q.cheer }); if (!(yield* run(600, 60))) return false;
     if (stage === me) halt();
     return true;
   }
@@ -486,6 +487,8 @@ function ChacklateElements(THREE, o) {
     // A piece sets off with a trail: trail(style, colours, P) gives { at(x, y, z), land() } (trails3d.js). P: 1 for a king or a
     // queen, less for the others.
     trail(style, colors, P) { halt(); const t = TRAILS.follow(style, colors, P); return { at(x, y, z) { if (!acts.length && !shows.length) X.pace = 1; t.at(x, y, z); }, land: t.land }; },
+    // A small cheer at (x, y, z), for a puzzle solved or a new queen: q { k (how big), kind, colors }.
+    cheer(x, y, z, q) { halt(); if (!acts.length && !shows.length) X.pace = 1; WINS.cheer(x, y, z, Object.assign({ quiet: !!(o.calm && o.calm()) }, q)); o.wake(); },
     // The blow that fells the beaten king: q { obj, x, z, H, dx, dz, colors, form, el }.
     smite(kind, q) { halt(); return WINS.smite(kind, q); },
     // ahead of time: the films a capture, a win and a trail play, and the rehearsal

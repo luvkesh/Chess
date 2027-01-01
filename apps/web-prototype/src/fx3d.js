@@ -314,7 +314,7 @@ function ChacklateFx(THREE, o0) {
     heart: { max: 30, m: { roughness: 0.5, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.35, shadow: true },
     wheat: { max: 90, m: { roughness: 0.55, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.12, shadow: true },
     boat: { max: 6, m: { roughness: 0.6, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.1, shadow: true },
-    foil: { max: 1000, m: { roughness: 0.24, metalness: 1, side: THREE.DoubleSide } },
+    foil: { max: 1000, m: { roughness: 0.24, metalness: 1, side: THREE.DoubleSide }, glow: 0.16 },
     drop: { max: 300, m: { roughness: 0.1, metalness: 0 }, shadow: true },
     crystal: { max: 340, m: { roughness: 0.06, metalness: 0, flatShading: true }, ice: true },
     jewel: { max: 120, m: { roughness: 0.08, metalness: 0.35, flatShading: true }, glow: 0.22, shadow: true },
