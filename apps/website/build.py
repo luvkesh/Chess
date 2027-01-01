@@ -60,9 +60,9 @@ FX_DEMOS = {
 }
 
 LINKS = {
-    'server': {'PLAY': '/play', 'PARENT': '/parent', 'PRIVACY': '/privacy', 'TERMS': '/terms', 'PITCHES': '/pitch/site/', 'FX': '/fx/'},
+    'server': {'PLAY': '/play', 'PARENT': '/parent', 'PRIVACY': '/privacy', 'TERMS': '/terms', 'PITCHES': '/pitch/site/', 'FX': '/fx/', 'FILM': '/film/'},
     'preview': {'PLAY': 'https://chackmate.chacklate.com/', 'PARENT': 'privacy.html#rights',
-                'PRIVACY': 'privacy.html', 'TERMS': 'terms.html', 'PITCHES': 'audio/', 'FX': 'fx/'},
+                'PRIVACY': 'privacy.html', 'TERMS': 'terms.html', 'PITCHES': 'audio/', 'FX': 'fx/', 'FILM': 'film/'},
 }
 
 
@@ -200,6 +200,32 @@ def rank_road():
     return ''.join(out)
 
 
+def film_of(name, ids, still):
+    """What the page's film player (src/film.js) needs to know of a film's stills and of the cameras they were taken
+    with: film/<name>.json, written by tools/film/maps.py. Every still has to be there, for wide and for tall screens."""
+    shapes = json.loads((here / 'film' / (name + '.json')).read_text())
+    assert shapes['ids'] == ids, 'film/%s.json was made for other places: see film in README.md' % name
+    for shape in ('wide', 'tall'):
+        for f in ['%s-%s-%s.webp' % (still, i, shape) for i in ids] + ['%s-%s.webp' % (name, shape)]:
+            assert (here / 'film' / f).exists(), 'missing film/%s: see film in README.md' % f
+    return {k: shapes[k] for k in ('wide', 'tall')}
+
+
+def ages():
+    """The first screen's nine ages (src/ages.js) in the order of their years: for each its name and sight, and
+    a bead on the line. The one the page opens with (data-first) is there before any script runs."""
+    def year(e):
+        n = int(re.search(r'\d+', e['when']).group(0))
+        return -n if 'BC' in e['when'] else n
+    eras = sorted(load('campaign.json')['eras'], key=year)
+    first = re.search(r'id="ages"[^>]* data-first="(\w+)"', (here / 'src' / 'index.html').read_text()).group(1)
+    names = ''.join('<span class="age"%s>%s · <b>%s</b></span>' % ('' if e['id'] == first else ' hidden', e['name'], LANDMARKS[e['id']]) for e in eras)
+    beads = ''.join('<li><button type="button" data-age="%s" aria-label="%s · %s" data-tip="%s|%s"%s><span>%s</span></button></li>' % (e['id'], e['name'], e['when'], e['name'], e['when'], ' aria-current="true"' if e['id'] == first else '', e['when']) for e in eras)
+    shapes = film_of('ages', [e['id'] for e in eras], 'age')
+    script = re.sub(r'/\*SHAPES\*/.*?/\*END\*/', lambda m: json.dumps(shapes, separators=(',', ':')), (here / 'src' / 'ages.js').read_text())
+    return names, beads, script
+
+
 def home_place():
     """The room, board and set every player starts with (catalog.json defaults, one suite): the Grand
     Cocoa Salon, where the page's puzzles are solved. Shaped like an era, so the table can stand there."""
@@ -211,6 +237,13 @@ def home_place():
             'room': {'id': room['data']['room'], 'name': room['name'], 'desc': room['desc']}}
 
 
+
+def posters():
+    """The pictures that stand in for the live table until it is drawn, and for good where WebGL is missing: of the
+    coach's place and of the puzzles' (the other eras' heroes in img/ are the game's, see its tools/art-webp.py)."""
+    return [re.search(r"var HERO = '(\w+)'", (here / 'src' / 'index.html').read_text()).group(1) + '-hero', home_place()['id'] + '-hero']
+
+
 def data_uri(path):
     kind = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml'}[path.suffix]
     return 'data:%s;base64,%s' % (kind, base64.b64encode(path.read_bytes()).decode())
@@ -219,6 +252,7 @@ def data_uri(path):
 # Clips fetched beside the page when they are needed, not carried inside it: the piece pitches, the
 # details tabs and the late sections (the preview's host caps a page at 16 MB).
 BESIDE = ('earn', 'pricing', 'about')
+PART = 2   # MB of sound the preview fetches at a time (main)
 
 
 def beside(key):
@@ -479,9 +513,10 @@ def build(target):
     img = {p.stem: data_uri(p) for p in sorted((here / 'img').iterdir()) if p.suffix in ('.webp', '.jpg', '.png', '.svg')}
     img['crest'] = data_uri(game / 'src' / 'crest.webp')  # one crest for game and website (packages/style/README.md)
     home = home_place()
-    for e in eras + [home]:
-        # stills: shown before the 3D table is ready, and instead of it where WebGL is missing
-        assert e['id'] + '-hero' in img, 'missing img/%s-hero; run tools/shoot.js %s and tools/to-webp.py' % (e['id'], e['id'])
+    for e in eras:
+        assert 'isle-' + e['id'] in img, 'missing img/isle-%s: see film in README.md' % e['id']
+    for poster in posters():
+        assert poster in img, 'missing img/%s; run tools/shoot.js %s and tools/to-webp.py' % (poster, poster[:-5])
     play = json.loads((here / 'play.json').read_text())
     play.pop('note', None)
     for m in play['modules']:
@@ -493,18 +528,17 @@ def build(target):
     for items in collection.values():
         for it in items:
             assert it['key'] in img, 'missing img/%s; run tools/shoot.js items and tools/to-webp.py' % it['key']
-    shown = {k: v for k, v in img.items() if k.endswith('-hero') or k.startswith(('item-', 'pz-'))}
+    shown = {k: v for k, v in img.items() if k in posters() or k.startswith(('item-', 'pz-', 'isle-'))}
     if target == 'preview':
         # the preview's host caps a page at 16 MB, so the collection's pictures sit beside it (--preview copies img/item-*)
         shown.update({p.stem: 'img/' + p.name for p in (here / 'img').glob('item-*.*') if p.stem in shown})
         # and so do the icons and the studio's brand pictures (logos, the footer's chocolate band),
         # which the page only ever names in a src
         img = dict(img, **{p.stem: 'img/' + p.name for g in ('ic-*.webp', 'brand-*.webp') for p in (here / 'img').glob(g)})
-        # and the era stills (posters and the no-WebGL fallback) and the training modules' puzzle pictures;
-        # the Worlds' own stills go along here only (without them the page shows the era stills there too)
-        beside = {p.stem: 'img/' + p.name for g in ('*-hero.webp', '*-world.webp', '*-tall.webp', '*-phone.webp', 'pz-*.webp') for p in (here / 'img').glob(g)}
+        # and the table's two posters, the worlds' small pictures and the training modules' puzzle pictures
+        beside = {p.stem: 'img/' + p.name for g in [p + '.webp' for p in posters()] + ['isle-*.webp', 'pz-*.webp'] for p in (here / 'img').glob(g)}
         img = dict(img, **beside)
-        shown.update({k: v for k, v in beside.items() if k in shown or k.endswith(('-world', '-tall', '-phone'))})
+        shown.update({k: v for k, v in beside.items() if k in shown})
     lines = guide(coach['name'], collection)
     catalog = load('catalog.json')
     items = catalog['items']
@@ -531,7 +565,7 @@ def build(target):
     # the coach's sentences in each language (one column per language), and the positions to play
     coach_table = json.loads((content / 'i18n' / 'coach.json').read_text())
     coach_strings = {c: {k: v[c] for k, v in coach_table.items() if isinstance(v, dict) and c in v} for c, _ in LANGS[1:]}
-    data = 'window.SITE = %s;' % json.dumps({'play': play, 'coachStrings': coach_strings, 'eras': eras, 'home': home, 'opponents': opponents, 'art': art, 'img': shown, 'guide': lines, 'voices': voices(), 'coach': coach['name'], 'collection': collection, 'fx': fx,
+    data = 'window.SITE = %s;' % json.dumps({'worldFilm': film_of('worlds', [e['id'] for e in eras], 'world'), 'play': play, 'coachStrings': coach_strings, 'eras': eras, 'home': home, 'opponents': opponents, 'art': art, 'img': shown, 'guide': lines, 'voices': voices(), 'coach': coach['name'], 'collection': collection, 'fx': fx,
                                              'langs': [{'code': c, 'name': n} for c, n in LANGS], 'i18n': langs, 'keep': sorted(keep), 'landmarks': sorted(LANDMARKS.values()),
                                              'fonts': {k: (game / 'vendor' / ('fonts-%s.css' % k)).read_text() for k in sorted({META[c]['fonts'] for c, _ in LANGS if 'fonts' in META.get(c, {})})}},
                                             separators=(',', ':'), ensure_ascii=False)
@@ -562,6 +596,9 @@ def build(target):
 
 def fill(page, img, art, counts, coach, target):
     page = page.replace('<!--RANKS-->', rank_road())
+    names, beads, script = ages()
+    page = page.replace('<!--AGE-NAMES-->', names).replace('<!--AGE-BEADS-->', beads).replace('/*FILM*/', (here / 'src' / 'film.js').read_text()).replace('/*AGES*/', script)
+    page = page.replace('/*ROOKY*/', (here / 'src' / 'rooky.js').read_text())
     page = re.sub(r'@@IMG:([\w-]+)@@', lambda m: img[m.group(1)], page)
     # a picture the page shows more than once (Rooky's portrait) is written out once; the other
     # <img> tags take it from SITE.art when the page runs (see the script after window.SITE)
@@ -642,32 +679,30 @@ def main():
         (out / 'index.html').write_text(build('preview'))
         (out / 'audio').mkdir(exist_ok=True)
         (out / 'img').mkdir(exist_ok=True)
-        for pic in [p for g in ('item-*.webp', 'ic-*.webp', 'brand-*.webp', '*-hero.webp', '*-world.webp', '*-tall.webp', '*-phone.webp', 'pz-*.webp', 'og-*.jpg') for p in (here / 'img').glob(g)]:
+        for pic in [p for g in [p + '.webp' for p in posters()] + ['item-*.webp', 'ic-*.webp', 'brand-*.webp', 'isle-*.webp', 'pz-*.webp', 'og-*.jpg'] for p in (here / 'img').glob(g)]:
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page
         preview_packs(out)
-        for clip in [c for c in sorted((here / 'audio').glob('*.mp3')) if beside(c.stem)]:
-            (out / 'audio' / clip.name).write_bytes(clip.read_bytes())
-        # The same pitches in other languages, joined per language into parts of about 5 MB of sound
-        # (the preview's host caps how many files a page may serve); the page plays
-        # "audio/<lang>/part-<n>.wasm#start-end" as those bytes of the part. The parts hold the clips'
-        # own bytes, a quarter smaller than base64 text, under the one binary name the host serves
-        # as it is (like the mesh packs).
+        # Rooky's pitches, joined per language into parts of about PART MB (the preview's host caps how
+        # many files a page may serve); the page plays "audio/<lang>/part-<n>.wasm#start-end" as those bytes
+        # of the part. The parts hold the clips' own bytes, a quarter smaller than base64 text, under the one
+        # binary name the host serves as it is (like the mesh packs).
         page = (out / 'index.html').read_text()
-        for d in sorted(x for x in (here / 'audio').iterdir() if x.is_dir()):
+        for lang, d in [('en', here / 'audio')] + [(x.name, x) for x in sorted((here / 'audio').iterdir()) if x.is_dir()]:
             clips = sorted(d.glob('item-*.mp3')) + sorted(d.glob('fx-*.mp3')) + [d / (k + '.mp3') for k in BESIDE if (d / (k + '.mp3')).exists()]
             if not clips:
                 continue
-            (out / 'audio' / d.name).mkdir(exist_ok=True)
+            (out / 'audio' / lang).mkdir(exist_ok=True)
             data, n = b'', 0
             for i, clip in enumerate(clips):
                 raw = clip.read_bytes()
-                name = 'audio/%s/part-%d.wasm' % (d.name, n)
+                name = 'audio/%s/part-%d.wasm' % (lang, n)
                 url = '%s#%d-%d' % (name, len(data), len(data) + len(raw))
-                assert page.count('"audio/%s/%s"' % (d.name, clip.name)) == 1, clip
-                page = page.replace('"audio/%s/%s"' % (d.name, clip.name), '"%s"' % url)
+                ref = '"audio/%s%s"' % ('' if lang == 'en' else lang + '/', clip.name)
+                assert page.count(ref) == 1, clip
+                page = page.replace(ref, '"%s"' % url)
                 data += raw
-                if len(data) > 5.5 * 1024 * 1024 or i == len(clips) - 1:
+                if len(data) > PART * 1024 * 1024 or i == len(clips) - 1:
                     (out / name).write_bytes(data)
                     data, n = b'', n + 1
         # the characters' voices: one part per language, the same way
@@ -686,6 +721,11 @@ def main():
         for clip in (here / 'fx').glob('*.*'):
             if clip.suffix in ('.mp4', '.jpg'):
                 (out / 'fx' / clip.name).write_bytes(clip.read_bytes())
+        # the film stills and clips, which every build fetches beside the page
+        (out / 'film').mkdir(exist_ok=True)
+        for f in (here / 'film').glob('*.*'):
+            if f.suffix in ('.webp', '.mp4'):
+                (out / 'film' / f.name).write_bytes(f.read_bytes())
         for name in ('privacy', 'terms'):
             text = (here / (name + '.html')).read_text()
             text = text.replace('href="/"', 'href="index.html"').replace('href="/parent"', 'href="privacy.html#rights"')

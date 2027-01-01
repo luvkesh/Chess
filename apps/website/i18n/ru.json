@@ -170,7 +170,7 @@
  "From first move": "С первого хода",
  "From the timeless game to today.": "От вечной игры до наших дней.",
  "From your first move": "С твоего первого хода",
- "Full strength": "В полную силу",
+ "Full strength": "На максимум",
  "Gaston the Rooster": "Петушок Gaston",
  "Gaston the Rooster is waiting for you here.": "Здесь тебя ждёт петушок Gaston.",
  "General questions": "Общие вопросы",
@@ -1040,7 +1040,7 @@
  "First lessons and a daily puzzle": "Первые уроки и задача дня",
  "For All Ages": "Для всех возрастов",
  "Forks": "Вилки",
- "Free Pieces": "Незащищённые фигуры",
+ "Free Pieces": "Фигуры без защиты",
  "Free to start": "Начни бесплатно",
  "Friends": "Друзья",
  "Full Experience": "все возможности",
@@ -1386,5 +1386,6 @@
  "Climb from Pawn": "Пройди путь от пешки",
  "to Grandmaster.": "до гроссмейстера.",
  "Every game, lesson and puzzle earns XP. Six ranks of three steps lead to Grandmaster at level 50.": "Каждая партия, урок и задача приносят опыт. Шесть рангов по три ступени ведут к гроссмейстеру на 50-м уровне.",
- "Each rank has three steps. Past level 50, every five levels adds a gold star.": "У каждого ранга три ступени. После 50-го уровня каждые пять уровней добавляют золотую звезду."
+ "Each rank has three steps. Past level 50, every five levels adds a gold star.": "У каждого ранга три ступени. После 50-го уровня каждые пять уровней добавляют золотую звезду.",
+ "Travel through the ages": "Путешествуй сквозь века"
 }

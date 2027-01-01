@@ -297,6 +297,15 @@ function createServer(opts) {
         return pipeFile(res, ff);
       }
     }
+    // The website's film stills, and the maps its ring of light runs by (apps/website/film).
+    const sm = url.pathname.match(/^\/film\/([a-z0-9-]+)\.webp$/);
+    if (sm && req.method === 'GET') {
+      const sf = path.join(ROOT, 'apps/website/film', sm[1] + '.webp');
+      if (fs.existsSync(sf)) {
+        res.writeHead(200, Object.assign({ 'Content-Type': 'image/webp', 'Content-Length': fs.statSync(sf).size, 'Cache-Control': 'public, max-age=86400' }, SECURITY_HEADERS));
+        return pipeFile(res, sf);
+      }
+    }
     // Lessons with their own speakers: words/<who>/<hash of the text>.mp3, recorded again when a voice changes.
     const wm = url.pathname.match(/^\/words\/([a-z]+)\/([0-9a-f]{8})\.mp3$/);
     if (wm && req.method === 'GET') {

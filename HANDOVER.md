@@ -357,8 +357,8 @@ and 6 MB to fetch (`test/looks.test.js`), and its board reads at 3 to 1 or bette
 (`tools/room/check.js`). The owner sees pictures of a room before it goes live. The website shows the
 same finished rooms (its Worlds chapter and the Collect showroom load the same packs), so a new one
 also needs its website pictures: `shoot.js <era>` for an era's room and `shoot.js items room.<id>.v1`,
-then `to-webp.py`, and for an era's room `shoot-worlds.js` and its landmark's place in the Worlds chapter
-(`LANDMARK` in `apps/website/src/index.html`), so the title never covers it.
+then `to-webp.py`, and for an era's room its film stills (`tools/film`, The film in the README there) and its
+landmark's place in the Worlds chapter (`LANDMARK` in `apps/website/src/index.html`), so the title never covers it.
 
 ## 8. Characters
 
@@ -368,7 +368,8 @@ panda, lion, rooster, bear, eagle (named Skye). Portraits are cut from the owner
 sheets (`tools/characters/from-refs.py` → `src/art/avatar-<animal>.webp`) and animated in WebGL
 by `src/live.js` (breathing, sway, blink, Rooky talks). The owner approved this ("looks great").
 Code-sculpted 3D characters were rejected (all looked the same, "old school and goofy", thin
-necks); do not go back to them. The full-body poses on the sheets are unused so far. The owner
+necks); do not go back to them. The website seats the sheets' full figures at its tables (`tools/cut-figure.py`
+there); the game does not use them so far. The owner
 wants characters "like AAA games", cute and modern, each with its own face, clearly distinct.
 
 ## 9. The website
@@ -385,8 +386,12 @@ A board picture draws its suite's king and knight and a place picture eight of i
 shoot `items pieces.<set>.v1,board.<board>.v1,room.<room>.v1` together (the suite is in
 `src/suites3d.js`), plus `shoot.js <era>` for an era set, then `tools/to-webp.py` and both builds.
 A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as the site shows it.
-The nine places' stills (`shoot-worlds.js`) follow their sets and boards too, and the starting set and
-board are also in `shoot.js salon,ranks` and `shoot-puzzles.js` (the README there lists every tool).
+The film stills (`tools/film`) follow their rooms, sets and boards too, and the starting set and board are
+also in `shoot.js salon,ranks`, `shoot-puzzles.js` and the details chapter's still (the README there lists every tool).
+On 1 Jan 2027 the owner asked for a site that is "a lot more attractive. Gotta have it types": since then every
+chapter opens on a place, in full view and before its cards. The first screen passes through nine ages in a ring of
+light, Rooky sits across the live board, the friend a visitor picks sits across the board in Paris, and the
+pictures are stills of the game's own rooms taken with a film camera (`tools/film`), never painted or generated ones.
 The playable tables zoom (the − / + pill, the wheel over the board, a pinch). The puzzle also has
 a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
 bar move into a layer over the table, which takes the whole screen, and move back on Esc.

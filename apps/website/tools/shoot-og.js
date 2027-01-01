@@ -1,8 +1,8 @@
 // Draws the picture a link to the site or the game shows when it is shared (og:image): the crest, the name
-// and the site's promise over the Taj Mahal's table, as the Worlds chapter frames it.
+// and the site's promise in the sky over the gold pieces, as the story's last picture has them.
 //   node apps/website/tools/shoot-og.js
-// Reads img/mughal-world.webp (tools/shoot-worlds.js) and writes img/og-1200x630.jpg. Draw it again after
-// that picture changes. Needs Playwright with Chromium.
+// Reads film/place-closing.webp (tools/film) and writes img/og-1200x630.jpg. Draw it again after that picture
+// changes. Needs Playwright with Chromium.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -12,13 +12,13 @@ const root = path.resolve(__dirname, '../../..'), img = path.join(__dirname, '..
 const uri = (f, type) => 'data:' + type + ';base64,' + fs.readFileSync(f).toString('base64');
 const html = `<!doctype html><meta charset="utf-8"><style>${fs.readFileSync(path.join(root, 'apps/web-prototype/vendor/fonts.css'), 'utf8')}
 body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; background: #120c0a; }
-.place { position: absolute; left: -14px; top: -34px; width: 1228px; height: auto; }
-.shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12, 8, 6, .94) 0%, rgba(12, 8, 6, .86) 20%, rgba(12, 8, 6, .4) 36%, transparent 50%); }
-.name { position: absolute; left: 58px; bottom: 40px; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 26px; }
-.name img { grid-row: 1 / 3; width: 148px; height: 148px; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
-.name b { align-self: end; font: 700 80px/1 'Cinzel', serif; letter-spacing: .02em; background: linear-gradient(180deg, #fff0c4 6%, #f3cf80 46%, #c98f3c 96%); -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .65)); }
-.name i { align-self: start; margin: 8px 0 0 5px; font: italic 600 43px/1.1 'Cormorant Garamond', serif; color: #fff7ea; text-shadow: 0 2px 14px rgba(0, 0, 0, .8); }
-</style><img class="place" src="${uri(path.join(img, 'mughal-world.webp'), 'image/webp')}"><div class="shade"></div>
+.place { position: absolute; left: 0; top: -46px; width: 1200px; height: auto; }
+.shade { position: absolute; inset: 0; background: radial-gradient(43% 38% at 50% 27%, rgba(20, 8, 26, .78), rgba(20, 8, 26, .5) 62%, rgba(20, 8, 26, 0)); }
+.name { position: absolute; inset: 30px 0 auto; display: grid; justify-items: center; }
+.name img { width: 104px; height: 104px; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .6)); }
+.name b { margin: 2px 0 0; font: 700 84px/1.06 'Cinzel', serif; letter-spacing: .02em; background: linear-gradient(180deg, #fff3c9 8%, #f8cf70 50%, #e29a3a 96%); -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .7)); }
+.name i { margin: 4px 0 0; font: italic 600 46px/1.1 'Cormorant Garamond', serif; color: #fff7ea; text-shadow: 0 2px 14px rgba(0, 0, 0, .85); }
+</style><img class="place" src="${uri(path.join(__dirname, '../film/place-closing.webp'), 'image/webp')}"><div class="shade"></div>
 <div class="name"><img src="${uri(path.join(root, 'apps/web-prototype/src/crest.webp'), 'image/webp')}"><b>CHACKMATE</b><i>Chess, through the ages.</i></div>`;
 
 (async () => {
