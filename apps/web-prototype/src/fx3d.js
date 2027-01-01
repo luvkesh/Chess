@@ -230,10 +230,11 @@ function ChacklateFx(THREE, o) {
   function flower(wide, deep, notch, U = 12, R = 18) { const g = new THREE.PlaneGeometry(1, 1, U, R), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = Math.pow(Math.sin(Math.PI / 2 * (p.getY(i) + 0.5)), 1.15), w = Math.max(wide(v), 0.012); p.setXYZ(i, u * w, v - notch * Math.pow(v, 6) * Math.pow(1 - Math.abs(u), 2) - 0.04 * v * u * u, deep(u, v, w)); c.push(u, v, 0); } g.setAttribute('aQ', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g; }
   // several shapes as one
   function join(list) { const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const all = list.map((g) => (g.index ? g.toNonIndexed() : g).attributes[k].array), q = new Float32Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { q.set(a, at); at += a.length; } out.setAttribute(k, new THREE.BufferAttribute(q, 3)); } return out; }
-  // Several shapes as one, painted: list of [geometry, colour or colour(x, y, z)]; keep: normals as they are
-  function paint(list) { const out = new THREE.BufferGeometry(), P = [], N = [], C = [], q = new THREE.Color(); for (const [g0, col] of list) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); q.set(typeof col === 'function' ? col(p.getX(i), p.getY(i), p.getZ(i)) : col); C.push(q.r, q.g, q.b); } } out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return out; }
+  // Several shapes as one, painted: list of [geometry, colour, or colour(x, y, z), or nothing if it is painted already]
+  function paint(list) { const out = new THREE.BufferGeometry(), P = [], N = [], C = [], q = new THREE.Color(); for (const [g0, col] of list) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); if (col) q.set(typeof col === 'function' ? col(p.getX(i), p.getY(i), p.getZ(i)) : col); else q.setRGB(g.attributes.color.getX(i), g.attributes.color.getY(i), g.attributes.color.getZ(i)); C.push(q.r, q.g, q.b); } } out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return out; }
   // a shape from its own rule: at(u, v) gives [x, y, z] for u, v from 0 to 1
   function sheet(U, R, at) { const g = new THREE.PlaneGeometry(1, 1, U, R), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, ...at(p.getX(i) + 0.5, p.getY(i) + 0.5)); g.computeVertexNormals(); return g; }
+  const q3 = new THREE.Color();
   const grey = (v) => '#' + Math.round(clamp01(v) * 255).toString(16).padStart(2, '0').repeat(3);
   const ROSE_W = (v) => 0.5 * (v < 0.56 ? 0.16 + 0.84 * Math.sin(Math.PI / 2 * v / 0.56) : Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.56) / 0.44, 2)))), ROSE_D = (u, v, w) => 0.50 * u * u * w - 0.13 * Math.sin(Math.PI * Math.min(1, v * 1.15)) + 0.34 * Math.pow(Math.max(0, v - 0.66) / 0.34, 2) * (1 - 0.25 * u * u) + 0.03 * Math.sin(u * 5 + v * 4) * v;
   const LOTUS_W = (v) => 0.37 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.09 + 0.91 * Math.pow(v, 0.80))), 0.8) * (1 - 0.10 * v), LOTUS_D = (u, v, w) => 0.85 * u * u * w - 0.24 * Math.sin(Math.PI * Math.min(1, v * 1.02)) + 0.10 * Math.pow(Math.max(0, v - 0.82) / 0.18, 2);
@@ -257,15 +258,15 @@ function ChacklateFx(THREE, o) {
       const ring = (a, b, n) => sheet(36, n, (u, v) => { const f = lerp(a, b, v), i2 = Math.min(N - 1, Math.floor(f)), k = f - i2, r = lerp(P[i2][0], P[i2 + 1][0], k), y = lerp(P[i2][1], P[i2 + 1][1], k), g = -u * TAU; return spout(Math.cos(g) * r, Math.sin(g) * r, y); });
       const dots = (x, y, z) => { const g = Math.atan2(z, x), d = Math.hypot((((g / TAU) * 18 + 99.5) % 1 - 0.5) * 2.4, (y - 0.33) * 11); return d < 0.62 ? '#fff4dc' : y > 0.5 ? '#c4502a' : Math.abs(y - 0.15) < 0.035 ? '#f0b040' : '#8c3a1e'; };
       return paint([[ring(0, 5, 20), dots], [ring(5, 8, 5), '#f2b94a'], [ring(8, 9, 2), '#a8542c'], [ring(9, 10, 1), '#5a2c08']]); },
-    // a marigold: a ball of ruffled petals, dark between them
+    // a marigold: a full ball of ruffled petals, the small ones in the middle still closed
     marigold: () => {
-      const P = [], N = [], C = [], rows = [[4, 0.06], [7, 0.3], [9, 0.56], [11, 0.82], [12, 1.1], [12, 1.4], [10, 1.72]], n = new THREE.Vector3(); let h = 1; const r = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
-      rows.forEach(([k, e], j) => { for (let i = 0; i < k; i++) {
-        const a = (i + (j % 2) * 0.5) / k * TAU + (r() - 0.5) * 0.25, E = e + (r() - 0.5) * 0.12, d = [Math.cos(a) * Math.sin(E), Math.cos(E), Math.sin(a) * Math.sin(E)], t = [-Math.sin(a), 0, Math.cos(a)], up = [-Math.cos(a) * Math.cos(E), Math.sin(E), -Math.sin(a) * Math.cos(E)], w = 0.27 + 0.05 * r(), R0 = 0.24, R1 = 0.50 + 0.04 * r(), open = lerp(0.03, -0.12, j / 6);
-        const at = (u, v) => { const R = lerp(R0, R1, v), x = u * w * (0.45 + 0.55 * v), lift = open * v + 0.07 * v * Math.cos(u * 5.5) - 0.02; return [0, 1, 2].map((c) => (d[c] * R + t[c] * x + up[c] * lift) * (c === 1 ? 0.82 : 1)); };
-        const put = (u, v) => { const q = at(u, v), k2 = 0.34 + 0.66 * v - 0.12 * (1 - Math.abs(u)) * v; P.push(...q); n.set(d[0] + t[0] * u * 0.6, d[1] * 0.9 + 0.25, d[2] + t[2] * u * 0.6).normalize(); N.push(n.x, n.y, n.z); C.push(k2, k2 * (0.9 + 0.1 * v), k2); };
+      const P = [], N = [], C = [], rows = [[5, 0.1, 0.34], [8, 0.34, 0.42], [10, 0.6, 0.47], [12, 0.88, 0.5], [13, 1.16, 0.52], [13, 1.44, 0.52], [11, 1.74, 0.48]], n = new THREE.Vector3(); let h = 1; const r = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
+      rows.forEach(([k, e, R1], j) => { for (let i = 0; i < k; i++) {
+        const a = (i + (j % 2) * 0.5) / k * TAU + (r() - 0.5) * 0.25, E = e + (r() - 0.5) * 0.1, d = [Math.cos(a) * Math.sin(E), Math.cos(E), Math.sin(a) * Math.sin(E)], t = [-Math.sin(a), 0, Math.cos(a)], up = [-Math.cos(a) * Math.cos(E), Math.sin(E), -Math.sin(a) * Math.cos(E)], w = (0.2 + 0.016 * j) * (0.9 + 0.2 * r()), R0 = 0.2, bend = lerp(0.16, -0.12, j / 6);
+        const at = (u, v) => { const R = lerp(R0, R1, v), x = u * w * (0.5 + 0.5 * v), lift = bend * v + 0.05 * v * Math.cos(u * 5.5) - 0.02; return [0, 1, 2].map((c) => (d[c] * R + t[c] * x + up[c] * lift) * (c === 1 ? 0.84 : 1)); };
+        const put = (u, v) => { const q = at(u, v), k2 = (0.62 + 0.38 * v) * (0.84 + 0.16 * smooth(0, 3, j)); P.push(...q); n.set(d[0] + t[0] * u * 0.7, d[1] * 0.9 + 0.25, d[2] + t[2] * u * 0.7).normalize(); N.push(n.x, n.y, n.z); C.push(k2, k2 * (0.86 + 0.14 * v), k2); };
         for (const [u0, u1] of [[-1, 0], [0, 1]]) { put(u0, 0); put(u1, 0); put(u1, 1); put(u0, 0); put(u1, 1); put(u0, 1); } } });
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; },
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return paint([[g, null], [new THREE.IcosahedronGeometry(0.33, 1), '#b0a080']]); },
     // a maple leaf: five lobes with teeth, curled; its stalk at the bottom
     maple: () => { const half = [[0.014, -0.5], [0.02, -0.27], [0.12, -0.31], [0.3, -0.34], [0.27, -0.24], [0.33, -0.2], [0.5, 0.02], [0.4, 0.03], [0.43, 0.12], [0.3, 0.08], [0.2, 0.03], [0.24, 0.2], [0.17, 0.19], [0.17, 0.27], [0.09, 0.27], [0, 0.5]], ring = half.concat(half.slice(0, -1).reverse().map(([x, y]) => [-x, y])), P = [], C = [], lift = (x, y) => 0.42 * (x * x + y * y) - 0.05 * Math.cos(x * 14) * Math.hypot(x, y), O = [0, -0.1];
       const put = (x, y, k) => { P.push(x, y, lift(x, y)); C.push(k, k * k, k * k * k); }; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], m = (p) => [lerp(O[0], p[0], 0.5), lerp(O[1], p[1], 0.5)], am = m(a), bm = m(b); put(...O, 1); put(...am, 0.96); put(...bm, 0.96); for (const [p, k] of [[am, 0.96], [a, 0.78], [b, 0.78], [am, 0.96], [b, 0.78], [bm, 0.96]]) put(...p, k); }
@@ -273,6 +274,10 @@ function ChacklateFx(THREE, o) {
     // a pumpkin, ribbed, with its stalk
     pumpkin: () => { const rib = (a) => Math.pow(Math.abs(Math.sin(a * 5)), 0.55), body = sheet(40, 12, (u, v) => { const a = u * TAU, e = v * Math.PI, r = (0.44 + 0.07 * rib(a)) * Math.sin(e), y = 0.36 + 0.36 * Math.cos(e) - 0.13 * Math.exp(-Math.pow(e / 0.5, 2)) + 0.06 * Math.exp(-Math.pow((Math.PI - e) / 0.5, 2)); return [Math.cos(a) * r, y, -Math.sin(a) * r]; });
       const stalk = sheet(7, 4, (u, v) => { const a = u * TAU, r = lerp(0.085, 0.045, v) * (1 + 0.18 * Math.cos(a * 4)); return [Math.cos(a) * r + 0.1 * v * v, 0.56 + 0.26 * v, -Math.sin(a) * r]; }); return paint([[body, (x, y, z) => { const k = 0.5 + 0.5 * rib(Math.atan2(-z, x)); return grey(k * (0.7 + 0.35 * y)); }], [stalk, (x, y) => (y > 0.8 ? '#9a9a5a' : '#4c6030')]]); },
+    // a lily pad that floats: a notch to its middle, pale veins, its rim a little up
+    pad: () => { const g = sheet(40, 5, (u, v) => { const a = lerp(0.13, TAU - 0.13, u), r = Math.pow(v, 0.8) * (1 + 0.025 * Math.sin(a * 7)); return [Math.cos(a) * r, 0.012 + 0.07 * smooth(0.82, 1, v) + 0.012 * Math.sin(a * 5) * v, -Math.sin(a) * r]; }); return paint([[g, (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(-z, x), v = Math.pow(Math.abs(Math.cos(a * 6.5)), 26) * (1 - smooth(0.7, 1, r)) + 0.5 * smooth(0.13, 0, r), k = 0.8 + 0.2 * r; return q3.setRGB(lerp(0.055, 0.25, v) * k + 0.1 * smooth(0.9, 1, r), lerp(0.19, 0.40, v) * k, lerp(0.075, 0.14, v) * k).clone(); }]]); },
+    // what stands in the middle of a lotus: the seed pod, and gold threads round it
+    heart: () => { const L = [[sheet(14, 3, (u, v) => { const a = -u * TAU, r = lerp(0.06, 0.15, v); return [Math.cos(a) * r, 0.02 + 0.17 * v, Math.sin(a) * r]; }), '#c9b03a'], [sheet(14, 1, (u, v) => { const a = -u * TAU, r = 0.15 * (1 - v); return [Math.cos(a) * r, 0.19 + 0.01 * v, Math.sin(a) * r]; }), (x, y, z) => (Math.cos(x * 62) * Math.cos(z * 62) > 0.5 ? '#7a6a1a' : '#e8d45a')]]; for (let i = 0; i < 26; i++) { const a = i * 2.399963, r = 0.17 + 0.05 * (i % 3) / 2, t = new THREE.ConeGeometry(0.012, 0.16, 3).translate(0, 0.08, 0).rotateX(0.5).rotateY(a).translate(Math.sin(a) * r, 0.02, Math.cos(a) * r); L.push([t, (x, y) => (y > 0.13 ? '#ffe48a' : '#e0a030')]); } return paint(L); },
     // an ear of wheat on its stalk
     wheat: () => { const L = [], gr = new THREE.OctahedronGeometry(1, 0), m4 = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(); const bend = (y) => 0.16 * y * y; L.push([sheet(3, 4, (u, v) => { const a = u * TAU; return [Math.cos(a) * 0.009 + bend(v * 0.72), v * 0.72, Math.sin(a) * 0.009]; }), '#b89a4a']);
       for (let j = 0; j < 7; j++) for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + j * 1.05, y = 0.62 + j * 0.048, k = 1 - 0.05 * j, g = gr.clone(); e.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); g.applyMatrix4(m4.compose(new THREE.Vector3(Math.cos(a) * 0.026 * k + bend(y), y, Math.sin(a) * 0.026 * k), q.setFromEuler(e), new THREE.Vector3(0.018 * k, 0.046 * k, 0.018 * k))); g.computeVertexNormals(); L.push([g, j % 2 ? '#f0c463' : '#dba843']); const t = new THREE.BufferGeometry(), x = bend(y) + Math.cos(a) * 0.03, z = Math.sin(a) * 0.03; t.setAttribute('position', new THREE.Float32BufferAttribute([x - 0.004, y, z, x + 0.004, y, z, x + Math.cos(a) * 0.09, y + 0.2, z + Math.sin(a) * 0.09], 3)); t.computeVertexNormals(); L.push([t, '#ecd088']); } return paint(L); },
@@ -290,7 +295,7 @@ function ChacklateFx(THREE, o) {
     rose: { max: 40, m: { roughness: 0.52, metalness: 0, side: THREE.DoubleSide }, flower: 1, shadow: true },
     lotus: { max: 40, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide }, flower: 2, shadow: true },
     rosette: { max: 460, m: { roughness: 0.52, metalness: 0, side: THREE.DoubleSide }, flower: 1, shadow: true },
-    lily: { max: 320, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide }, flower: 2, shadow: true },
+    lily: { max: 400, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide }, flower: 2, shadow: true },
     leaf: { max: 130, m: { roughness: 0.46, metalness: 0, side: THREE.DoubleSide }, shadow: true },
     drum: { max: 60, m: { roughness: 0.78, metalness: 0 }, rock: true, shadow: true },
     capital: { max: 14, m: { roughness: 0.78, metalness: 0 }, rock: true, shadow: true },
@@ -300,6 +305,8 @@ function ChacklateFx(THREE, o) {
     marigold: { max: 150, m: { roughness: 0.72, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.12, shadow: true },
     maple: { max: 260, m: { roughness: 0.6, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.1, shadow: true },
     pumpkin: { max: 14, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, shadow: true },
+    pad: { max: 26, m: { roughness: 0.34, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, shadow: true },
+    heart: { max: 30, m: { roughness: 0.5, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.35, shadow: true },
     wheat: { max: 90, m: { roughness: 0.55, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.12, shadow: true },
     boat: { max: 6, m: { roughness: 0.6, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.1, shadow: true },
     foil: { max: 1000, m: { roughness: 0.24, metalness: 1, side: THREE.DoubleSide } },
@@ -537,13 +544,13 @@ function ChacklateFx(THREE, o) {
   const POOLS = 2, BLOBS = 14, pools = [];
   const RINGS = 8;
   function makePool() {
-    const u = { uB: { value: Array.from({ length: BLOBS }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRim: { value: 0.07 }, uSheen: { value: new THREE.Color(0, 0, 0) }, uLake: { value: new THREE.Vector4(0, 0, 0, 0) }, uLk: { value: new THREE.Vector4(0, 1, 0, 1) }, uRg: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -1, 0)) } };
+    const u = { uB: { value: Array.from({ length: BLOBS }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRim: { value: 0.07 }, uSheen: { value: new THREE.Color(0, 0, 0) }, uLake: { value: new THREE.Vector4(0, 0, 0, 0) }, uLk: { value: new THREE.Vector4(0, 1, 0, 1) }, uSky0: { value: new THREE.Color(0, 0, 0) }, uSky1: { value: new THREE.Color(0, 0, 0) }, uRg: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -1, 0)) } };
     const mt = new THREE.MeshPhysicalMaterial({ color: '#3a1a0c', roughness: 0.09, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.04, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     mt.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPool;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPool = position.xy * 2.0;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec2 vPool; ${STEP} uniform vec4 uB[${BLOBS}]; uniform float uRim; uniform vec3 uSheen;
+        varying vec2 vPool; ${STEP} uniform vec4 uB[${BLOBS}]; uniform float uRim; uniform vec3 uSheen, uSky0, uSky1;
         uniform vec4 uLake, uLk, uRg[${RINGS}];   // uLake: half the board, how far out it reaches, where it starts, how far round it has come; uLk: time, scale, drawn back, how high its waves; uRg: rings on it: where, how old, how strong
         float lake(vec2 p) { vec2 w = p * uLk.y; float r = length(w), g = atan(w.x, -w.y), th = abs(fract((g - uLake.z) * 0.1591549 + 0.5) - 0.5) * 2.0, R = uLake.y + 0.20 * sin(g * 5.0 + 1.0) + 0.11 * sin(g * 11.0 + 3.0) - uLk.z; return clamp(0.5 + 2.4 * min(min(R - r, max(abs(w.x), abs(w.y)) - uLake.x + 0.35), (uLake.w * 1.08 - th) * 3.1416 * r + 0.3 * sin(r * 5.0 + uLk.x * 2.0)), 0.0, 1.3); }
         float pool(vec2 p) { float v = uLake.x > 0.0 ? lake(p) : 0.0; for (int i = 0; i < ${BLOBS}; i++) { vec4 b = uB[i]; if (b.z <= 0.0) continue; vec2 d = p - b.xy; v += exp(-max(dot(d, d) / (b.z * b.z) - 0.2, 0.0) * 2.6); } return v; }`)
@@ -551,18 +558,19 @@ function ChacklateFx(THREE, o) {
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           { float e = 0.01; vec2 g = vec2(pool(vPool + vec2(e, 0.0)) - pool(vPool - vec2(e, 0.0)), pool(vPool + vec2(0.0, e)) - pool(vPool - vec2(0.0, e))) / (2.0 * e); float h = 1.0 - fxS(0.5, 1.05, pv); g *= -h * h * uRim * 3.2; if (uLake.x > 0.0) { vec2 q = vPool * uLk.y; float a = uLk.x; vec2 gw = 0.055 * vec2(sin(q.x * 2.3 + a * 1.9 + 1.4 * sin(q.y * 1.7 - a)), sin(q.y * 2.6 - a * 1.6 + 1.3 * sin(q.x * 1.9 + a * 0.8))) + 0.022 * vec2(sin(q.x * 7.1 - a * 3.1 + q.y * 3.0), sin(q.y * 6.3 + a * 2.7 - q.x * 2.0)); g += gw * uLk.w;
             for (int i = 0; i < ${RINGS}; i++) { vec4 R = uRg[i]; if (R.z < 0.0) continue; vec2 d = q - R.xy; float l = length(d) + 1e-4, b = l - 0.25 - R.z * 1.25; g += d / l * sin(b * 17.0) * exp(-b * b * 7.0) * R.w * exp(-R.z * 0.9) * fxS(0.0, 0.12, R.z); } } vec3 w = normalize(vec3(g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }`)
-        .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uSheen * (1.0 - fxS(0.5, 0.9, pv));');
+        .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uSheen * (1.0 - fxS(0.5, 0.9, pv));\nif (uSky1.b > 0.0) { vec3 kv = normalize(vViewPosition), kr = (vec4(reflect(-kv, normal), 0.0) * viewMatrix).xyz; float ku = clamp(kr.y, 0.0, 1.0), kf = 0.05 + 0.95 * pow(1.0 - clamp(dot(kv, normal), 0.0, 1.0), 5.0); totalEmissiveRadiance += mix(uSky1, uSky0, pow(ku, 0.5)) * (0.4 + 2.0 * kf); }');
     };
     mt.customProgramCacheKey = () => 'fx-pool';
     const m = shown(new THREE.Mesh(flatG, mt), 3); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; m.visible = false; if (o.reflect) m.layers.disable(o.reflect);
     const p = { m, u, e: null }; pools.push(p); return p;
   }
   // blobs: [{ x, z, r, delay, grow }] about (x, z) in squares; the puddle stays for life ms, then draws together and dries.
+  // sky: [overhead, at the horizon], what water shows that lies open under a sky of its own, not under this room
   // lake: { half (of the board), out (how far it reaches), from (the angle where it starts), run (ms until it closes), still (1: no waves) }
   // runs round the board instead; clear: how much of the table it hides
   function puddle(q) {
     while (pools.length < POOLS) makePool(); const p = pools.find((w) => !w.m.visible) || pools[0], e = Object.assign({ x: 0, z: 0, r: 1.4, color: '#3a1a0c', rough: 0.09, life: 5000, dry: 1100, sheen: '#000000', blobs: [], born: clock }, q); p.e = e; if (!e.lake) p.u.uLake.value.set(0, 0, 0, 0);
-    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.m.material.envMapIntensity = e.mirror || 1; p.m.material.opacity = e.clear || 1; e.rings = []; p.u.uSheen.value.copy(tone(e.sheen)); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
+    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.m.material.envMapIntensity = e.mirror || 1; p.m.material.opacity = e.clear || 1; e.rings = []; p.u.uSheen.value.copy(tone(e.sheen)); p.u.uSky0.value.copy(tone(e.sky ? e.sky[0] : '#000000')); p.u.uSky1.value.copy(tone(e.sky ? e.sky[1] : '#000000')); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
     return e;
   }
   // a ring runs out over the lake from (x, z), where something fell into it
@@ -575,6 +583,76 @@ function ChacklateFx(THREE, o) {
       p.u.uB.value.forEach((v, i) => { const b = e.blobs[i]; if (!b) { v.set(0, 0, 0, 0); return; } const k = clamp01((t - (b.delay || 0)) / (b.grow || 300)), g = 1 - Math.pow(1 - k, 2.4); v.set((b.x0 === undefined ? b.x : lerp(b.x0, b.x, g)) / e.r, -(b.z0 === undefined ? b.z : lerp(b.z0, b.z, g)) / e.r, b.r * g * out / e.r, 0); });
     }
   }
+
+  // ------------------------------------------------------------------ dunes
+  // Sand that the wind has blown into dunes on the table round the board: long backs on the side it comes from, sharp crests,
+  // steep fronts, low before the eye and high behind the board. They come with the wind, wander with it and go with it.
+  // q: { back (the angle that is straight behind the board), wind (the angle it blows to), high, life, come, go (ms), c0, c1 }
+  const DUNE = { len: 3.3, crest: 0.74, far: 9.6 };
+  let dune = null;
+  // how high the sand lies at a place; the shader has the same rule
+  function duneAt(x, z) {
+    if (!dune || !dune.m.visible) return 0; const D = dune.u.uD.value, W = dune.u.uW.value, u = x * W.x + z * W.y, v = z * W.x - x * W.y, back = x * W.z + z * W.w, r = Math.hypot(x, z), b = Math.max(Math.abs(x), Math.abs(z));
+    const q = ((u + 0.55 * Math.sin(v * 0.85 + 0.7) + 0.22 * Math.sin(v * 2.3 + 2) - D.x * 0.22) / DUNE.len % 1 + 1) % 1, s = q < DUNE.crest ? Math.pow(Math.sin(q / DUNE.crest * 1.5708), 1.35) : Math.pow(1 - (q - DUNE.crest) / (1 - DUNE.crest), 1.35), wob = 0.6 * Math.sin(v * 1.7);
+    let h = lerp(0.46, D.w, smooth(-1, 6, back)) * (0.16 + 0.84 * s * (0.74 + 0.26 * Math.sin(v * 0.9 + u * 0.35))); h *= smooth(7.6, 6.5, r + 0.25 * Math.sin(Math.atan2(z, x) * 5)) * smooth(0, 3, lerp(-DUNE.far, DUNE.far + 3.6, D.y) - u + wob) * (1 - smooth(0, 3, lerp(-DUNE.far, DUNE.far + 3.6, D.z) - u + wob)); const lim = lerp(0.42, 3, smooth(5.1, 6.6, b)); return Math.min(h, lim);
+  }
+  function makeDunes() {
+    if (dune) return dune; const n = amount() < 1 ? 76 : 124, R = 7.75, P = [], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) P.push((i / n * 2 - 1) * R, 0, (j / n * 2 - 1) * R);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, x = ((i + 0.5) / n * 2 - 1) * R, z = ((j + 0.5) / n * 2 - 1) * R; if (Math.max(Math.abs(x), Math.abs(z)) < 4.9 || Math.hypot(x, z) > R) continue; I.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I);
+    const u = { uD: { value: new THREE.Vector4(0, 0, 0, 1) }, uW: { value: new THREE.Vector4(1, 0, 0, -1) }, uS0: { value: new THREE.Color('#e6bd7c') }, uS1: { value: new THREE.Color('#9a6430') } };
+    const fn = `uniform vec4 uD, uW; // uD: time (s), how far it has come, how far it has gone, how high behind the board; uW: the wind, what is behind
+      float duneH(vec2 p) { float u = dot(p, uW.xy), v = p.y * uW.x - p.x * uW.y, back = dot(p, uW.zw), b = max(abs(p.x), abs(p.y));
+        float q = fract((u + 0.55 * sin(v * 0.85 + 0.7) + 0.22 * sin(v * 2.3 + 2.0) - uD.x * 0.22) / ${DUNE.len.toFixed(2)}), s = q < ${DUNE.crest} ? pow(sin(q / ${DUNE.crest} * 1.5708), 1.35) : pow(max(0.0, 1.0 - (q - ${DUNE.crest}) / ${(1 - DUNE.crest).toFixed(2)}), 1.35), wob = 0.6 * sin(v * 1.7);
+        float h = mix(0.46, uD.w, fxS(-1.0, 6.0, back)) * (0.16 + 0.84 * s * (0.74 + 0.26 * sin(v * 0.9 + u * 0.35)));
+        h *= (1.0 - fxS(6.5, 7.6, length(p) + 0.25 * sin(atan(p.y, p.x) * 5.0))) * fxS(0.0, 3.0, mix(-${DUNE.far}, ${(DUNE.far + 3.6).toFixed(1)}, uD.y) - u + wob) * (1.0 - fxS(0.0, 3.0, mix(-${DUNE.far}, ${(DUNE.far + 3.6).toFixed(1)}, uD.z) - u + wob));
+        float there = fxS(0.0, 3.0, mix(-${DUNE.far}, ${(DUNE.far + 3.6).toFixed(1)}, uD.y) - u + wob) * (1.0 - fxS(0.0, 3.0, mix(-${DUNE.far}, ${(DUNE.far + 3.6).toFixed(1)}, uD.z) - u + wob)); return max(min(h, mix(0.42, 3.0, fxS(5.1, 6.6, b))), there * (0.30 + 0.08 * sin(v * 2.1)) * (1.0 - fxS(5.0, 5.95, b))); }`;
+    const mt = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94, metalness: 0, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    mt.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec2 vDn; ${STEP} ${fn}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvDn = position.xz; transformed.y += duneH(vDn);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vDn; uniform vec3 uS0, uS1; ${NOISE} ${fn}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float dh = duneH(vDn), dn = fxN(vec3(vDn * 5.0, 1.0)), dg = fxN(vec3(vDn * 70.0, 2.0)); diffuseColor.a *= fxS(0.0, 0.045, dh - 0.012 - 0.03 * dn); if (diffuseColor.a < 0.01) discard;
+          vec2 de = vec2(0.02, 0.0), dd = vec2(duneH(vDn + de.xy) - duneH(vDn - de.xy), duneH(vDn + de.yx) - duneH(vDn - de.yx)) / 0.04; float lee = fxS(0.1, 0.9, -dot(dd, uW.xy));
+          diffuseColor.rgb = mix(uS0, uS1, 0.55 * lee + 0.16 * (1.0 - dn)) * (0.88 + 0.24 * dg);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          { float rp = dot(vDn, uW.xy) * 36.0 + 2.6 * fxN(vec3(vDn * 1.3, 4.0)) + 1.2 * fxN(vec3(vDn * 4.0, 8.0)) - uD.x * 1.1; vec2 rg = uW.xy * cos(rp) * 0.24 * (1.0 - 0.8 * lee) * (1.0 - fxS(0.25, 0.9, fwidth(rp))) + 0.10 * (vec2(dg, fxN(vec3(vDn * 70.0, 9.0))) - 0.5); normal = normalize((viewMatrix * vec4(normalize(vec3(-dd.x - rg.x, 1.0, -dd.y - rg.y)), 0.0)).xyz); }`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.85, 0.55) * step(0.988, fxH(floor(vec3(vDn * 42.0, 1.0)))) * pow(0.5 + 0.5 * sin(uD.x * 3.0 + vDn.x * 90.0 + vDn.y * 70.0), 6.0) * 0.7;'); };
+    mt.customProgramCacheKey = () => 'fx-dune';
+    const m = shown(new THREE.Mesh(g, mt), 2); m.receiveShadow = true; m.visible = false; if (o.reflect) m.layers.disable(o.reflect); return dune = { m, u, e: null };
+  }
+  function dunes(q) { makeDunes(); const e = Object.assign({ life: 9000, come: 2600, go: 1700, high: 1.3, back: Math.PI, c0: '#e6bd7c', c1: '#9a6430', born: clock }, q), w = e.wind === undefined ? e.back + 1.35 : e.wind; dune.e = e; dune.u.uW.value.set(Math.sin(w), Math.cos(w), Math.sin(e.back), Math.cos(e.back)); dune.u.uS0.value.copy(tone(e.c0)); dune.u.uS1.value.copy(tone(e.c1)); dune.m.position.y = floorY(20, 20) + 0.004; dune.m.visible = true; stepDunes(); o.wake(); return e; }
+  function stepDunes() { if (!dune || !dune.m.visible) return; const e = dune.e, t = clock - e.born; if (t >= e.life) { dune.m.visible = false; return; } dune.u.uD.value.set(t / 1000, smooth(0, e.come, t), smooth(e.life - e.go, e.life, t), e.high); }
+
+  // ------------------------------------------------------------------ strokes
+  // A stroke of a great brush through the air: a ribbon that always shows its flat side, wet and full where the brush was
+  // pressed down, drawn out in single hairs where it runs dry, with leaf gold in the ink. q: { path: [[x, y, z], ...], w (half
+  // its width), life, head(ms), tail(ms) (how far along it has been drawn, and wiped away: 0 to 1), c0, c1 (thick, thin), gold }
+  const STROKES = 6, NIB = 110, strokes = [];
+  function makeStroke() {
+    const g = new THREE.BufferGeometry(), I = [], S = new Float32Array((NIB + 1) * 4); for (let i = 0; i <= NIB; i++) { S.set([-1, i / NIB, 1, i / NIB], i * 4); if (i < NIB) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
+    for (const k of ['position', 'aT']) { const a = new THREE.BufferAttribute(new Float32Array((NIB + 1) * 6), 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.setAttribute('aS', new THREE.BufferAttribute(S, 2)); g.setIndex(I);
+    const m = shown(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uE: { value: new THREE.Vector4(0, 0, 1, 0) }, uK: { value: new THREE.Vector4(0, 0.3, 1, 0.5) }, c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() } }, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false,
+      vertexShader: `${STEP} attribute vec3 aT; attribute vec2 aS; uniform vec4 uE, uK; varying vec2 vS; // uE: head, tail, how long, which; uK: time, half its width, how thick, gold
+        void main() { vS = aS; float s = aS.y; vec3 p = position + 0.07 * vec3(sin(uK.x * 1.3 + s * 9.0 + uE.w), sin(uK.x * 1.1 + s * 7.0), cos(uK.x * 1.2 + s * 8.0)), m = (viewMatrix * vec4(p, 1.0)).xyz, t = (viewMatrix * vec4(aT, 0.0)).xyz, n = normalize(cross(t, m));
+          float w = uK.y * (0.22 + 0.78 * pow(sin(3.1416 * clamp(s * 0.86 + 0.1, 0.0, 1.0)), 0.8)) * (0.26 + 0.74 * pow(abs(sin(atan(t.y, t.x) - 0.9)), 0.8)) * (1.0 + 0.14 * sin(s * 15.0 + uE.w * 5.0)) * (0.35 + 0.65 * fxS(0.0, 0.05, uE.x - s)) * (0.3 + 0.7 * fxS(0.0, 0.08, s - uE.y)); gl_Position = projectionMatrix * vec4(m + n * aS.x * w, 1.0); }`,
+      fragmentShader: `${NOISE} uniform vec4 uE, uK; uniform vec3 c0, c1; varying vec2 vS;
+        void main() { float s = vS.y, q = vS.x, hd = uE.x - s, tl = s - uE.y; if (hd < 0.0 || tl < 0.0) discard; float l = s * uE.z;
+          float h1 = fxN(vec3(q * 6.0 + uE.w * 9.0, l * 0.34, 1.0)), h2 = fxN(vec3(q * 24.0, l * 0.75, uE.w)), h3 = fxN(vec3(q * 58.0, l * 1.6, 3.0)), hairs = 0.42 * h1 + 0.36 * h2 + 0.22 * h3, load = fxN(vec3(l * 0.55, uE.w * 3.0, 2.0));
+          float dry = mix(0.04, 0.66, fxS(0.12, 1.0, s + 0.4 * (load - 0.5))) + 0.3 * fxS(0.07, 0.0, hd), edge = 1.0 - fxS(0.68, 1.0, abs(q) + 0.55 * (h2 - 0.5) + 0.25 * (h1 - 0.5));
+          float a = edge * fxS(dry - 0.07, dry + 0.07, hairs + 0.16 * (1.0 - abs(q))) * fxS(0.0, 0.012, hd) * fxS(0.0, 0.05, tl); if (a < 0.01) discard;
+          float wet = fxS(0.5, 0.0, hd), ridge = q - 0.22 - 0.9 * (h1 - 0.5); vec3 col = mix(c1, c0, fxS(0.02, 0.24, hairs + 0.16 * (1.0 - abs(q)) - dry)); col += vec3(0.80, 0.80, 1.0) * exp(-ridge * ridge * 70.0) * fxS(0.40, 0.72, h2) * (0.07 + 0.5 * wet);
+          // leaf gold that the ink has caught along one edge
+          float gk = fxS(0.34, 0.80, -q + 0.5 * (h1 - 0.5)) * fxS(0.42, 0.54, 0.65 * fxN(vec3(q * 5.0, l * 1.9, 7.0)) + 0.35 * fxN(vec3(q * 17.0, l * 8.0, 9.0))); col = mix(col, mix(vec3(0.50, 0.24, 0.04), vec3(1.25, 0.90, 0.42), pow(0.5 + 0.5 * sin(l * 7.0 + h2 * 9.0 + uK.x * 1.6), 2.0)), gk * uK.w);
+          gl_FragColor = vec4(col, a * uK.z);${END} }` })), 6);
+    m.visible = false; const k = { m, e: null }; strokes.push(k); return k;
+  }
+  function stroke(q) {
+    while (strokes.length < STROKES) makeStroke(); const k = strokes.find((w) => !w.m.visible) || strokes[0], e = Object.assign({ w: 0.34, life: 4000, c0: '#050409', c1: '#5a3fb0', gold: 0.9, a: 0.97, head: (ms) => ms / 800, tail: () => 0, born: clock + (q.delay || 0), seed: rnd(0, 9) }, q), c = new THREE.CatmullRomCurve3(e.path.map((p) => new THREE.Vector3(...p))), P = k.m.geometry.attributes.position, A = k.m.geometry.attributes.aT; e.curve = c; e.len = c.getLength();
+    for (let i = 0; i <= NIB; i++) { const p = c.getPointAt(i / NIB), t = c.getTangentAt(i / NIB); for (const d of [0, 1]) { P.setXYZ(i * 2 + d, p.x, p.y, p.z); A.setXYZ(i * 2 + d, t.x, t.y, t.z); } } P.needsUpdate = A.needsUpdate = true;
+    k.e = e; const u = k.m.material.uniforms; u.c0.value.copy(tone(e.c0)); u.c1.value.copy(tone(e.c1)); k.m.visible = true; stepStrokes(); o.wake(); return e;
+  }
+  function stepStrokes() { for (const k of strokes) { if (!k.m.visible) continue; const e = k.e, t = clock - e.born; if (t >= e.life) { k.m.visible = false; continue; } const u = k.m.material.uniforms; u.uE.value.set(t < 0 ? -1 : clamp01(e.head(t)), t < 0 ? 0 : clamp01(e.tail(t)), e.len, e.seed); u.uK.value.set(T, e.w, e.a * (e.fade ? clamp01((e.life - t) / e.fade) : 1), e.gold); } }
 
   // ------------------------------------------------------------------ jets
   // Chocolate that leaps through the air: a stream of drops that run together, each where its own flight has brought
@@ -820,13 +898,13 @@ function ChacklateFx(THREE, o) {
     const l = light(); if (l) { fall.at.value.set(l.x, l.y, l.z); fall.color.value.copy(l.color).multiplyScalar(l.power * 0.06); fall.k.value = 1.6 / (l.reach * l.reach); } else fall.color.value.setRGB(0, 0, 0);
     if (o.lights) { const q = o.lights(); sun.value.copy(q.sun); sky.value.copy(q.sky); }
     if (onTick) onTick(dt);
-    stepParts(dt); stepBits(dt, winds); stepFilms(dt); if (!draws) return true; stepBolts(); stepTraces(); stepPools(); stepWhirls(); stepJets(); stepVine(); stepFountain();
+    stepParts(dt); stepBits(dt, winds); stepFilms(dt); if (!draws) return true; stepBolts(); stepTraces(); stepPools(); stepDunes(); stepStrokes(); stepWhirls(); stepJets(); stepVine(); stepFountain();
     const s = spark.m; s.visible = T < spark.until; s.material.uniforms.uT.value = T; if (o.camera) s.material.uniforms.uPx.value = 2.4 * Math.tan(o.camera.fov * Math.PI / 360) / Math.max(1, o.renderer.domElement.height); if (spark.sea) spark.sea.visible = s.visible && s.material.uniforms.uSea.value > 0.01;
     if (spark.from >= 0) { for (const k of ['iO', 'iV', 'iK', 'iC', 'iE']) { const a = spark.a[k]; a.addUpdateRange(spark.from * 4, (spark.to - spark.from + 1) * 4); a.needsUpdate = true; } spark.from = spark.to = -1; }
     return active();
   }
   function light() { let b = null, p = 0; for (const e of flashes) { const s = strength(e); if (s > p) { p = s; b = e; } } return b && p > 0.01 ? { x: b.x, y: b.y, z: b.z, color: tone(b.color), power: p, walls: b.walls, reach: b.reach } : null; }
-  const active = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || whirls.some((w) => w.m.visible) || jets.length > 0 || !!vine || !!fount || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
+  const active = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || (!!dune && dune.m.visible) || strokes.some((k) => k.m.visible) || whirls.some((w) => w.m.visible) || jets.length > 0 || !!vine || !!fount || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
   // everything that is there fades within ms (a tap ends a celebration)
   function calm(ms) {
     for (const id in films) for (const q of films[id].list) { const t = clock - q.born; if (q.life - t > ms) { q.a *= q.fadeOut ? 1 : 1; q.life = t + ms; q.fadeOut = Math.min(1, ms / q.life); } }
@@ -834,6 +912,7 @@ function ChacklateFx(THREE, o) {
     for (const m of traces) if (m.visible) { const e = m.userData.e, t = clock - e.born; if (e.life - t > ms) { e.life = t + ms; e.fadeOut = ms; } }
     for (const p of pools) if (p.m.visible) { const t = clock - p.e.born; if (p.e.life - t > ms) { p.e.life = t + ms; p.e.dry = ms; } }
     for (const b of broke) { const t = clock - b.born; if (b.life - t > ms) { b.life = t + ms; b.gone = ms; } }
+    if (dune && dune.m.visible && dune.e.life - (clock - dune.e.born) > ms) { dune.e.life = clock - dune.e.born + ms; dune.e.go = ms; } for (const k of strokes) if (k.m.visible) { const t = clock - k.e.born; if (k.e.life - t > ms) { k.e.life = t + ms; k.e.fade = ms; } }
     for (const w of whirls) if (w.m.visible) { const t = clock - w.e.born; if (w.e.life - t > ms) { w.e.life = t + ms; w.e.fadeOut = ms; } }
     for (const e of jets) { e.flow = Math.max(0, Math.min(e.flow, clock - e.born)); e.life = Math.min(e.life, clock - e.born + ms); } if (vine && vine.life - (clock - vine.born) > ms) { vine.life = clock - vine.born + ms; vine.fadeOut = ms; } if (fount && fount.life - (clock - fount.born) > ms) { fount.life = clock - fount.born + ms; fount.sink = ms; }
     for (const f of flashes) { const t = clock - f.born; if (f.life - t > ms) { f.hold = 0; f.rise = Math.min(f.rise, t); f.fade = ms; f.life = f.rise + ms; } }
@@ -841,9 +920,9 @@ function ChacklateFx(THREE, o) {
     if (spark.until - T > ms / 1000) { for (let i = 0; i < SPARKS; i++) { const born = spark.a.iO.getW(i), life = spark.a.iV.getW(i); if (born > T) spark.a.iO.setW(i, -1e6); else if (born + life - T > ms / 1000) spark.a.iV.setW(i, T - born + ms / 1000); } spark.from = 0; spark.to = SPARKS - 1; spark.until = T + ms / 1000; }
   }
   function clear() {
-    flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; for (const w of whirls) w.m.visible = false; jets.length = 0; if (jetM) jetM.visible = false; vine = fount = null; if (vineM) vineM.visible = false; if (fountG) fountG.visible = fountC.visible = false; while (broke.length) broke[0].end();
+    flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; if (dune) dune.m.visible = false; for (const k of strokes) k.m.visible = false; for (const w of whirls) w.m.visible = false; jets.length = 0; if (jetM) jetM.visible = false; vine = fount = null; if (vineM) vineM.visible = false; if (fountG) fountG.visible = fountC.visible = false; while (broke.length) broke[0].end();
     slowFor = 0; slowTo = rate = 1; spark.until = 0; spark.a.iO.array.fill(-1e6); spark.from = 0; spark.to = SPARKS - 1; spark.m.visible = false; if (spark.sea) spark.sea.visible = false; spark.m.material.uniforms.uSea.value = 0; boltM.visible = false; fall.color.value.setRGB(0, 0, 0); winds.length = 0;
   }
-  return { THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, sea, makeSea, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, ripple, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
+  return { THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, sea, makeSea, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, ripple, dunes, duneAt, makeDunes, stroke, makeStroke, strokes, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
 }
 if (typeof module !== 'undefined') module.exports = ChacklateFx;
