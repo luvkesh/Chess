@@ -563,8 +563,19 @@ def light(sky, power, colour, angle=.02, most=2.6):
     k.new(t.outputs['Color'], N['Background'].inputs['Color'])
 
 
-def render(out, layer, samples, scale):
-    """the layer in up to three pieces side by side, each as fine as its part of the picture is"""
+def distance():
+    """a material that shines by how far away it is"""
+    m = bpy.data.materials.new('distance')
+    N, k = links(m)
+    e, d = N.new('ShaderNodeEmission'), N.new('ShaderNodeCameraData')
+    k.new(d.outputs['View Distance'], e.inputs['Color'])
+    k.new(e.outputs[0], N['Material Output'].inputs['Surface'])
+    return m
+
+
+def render(out, layer, samples, scale, far=False):
+    """the layer in up to three pieces side by side, each as fine as its part of the picture is. far: not what it looks
+    like but how far away it is (LAYER-0d.npz...), for mist that is poured in afterwards"""
     f, k, size = LAYERS[layer]['f'], LAYERS[layer].get('warp', 0), LAYERS[layer]['size']
     half = (f[1] - f[0]) / 2
     fine = lambda a: size[0] / (2 * half) * (math.sinh(k) / k / math.sqrt(1 + (abs(a) / half * math.sinh(k)) ** 2) if k else 1)
@@ -595,6 +606,9 @@ def render(out, layer, samples, scale):
     sc.view_settings.view_transform = 'Raw'
     cy.device, cy.samples, cy.use_denoising, cy.max_bounces, cy.transparent_max_bounces, cy.use_adaptive_sampling, cy.adaptive_threshold = 'CPU', samples, True, 3, 6, True, .02
     cy.sample_clamp_indirect = 6
+    if far:
+        cy.samples, cy.use_denoising, cy.use_adaptive_sampling = 1, False, False
+    sc.view_layers[0].material_override = distance() if far else None
     for i, (left, right, dots) in enumerate(tiles):
         W, H = max(8, round((right - left) * dots * scale)), max(8, round((hi - lo) * up * scale))
         r.resolution_x, r.resolution_y = W, H
@@ -604,10 +618,10 @@ def render(out, layer, samples, scale):
         im = bpy.data.images.load(r.filepath)
         A = np.empty(W * H * 4, f32)
         im.pixels.foreach_get(A)
-        np.savez(os.path.join(out, '%s-%d.npz' % (layer, i)), a=A.reshape(H, W, 4)[::-1].astype(np.float16), f=(left, right, lo, hi))
+        np.savez(os.path.join(out, '%s-%d%s.npz' % (layer, i, 'd' if far else '')), a=A.reshape(H, W, 4)[::-1].astype(np.float16), f=(left, right, lo, hi))
         bpy.data.images.remove(im)
         os.remove(r.filepath)
         print(layer, i, W, H, flush=True)
-    for i in range(len(tiles), 3):
+    for i in range(len(tiles), 3 if not far else 0):
         if os.path.exists(os.path.join(out, '%s-%d.npz' % (layer, i))):
             os.remove(os.path.join(out, '%s-%d.npz' % (layer, i)))

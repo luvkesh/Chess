@@ -637,9 +637,10 @@ def fit_preview(out, mib):
     """Keep the copy within a host's cap (--max-mib; the Claude preview's host takes 256 MiB a version,
     the story site's Worker has no such cap). Over it, first the packs only the showroom's stage draws
     are written again with lighter textures, a step at a time and no further than needed: a set there
-    is a few hundred pixels tall. Should that not be enough, the finished rooms the story does not
-    stand in are left out, the largest first, and the page is told so: those rooms show as the game
-    draws them without their pack."""
+    is a few hundred pixels tall. Should that not be enough, finished rooms are left out, the largest
+    first, and the page is told so: those rooms show as the game draws them without their pack. The
+    rooms that only the showroom has go before those of the nine worlds, and the ones the story stands
+    in always stay."""
     size = lambda: sum(f.stat().st_size for f in out.rglob('*') if f.is_file())
     if not mib:
         print('preview: %.1f MiB' % (size() / 2 ** 20))
@@ -652,8 +653,8 @@ def fit_preview(out, mib):
         preview_packs(out, web_packs()[0] - table_packs(), quality)
     page = (out / 'index.html').read_text()
     m = re.search(r'const CHACKLATE_ROOMS = (\{[^;]*\});', page)
-    rooms, keep = json.loads(m.group(1)), story_rooms()
-    for rid in sorted((r for r in rooms if r not in keep), key=lambda r: -(out / 'meshes' / (rooms[r] + '.wasm')).stat().st_size):
+    rooms, keep, worlds = json.loads(m.group(1)), story_rooms(), {e['room'] for e in load('campaign.json')['eras']}
+    for rid in sorted((r for r in rooms if r not in keep), key=lambda r: (r in worlds, -(out / 'meshes' / (rooms[r] + '.wasm')).stat().st_size)):
         if size() <= cap:
             break
         (out / 'meshes' / (rooms.pop(rid) + '.wasm')).unlink()

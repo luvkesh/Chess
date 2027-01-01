@@ -49,7 +49,7 @@ place(lo, (r) => {
 const names = Object.keys(L.MATS), cuts = [], mats = [];
 for (const n of names) { const m = L.MATS[n]; let c = -1; if (m.cut) { c = cuts.indexOf(m.cut); if (c < 0) c = cuts.push(m.cut) - 1; } mats.push(...m.albedo, c); }
 const w32 = (f, a) => fs.writeFileSync(path.join(work, f), Buffer.from(new Float32Array(a).buffer));
-w32('mats.f32', mats); w32('lights.f32', room.lights.flatMap((l) => [...l, 0].slice(0, 15))); fs.writeFileSync(path.join(work, 'cuts.txt'), cuts.map((c) => c + '\n').join(''));
+w32('mats.f32', mats); w32('lights.f32', room.lights.flatMap((l) => [...l, 0].slice(0, 15))); fs.writeFileSync(path.join(work, 'cuts.txt'), cuts.map((c) => c + '\n').join('')); { const g = path.join(work, 'gel.f32'); if (room.gel) fs.copyFileSync(room.gel, g); else fs.rmSync(g, { force: true }); }
 
 // What moves in the game throws no shadow on what stands still: marked here, and which corners are its own.
 const wanders = new Set((room.pack.moves || []).map((w) => w.part)); { let v = 0, s = ''; for (const g of groups) { const n = g.pos.length / 3; if (g.part && wanders.has(g.part)) s += `${v} ${n}\n`; v += n; } fs.writeFileSync(path.join(work, 'moving.txt'), s); }

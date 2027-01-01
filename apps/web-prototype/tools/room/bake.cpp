@@ -13,6 +13,8 @@
 //   cuts.txt    one file a line: width, height (two u32) and a byte a texel, 0 where there is nothing
 //   sky.f32     optional: width, height, then that many colours, the whole sky from the zenith down,
 //               north (-z) in the middle
+//   gel.f32     optional, windows of coloured glass one after another: width, height, a corner, the two edges from
+//               it, then that many colours, rows from that corner on: what passes one takes its colour
 // and gets lm.f32, lmdir.f32 (SIZE x SIZE x 4) and verts_out.f32 (8 a corner: light, direction, the
 // fire's share, how near the nearest thing is).
 #include "trace.h"
@@ -29,6 +31,17 @@ struct Light { int type; V p; float r; V L, e1, e2, n; float area; bool fire; };
 static vector<Light> LI;
 static Tree tree;
 static int SW = 0, SH = 0; static vector<float> SKY;
+struct Gel { int w, h; V o, u, v, n; float uu, vv; vector<float> c; };
+static vector<Gel> GELS;
+static V dyed(V p, V d) {
+  V k(1, 1, 1);
+  for (const Gel& g : GELS) {
+    float dn = dot(d, g.n); if (fabsf(dn) < 1e-5f) continue; float t = dot(g.o - p, g.n) / dn; if (t <= 0) continue;
+    V q = p + d * t - g.o; float a = dot(q, g.u) / g.uu, b = dot(q, g.v) / g.vv; if (a < 0 || b < 0 || a >= 1 || b >= 1) continue;
+    const float* c = &g.c[((int)(b * g.h) * g.w + (int)(a * g.w)) * 3]; k = k * V(c[0], c[1], c[2]);
+  }
+  return k;
+}
 
 // What stands still does not see what moves in the game: it would keep a shadow of the place where that was drawn.
 static thread_local bool still = true;
@@ -73,7 +86,7 @@ static V direct(V p, V n, Rng& R, V& dir, bool& fire) {
   }
   V a, b; basis(l.p, a, b); float r = sqrtf(R.f()) * l.r, ph = 6.2831853f * R.f(); V q = norm(l.p + a * (r * cosf(ph)) + b * (r * sinf(ph))); float cs = dot(q, n);
   if (cs <= 0 || tree.trace(p, q, 1e6f, nullptr)) return V();
-  dir = q; return l.L * (cs / pick);
+  dir = q; return l.L * dyed(p, q) * (cs / pick);
 }
 static int DEPTH = 5;
 struct Sum { V e, dom; float w = 0, fire = 0, near = 1e9f; };
@@ -85,7 +98,7 @@ static bool path(V p, V n, Rng& R, int i, int sq, Sum& S, V& got) {
   float u1 = ((i % sq) + R.f()) / sq, u2 = ((i / sq) + R.f()) / sq, r = sqrtf(u1), ph = 6.2831853f * u2; V t, b; basis(n, t, b);
   V d = t * (r * cosf(ph)) + b * (r * sinf(ph)) + n * sqrtf(max(0.f, 1 - u1)), first = d, thr(1, 1, 1), I, o = p; float hot = 0;
   for (int k = 0; k < DEPTH; k++) {
-    Hit h; if (!tree.trace(o, d, 1e30f, &h)) { I = I + thr * sky(d); break; }
+    Hit h; if (!tree.trace(o, d, 1e30f, &h)) { I = I + thr * sky(d) * dyed(o, d); break; }
     const Full& f = F[h.id]; const V* q = &P[h.id * 3]; V gn = norm(cross(q[1] - q[0], q[2] - q[0]));
     if (k == 0) {
       if (h.t < INSIDE && !(f.flags & 12) && dot(gn, d) * dot(gn, f.n[0] + f.n[1] + f.n[2]) > 0) return false;
@@ -124,6 +137,7 @@ int main(int c, char** a) {
   { auto m = rd(D + "/mats.f32"); for (size_t i = 0; i + 3 < m.size(); i += 4) M.push_back({V(m[i], m[i + 1], m[i + 2]), (int)m[i + 3]}); }
   { ifstream f(D + "/cuts.txt"); string s; while (getline(f, s)) if (!s.empty()) { Cut q; FILE* p = fopen(s.c_str(), "rb"); if (!p || fread(&q.w, 4, 2, p) != 2) { fprintf(stderr, "no %s\n", s.c_str()); return 1; } q.a.resize(q.w * q.h); if (fread(q.a.data(), 1, q.a.size(), p) != q.a.size()) return 1; fclose(p); CUTS.push_back(q); } }
   { auto s = rd(D + "/sky.f32", false); if (s.size() > 2) { SW = (int)s[0]; SH = (int)s[1]; SKY.assign(s.begin() + 2, s.end()); } }
+  { auto s = rd(D + "/gel.f32", false); for (size_t i = 0; i + 11 <= s.size();) { Gel g; const float* q = &s[i]; g.w = (int)q[0]; g.h = (int)q[1]; g.o = V(q[2], q[3], q[4]); g.u = V(q[5], q[6], q[7]); g.v = V(q[8], q[9], q[10]); g.n = norm(cross(g.u, g.v)); g.uu = dot(g.u, g.u); g.vv = dot(g.v, g.v); g.c.assign(q + 11, q + 11 + g.w * g.h * 3); i += 11 + g.w * g.h * 3; GELS.push_back(g); } }
   { auto t = rd(D + "/tris.f32"); size_t nt = t.size() / 36; F.resize(nt); P.resize(nt * 3);
     for (size_t i = 0; i < nt; i++) { const float* q = &t[i * 36]; Full& f = F[i]; for (int k = 0; k < 3; k++) { P[i * 3 + k] = V(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]); f.n[k] = V(q[9 + k * 3], q[10 + k * 3], q[11 + k * 3]); } for (int k = 0; k < 6; k++) { f.luv[k] = q[18 + k]; f.uv[k] = q[24 + k]; } f.mat = (int)q[30]; f.flags = (int)q[31]; f.chart = (int)q[32]; f.tint = V(q[33], q[34], q[35]); } }
   { auto l = rd(D + "/lights.f32"); for (size_t i = 0; i + 14 < l.size(); i += 15) { Light x; x.type = (int)l[i]; x.p = V(l[i + 1], l[i + 2], l[i + 3]); if (x.type == 2) x.p = norm(x.p); x.r = l[i + 4]; x.L = V(l[i + 5], l[i + 6], l[i + 7]); x.e1 = V(l[i + 8], l[i + 9], l[i + 10]); x.e2 = V(l[i + 11], l[i + 12], l[i + 13]); V n = cross(x.e1, x.e2); x.area = len(n); x.n = norm(n); x.fire = l[i + 14] > 0; LI.push_back(x); } }

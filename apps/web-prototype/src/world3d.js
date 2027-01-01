@@ -308,7 +308,7 @@ function ChacklateWorld(THREE, K) {
     // Manhattan Deco's: cream marble and deep green marble with gold veins, in black lacquer with gold fans
     deco: { name: 'Skyline Marble', field: { type: 'marble', light: '#ece4d2', dark: '#2a4a40', veinLight: '#b8a27a', veinDark: '#d8b870', marbleLight: { cloud: 0.4, strength: 0.4, freq: 2 }, marbleDark: { cloud: 0.4, strength: 0.6, freq: 3 } }, frame: { type: 'lacquer', color: '#0c0c0e' }, inlay: '#e2b860', label: '#f0d8a0', rim: 'gold', gloss: 0.08, motif: 'deco', crest: 'fan' },
     cocoa: { name: 'Cocoa & Cream', field: { type: 'lacquer', light: '#ecdcc4', dark: '#9a5e3e', seamGold: 'rgba(214,92,124,0.55)' }, frame: { type: 'wood', color: '#2c1a12', grainLight: '#4e3022' }, inlay: '#d9668a', label: '#f2e3cb', rim: 'gold', gloss: 0.16 },
-    tournament: { name: 'Tournament Green', field: { type: 'lacquer', light: '#eceed0', dark: '#6f9150' }, frame: { type: 'wood', color: '#2e3a22', grainLight: '#4a5a36' }, inlay: '#d9d2a8', label: '#eeeed2', rim: 'bronze', gloss: 0.42 },
+    tournament: { name: 'Tournament Green', field: { type: 'lacquer', light: '#eceed0', dark: '#4c7444' }, frame: { type: 'wood', color: '#2e3a22', grainLight: '#4a5a36' }, inlay: '#d9d2a8', label: '#eeeed2', rim: 'bronze', gloss: 0.42 },
     rosewood: { name: 'Rosewood & Gold Leaf', field: { type: 'wood', light: '#e8c9a4', dark: '#5a2620', woodDark: { lines: 30, contrast: 0.8, warp: 2 } }, frame: { type: 'wood', color: '#2a100c', grainLight: '#5a2a20' }, inlay: '#e8b85a', label: '#f6dcae', rim: 'gold' },
     emerald: { name: 'Emerald & Ivory', field: { type: 'marble', light: '#f2ebda', dark: '#3a8a6e', veinLight: '#bcae92', veinDark: '#62a891', marbleDark: { cloud: 0.5, strength: 0.5, freq: 3 } }, frame: { type: 'lacquer', color: '#0f2520' }, inlay: '#d8b46a', label: '#efe6cf', rim: 'gold', gloss: 0.1 },
     obsidian: { name: 'Obsidian Glass', field: { type: 'lacquer', light: '#c4c8d2', dark: '#4a4e5c' }, frame: { type: 'lacquer', color: '#0a0b0e' }, inlay: '#aab2c0', label: '#d5dae2', rim: 'chrome', gloss: 0.04, glass: true },
@@ -322,9 +322,9 @@ function ChacklateWorld(THREE, K) {
     // Celestial Opal's: lapis lazuli with gold flecks for stars, against pale moonstone
     lapis: { name: 'Lapis & Moonstone', field: { type: 'lapis', light: '#e4e8f0', dark: '#3a56a8', veinLight: '#a8b0c8', marbleLight: { cloud: 0.5, strength: 0.2, freq: 1 } }, frame: { type: 'lacquer', color: '#0e1630', stars: true }, inlay: '#e8c870', label: '#f2e6c0', rim: 'gold', gloss: 0.1 },
     // the raw boards: no polish, no gold, squares cut and rubbed by hand
-    sarsen: { name: 'Sarsen Stone', field: { type: 'chisel', light: '#cfc8b4', dark: '#7a7464' }, frame: { type: 'raw', color: '#8a8472', speck: '#5a5648' }, inlay: '#4a4638', label: '#3a3628', raw: true },
-    terracotta: { name: 'Harappan Clay', field: { type: 'clay', light: '#e2b88c', dark: '#9a4a2a' }, frame: { type: 'raw', color: '#a8643a', speck: '#6a3420', clay: true }, inlay: '#2a140a', label: '#2a140a', raw: true },
-    andesite: { name: 'Andesite Block', field: { type: 'chisel', light: '#c4beb2', dark: '#6a6660', seed: 23 }, frame: { type: 'raw', color: '#76726a', speck: '#4a4640', polygonal: true }, inlay: '#3a3630', label: '#2e2a26', raw: true },
+    sarsen: { name: 'Sarsen Stone', field: { type: 'chisel', light: '#cfc8b4', dark: '#565043' }, frame: { type: 'raw', color: '#8a8472', speck: '#5a5648' }, inlay: '#4a4638', label: '#3a3628', raw: true },
+    terracotta: { name: 'Harappan Clay', field: { type: 'clay', light: '#e8c49a', dark: '#7a3018' }, frame: { type: 'raw', color: '#a8643a', speck: '#6a3420', clay: true }, inlay: '#2a140a', label: '#2a140a', raw: true },
+    andesite: { name: 'Andesite Block', field: { type: 'chisel', light: '#cac4b8', dark: '#45423d', seed: 23 }, frame: { type: 'raw', color: '#76726a', speck: '#4a4640', polygonal: true }, inlay: '#3a3630', label: '#2e2a26', raw: true },
     // Norse Carved's: birch and bog oak in a frame carved with knotwork, matt like a well-used table
     runewood: { name: 'Runewood', field: { type: 'wood', light: '#d8b47e', dark: '#4a2e1a', woodDark: { lines: 22, contrast: 0.7, warp: 2.2 }, woodLight: { lines: 34, contrast: 0.45 } }, frame: { type: 'wood', color: '#5a3820', grainLight: '#8a5a32' }, inlay: '#2a180c', label: '#f2dcb4', raw: true, motif: 'knot' },
     // Gods of Sounion's: pale ash and dark wenge planks in a Pentelic marble frame with a bronze key
@@ -2498,7 +2498,7 @@ function ChacklateWorld(THREE, K) {
       env: { wall: '#7a7a6a', floor: '#6a6a5a', ceiling: '#7a9ac0', key: '#fffaf0', keyI: 7, window: '#e8f0ff', windowI: 4.5, rim: '#fff0d8', rimI: 4, lamp: '#ffd8a0', lampI: 5, fill: 1.3 },
     },
     norse: {
-      name: 'Norse Fireside', era: 'A clearing in a northern pine forest by a longhouse, on a Viking autumn night, about 900', vista: 'norse', terrace: { r: 12.4, step: 0.4, edge: '#5a4a36' }, raw: true,
+      name: 'Norse Fireside', era: 'In a Viking longhouse with its great doors open to the fjord, on a night of northern lights, about 900', vista: 'norse', terrace: { r: 12.4, step: 0.4, edge: '#5a4a36' }, raw: true,
       palette: { wall: '#2a2018', paper: '#5a4632', paperInk: '#3a2c1e', wood: '#3a2414', trim: '#a87a42', floor: '#6a5038', floorDark: '#2a1e14', table: '#4a3020', inlay: '#a87a42',
         rugBorder: '#2a1a10', rugField: '#5a3a24', rugGold: '#c8964a', rugAccent: '#2a4a3a', drape: '#5a2a1a', sky: ['#04060e', '#0a1424', '#1a2a3a', '#3a3a3e'],
         paintSky: ['#0a1424', '#1a2a3a', '#3a3a3e'], paintLand: '#0e1a12', fog: '#0e1418', hemi: ['#ffd8b0', '#1a140e'], ceiling: '#0a1424', dado: '#2a2018' },

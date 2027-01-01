@@ -72,7 +72,8 @@ claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB webs
 limits shaped some code (packs served as `.wasm`, the game's voice as base64 `bundle/*.txt` parts,
 the website's voices as raw `audio/*/part-*.wasm` parts, and `build.py --preview D --max-mib 256`,
 which would pass 256 MB and so gives the sets that only the Collect showroom draws lighter textures;
-today all 26 set packs and all ten finished rooms fit, and rooms outside the story go next). On
+since the seventeen finished rooms that is not enough, and the largest rooms that only its Collect
+showroom has, six of the seven early ones, show there as the game draws them without their pack). On
 Cloudflare Pages the limits are 20,000 files and 25 MiB a file. Since 25 Dec `encode.js` cuts any
 voice pack over 25 MiB (priya, dev, nicole) into files of whole clips, `voice/<id>.p1.mp3`, `.p2` ...,
 listed as `parts` in `voice/index.json`, so every pack deploys with the site. (Before that those three
@@ -349,9 +350,11 @@ on CPU; render one piece per process (several at once ran out of memory on 15 GB
 On 24 Dec the owner asked to "significantly upscale all rooms, areas and visuals in the game". The way
 chosen: a room is modelled in Blender and code, its light is worked out ahead of time by our own path
 tracer, and the game fetches it as one pack (`tools/room/README.md`: steps, formats, limits, traps).
-Ten rooms are finished this way: the Grand Cocoa Salon and the nine rooms of the Journey (Giza, Athens,
-Rome, the Taj Mahal, Ming China, Venice, Paris, the Winter Palace, Times Square). The other 38 are
-still the coded rooms of `world3d.js`, and the owner decides whether and in which order they follow.
+Seventeen rooms are finished this way: the Grand Cocoa Salon, the nine rooms of the Journey (Giza, Athens,
+Rome, the Taj Mahal, Ming China, Venice, Paris, the Winter Palace, Times Square) and the seven rooms a new
+player meets first (Midnight Library, Stonehenge, Marble Hall, Norse Fireside, Tokyo Sky Garden,
+Mohenjo-daro, Machu Picchu). The other 31 are still the coded rooms of `world3d.js`, and the owner
+decides whether and in which order they follow.
 Every finished room keeps within 150,000 triangles and 60 meshes in view, 45 MB on the graphics card
 and 6 MB to fetch (`test/looks.test.js`), and its board reads at 3 to 1 or better from the seat
 (`tools/room/check.js`). The owner sees pictures of a room before it goes live. The website shows the
@@ -411,7 +414,7 @@ and a silk-cloth reveal of each new world on level-up. Wave 3: a weekly chest (e
 5 days of a week), a streak road at 3/7/14/30/60/100 days with a four-week calendar in the missions
 window, bronze/silver/gold badges and six secret badges. Season 2 "Nile Nights" (15 Jan to 15 Mar 2027,
 17 items, trail styles ripple/scarab/starlit/lotus) is in the catalog with Rooky's pitches in every
-recorded language and coach voice. Not yet on the public site: it goes out when the owner asks.
+recorded language and coach voice. All of it has been on the public site since 25 Dec.
 
 Where things stood when the Claude work closed on 18 Dec ("complete all the chess pieces on
 best effort basis... so close everything and submit"):
@@ -419,10 +422,10 @@ best effort basis... so close everything and submit"):
   section 7 lists what shipped and the known limits of each. None of it is yet at the owner's
   bar (the reference picture, about 99%): the next step for any set is the owner's look at
   picture | model | in-game, then refinement.
-- The public game (`chackmate.chacklate.com` and beta) and the story website were deployed on
-  25 Dec from `main` with the two finished rooms, the clearer boards and the three voices on R2
-  (look id 7861341af566). They do not update themselves: deploy again from the owner's Mac as
-  below after later merges.
+- The public game (`chackmate.chacklate.com` and beta) and the story website were last deployed on
+  25 Dec from `main` 34737350 (look id 4f08ae60c822) with the Salon and the nine Journey rooms finished.
+  They do not update themselves: deploy again from the owner's Mac as below after later merges (the page's
+  `CHACKLATE_LOOK_ID` against the one in `dist/chackmate.html` tells whether that has happened).
 - Owner to pick designs for the seven unshipped colour sets (A, B or C); Ming Porcelain waits on
   the owner's note on its design changes.
 - Rooky's voiced website line for Cocoa & Gilt (`item-sets-cocoa-gilt` in `apps/website/guide.json`,
