@@ -96,7 +96,7 @@ def spec(s, o, kv):
         b = side_spec(s, 'b')
     else:
         refs = json.load(open(REFS))
-        ref = refs[s].replace('w-n', 'b-n')
+        ref = refs[s].replace('w-n', 'b-n') if s in refs else f'/home/user/work/now/{s}-b-a.png'  # coded sets: today's black knight in the game
         b = {"shape": "w", "recolour": {"ref": ref}, "rough": 0.18, "flatten": 0.8}
     sp = {"set": s, "height": round(h, 3), "yaw": 90, "sides": {"w": w, "b": b}}
     for k, v in kv:  # w.rough=0.1  b.recolour.invert=true

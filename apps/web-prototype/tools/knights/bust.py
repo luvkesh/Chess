@@ -5,14 +5,16 @@ OUT.png is the sculpted part alone (above the plinth, with `keep` rows of the pl
 foot, the plinth's top (where the outline widens into a drum with straight sides), the plinth's axis
 column (mid) and the width of the outline in every row (knight.py turns the plinth from it).
 Run with the painter's Python (it needs OpenCV); cutout.py is the jewel-cast one."""
-import sys, json
+import sys, json, os
 import cv2
 import numpy as np
 sys.path.insert(0, '/tmp/w/cast')
 from cutout import cut
 
 im = cv2.imread(sys.argv[1])
-a = cut(im)
+a = cut(im, int(os.environ.get('KEEP', 1)))
+if os.environ.get('KEEP'):  # a piece that the cutter split into bands: join the bands across thin seams
+    a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 61)))
 m = a > .5
 rows = np.nonzero(m.sum(1) > 2)[0]
 top, foot = int(rows[0]), int(rows[-1])
@@ -25,6 +27,18 @@ for y in (range(top + int(.45 * H), foot - 40) if pt is None else []):
     if w[y + 8] > w[y] * 1.06 and seg.max() - seg.min() <= 3:
         pt = y + 8
         break
+if pt is None and len(sys.argv) <= 4:
+    # a plinth seen from above has no straight sides: its top is where the outline, coming down,
+    # widens to 80 % of the plinth's widest ring and stays that wide to the bottom
+    sm = cv2.medianBlur(w.astype(np.float32).reshape(-1, 1), 5).ravel()
+    lo, hi = top + int(.55 * H), foot - int(.03 * H)
+    base = sm[top + int(.7 * H):hi].max()
+    wide = sm[lo:hi] >= 0.8 * base
+    if wide[-1]:
+        k = len(wide) - 1
+        while k > 0 and wide[k - 1]:
+            k -= 1
+        pt = lo + k if k > 0 else None
 if pt is None:
     raise SystemExit('no plinth found: give the plinth top by hand')
 # the foot: where the outline, below the plinth top, falls to under 70 % of the plinth's width (a cast

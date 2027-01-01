@@ -304,7 +304,11 @@ def ref_ramp(path):
     lo, hi = np.percentile(L, 15), np.percentile(L, 88)
     dark = np.median(px[np.abs(L - lo) < 0.04], 0)
     light = np.median(px[np.abs(L - hi) < 0.04], 0)
-    return {'dark': dark.tolist(), 'light': light.tolist()}
+    # the body's tones from dark to light in 16 steps (each the median colour of its sixteenth), so the
+    # recoloured side wears the reference's own spread of tones, not mostly its lightest
+    o = np.argsort(L)
+    pal = [np.median(px[o[int(len(o) * i / 16):max(int(len(o) * (i + 1) / 16), int(len(o) * i / 16) + 1)]], 0).tolist() for i in range(16)]
+    return {'dark': dark.tolist(), 'light': light.tolist(), 'palette': pal}
 
 
 def recolour(col, g, v, rc):
@@ -316,7 +320,18 @@ def recolour(col, g, v, rc):
     if rc.get('invert'):
         t = 1 - t
     body = lo * (1 - t) + hi * t
-    out = np.where(g[:, None] > 0.5, col, body)
+    keep = g > 0.5
+    if rc.get('palette'):
+        pal = np.asarray(rc['palette'], np.float32)
+        r = np.argsort(np.argsort(L)).astype(np.float32) / max(len(L) - 1, 1)
+        if rc.get('invert'):
+            r = 1 - r
+        x = np.linspace(0, 1, len(pal))
+        body = np.stack([np.interp(r, x, pal[:, c]) for c in range(3)], 1)
+    if rc.get('keep_sat'):  # enamel and gems keep their colour
+        sat = (col.max(1) - col.min(1)) / np.maximum(col.max(1), 1e-3)
+        keep = keep | (sat > rc['keep_sat'])
+    out = np.where(keep[:, None], col, body)
     if rc.get('vein_gold'):
         vein = (v > rc.get('vein', 0.5)) & (g <= 0.5)
         out[vein] = np.asarray(rc.get('gold', (0.83, 0.66, 0.32)), np.float32)
