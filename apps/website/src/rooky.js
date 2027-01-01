@@ -82,13 +82,14 @@ window.ChackmateRooky = function (view, src, o) {
     });
     return ready;
   }
-  // one picture is enough where nothing else keeps the table drawing; while he is there, about thirty a second
-  var raf = 0, drawn = 0;
+  // one picture is enough where nothing else keeps the table drawing; while he is there, about thirty a second,
+  // and none more while the table is out of sight (`away`)
+  var raf = 0, drawn = 0, away = false;
   function wake() { if (!raf && tex) raf = requestAnimationFrame(loop); }
   function loop(ms) {
     raf = 0; if (!tex || (!want && on <= 0.002)) return;
     if (!document.hidden && ms - drawn > 30) { drawn = ms; view.setFocus({}); }
-    if (!o.still || on < 1 || moving) raf = requestAnimationFrame(loop);
+    if (!away && (!o.still || on < 1 || moving)) raf = requestAnimationFrame(loop);
   }
   var held = null, moving = false, near = function (a, b, k) { return a + (b - a) * k; };
   mesh.onBeforeRender = function (r, s, camera) {
@@ -124,6 +125,7 @@ window.ChackmateRooky = function (view, src, o) {
   return {
     seat: function (s, now) { to = { x: s.x, top: s.top, z: s.z, h: s.h, tilt: s.tilt || 0 }; if (!at || now || !mesh.visible) at = Object.assign({}, to); wake(); },
     show: function (yes, now) { want = !!yes && !!to; if (want) { load(); mesh.visible = true; } if (now) on = want ? 1 : 0; wake(); },
+    rest: function (yes) { var back = away && !yes; away = !!yes; if (back) wake(); },
     talk: function (s) { talkTo = s ? performance.now() / 1000 + s : 0; },
     nod: function () { nodT = performance.now() / 1000; },
     look: function (x, y) { ptr.x = x; ptr.y = y; ptr.t = performance.now() / 1000; },

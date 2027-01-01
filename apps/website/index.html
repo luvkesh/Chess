@@ -1496,7 +1496,7 @@ html[dir="rtl"] #progress { --mist: radial-gradient(44% 48% at 86% 24%, rgba(10,
 .pg-strip li { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 12px; font: 600 clamp(17px, 1.45vw, 23px)/1.15 var(--body); text-align: start; }
 .pg-strip li + li { border-inline-start: 1px solid var(--line); }
 .pg-strip .ic3d { width: clamp(46px, 5vw, 70px); height: auto; aspect-ratio: 1; }
-@media (max-width: 1100px) { .pg { grid-template: none / minmax(0, 1fr); } .pg-strip { grid-column: 1; } .pg-copy { grid-row: auto; align-items: center; text-align: center; } #progress { --mist: none; --at: 18% 50%; } html[dir="rtl"] #progress { --mist: none; } .pg-copy { min-height: calc(100svh - 232px); } .pg-note { margin-bottom: 30px; } .pg-copy .sub { margin-inline: auto; } }
+@media (max-width: 1100px) { .pg { grid-template: none / minmax(0, 1fr); } .pg-strip { grid-column: 1; } .pg-copy { grid-row: auto; align-items: center; text-align: center; } #progress { --mist: none; --at: 18% 50%; } html[dir="rtl"] #progress { --mist: none; } .pg-copy { min-height: calc(100svh - 232px); } .pg-note { display: block; margin-bottom: 30px; } .pg-note i { margin-inline-end: 5px; } .pg-copy .sub { margin-inline: auto; } }
 @media (max-width: 760px) {
   .dash2 { --rise: 28px; padding: 14px 12px; border-radius: 22px; } .sample2 { top: calc(7px - var(--rise)); inset-inline-end: 30px; height: 30px; gap: 7px; padding: 0 11px; font-size: 13.500px; } .sample2 svg { width: 17px; height: 17px; }
   .metric, .metric-btn { width: 100%; min-width: 0; } .bench { border: 0; padding: 0; gap: 4px 16px; } .bench span::before { width: 22px; margin-inline-end: 8px; }
@@ -1616,7 +1616,8 @@ html[dir="rtl"] .seat { --x: 0.615; } html[dir="rtl"] .plate > img { scale: -1 1
 main { pointer-events: none; } main > section { pointer-events: auto; }
 main > section.play { pointer-events: none; } .play .hit { pointer-events: auto; }
 #world > canvas { touch-action: pan-y; }
-.l-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } .btn[hidden] { display: none; }
+.l-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; transition: opacity .5s; } .btn[hidden] { display: none; }
+.waits .l-btns { opacity: 0; visibility: hidden; }   /* until the table is there */
 .pz-pick { display: flex; align-items: center; gap: 14px; }
 .pz-pick button { padding: 7px 18px; border-radius: 999px; border: 1px solid var(--gold-3); background: rgba(20, 12, 9, 0.7); color: var(--gold-2); font: 600 clamp(15px, 1.2vw, 18px)/1.1 var(--serif); cursor: pointer; font-variant-numeric: lining-nums; }
 .pz-pick button[aria-pressed="true"] { background: var(--gold-grad); color: #2a1608; border-color: #ffe2a6; }
@@ -2527,13 +2528,14 @@ window.ChackmateRooky = function (view, src, o) {
     });
     return ready;
   }
-  // one picture is enough where nothing else keeps the table drawing; while he is there, about thirty a second
-  var raf = 0, drawn = 0;
+  // one picture is enough where nothing else keeps the table drawing; while he is there, about thirty a second,
+  // and none more while the table is out of sight (`away`)
+  var raf = 0, drawn = 0, away = false;
   function wake() { if (!raf && tex) raf = requestAnimationFrame(loop); }
   function loop(ms) {
     raf = 0; if (!tex || (!want && on <= 0.002)) return;
     if (!document.hidden && ms - drawn > 30) { drawn = ms; view.setFocus({}); }
-    if (!o.still || on < 1 || moving) raf = requestAnimationFrame(loop);
+    if (!away && (!o.still || on < 1 || moving)) raf = requestAnimationFrame(loop);
   }
   var held = null, moving = false, near = function (a, b, k) { return a + (b - a) * k; };
   mesh.onBeforeRender = function (r, s, camera) {
@@ -2569,6 +2571,7 @@ window.ChackmateRooky = function (view, src, o) {
   return {
     seat: function (s, now) { to = { x: s.x, top: s.top, z: s.z, h: s.h, tilt: s.tilt || 0 }; if (!at || now || !mesh.visible) at = Object.assign({}, to); wake(); },
     show: function (yes, now) { want = !!yes && !!to; if (want) { load(); mesh.visible = true; } if (now) on = want ? 1 : 0; wake(); },
+    rest: function (yes) { var back = away && !yes; away = !!yes; if (back) wake(); },
     talk: function (s) { talkTo = s ? performance.now() / 1000 + s : 0; },
     nod: function () { nodT = performance.now() / 1000; },
     look: function (x, y) { ptr.x = x; ptr.y = y; ptr.t = performance.now() / 1000; },
@@ -15933,6 +15936,8 @@ function ChacklatePieces(THREE, K) {
   function ready(id) { return meshPack(id) ? loadModel(id).then(() => !!MODELLED.get(id)) : Promise.resolve(false); }
   // true while a modelled set's pack is still on its way (or not asked for yet)
   const pending = (id) => !!meshPack(id) && !MODELLED.has(id) && !DONE.has(id) && !DONE.has(meshPack(id));
+  // fetches a set's pack and no more, so that ready() is quick later
+  const ahead = (id) => { if (pending(id)) loadPack(meshPack(id)); };
   // The painted skin of a modelled piece: the atlas colour, roughness and metalness from the
   // mr map (gold leaf shines as metal, enamel and stone stay glossy), and glowing gems and windows.
   const SKINS = new Map();
@@ -16072,7 +16077,7 @@ function ChacklatePieces(THREE, K) {
     return grp;
   }
   const HEIGHT = { k: 1.62, q: 1.43, b: 1.24, n: 1.06, r: 0.97, p: 0.72 };
-  return { SETS, make, geometry, HEIGHT, ready, pending, list: () => Object.keys(SETS).map((k) => SETS[k]) };
+  return { SETS, make, geometry, HEIGHT, ready, pending, ahead, list: () => Object.keys(SETS).map((k) => SETS[k]) };
 }
 
 // Chackmate billboards: the adverts on the LED screens and neon signs of Times Square.
@@ -25544,15 +25549,15 @@ function ChacklateScene(canvas, options) {
     if (show) cam.tYaw = cam.yaw + Math.atan2(Math.sin(a.turn - cam.yaw), Math.cos(a.turn - cam.yaw));   // the short way round
   }
   const isRoom = (id) => !!room && room.def === W.ROOMS[id];
-  function loadRoom(id) {
+  function loadRoom(id, wait) {
     if (id === roomId && (holding || (room && room.def && roomGroup.children.length))) return;
     roomId = id; holding = false;
     if (isRoom(id) && (room.finished || !finished(id))) return;   // gone back to before the next had come
     if (!finished(id) || !room) { showRoom(W.room(id)); finishRoom(id); return; }
     // The room before it stays for a moment. Most often the finished one is there by then, and its
-    // stand-in is never seen.
+    // stand-in is never seen. With `wait` it stays for as long as that takes.
     finishRoom(id);
-    setTimeout(() => standIn(id), 2500);
+    if (!wait) setTimeout(() => standIn(id), patience);
   }
   function standIn(id) {
     if (id !== roomId || isRoom(id) || glLost) return;
@@ -25586,11 +25591,17 @@ function ChacklateScene(canvas, options) {
     warm();
   }
   // A room's finished version comes in a pack of its own, some seconds after the room was asked for.
-  // It goes onto the graphics card a picture at a time while another is still shown (all at once
+  // It goes onto the graphics card a few pictures at a time while another is still shown (all at once
   // would stop the table for a moment), and then the view fades from the one into the other.
   const finished = (id) => !!RF && RF.has(id);
-  let coming = null;   // { id, kit }: the one on its way to the table
-  const loadFinished = (id) => { if (!coming || coming.id !== id) coming = { id, kit: RF.load(id, perf >= 3 || quality === 'low' ? 1 : 0) }; return coming.kit; };
+  // how long a stand-in is held back for it, in ms: longer on a page that has something else to show meanwhile
+  const patience = opts.patience || 2500;
+  let coming = null, early = null;   // { id, kit }: the one on its way to the table, and one got ready before it is asked for
+  const kitOf = (id) => ({ id, kit: RF.load(id, perf >= 3 || quality === 'low' ? 1 : 0) });
+  function loadFinished(id) {
+    if (!coming || coming.id !== id) { coming = early && early.id === id ? early : kitOf(id); if (coming === early) early = null; }
+    return coming.kit;
+  }
   async function finishRoom(id) {
     if (!finished(id)) return;
     const wanted = () => id === roomId && !(isRoom(id) && room.finished) && !glLost;
@@ -25599,27 +25610,44 @@ function ChacklateScene(canvas, options) {
     if (!kit) standIn(id);
     const next = wanted() ? RF.make(kit, W.ROOMS[id]) : null;
     if (!next) return;
-    for (const t of next.textures) { if (!wanted()) break; renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
+    await upload(next, wanted);
     if (wanted()) await compileNow(next.group);
     if (!wanted()) { next.dispose(); return; }
     fadeOver();
     showRoom(next);
     requestRender();
   }
+  async function upload(next, wanted) {
+    let since = performance.now();
+    for (const t of next.textures) {
+      if (!wanted()) return;
+      renderer.initTexture(t);
+      if (performance.now() - since > 6) { await new Promise((r) => setTimeout(r, 0)); since = performance.now(); }
+    }
+  }
   // The first room. If it has a finished version the table waits a little for that, so most players
-  // never see the stand-in; on a slow line the stand-in opens the game and is replaced later.
+  // never see the stand-in; on a slow line the stand-in opens the game and is replaced later. On a page
+  // that can wait longer the table opens whole: the finished room, with the set's own pieces in it.
   let holding = false;
   function firstRoom(id) {
     if (!finished(id)) { loadRoom(id); return; }
     roomId = id; holding = true;
-    const open = (next) => {
-      if (!holding || roomId !== id) return;
+    const wanted = () => holding && roomId === id;
+    let next;   // not there yet; null if it cannot be had
+    const open = () => {
+      if (!wanted()) return;
       holding = false;
       if (next) showRoom(next); else { showRoom(W.room(id)); finishRoom(id); }
       requestRender();
     };
-    loadFinished(id).then((kit) => { if (holding && roomId === id) { coming = null; open(RF.make(kit, W.ROOMS[id])); } });
-    setTimeout(() => open(null), 2500);
+    loadFinished(id).then(async (kit) => {
+      if (!wanted()) return;
+      coming = null;
+      next = RF.make(kit, W.ROOMS[id]);
+      if (opts.patience) { await P.ready(setId); if (next) await upload(next, wanted); }
+      if (wanted()) open(); else if (next && room !== next) next.dispose();
+    });
+    setTimeout(open, patience);
   }
   // The picture as it stands is laid over the table and fades out once the next one has been drawn.
   let afterDraw = null;
@@ -27813,7 +27841,7 @@ function ChacklateScene(canvas, options) {
     glLost = false;
     // a finished room let go of its pictures once they were on the card: it is unpacked again, and the
     // stand-in fills the moment until then
-    if (room && room.finished) { showRoom(W.room(roomId)); finishRoom(roomId); } else if (room) scene.environment = W.environment(renderer, room.env);
+    if (holding || (room && room.finished)) { holding = false; showRoom(W.room(roomId)); finishRoom(roomId); } else if (room) scene.environment = W.environment(renderer, room.env);
     clockKey = '';
     if (!window.__SHOT) perf = Math.min(MAX_PERF, perf + 1);
     buildComposer();
@@ -28656,20 +28684,22 @@ function ChacklateScene(canvas, options) {
       if (pieces) loadSet(pieces.set || 'regency');
       requestRender();
     },
-    // Paints a room's and a board's textures and sculpts a set's pieces ahead of time (they stay
-    // in the caches, on the CPU only), so a later setRoom/setTheme to them is quick. Nothing is
-    // drawn or uploaded.
-    prepare(look) {
+    // Gets another look ready behind the one shown, so that a later setRoom/setTheme to it is quick. Nothing
+    // of it is drawn. First its packs are fetched (`files`: that and no more), then they are unpacked and the
+    // board's textures painted. A room takes up to 40 MB of memory until it is shown.
+    prepare(look, files) {
       look = look || {};
       try {
-        if (look.room && look.room !== roomId) { if (finished(look.room)) RF.ahead(look.room); else W.room(look.room).dispose(); }
+        if (files) { if (look.room !== roomId && finished(look.room)) RF.ahead(look.room); P.ahead(look.set); return; }
+        if (look.room && look.room !== roomId) { if (!finished(look.room)) W.room(look.room).dispose(); else if (!early || early.id !== look.room) early = kitOf(look.room); }
         if (look.board && look.board !== boardId) W.board(look.board, labelSide).userData.dispose();
-        if (look.set && P.SETS[look.set]) for (const t of ['k', 'q', 'r', 'b', 'n', 'p']) for (const sd of (P.SETS[look.set].piecesB || P.SETS[look.set].sided || P.SETS[look.set].bySide) ? ['w', 'b'] : ['w']) P.geometry(look.set, t, fullDetail ? 'show' : 'play', sd);
+        if (P.pending(look.set)) P.ready(look.set);
+        else if (look.set && P.SETS[look.set]) for (const t of ['k', 'q', 'r', 'b', 'n', 'p']) for (const sd of (P.SETS[look.set].piecesB || P.SETS[look.set].sided || P.SETS[look.set].bySide) ? ['w', 'b'] : ['w']) P.geometry(look.set, t, fullDetail ? 'show' : 'play', sd);
       } catch (e) { /* a look that fails here fails again, visibly, when it is shown */ }
     },
     // resolves once the room shown is the best there is of it (its finished version, where it has one)
     roomReady: async () => { for (let i = 0; i < 400 && (holding || !isRoom(roomId) || (finished(roomId) && !room.finished)); i++) await new Promise((r) => setTimeout(r, 50)); return !!(room && room.finished); },
-    setRoom(r) { if (r && EL && (r.room || 'salon') !== roomId) EL.clear(); if (r) loadRoom(r.room || 'salon'); particles = particles.filter((p) => p.kind !== 'mote'); requestRender(); },
+    setRoom(r) { if (r && EL && (r.room || 'salon') !== roomId) EL.clear(); if (r) loadRoom(r.room || 'salon', r.wait); particles = particles.filter((p) => p.kind !== 'mote'); requestRender(); },
     setFx(f) { fx = Object.assign({}, fx, f); },
     setCaptureEffects(on) { captureFxOn = on; },
     // the room's element effects (Settings, Dramatic effects)
@@ -30968,8 +30998,9 @@ const ChacklateTips = (function () {
       // built straight away in the opening era's look, so no other room is built first
       var e0 = eraById[HERO];
       // smoothOrbit: the turning room is drawn on every display frame one level further down than in
-      // the game (phones start there), so the hero's slow turn doesn't step
-      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true }, tableHooks));
+      // the game (phones start there), so the hero's slow turn doesn't step. patience: a picture of the place
+      // stands in for the table until its finished room and pieces are there, for a quarter of a minute at most
+      view = window.ChacklateScene(cv, Object.assign({ look: { room: e0.room.id, board: e0.board, set: e0.set.id }, smoothOrbit: true, patience: 15000 }, tableHooks));
       if (!view) world.removeChild(cv);
     }
   } catch (err) { view = null; }
@@ -31012,8 +31043,9 @@ const ChacklateTips = (function () {
         for (var h = 0; h <= 0.9; h += 0.3) { var sq = squareAt(t.clientX, t.clientY, h); if (sq >= 0 && active.can(sq)) { e.preventDefault(); return; } }
       }, { passive: false });
     }
-    var shown = false;
-    var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); }, 350); } };
+    var shown = false, learnSec = $('learn');
+    learnSec.classList.add('waits');   // nothing to try or to zoom in a picture
+    var reveal = function () { if (!shown) { shown = true; setTimeout(function () { world.classList.add('live'); learnSec.classList.remove('waits'); }, 350); } };
     // the poster stays until the table's shaders are compiled and its first frame is drawn
     if (view.ready) view.ready().then(reveal); else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
     // the other places are got ready once the first one is on screen
@@ -31022,6 +31054,7 @@ const ChacklateTips = (function () {
       Rooky = window.ChackmateRooky ? window.ChackmateRooky(view, '/film/rooky.webp', { still: reduce }) : null; if (!Rooky) return;
       if (window.__SHOT) window.__rooky = Rooky;
       if (mode === 'hero' || mode === 'learn') { poseCoach(true); Rooky.show(true, true); }
+      rest();
       addEventListener('pointermove', function (e) { if (mode === 'learn' || mode === 'hero') Rooky.look(e.clientX, e.clientY); }, { passive: true });
     }, 0);
   }
@@ -31037,32 +31070,34 @@ const ChacklateTips = (function () {
     if (!view || cur === id) { cur = id; return; }
     cur = id;
     prepared[id] = true;
+    if (ahead) { ahead = null; clearTimeout(prepT); prepT = setTimeout(prepareNext, 2500); }
     view.setTheme({ board: e.board }, { set: e.set.id });
-    view.setRoom({ room: e.room.id });
+    view.setRoom({ room: e.room.id, wait: mode !== 'wonders' });   // a chosen world rather comes plain than late
     view.setBoard(startPieces(), null);
     view.setHighlights({});
   }
-  // Between scrolls, the places not yet seen are got ready one at a time: their textures
-  // painted and pieces sculpted, so choosing one later only has to put it on the table. Only
-  // while a solid section hides the table: each one holds the page up for a moment, which
-  // showed as the hero's turning room catching every second or two. Phones skip it: they have
-  // little memory to spare, and build a place when it is chosen.
-  var prepared = {}, prepT = 0, scrolledAt = 0, resting = false, hiding = false;
+  // The place the story comes to next is got ready, one place ahead and no more (the table keeps the files of
+  // two rooms). Its files are fetched as soon as the place before it is up. Unpacking them holds the page up for
+  // moments, which showed as the hero's turning room catching: that waits for a rest between scrolls, while a
+  // solid section hides the table. Of the worlds after the first, which the visitor may or may not choose, only
+  // the next one's files are fetched; and a phone builds no world before the visitor wants to play there.
+  var prepared = {}, ahead = null, prepT = 0, scrolledAt = 0, resting = false, hiding = false;
   var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), smallTouch = coarse && Math.min(screen.width, screen.height) < 600;
   function prepareNext() {
     clearTimeout(prepT);
-    if (!view || !view.prepare || smallTouch) return;
-    // the places the story comes to next first (the puzzles' salon, the first world), then the worlds
-    // after the one chosen
-    var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || JOURNEY), list = [D.home, eraById[JOURNEY]], next = null;
-    for (var k = 1; k <= ids.length; k++) list.push(D.eras[(at + k) % ids.length]);
-    for (var j = 0; j < list.length && !next; j++) if (!prepared[list[j].id]) next = list[j];
-    if (!next) return;
+    if (!view || !view.prepare) return;
+    if (!ahead) {
+      var ids = D.eras.map(function (e) { return e.id; }), at = ids.indexOf(wonder || JOURNEY), list = [D.home];
+      if (!smallTouch) for (var k = 0; k <= ids.length; k++) list.push(k ? D.eras[(at + k) % ids.length] : eraById[JOURNEY]);
+      ahead = list.filter(function (e) { return !prepared[e.id] && e.id !== cur; })[0];
+      if (!ahead) return;
+      prepared[ahead.id] = true;
+      view.prepare({ room: ahead.room.id, set: ahead.set.id }, true);
+    }
+    if (ahead !== D.home && ahead.id !== JOURNEY) return;
     var go = function () {
       if (!hiding || Date.now() - scrolledAt < 900 || document.hidden) { prepT = setTimeout(prepareNext, 1000); return; }
-      prepared[next.id] = true;
-      view.prepare({ room: next.room.id, board: next.board, set: next.set.id });
-      prepT = setTimeout(prepareNext, 1200);
+      if (ahead) view.prepare({ room: ahead.room.id, board: ahead.board, set: ahead.set.id });
     };
     prepT = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else go(); }, 300);
   }
@@ -31084,16 +31119,16 @@ const ChacklateTips = (function () {
   // Rooky himself sits across the coach's table (src/rooky.js), as in the owner's mock-up. While he shows the
   // opening the camera stands low before the board, with him and the Taj Mahal over it; for the visitor's own
   // moves it comes up to their seat, and he leans in over the far side. Numbers: the board's squares.
-  // On a phone the chapter's card comes by first: he waits under it (`under`), and rises into the clear once it has gone.
+  // On a phone the chapter's card comes by first: the table waits under it (`under`), and rises into the clear once it has gone.
   var Rooky = null, seated = false, under = true, card1 = document.querySelector('.learn-copy');
   addEventListener('scroll', function () {
-    if (!view || seated || window.innerWidth > 760 || (mode !== 'learn' && mode !== 'hero')) return;
+    if (!view || window.innerWidth > 760 || (mode !== 'learn' && mode !== 'hero')) return;
     var low = card1.getBoundingClientRect().bottom > window.innerHeight * (under ? 0.26 : 0.34);
     if (low !== under) { under = low; poseCoach(reduce); }
   }, { passive: true });
   function coachTable(W, H, phone, rtl) {
     var s = rtl ? -1 : 1, near = { left: 10, right: 10 };
-    if (phone) return seated ? { ins: { top: H * 0.3, bottom: H * 0.5, left: 4, right: 4 }, focus: { pitch: 0.62, lookY: 1 }, rooky: { x: 0, top: 7.4, z: -8.8, h: 13, tilt: -0.2 } }
+    if (phone) return seated ? { ins: { top: H * (under ? 0.6 : 0.285), bottom: H * (under ? 0.1 : 0.395), left: 4, right: 4 }, focus: { pitch: 0.62, lookY: 1 }, rooky: { x: 0, top: 7.4, z: -8.8, h: 13, tilt: -0.2 } }
       : { ins: { top: H * (under ? 0.66 : 0.34), bottom: H * (under ? 0.12 : 0.5), left: 4, right: 4 }, frame: { horizon: H * (under ? 0.63 : 0.3), lens: 46 }, rooky: { x: 2, top: 10.8, z: -8.6, h: 14 } };
     near[rtl ? 'right' : 'left'] = W * 0.47;
     return seated ? { ins: Object.assign({ top: H * 0.43, bottom: 84 }, near), focus: { pitch: 0.5, lookY: 1.2 }, rooky: { x: 0.9 * s, top: 8.2, z: -8.7, h: 16, tilt: -0.18 } }
@@ -31105,7 +31140,7 @@ const ChacklateTips = (function () {
     view.setInsets(t.ins, instant);
     if (t.frame) view.setAttract(true, instant, t.frame); else view.setFocus(t.focus, instant);
     if (Rooky) Rooky.seat(t.rooky, instant);
-    world.classList.toggle('under', under && !seated && window.innerWidth <= 760);
+    world.classList.toggle('under', under && window.innerWidth <= 760);
     keepZoom();
   }
   function insetsFor(mode) {
@@ -31417,6 +31452,7 @@ const ChacklateTips = (function () {
       fresh();
       var next = function () {
         if (mine !== run || (view && mode !== 'learn')) return;
+        if (view && (!shown || hiding)) { timer = setTimeout(next, 300); return; }   // the table is not there yet, or out of sight
         if (step >= LESSON.length) { timer = setTimeout(invite, 1800); return; }
         var s = LESSON[step], m = moveOf(board.game.pos, LESSON_UCI[step]); step++;
         say(s[0], [s[4]]);
@@ -31466,11 +31502,12 @@ const ChacklateTips = (function () {
       };
     }
     tryBtn.addEventListener('click', function () {
+      under = false;   // the page brings the board out from under the chapter's card, see below
       invite();
       // on a phone the board has its own space under the card (the table shows through it, or the flat
       // board fills it): the button brings that space up to the top of the screen, the coach's line under it
       if (window.innerWidth <= 760) {
-        var gap = $('learn-flat').parentNode.getBoundingClientRect().top - insetsFor('learn').top;
+        var gap = $('learn-flat').parentNode.getBoundingClientRect().top - (view ? 72 : 92);
         if (Math.abs(gap) > 4) scrollTo({ top: scrollY + gap, behavior: reduce ? 'auto' : 'smooth' });
       }
     });
@@ -31972,7 +32009,11 @@ const ChacklateTips = (function () {
 
   // Which clear section is on screen decides what the table shows; when none is, it rests. It rests behind a
   // world's picture too, once it stands there.
-  function rest() { if (view) view.setPaused(!standing && (resting || (mode === 'wonders' && !!Film && !lifted))); }
+  function rest() {
+    if (!view) return;
+    var away = !standing && (resting || (mode === 'wonders' && !!Film && !lifted));
+    view.setPaused(away); if (Rooky) Rooky.rest(away);
+  }
   var seen = new Map();
   var clear = [].slice.call(document.querySelectorAll('[data-mode]'));
   var shownSec = null, heroSec = document.querySelector('.hero'), hid = true;

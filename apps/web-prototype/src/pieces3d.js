@@ -7905,6 +7905,8 @@ function ChacklatePieces(THREE, K) {
   function ready(id) { return meshPack(id) ? loadModel(id).then(() => !!MODELLED.get(id)) : Promise.resolve(false); }
   // true while a modelled set's pack is still on its way (or not asked for yet)
   const pending = (id) => !!meshPack(id) && !MODELLED.has(id) && !DONE.has(id) && !DONE.has(meshPack(id));
+  // fetches a set's pack and no more, so that ready() is quick later
+  const ahead = (id) => { if (pending(id)) loadPack(meshPack(id)); };
   // The painted skin of a modelled piece: the atlas colour, roughness and metalness from the
   // mr map (gold leaf shines as metal, enamel and stone stay glossy), and glowing gems and windows.
   const SKINS = new Map();
@@ -8044,6 +8046,6 @@ function ChacklatePieces(THREE, K) {
     return grp;
   }
   const HEIGHT = { k: 1.62, q: 1.43, b: 1.24, n: 1.06, r: 0.97, p: 0.72 };
-  return { SETS, make, geometry, HEIGHT, ready, pending, list: () => Object.keys(SETS).map((k) => SETS[k]) };
+  return { SETS, make, geometry, HEIGHT, ready, pending, ahead, list: () => Object.keys(SETS).map((k) => SETS[k]) };
 }
 if (typeof module !== 'undefined') module.exports = ChacklatePieces;
