@@ -293,7 +293,7 @@ function ChacklateElements(THREE, o) {
     },
     hit(a) {
       if (a.form === 'sand') {
-        a.skin = X.dress(a.obj, 'sand', ['#d9b478', '#b48a4c']); X.flash({ x: a.x, y: a.H, z: a.z, color: '#ffe0a8', power: 7, rise: 60, hold: 80, fade: 700 });
+        a.skin = X.dress(a.obj, 'sand', ['#d9b478', '#b48a4c']); X.flash({ x: a.x - a.dx * 0.5, y: a.H + 0.9, z: a.z - a.dz * 0.5, color: '#ffe0a8', power: 9, rise: 60, hold: 80, fade: 700 });
         // the devil: a turning funnel, grains that ride it, and a low skirt of dust where it stands
         X.whirl({ x: a.x, z: a.z, h: a.H * 1.45 + 0.35, r0: 0.3, r1: 0.5 + 0.16 * a.P, flare: 1.7, sway: 0.1, spin: 1.9, a: 0.62, twist: 3.4, c0: '#ecd0a0', c1: '#b48c50', life: a.life * 1.28, fadeIn: a.life * 0.3, fadeOut: a.life * 0.4 });
         const n = X.count(9 + 4 * a.P); for (let i = 0; i < n; i++) { const g0 = rnd(0, TAU), life = rnd(0.7, 1) * a.life; X.play('mist', { up: -1, s: 0.12, s1: 0.3 + 0.06 * a.P, life, delay: rnd(0, a.life * 0.6), f0: rnd(2, 7), fps: 5, a: 0.42, tint: pick(['#dcb880', '#c9a063', '#ead0a0']), fadeIn: 0.25, fadeOut: 0.5, pull: 0.15, follow(q, k) { const r = 0.34 + 0.34 * k, g = g0 + k * 7; q.x = a.x + Math.cos(g) * r; q.z = a.z + Math.sin(g) * r; q.y = 0.1 + 0.16 * k; } }); }
@@ -325,7 +325,7 @@ function ChacklateElements(THREE, o) {
     hit(a) {
       const c = blow(a);
       if (a.form === 'sand') {
-        const inv = a.obj.matrixWorld.clone().invert(), w = V(a.dx, 0, a.dz).transformDirection(inv); a.skin = X.dress(a.obj, 'sand', ['#dcb87c', '#b98e50'], { plane: [-w.x / 0.34, 0, -w.z / 0.34, 0] }); X.flash({ x: c.x, y: a.H, z: c.z, color: '#ffe4b0', power: 8, rise: 60, hold: 60, fade: 600 });
+        const inv = a.obj.matrixWorld.clone().invert(), w = V(a.dx, 0, a.dz).transformDirection(inv); a.skin = X.dress(a.obj, 'sand', ['#dcb87c', '#b98e50'], { plane: [-w.x / 0.34, 0, -w.z / 0.34, 0] }); X.flash({ x: c.x, y: a.H + 0.8, z: c.z, color: '#ffe4b0', power: 10, rise: 60, hold: 60, fade: 600 });
         const n = X.count(13 + 6 * a.P); for (let i = 0; i < n; i++) { const o2 = rnd(-0.5, 0.5), sp = rnd(2.6, 4.4); X.play('mist', { x: a.x - a.dx * 1 - a.dz * o2, y: rnd(0.02, a.H * 0.7), z: a.z - a.dz * 1 + a.dx * o2, vx: a.dx * sp, vz: a.dz * sp, vy: rnd(0.05, 0.4), drag: 0.9, up: -1, s: 0.2, s1: 0.5 + 0.1 * a.P, life: rnd(900, 1600), delay: rnd(0, a.life * 0.8), f0: rnd(1.5, 7), fps: 7, a: 0.55, tint: pick(['#e2c28c', '#cfa566', '#f0d8ac']), fadeIn: 0.2, fadeOut: 0.6, pull: 0.3 }); }
         X.trace('powder', { x: a.x + a.dx * 0.45, z: a.z + a.dz * 0.45, r: 0.95 + 0.25 * a.P, life: a.life + 4800, c0: '#dfbf88', fadeIn: a.life * 0.7, fadeOut: 1500, a: 0.85 }); return;
       }

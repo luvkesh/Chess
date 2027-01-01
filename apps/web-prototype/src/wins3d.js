@@ -441,7 +441,7 @@ function ChacklateWins(X, h) {
   // ------------------------------------------------------------------ the blow that fells the king
   // q: { obj, x, z, H (how tall he stands), dx, dz (away from the winner), colours, form, el, key }. Gives { skin, mode(k): how far it has
   // taken hold of him }. He gets up again afterwards, so nothing of him is lost.
-  const DO = { fire: ['burn', ['#ff5a14', '#ffc46a'], 0.52], lightning: ['volt', ['#5f8cff', '#dfe9ff'], 1], petals: ['petal', null, 0.7], stone: ['stone', null, 0.9], melt: ['choc', ['#3a190b', '#ffdcb4'], 0.72], freeze: ['frost', ['#f4fbff', '#7fbdf2'], 0.9], fireworks: ['light', null, 0.8], weld: ['light', ['#ff8a30', '#ffe0a0'], 0.9], vortex: ['ink', ['#07060d', '#6a4fc0'], 0.7], burst: ['light', ['#ffcf62', '#fff0c0'], 0.9], bloom: ['light', ['#ff9a8a', '#ffe9c0'], 0.7] };
+  const DO = { fire: ['burn', ['#ff5a14', '#ffc46a'], 0.52], lightning: ['volt', ['#5f8cff', '#dfe9ff'], 1], petals: ['petal', null, 0.7], stone: ['stone', null, 0.9], melt: ['choc', ['#3a190b', '#ffdcb4'], 0.72], freeze: ['frost', ['#f4fbff', '#7fbdf2'], 0.9], fireworks: ['light', ['#ffa62e', '#fff0c0'], 0.95], weld: ['light', ['#ff8a30', '#ffe0a0'], 0.9], vortex: ['ink', ['#07060d', '#6a4fc0'], 0.7], burst: ['light', ['#ffcf62', '#fff0c0'], 0.9], bloom: ['petal', null, 0.7] };
   function smite(kind, q) {
     const a = Object.assign({ x: 0, z: 0, H: 1.7, dx: 0, dz: 1, el: {} }, q), c = cols(a, kind === 'petals' || kind === 'bloom' ? ['#ff9fb8', '#ffc4d4', '#ffe4ec', '#e86a8a'] : ['#ffcf62', '#ff5a7a', '#ffe6b0']), sand = a.form === 'sand', y = a.H * 0.55, at = { x: a.x, y, z: a.z }, e = { t: 0, lastLit: -1e9 };
     const [mode, own2, most] = sand ? ['sand', ['#d9b478', '#b48a4c'], 0.8] : DO[kind] || DO.burst, rock = [a.el.stone || '#b8ad9c', '#7d7263', '#ffe6bc'];
@@ -462,8 +462,8 @@ function ChacklateWins(X, h) {
   }
 
   // ------------------------------------------------------------------ for a calmer player: a warm light and slow sparks, nothing that flashes or flies
-  W.calm = { films: [], start(e) { X.flash({ x: e.x, y: 3.4, z: e.z, color: '#ffdf9a', power: 12, rise: 1400, hold: 1800, fade: 2600, reach: 2 }); X.trace('glow', { x: e.x, z: e.z, r: 2.2, life: 5600, c0: '#ffcf7a', grow: 1400, fadeIn: 1200, fadeOut: 2400, a: 0.5 }); },
-    run(e, t, dt) { if (t < 4200) for (let i = per(e, 'm', 26, dt); i > 0; i--) { const g = rnd(0, TAU), r = rnd(0.3, 2.4); X.spark(e.x + Math.cos(g) * r, rnd(0.1, 0.5), e.z + Math.sin(g) * r, 0, rnd(0.25, 0.6), 0, rnd(1.6, 2.6), 0.026, '#ffe6b0', { g: 0, flutter: 0.06, streak: 0, gain: 1.8 }); } } };
+  W.calm = { films: [], start(e) { const c = e.c = cols(e, GOLD); X.flash({ x: e.x, y: 3.4, z: e.z, color: '#ffdf9a', power: 16, rise: 1600, hold: 3400, fade: 3200, reach: 2.6 }); X.trace('glow', { x: e.x, z: e.z, r: 2.6, life: 8200, c0: '#ffcf7a', grow: 1600, fadeIn: 1400, fadeOut: 3000, a: 0.6 }); for (let i = 0; i < 4; i++) { const [x, z] = rim(i / 4 + 0.125, 3); X.trace('glow', { x, z, r: 3, life: 8600, c0: c[i % c.length], grow: 2400, fadeIn: 2600, fadeOut: 3000, a: 0.22, delay: 400 }); } },
+    run(e, t, dt) { if (t < 6400) for (let i = per(e, 'm', 20, dt); i > 0; i--) { const near = Math.random() < 0.4, g = rnd(0, TAU), r = near ? rnd(0.3, 1.6) : 4.4 * Math.sqrt(Math.random()); X.spark((near ? e.x : 0) + Math.cos(g) * r, rnd(0.1, 0.6), (near ? e.z : 0) + Math.sin(g) * r, 0, rnd(0.2, 0.5), 0, rnd(2, 3.2), 0.05, near ? '#ffe6b0' : pick(e.c), { g: 0, flutter: 0.06, streak: 0, gain: 2, white: 0.3 }); } } };
 
   return { storms: W, smite, rim, rimOf };
 }
