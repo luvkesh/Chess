@@ -22,6 +22,7 @@ if (!fs.existsSync(tool) || fs.statSync(tool).mtimeMs < fs.statSync(src).mtimeMs
     const seen = new Map(); scene.traverse((c) => { if (c !== scene) seen.set(c, c.visible); });
     scene.children.forEach((c) => { if (c !== M.group.parent && !c.isLight && c !== cam) c.visible = false; });
     for (const p of o.hide) if (M.parts[p]) M.parts[p].visible = false;
+    M.group.traverse((c) => { if (c.name === 'snow') c.visible = false; });      // what falls does not hang still in the picture
     const cap = U.uCap.value, on = U.uEnvOn.value, was = U.tE.value; U.uCap.value = o.cap;
     const half = T.DataUtils.fromHalfFloat, raw = new Uint16Array(big * big * 4), out = new Float32Array(F * F * 18);
     const shoot = () => {

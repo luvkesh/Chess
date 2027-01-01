@@ -28,6 +28,19 @@ class Sheet:
         t = np.ones(3, f32) if tint is None else tint(V, N) if callable(tint) else np.asarray(tint, f32)
         return dict(mat=self.picture, V=V, F=F, N=N, UV=self.lay(V, stuff, wide), tint=np.broadcast_to(np.asarray(t, f32), V.shape).copy())
 
+    def boxed(self, g, stuff, wide):
+        """the same part with its picture laid on from the side each triangle looks to: one field covers `wide` units, unfolded"""
+        V, F, N = g['V'], g['F'], g['N']
+        n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        side = np.argmax(np.abs(n), 1)
+        key, back = np.unique(np.stack([F.ravel(), np.repeat(side, 3)], 1), axis=0, return_inverse=True)
+        i, s = key[:, 0], key[:, 1]
+        a = np.array([[2, 1], [0, 2], [0, 1]])[s]
+        t = np.clip(np.take_along_axis(V[i], a, 1) / wide + .5, 0, 1)
+        k = self.names.index(stuff)
+        uv = np.stack([(k % 4 + .04 + .92 * t[:, 0]) / 4, 1 - (k // 4 + .04 + .92 * (1 - t[:, 1])) / 4], 1).astype(f32)
+        return dict(g, V=V[i], N=N[i], F=back.reshape(-1, 3).astype(F.dtype), UV=uv, tint=g['tint'][i])
+
     def solid(self, fn, lo, hi, cell, n, stuff, tint=None, wide=2.4):
         v, f, _ = S.mesh(fn, lo, hi, cell)
         v, f = P.lighter(v, f, n)
