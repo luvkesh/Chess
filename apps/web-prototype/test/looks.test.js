@@ -72,11 +72,12 @@ for (const i of catalog.items) {
   if (i.data && i.data.strike) assert.ok(FAMILIES.includes(i.data.strike), i.id + ': unknown strike');
   if (i.data && i.data.storm) assert.ok(FAMILIES.includes(i.data.storm), i.id + ': unknown storm');
 }
-// Every trail has its own style, one scene.js draws.
+// Every trail has its own style, one trails3d.js draws (and, where there is no kit, scene.js).
 const STYLES = [...scene.slice(scene.indexOf('function trailParticle')).slice(0, 4000).matchAll(/case '([a-z]+)':/g)].map((m) => m[1]).concat('dust');
 const styles = catalog.items.filter((i) => i.category === 'trail' && i.data).map((i) => i.data.style);
 for (const st of styles) assert.ok(STYLES.includes(st), 'no trail style ' + st);
 assert.strictEqual(new Set(styles).size, styles.length, 'two trails share a style');
+{ const t3 = src('trails3d.js'), ways = new Set([...t3.slice(t3.indexOf('const WAYS = {')).matchAll(/^ {4}([a-z]+)(?:: |\()/gm)].map((m) => m[1])); for (const st of styles) assert.ok(ways.has(st), 'trails3d.js has no trail ' + st); }
 for (const e of campaign.eras) {
   assert.ok(SETS.has(e.set), e.id + ' set ' + e.set);
   assert.ok(BOARDS.has(e.board), e.id + ' board ' + e.board);
@@ -94,9 +95,8 @@ for (const m of world.matchAll(/landmark: '([a-z]+)'/g)) assert.ok(painters.has(
 // Room floors are parquet (the default), marble octagons, stone flags or planks. A chequered
 // floor around the table would read as a second chessboard.
 for (const m of world.matchAll(/\bfloor: '([a-z]+)'/g)) assert.ok(['parquet', 'octagon', 'stone', 'planks'].includes(m[1]), 'unknown or chequered floor: ' + m[1]);
-// Every room has its element: a capture strike and a win storm that elements3d.js can play,
-// a strike of about 3 s and a storm of about 10 s.
-const EL = require('../src/elements3d.js'), elements = src('elements3d.js');
+// Every room has its element: a capture strike and a win storm that elements3d.js can play.
+const EL = require('../src/elements3d.js');
 for (const id of ROOMS) {
   const e = EL.ROOMS[id];
   assert.ok(e, 'room ' + id + ' has no element');
@@ -104,32 +104,55 @@ for (const id of ROOMS) {
   assert.ok(['petals', 'fire', 'lightning'].includes(e.storm), id + ': unknown win storm ' + e.storm);
 }
 for (const k of Object.keys(EL.ROOMS)) assert.ok(ROOMS.has(k), 'element for a room that does not exist: ' + k);
-for (const [name, ms] of [['STRIKES', 3000], ['STORMS', 10000]]) {
-  const body = elements.slice(elements.indexOf('const ' + name + ' = {'));
-  const durs = [...body.slice(0, body.indexOf('\n  };')).matchAll(/^ {4}([a-z]+): \{ dur: (\d+)/gm), ...elements.matchAll(new RegExp('^  ' + name + '\\.([a-z]+) = \\{ dur: (\\d+)', 'gm'))];
-  assert.deepStrictEqual(durs.map((m) => m[1]).sort(), FAMILIES.slice().sort(), name + ' has one effect per family');
-  for (const m of durs) assert.strictEqual(+m[2], ms, name + ' ' + m[1] + ' lasts ' + m[2] + ' ms');
+// Every look an effect asks for with `form` is one the effects know, and everything they are made of is built in.
+const FORMS = { strike: { sand: ['burst', 'vortex'], star: ['fireworks'], lotus: ['bloom'] }, storm: { sand: ['burst', 'vortex'], lotus: ['bloom'], diwali: ['fireworks'], harvest: ['fireworks'], nile: ['fireworks'] } };
+for (const i of catalog.items) if (i.data && i.data.form) { const as = i.data.strike ? 'strike' : 'storm'; assert.ok((FORMS[as][i.data.form] || []).includes(i.data[as]), i.id + ': no ' + i.data[as] + ' in the form ' + i.data.form); }
+const build = fs.readFileSync(path.join(__dirname, '../build.py'), 'utf8');
+for (const f of ['break3d', 'fx3d', 'wins3d', 'trails3d', 'elements3d']) assert.ok(build.includes(f + '.js'), 'build.py leaves out ' + f + '.js');
+for (const f of new Set(['fx3d', 'wins3d', 'trails3d', 'elements3d'].flatMap((n) => [...src(n + '.js').matchAll(/films: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]))))) assert.ok(fs.existsSync(path.join(MESHES, 'fx-' + f + '.webp')), 'no film called ' + f);
+// Every capture, win and trail has its filmed picture for the cards (tools/fx/cards.js, cards.py), and no picture is left over.
+for (const family of ['capture', 'victory', 'trail']) {
+  const b = require('fs').readFileSync(require('path').join(__dirname, '../meshes/fxcards-' + family + '.bin')), h = b.readUInt32LE(0), list = JSON.parse(b.toString('utf8', 4, 4 + h));
+  assert.deepStrictEqual(Object.keys(list).sort(), catalog.items.filter((i) => i.category === family && i.data && i.data.colors && i.data.colors.length).map((i) => i.id).sort(), 'the pictures of every ' + family);
+  for (const [id, [at, n]] of Object.entries(list)) { const p = b.subarray(4 + h + at, 4 + h + at + n); assert.ok(p.length === n && p.toString('latin1', 0, 4) === 'RIFF' && p.toString('latin1', 8, 12) === 'WEBP', id + ' is a picture'); }
 }
-// Every family's strike, storm and touch on a piece ends on its own, and a tap (calm) clears a
-// storm within about half a second, puddles and cracks included (run headless on three.js).
+// Every capture, win, blow on the king, trail and small cheer ends on its own, and a tap (calm) clears a win within
+// about half a second, puddles and cracks included: in every family, every form and the look for a calmer player (run
+// headless on three.js; the films of fire and smoke do not load here, as on a slow line).
 {
-  const g = global, keep = { window: g.window, document: g.document };
+  const g = global, keep = { window: g.window, document: g.document, fetch: g.fetch };
   const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : /^create(Linear|Radial)Gradient$|^createPattern$/.test(k) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
-  g.window = g; g.document = { createElement: () => ({ getContext: () => ctx2d, style: {} }), createElementNS: () => ({ style: {}, getContext: () => ctx2d }) };
+  g.window = g; g.document = { createElement: () => ({ getContext: () => ctx2d, style: {} }), createElementNS: () => ({ style: {}, getContext: () => ctx2d }) }; g.fetch = () => Promise.reject(new Error('no films here'));
   require('vm').runInThisContext(require('fs').readFileSync(require('path').join(__dirname, '../vendor/three.bundle.js'), 'utf8'));
-  let now = 1000;
+  let now = 1000, quiet = false;
   const realNow = performance.now; performance.now = () => now;
-  const E = EL(THREE, { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), level: () => 2, rich: () => true, wake() {}, floorY: () => 0 });
-  const run = (max) => { let t = 0; for (; t < max; t += 33) { now += 33; if (!E.step(now, 0.033)) break; E.draw(600, 1); } return t; };
-  for (const fam of FAMILIES) {
-    E.clear(); E.strike(fam, 1, -2, { power: 1.5 });
-    assert(run(20000) <= EL.STRIKE_MS + 2500, fam + ' strike ends');
-    E.fate(fam, 'aura', 0, 0.5, 0, 0.1); E.fate(fam, 'hold', 0, 0.5, 0, 0.5, 0.1); E.fate(fam, 'end', 0, 0.5, 0, 1.6); E.fate(fam, 'tray', 0, 0.5, 0);
-    assert(run(20000) < 8000, fam + ' touch on a piece ends');
-    E.storm(fam, 0, 0, {}); run(2000);
-    assert(E.calm() && !E.storming(), fam + ' storm calms');
-    assert(run(20000) < 1200, fam + ' storm is gone soon after a tap');
+  const scene3 = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1.5); camera.position.set(0, 9, 12);
+  const E = EL(THREE, { scene: scene3, camera, renderer: { domElement: { height: 800 }, initTexture() {} }, reflect: 3, level: () => 2, rich: () => true, calm: () => quiet, wake() {}, floorY: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) < 4.03 ? 0 : -0.46) });
+  const tick = (ms) => { now += ms; E.step(now); }, settle = (max) => { let t = 0; for (; t < max && E.active(); t += 33) tick(33); return t; };
+  const piece = () => { const o = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.33, 1.2, 12, 6), new THREE.MeshStandardMaterial()); m.position.y = 0.6; o.add(m); scene3.add(o); return o; };
+  const looks = (as) => FAMILIES.map((f) => [f, '']).concat(Object.entries(FORMS[as]).flatMap(([form, in_]) => in_.map((f) => [f, form])), [['calm', '']]);
+  const men = [{ x: 1.5, z: 2.5, h: 0.8, own: true }, { x: -1.5, z: -2.5, h: 1, own: false }];
+  for (const [fam, form] of looks('strike')) {
+    const obj = piece(), what = fam + (form && ' (' + form + ')') + ' capture', a = E.take(fam, { obj, key: null, m: { x: 2, y: 0.3, z: -2 }, x: 0, z: -2, dx: -1, dz: 0, P: 1.5, L: 1, life: 1100, el: {}, form, posts: [] });
+    assert.ok(a, what + ' plays'); for (let t = 400; t > 0; t -= 33) { a.run(t); tick(33); }
+    a.hit(); for (let t = 0; t <= 1100; t += 33) { a.step(Math.min(1, t / 1100)); tick(33); }
+    a.end(); a.walk(0, -2); a.arrive(0.5); tick(33); a.arrive(1); a.drop();
+    const t = settle(20000); assert.ok(t < 9000, what + ' ends by itself (after ' + t + ' ms)'); scene3.remove(obj);
   }
+  for (const [fam, form] of looks('storm')) {
+    const what = fam + (form && ' (' + form + ')') + ' win', opt = { form, el: {}, kx: -1.5, kz: -3.5, men };
+    const obj = piece(), blow = E.smite(fam, { obj, x: -1.5, z: -3.5, H: 1.6, dx: -1, dz: 0, form, el: {} }); for (let t = 0; t < 600; t += 33) { if (blow && blow.skin) blow.skin.set(t / 600, 0); tick(33); } if (blow && blow.skin) blow.skin.off(); scene3.remove(obj);
+    E.storm(fam, 1.5, 3.5, opt); let t = 0; for (; t < 20000 && E.storming(); t += 33) tick(33);
+    assert.ok(Math.abs(t - EL.STORM_MS) < 100, what + ' lasts ' + t + ' ms'); t = settle(20000); assert.ok(t < 3000, what + ' clears away by itself (after ' + t + ' ms)');
+    E.storm(fam, 1.5, 3.5, opt); for (let i = 0; i < 90; i++) tick(33);
+    assert.ok(E.calm() && !E.storming(), what + ' calms'); t = settle(20000); assert.ok(t < 1200, what + ' is gone soon after a tap (after ' + t + ' ms)');
+  }
+  for (const it of catalog.items.filter((i) => i.category === 'trail' && i.data)) for (quiet of [false, true]) {
+    const a = E.trail(it.data.style, it.data.colors, 1); assert.ok(a, it.id + ' plays'); for (let k = 0; k <= 1; k += 0.06) { a.at(4 * k - 2, 0.2, 3 * k - 2); tick(33); } a.land();
+    assert.ok(E.active(), it.id + ' leaves something behind'); const t = settle(20000); assert.ok(t < 8000, it.id + ' ends by itself (after ' + t + ' ms)');
+  }
+  for (const kind of ['confetti', 'petals', 'fireworks', 'sparks']) for (quiet of [false, true]) { E.cheer(0, 1.2, 0, { kind, colors: ['#ffcf5a', '#ff6a8a'] }); assert.ok(E.active()); const t = settle(20000); assert.ok(t < 5000, 'the small cheer (' + kind + ') ends by itself (after ' + t + ' ms)'); }
+  E.clear(); assert.ok(!E.active(), 'nothing is left');
   performance.now = realNow; delete g.THREE; Object.assign(g, keep);
 }
 console.log('looks ok:', n, 'catalog looks,', SETS.size, 'sets,', BOARDS.size, 'boards,', ROOMS.size, 'rooms,', finished, 'of them finished');

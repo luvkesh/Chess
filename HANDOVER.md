@@ -47,6 +47,7 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 | Unity native clients | `apps/unity` (starter only: C# rules + online client, never opened in the editor) |
 | 3D set pipeline | `apps/web-prototype/tools/model` (Blender `bl.py`, TRELLIS and TripoSG runners, packer) |
 | Finished rooms | `apps/web-prototype/tools/room` (its README is the guide), packs `meshes/room-<id>.bin`, loader `src/rooms3d.js` |
+| Captures, wins, trails | `apps/web-prototype/src/fx3d.js` (the kit), `elements3d.js`, `wins3d.js`, `trails3d.js`, `break3d.js`; tools and guide in `apps/web-prototype/tools/fx` |
 | Mesh packs | `apps/web-prototype/meshes/<pack>.bin` (older ones `.txt`) |
 | Voice recording | `tools/voice`, `apps/website/tools/record-guide.py` (Kokoro-82M, offline) |
 
@@ -209,6 +210,12 @@ These were each said, often several times. Treat them as requirements.
   follows the set's and board's material.
 - Capture and winning effects are dramatic and distinct per pack; fire and lightning are the
   benchmark. No dimming overlay on effect previews.
+- A move and its capture are ONE continuous sequence, sized to the piece taken: it takes the hit on its
+  own square and breaks, burns or melts before the winner steps there. A win is the same idea at room
+  size. Flashes at most twice a second; a calm look for players who ask for less motion. Trails are
+  subtle, but never hard to see. How they are made and checked: `apps/web-prototype/tools/fx/README.md`.
+- Three cameras in a game: Player, Room view (low, across the board) and Top. In the Room view golden
+  pearls mark the squares the piece in hand may go to.
 - In-room billboard ads are crisp, undistorted and well designed.
 
 **Audience, money and data**

@@ -668,11 +668,12 @@
   // ------------------------------------------------------------------ the 3D table
   const canvas = $('board');
   let view = null;
-  const ctlHooks = { onSquare() {}, canDrag() { return false; }, onDrop() { return false; } };
+  const ctlHooks = { onSquare() {}, canDrag() { return false; }, canMove() { return false; }, onDrop() { return false; } };
   try {
     view = ChacklateScene(canvas, {
       onSquare: (sq, how) => ctlHooks.onSquare(sq, how),
       canDrag: (sq) => ctlHooks.canDrag(sq),
+      canMove: (sq) => ctlHooks.canMove(sq),
       onDrop: (f, t) => ctlHooks.onDrop(f, t),
       onContextLost() { $('nogl').hidden = false; },
       onContextRestored() { $('nogl').hidden = true; },
@@ -705,12 +706,12 @@
   function nullView() {
     const noop = () => {};
     let sets = null;
-    return { setBoard: noop, setHighlights: noop, setArrows: noop, setTheme: noop, setRoom: noop, setFx: noop, setCaptureEffects: noop, setElements: noop, playElement: noop, storming: () => false, calm: noop, setQuality: noop, setAnimations: noop,
+    return { setBoard: noop, setHighlights: noop, setArrows: noop, setTheme: noop, setRoom: noop, setFx: noop, fxReady: () => Promise.resolve(), setCaptureEffects: noop, setElements: noop, playElement: noop, storming: () => false, calm: noop, setQuality: noop, setAnimations: noop,
       zoomBy: noop, zoom: () => null, setAttract: noop, setInsets: noop, setView: noop, setPaused: noop, intro(done) { if (done) done(); return 0; }, skipIntro: noop, celebrate: noop, setClock: noop, showcase: noop, setFullDetail: noop, setFocus: noop, setAlt: noop, stage: () => null, cancelDrag: noop, requestRender: noop, resize: noop,
       animateMove(info, done) { done(); }, snapshot: () => Promise.resolve(null), boards: () => ({}), rooms: () => ({}),
       sets() { if (!sets) { try { sets = ChacklatePieces(window.THREE, ChacklateKit(window.THREE)).list(); } catch (e) { sets = []; } } return sets; } };
   }
-  function setHooks(h) { ctlHooks.onSquare = h.onSquare || (() => {}); ctlHooks.canDrag = h.canDrag || (() => false); ctlHooks.onDrop = h.onDrop || (() => false); }
+  function setHooks(h) { ctlHooks.onSquare = h.onSquare || (() => {}); ctlHooks.canDrag = h.canDrag || (() => false); ctlHooks.canMove = h.canMove || ctlHooks.canDrag; ctlHooks.onDrop = h.onDrop || (() => false); }
   const setInfo = (id) => view.sets().find((s) => s.id === id) || null;
 
   function piecesOf(pos) {
@@ -1674,6 +1675,11 @@
     return '<div class="avatar ' + (cls || '') + (ring && !img ? ' ringed" style="--ring:' + f.data.ring : '') + (img ? ' framed' : '') + '"><img src="' + medal(a.data.art, a.data.from, a.data.to, { ring: !ring }) + '" alt="">' + bezel + '</div>';
   }
 
+  // The three seats at a game, one after the other: the player's, the Room view (low across the board, the place
+  // standing above it) and from the top. The button names the one that comes next.
+  const VIEWS = ['player', 'room', 'top'], VIEW_WORD = { player: 'play.btn.playerView', room: 'play.btn.roomView', top: 'play.btn.topView' };
+  const nextView = () => VIEWS[(VIEWS.indexOf(state.settings.view) + 1) % VIEWS.length];
+
   // A calm table behind the menus: the start position, slowly circling.
   function idleBoard() {
     const pos = new E.Pos(); pos.load(E.START_FEN);
@@ -1705,7 +1711,23 @@
   // A capture effect is shown on each level of capture in turn (a pawn, then a knight, then the
   // queen), so its 1, 2 and 4 second scenes can all be seen; a trail on the queen, a rook and a
   // pawn, its three strengths. The next round starts a second after the last one ends.
-  const fxArt = (it) => ART.fxUri(it.category === 'trail' ? (it.data ? 'trail:' + (it.data.style || 'dust') : 'none') : (it.data.art || it.data.kind), it.data ? it.data.colors : []);
+  // The picture of a capture, a win or a trail on its card: the effect itself at its best moment, filmed in the game
+  // (tools/fx/cards.js). One pack for each of the three, asked for when the first of its cards is drawn; the drawing
+  // stands there until it arrives, and where it cannot be had.
+  const fxPics = {}, fxPacks = {};
+  const fxDrawn = (it) => ART.fxUri(it.category === 'trail' ? (it.data ? 'trail:' + (it.data.style || 'dust') : 'none') : (it.data.art || it.data.kind), it.data ? it.data.colors : []);
+  function fxPack(family) {
+    return fxPacks[family] || (fxPacks[family] = window.fetch(ChackmateRouter.asset(window, 'meshes/fxcards-' + family + '.wasm')).then((r) => (r.ok && !/html/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => {
+      const n = new DataView(b).getUint32(0, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+      for (const id of Object.keys(list)) fxPics[id] = URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + list[id][0], list[id][1])], { type: 'image/webp' }));
+      for (const el of document.querySelectorAll('img[data-fx]')) if (fxPics[el.dataset.fx]) { el.src = fxPics[el.dataset.fx]; el.classList.add('film'); }
+    }).catch(() => { setTimeout(() => { fxPacks[family] = null; }, 20000); }));
+  }
+  const fxImg = (it, cls) => {
+    const pic = fxPics[it.id], none = !it.data || !it.data.colors || !it.data.colors.length;
+    if (!pic && !none) fxPack(it.category);
+    return '<img class="' + cls + (pic ? ' film' : '') + '" src="' + (pic || fxDrawn(it)) + '"' + (none ? '' : ' data-fx="' + it.id + '"') + ' alt="">';
+  };
   function peekDemo(it) {
     const capture = it.category === 'capture';
     const rounds = capture ? [['e4', 'd5', 1, -1], ['f3', 'e5', 2, -2], ['h2', 'e5', 3, -5]] : [['d1', 'h5', 5], ['a1', 'a6', 4], ['e2', 'e4', 1]];
@@ -1714,15 +1736,16 @@
     const play = () => {
       if (!live()) return;
       const [from, to, piece, prey] = rounds[n++ % rounds.length];
-      const start = [[sqIndex('e1'), 6], [sqIndex('e8'), -6], [sqIndex(from), piece]];
+      const start = [[sqIndex('e1'), 6], [sqIndex('e8'), -6], [sqIndex(from), piece]], set = performance.now();
       if (prey) start.push([sqIndex(to), prey]);
       view.setBoard(start, null);
-      peeking.timers.push(setTimeout(() => {
+      // (the first time, the effect is made ready first, so that it runs smoothly)
+      (capture ? view.fxReady(n > 1 ? 1 : 2500) : Promise.resolve()).then(() => live() && peeking.timers.push(setTimeout(() => {
         if (!live()) return;
         view.animateMove({ from: sqIndex(from), to: sqIndex(to), capturedSq: prey ? sqIndex(to) : -1, mover: piece },
           () => { if (!live()) return; peeking.timers.push(setTimeout(play, 1000)); },
           { skipHint: false, elements: !!(it.category === 'capture' && it.data && it.data.strike) });
-      }, 450));
+      }, Math.max(0, 450 - (performance.now() - set)))));
     };
     play();
     peeking.demo = true;
@@ -1737,7 +1760,8 @@
       const sq = sqIndex;
       view.setHighlights({});
       view.setBoard([[sq('g6'), 6], [sq('a2'), 5], [sq('f2'), 1], [sq('g2'), 1], [sq('h8'), -6], [sq('b7'), -1], [sq('c7'), -1], [sq('d5'), -2]], null);
-      peeking.timers.push(setTimeout(() => {
+      const set = performance.now();
+      (storm ? view.fxReady(2500) : Promise.resolve()).then(() => live() && peeking.timers.push(setTimeout(() => {
         if (!live()) return;
         view.animateMove({ from: sq('a2'), to: sq('a8'), capturedSq: -1, mover: 5 }, () => {
           if (!live()) return;
@@ -1745,7 +1769,7 @@
           peeking.timers.push(setTimeout(() => { if (live()) view.celebrate('win', sq('h8'), null, sq('g6'), { storm }); }, 450));
           peeking.timers.push(setTimeout(play, storm ? 14000 : 6000));
         }, { skipHint: false });
-      }, 500));
+      }, Math.max(0, 500 - (performance.now() - set)))));
     };
     play();
     peeking.demo = true;
@@ -3572,7 +3596,7 @@
     }
     if (it.category === 'avatar') return '<img class="port" src="' + medal(d.art, d.from, d.to) + '" alt="">';
     if (it.category === 'frame') return avatarHtml(big ? 'xl' : 'lg', PG.equipped(state.progress, 'avatar').id, it.id);
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="cover fx" src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return fxImg(it, 'cover fx');
     if (it.category === 'clock') return '<img class="cover" src="' + ART.clockUri(d) + '" alt="">';
     return '<img class="cover" src="' + soundArt(d.pack) + '" alt="">';
   }
@@ -3996,7 +4020,7 @@
     if (it.category === 'pieces' || it.category === 'board' || it.category === 'room') return itemArt(it);
     if (it.category === 'frame') return ART.frameUri(it.id) ? '<img src="' + ART.frameUri(it.id) + '" alt="">' : '<span class="ringdot" style="background:' + d.ring + '"></span>';
     if (it.category === 'clock') return '<img src="' + ART.clockUri(d) + '" alt="">';
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="fx" src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return fxImg(it, 'fx');
     return icon(CAT_ICON[it.category] || 'star');
   }
   SCREENS.season = function () {
@@ -4773,7 +4797,7 @@
       (G.kind === 'ai' ? '<button class="btn coach-btn" id="g-coach" aria-haspopup="menu" aria-label="' + t('play.btn.coachLabel', { coach: COACH.name }) + '"><img class="portrait" src="' + face(COACH) + '" alt=""><span class="btn-lbl">' + t('play.btn.coach') + '</span></button>' : '') +
       '<span class="sep"></span>' +
       '<button class="btn" id="g-flip">' + icon('flip') + '<span class="btn-lbl">' + t('play.btn.flip') + '</span></button>' +
-      '<button class="btn" id="g-view">' + icon('cam') + '<span class="btn-lbl" id="g-view-lbl">' + t('play.btn.topView') + '</span></button>' +
+      '<button class="btn" id="g-view">' + icon('cam') + '<span class="btn-lbl" id="g-view-lbl">' + t(VIEW_WORD[nextView()]) + '</span></button>' +
       '<span class="sep"></span>' +
       (online ? '<button class="btn" id="g-emote" aria-haspopup="true">' + icon('smile') + '<span class="btn-lbl">' + t('play.btn.react') + '</span></button>' : '') +
       (local || dojo ? '' : '<button class="btn" id="g-draw">' + icon('draw') + '<span class="btn-lbl">' + t('play.btn.draw') + '</span></button>') +
@@ -4808,7 +4832,7 @@
     if ($('g-hint')) $('g-hint').onclick = hint;
     if ($('g-coach')) $('g-coach').onclick = () => { AU.unlock(); coachMenu(); };
     $('g-flip').onclick = () => { AU.play('tap'); G.viewSide = G.viewSide === 'white' ? 'black' : 'white'; view.setView(G.viewSide, state.settings.view); renderCards(); renderHud(); };
-    $('g-view').onclick = () => { AU.play('tap'); state.settings.view = state.settings.view === 'top' ? 'player' : 'top'; view.setView(G.viewSide, state.settings.view); save(); renderHud(); };
+    $('g-view').onclick = () => { AU.play('tap'); state.settings.view = nextView(); view.setView(G.viewSide, state.settings.view); save(); renderHud(); };
     if ($('g-draw')) $('g-draw').onclick = offerDraw;
     if ($('g-emote')) $('g-emote').onclick = emotePicker;
     $('g-resign').onclick = resign;
@@ -4828,6 +4852,7 @@
     setHooks({
       onSquare: onSquare,
       canDrag: (sq) => humanTurn() && E.pieceAt(G.g.pos, sq) && Math.sign(E.pieceAt(G.g.pos, sq)) === G.g.pos.side,
+      canMove: (sq) => humanTurn() && G.g.targets(sq).length > 0,
       onDrop: (from, to) => {
         if (!humanTurn() || !G.g.targets(from).includes(to)) { if (from !== to) AU.play('illegal'); return false; }
         attempt(from, to, true);
@@ -6122,7 +6147,7 @@
     $('g-review').hidden = !done || g.moves.length < 4;
     $('g-new').hidden = !done || G.kind === 'online' || !!G.setup.journey || !!G.setup.dojo;
     $('g-explore').hidden = !done || !view.explore;
-    $('g-view-lbl').textContent = t(state.settings.view === 'top' ? 'play.btn.3dView' : 'play.btn.topView');
+    $('g-view-lbl').textContent = t(VIEW_WORD[nextView()]);
     $('move-input').disabled = !humanTurn();
     renderMoves();
     renderClocks();
@@ -6677,6 +6702,7 @@
       setHooks({
         onSquare: (sq) => exSquare(sq),
         canDrag: (sq) => { const p = exPos(); return !R.ex.busy && E.pieceAt(p, sq) && Math.sign(E.pieceAt(p, sq)) === p.side; },
+        canMove: (sq) => !R.ex.busy && new E.Game(exPos().fen()).targets(sq).length > 0,
         onDrop: (from, to) => exTry(from, to),
       });
       if (first && first[0]) exPlay(first[0]); else showExplore();

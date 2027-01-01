@@ -194,7 +194,7 @@ function ChacklateRooms(THREE, renderer, o) {
     }`;
   // what every surface of the room is drawn with
   const FRAG = `uniform sampler2D tC, tN, tR, tL, tD; uniform samplerCube tE;
-    uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uReach, uShine, uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater;
+    uniform vec3 uBMin, uBMax, uProbe, uSheen, uGlow; uniform float uReach, uShine, uMetal, uRough, uNk, uGloss, uHl, uCoat, uThin, uOpen, uLk, uEk, uLods, uFlick, uTime, uEnvOn, uHaze, uWater; uniform vec4 uFlash; uniform vec3 uFlashC;
     varying vec2 vUv; varying vec3 vN, vW; centroid varying vec4 vT;
     #ifdef LMAP
       varying vec2 vL;
@@ -324,6 +324,11 @@ function ChacklateRooms(THREE, renderer, o) {
       // the bright point most of the light comes from, kept as a highlight
       vec3 h = normalize(V + d); float r2 = max(r, 0.18); r2 *= r2; r2 *= r2; float nh = max(dot(n, h), 0.0), q = nh * nh * (r2 - 1.0) + 1.0;
       col += E * a * min(r2 / (3.1416 * q * q), 24.0) * 0.12 * uHl * kS * max(dot(n, d), 0.0);
+      // a flash on the table (lightning, a ball of fire) lights the room for as long as it lasts
+      if (uFlashC.x + uFlashC.y + uFlashC.z > 0.0) {
+        vec3 fl = uFlash.xyz - vW; float fq = dot(fl, fl); fl *= inversesqrt(fq + 0.01); float fx = 2.0 / max(r2, 0.006), fh = pow(max(dot(n, normalize(V + fl)), 0.0), fx) * (fx + 2.0) * 0.04;
+        col += uFlashC / (1.0 + uFlash.w * fq) * (c * (1.0 - m) * (0.25 + 0.75 * max(dot(n, fl), 0.0)) * shade * 0.31831 + kS * min(fh, 6.0) * smoothstep(0.08, 0.3, r) * max(dot(n, fl), 0.0));   // a mirror shows a flash as itself, not as a haze of light
+      }
       #ifdef SHEEN
         col += uSheen * pow(1.0 - nv, 2.5) * E * 0.31831;
       #endif
@@ -461,9 +466,9 @@ function ChacklateRooms(THREE, renderer, o) {
       #endif
       gl_FragColor = vec4(uLight * mix(face, glow, smoothstep(0.985, 1.015, r)), smoothstep(1.015, 0.985, r) * lit);${END}
     }`;
-  const STARS_V = `attribute vec4 at; uniform float uTime, uDot; uniform vec3 uMoon; varying vec3 vC; ${FAR}
+  const STARS_V = `attribute vec4 at; uniform float uTime, uDot, uCheer; uniform vec3 uMoon; varying vec3 vC; ${FAR}
     void main() {
-      float m = at.w, b = 0.10 + 1.5 * pow(fract(m * 7.31), 7.0), veil = dot(skyAt(at.xyz), vec3(0.3, 0.5, 0.2));
+      float m = at.w, b = (0.10 + 1.5 * pow(fract(m * 7.31), 7.0)) * (1.0 + 1.3 * uCheer), veil = dot(skyAt(at.xyz), vec3(0.3, 0.5, 0.2));
       vC = mix(vec3(0.72, 0.84, 1.15), vec3(1.15, 0.92, 0.70), fract(m * 37.7)) * b * (0.80 + 0.20 * sin(uTime * (1.2 + 2.2 * fract(m * 91.7)) + m * 400.0)) * (1.0 - smoothstep(0.05, 0.17, veil)) * smoothstep(0.03, 0.30, at.y) * smoothstep(0.995, 0.93, dot(at.xyz, uMoon));
       vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * at.xyz, 1.0); gl_Position = vec4(p.xy, p.w * 0.999998, p.w); gl_PointSize = uDot * (1.5 + 1.5 * smoothstep(0.2, 1.2, b));
     }`;
@@ -614,7 +619,7 @@ function ChacklateRooms(THREE, renderer, o) {
         float a = uTime * (0.9 + 1.7 * at.w) + at.w * 91.0, b = uTime * (0.6 + 1.3 * at.x) + at.y * 77.0; vec3 r = normalize(vec3(cos(a) * cos(b), 0.75 * sin(b), sin(a) * cos(b))), n = normalize(vec3(sin(b) * 0.6, cos(a) + 0.35, cos(b))), f = normalize(cross(r, n));
         vec3 w = uLo + q * uSpan; float far = distance(w, cameraPosition); w += (r * position.x + f * position.y) * uSize * (0.75 + 0.5 * at.w) * max(1.0, far / 34.0); vS = 0.55 + 0.45 * abs(n.y); vK = smoothstep(0.0, 0.03, min(e.x, min(e.y, e.z))) * smoothstep(3.0, 7.0, far); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       #else
-        vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;
+        vec4 c = viewMatrix * vec4(uLo + q * uSpan, 1.0); vK *= smoothstep(8.0, 16.0, -c.z); c.xy += position.xy * uSize * (0.6 + 0.8 * at.w) * max(1.0, -c.z / 60.0); gl_Position = projectionMatrix * c;      // none so near that it lies on the board as a white dot
       #endif
     }`;
   const SNOW_F = `uniform vec3 uLight; varying vec2 u; varying float vK, vS;
@@ -639,17 +644,17 @@ function ChacklateRooms(THREE, renderer, o) {
     #else
       void main() { u = position.xy * 2.0; s = at.w; vec4 c = viewMatrix * vec4(at.xyz, 1.0); c.xy += position.xy * uSize * big; gl_Position = projectionMatrix * c; }
     #endif`;
-  const FLAME_F = `uniform float uTime, uCap; varying vec2 u; varying float s;
+  const FLAME_F = `uniform float uTime, uCap, uCheer; varying vec2 u; varying float s;
     #ifdef MIRRORED
       varying vec3 vQ; uniform vec4 uPool;
     #endif
     void main() {
       vec2 p = u * vec2(0.75, 0.95); float y = p.y + 0.14, x = p.x + (sin(uTime * 9.0 + s * 40.0) * 0.012 + sin(uTime * 2.3 + s * 17.0) * 0.010) * smoothstep(0.0, 0.4, y);
-      float h = clamp(y / (0.43 + 0.02 * sin(uTime * 6.1 + s * 23.0)), 0.0, 1.0), wide = 0.075 * sqrt(max(0.0, 1.0 - h)) * (0.55 + 1.92 * h * (1.0 - h)) * step(0.0, y);
+      float h = clamp(y / ((0.43 + 0.02 * sin(uTime * 6.1 + s * 23.0)) * (1.0 + 0.5 * uCheer)), 0.0, 1.0), wide = 0.075 * sqrt(max(0.0, 1.0 - h)) * (0.55 + 1.92 * h * (1.0 - h)) * step(0.0, y);
       float e = (1.0 - smoothstep(wide * 0.35, wide + 0.008, abs(x))) * smoothstep(0.97, 0.72, h) * smoothstep(-0.012, 0.004, y);
       vec3 c = mix(vec3(1.0, 0.30, 0.04), vec3(1.0, 0.66, 0.26), smoothstep(0.0, 1.0, e)) * e * mix(0.25, 1.7, smoothstep(0.02, 0.24, h));
       float g = (exp(-dot(p, p) * 9.0) * 0.030 + exp(-dot(p, p) * 60.0) * 0.12) * smoothstep(1.0, 0.4, length(u));
-      c = (c + vec3(1.0, 0.45, 0.14) * g) * uCap;
+      c = (c + vec3(1.0, 0.45, 0.14) * g * (1.0 + uCheer)) * uCap * (1.0 + 0.35 * uCheer);
       #ifdef MIRRORED
         c *= step(uPool.x, vQ.x) * step(vQ.x, uPool.y) * step(uPool.z, vQ.z) * step(vQ.z, uPool.w) * (0.45 + 0.25 * sin(vQ.z * 3.0 + uTime * 2.0 + vQ.x * 2.0));
       #endif
@@ -657,15 +662,15 @@ function ChacklateRooms(THREE, renderer, o) {
     }`;
   // a wood fire: curtains of flame one behind another
   const FIRE_V = 'attribute float seed; varying vec2 u; varying float s; void main() { u = uv; s = seed; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-  const FIRE_F = `uniform float uTime, uCap; varying vec2 u; varying float s; ${NOISE}
+  const FIRE_F = `uniform float uTime, uCap, uCheer; varying vec2 u; varying float s; ${NOISE}
     float fb(vec2 p) { return ns(p) * 0.5 + ns(p * 2.03 + 7.1) * 0.27 + ns(p * 4.1 + 3.3) * 0.15 + ns(p * 8.3) * 0.08; }
     void main() {
       float t = uTime * 1.15, x = (u.x - 0.5) * 2.0, y = u.y;
       vec2 w = vec2(fb(vec2(x * 1.4 + s * 17.0, y * 1.7 - t)), fb(vec2(x * 1.4 + s * 23.0 + 5.2, y * 1.7 - t + 3.7))) - 0.5; x += w.x * (0.22 + 1.1 * y); y += w.y * 0.25 * y;
-      float tall = 0.34 + 0.80 * ns(vec2(x * 3.4 + s * 31.0, t * 0.6)), n = fb(vec2(x * 3.8 + s * 9.0, y * 2.5 - t * 1.6)), e = (1.0 - x * x * 1.25) * tall - y + (n - 0.5) * 0.62;
+      float tall = (0.34 + 0.80 * ns(vec2(x * 3.4 + s * 31.0, t * 0.6))) * (1.0 + 0.55 * uCheer), n = fb(vec2(x * 3.8 + s * 9.0, y * 2.5 - t * 1.6)), e = (1.0 - x * x * 1.25) * tall - y + (n - 0.5) * 0.62;
       float f = smoothstep(0.0, 0.26, e) * smoothstep(0.0, 0.06, u.y) * smoothstep(1.0, 0.80, abs(u.x - 0.5) * 2.0) * smoothstep(1.0, 0.86, u.y), core = smoothstep(0.16, 0.62, e) * (1.0 - 0.55 * u.y);
       vec3 c = mix(vec3(0.80, 0.085, 0.004), vec3(1.25, 0.36, 0.035), smoothstep(0.05, 0.8, f)); c = mix(c, vec3(1.45, 0.80, 0.28), core);
-      gl_FragColor = vec4(c * f * uCap, f * 0.42);${END}
+      gl_FragColor = vec4(c * f * uCap * (1.0 + 0.4 * uCheer), f * 0.42);${END}
     }`;
 
   // steam over a hot cup, smoke over a fire: one card that turns to the eye about its own upright; it thins out before an eye that stands in it
@@ -692,6 +697,7 @@ function ChacklateRooms(THREE, renderer, o) {
     const U = {
       tL: { value: tex.light || null }, tD: { value: tex.lightdir || null }, tE: { value: tex.env || null }, uLk: { value: H.light.k }, uEk: { value: H.env ? H.env.k : 1 }, uLods: { value: H.env ? H.pics.env.sizes - 1 : 0 },
       uBMin: { value: V3(L.box[0]) }, uBMax: { value: V3(L.box[1]) }, uProbe: { value: V3(L.probe) }, uFlick: { value: 1 }, uTime: { value: 3.2 }, uCap: { value: 1 }, uEnvOn: { value: tex.env ? 1 : 0 }, uHaze: { value: L.haze || 0 },
+      uFlash: { value: new THREE.Vector4(0, 0, 0, 1) }, uFlashC: { value: new THREE.Vector3() }, uCheer: { value: 0 },
       uTop: { value: L.tableY }, uOn: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
     };
     const sidesOf = [], underOf = [], ball = new THREE.Sphere(), spot = new THREE.Vector3(), sight = new THREE.Frustum(), across = new THREE.Matrix4(), TABLE = 9;   // half the table, and a little
@@ -714,7 +720,7 @@ function ChacklateRooms(THREE, renderer, o) {
         const ge = new THREE.BufferGeometry(), at = []; let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
         for (let i = 0; i < F.stars; i++) { const y = 0.03 + 0.97 * r(), q = r() * Math.PI * 2, c = Math.sqrt(1 - y * y); at.push(Math.sin(q) * c, y, -Math.cos(q) * c, r()); }
         ge.setAttribute('at', new THREE.BufferAttribute(new Float32Array(at), 4)); ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(F.stars * 3), 3));
-        const mt = new THREE.ShaderMaterial({ uniforms: Object.assign({}, u, { uMoon: moon, uDot: { value: Math.min(2, window.devicePixelRatio || 1) } }), defines: D, vertexShader: STARS_V, fragmentShader: STARS_F, depthWrite: false, transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }), me = new THREE.Points(ge, mt);
+        const mt = new THREE.ShaderMaterial({ uniforms: Object.assign({}, u, { uMoon: moon, uCheer: U.uCheer, uDot: { value: Math.min(2, window.devicePixelRatio || 1) } }), defines: D, vertexShader: STARS_V, fragmentShader: STARS_F, depthWrite: false, transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }), me = new THREE.Points(ge, mt);
         me.frustumCulled = false; add(me, '', 3.04); own.push(ge, mt);
       }
       // many alike, drawn at once: `list` of them, `parts` naming what stands in each
@@ -823,7 +829,7 @@ function ChacklateRooms(THREE, renderer, o) {
 
     // candles: [x, y, z, the part they stand on, 1 if the pool shows them again, how many times as big as a candle's flame]
     const byPart = {}; for (const f of H.flames || []) (byPart[f[3] || ''] = byPart[f[3] || ''] || []).push(f);
-    const flameM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uCap: U.uCap, uSize: { value: new THREE.Vector2(1.2, 1.45) } }, vertexShader: FLAME_V, fragmentShader: FLAME_F });
+    const flameM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uCap: U.uCap, uCheer: U.uCheer, uSize: { value: new THREE.Vector2(1.2, 1.45) } }, vertexShader: FLAME_V, fragmentShader: FLAME_F });
     const card = new THREE.PlaneGeometry(1, 1); own.push(flameM, card);
     for (const p of Object.keys(byPart)) {
       const ge = new THREE.InstancedBufferGeometry(); ge.index = card.index; ge.setAttribute('position', card.attributes.position);
@@ -832,7 +838,7 @@ function ChacklateRooms(THREE, renderer, o) {
       const me = new THREE.Mesh(ge, flameM); me.frustumCulled = false; add(me, p, 5); reflect.push(me); own.push(ge);
       const wet = H.far && H.far.pool ? byPart[p].filter((f) => f[4]) : []; if (!wet.length) continue;
       const g2 = new THREE.InstancedBufferGeometry(); g2.index = card.index; g2.setAttribute('position', card.attributes.position); lit(g2, wet);
-      const mm = flameM.clone(); mm.defines = { MIRRORED: 1 }; Object.assign(mm.uniforms, { uTime: U.uTime, uCap: U.uCap, uWater: U.uWater, uPool: { value: new THREE.Vector4(...H.far.pool) } });
+      const mm = flameM.clone(); mm.defines = { MIRRORED: 1 }; Object.assign(mm.uniforms, { uTime: U.uTime, uCheer: U.uCheer, uCap: U.uCap, uWater: U.uWater, uPool: { value: new THREE.Vector4(...H.far.pool) } });
       const im = new THREE.Mesh(g2, mm); im.frustumCulled = false; add(im, p, 2.7); own.push(g2, mm);
     }
     // halos: [x, y, z, reach, r, g, b, the part they belong to]
@@ -851,7 +857,7 @@ function ChacklateRooms(THREE, renderer, o) {
     }
     // fires: { at, w, h, n sheets of flame, deep: one behind another over this depth, or round: crossed; a single sheet faces the table, part }.
     // All that stand on one part are one mesh: a great many cost no more than one.
-    const fireM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: U.uTime, uCap: U.uCap }, vertexShader: FIRE_V, fragmentShader: FIRE_F }); own.push(fireM);
+    const fireM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: U.uTime, uCap: U.uCap, uCheer: U.uCheer }, vertexShader: FIRE_V, fragmentShader: FIRE_F }); own.push(fireM);
     const burning = {}; for (const f of H.fires || []) for (let i = 0; i < f.n; i++) (burning[f.part || ''] = burning[f.part || ''] || []).push([f, i]);
     for (const p of Object.keys(burning)) {
       const P = [], T = [], S = [], ix = [];
@@ -958,9 +964,13 @@ function ChacklateRooms(THREE, renderer, o) {
       },
       update(t) {
         U.uTime.value = t; travel(t);
-        U.uFlick.value = 1 + 0.09 * Math.sin(t * 7.1) * Math.sin(t * 3.1 + 1) + 0.06 * Math.sin(t * 13.7 + 2) * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 23.0);
+        U.uFlick.value = (1 + 0.45 * U.uCheer.value) * (1 + 0.09 * Math.sin(t * 7.1) * Math.sin(t * 3.1 + 1) + 0.06 * Math.sin(t * 13.7 + 2) * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 23.0));
         clock();
       },
+      // a flash on the table: { x, y, z, color, power, walls, reach }, or nothing
+      flash(l) { if (!l) { U.uFlashC.value.set(0, 0, 0); return; } const k = l.power * 0.16 * (l.walls === undefined ? 1 : l.walls); U.uFlash.value.set(l.x, l.y, l.z, 0.045); U.uFlashC.value.set(l.color.r * k, l.color.g * k, l.color.b * k); },
+      // the room's answer to a win, from 0 to 1: its fires flare up, its stars shine brighter
+      cheer(k) { U.uCheer.value = k; },
       dispose() { own.forEach((x) => x.dispose()); if (env) env.dispose(); env = null; },
     };
   }
