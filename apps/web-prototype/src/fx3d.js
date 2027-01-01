@@ -398,8 +398,10 @@ function ChacklateFx(THREE, o) {
         body = mix(c0, c1, s * 0.5 * (1.0 - hole)) * (1.0 - 0.85 * hole); float rim = fxS(0.05, 0.0, abs(r - e + 0.03)); glow = (light * 0.22 + 0.03) * mix(c1 * 2.4, vec3(1.0), 0.22) * (pow(s, 9.0) * (0.35 + 0.65 * f) * (1.0 - hole) * fxS(0.0, 0.5, r) + rim * 0.5) * step(r, e);
       } else if (u.x < 7.5) { float g = exp(-r * r * 4.5) - 0.011; glow = c0 * max(g, 0.0) * u.z * al; shine = 1.0; al = 0.0;
       } else if (u.x < 8.5) {   // rime: feathers of ice that grow in from the edge of the board
-        float n = fxB(q * 1.1), e = max(abs(p.x), abs(p.y)) + 0.34 * (n - 0.5), v = pow(1.0 - abs(2.0 * fxN(q * 3.2 + 1.5 * n) - 1.0), 5.0) + 0.6 * pow(1.0 - abs(2.0 * fxN(q * 8.0 + 3.0 * n) - 1.0), 5.0), c = fxS(1.0 - u.z, 1.16 - u.z, e) * fxS(1.0, 0.985, max(abs(p.x), abs(p.y)));
-        a = clamp(c * (0.30 + 0.6 * v), 0.0, 0.92); body = mix(c1, c0, clamp(0.3 + v, 0.0, 1.0)); glow = vec3(1.0) * fxS(0.82, 0.95, fxN(vec3(p * uR.y * 42.0, 1.0))) * c * 0.7 + c0 * fxS(0.09, 0.0, abs(e - 1.02 + u.z)) * 0.30 * step(u.z, 0.98);
+        float top = step(abs(p.x), abs(p.y)), sx = mix(p.y, p.x, top), sd = top * 2.0 + step(0.0, mix(p.x, p.y, top)), d0 = 1.0 - max(abs(p.x), abs(p.y)), v = 0.0;
+        for (int i = 0; i < 3; i++) { float f = float(i), n = 3.5 + 3.5 * f, w = sx * n + 3.7 * f + sd * 5.3 + 1.1 * (fxN(vec3(p * (2.0 + 2.0 * f), f + uR.x)) - 0.5) + 0.5 * sin(d0 * 6.0 + sd + 2.0 * f), id = floor(w), h0 = fxH(vec3(id, f, sd + uR.x)), h1 = fxH(vec3(id + 7.0, f, sd + uR.x)), k = abs(fract(w) - 0.5) / n, h = u.z * (0.30 + 0.85 * h0), m = d0 * (9.0 + 7.0 * f + 4.0 * h1) - k * (17.0 + 9.0 * f) + 7.0 * h1, b = abs(fract(m) - 0.5), b2 = abs(fract(m * 3.0 + k * 90.0) - 0.5), wd = (0.13 - 0.024 * f) * fxS(h, h * 0.35, d0);
+          v = max(v, fxS(h, h - 0.10, d0) * (fxS(0.0065, 0.001, k) + (0.80 * fxS(0.17, 0.03, b) + 0.30 * fxS(0.24, 0.04, b2) * fxS(0.40, 0.16, b)) * fxS(wd, wd * 0.15, k)) * (1.0 - 0.16 * f)); }
+        float n2 = fxB(q * 1.1), c = fxS(u.z * 0.55, u.z * 0.55 - 0.5, d0 + 0.5 * (n2 - 0.5)) * fxS(0.0, 0.012, d0); a = clamp(0.72 * v + 0.24 * c, 0.0, 0.84) * fxS(0.0, 0.01, d0); body = mix(c1, c0, clamp(0.25 + v, 0.0, 1.0)); glow = vec3(1.0) * fxS(0.84, 0.95, fxN(vec3(p * uR.y * 42.0, 1.0))) * max(c, v) * 0.6;
       } else {                  // seam: uR: half the square it runs along, size, where it starts, how long it takes; it is white where it has just passed
         vec2 w = p * uR.y; float m = max(abs(w.x), abs(w.y)), d = abs(m - uR.x), s = abs(w.y) >= abs(w.x) ? (w.y < 0.0 ? (w.x / m + 1.0) * 0.5 : 2.5 - w.x / m * 0.5) : (w.x > 0.0 ? 1.5 + w.y / m * 0.5 : 3.5 - w.y / m * 0.5);
         float age = u.y - abs(fract(s * 0.25 - uR.z + 0.5) - 0.5) * 2.0 * uR.w, on = fxS(0.0, 0.05, age), heat = on * exp(-max(age, 0.0) * uCool), n = fxN(vec3(w * 7.0, 2.0)), core = exp(-d * d * 700.0), halo = exp(-d * d * 26.0);
@@ -432,11 +434,11 @@ function ChacklateFx(THREE, o) {
   const WHIRLS = 3, whirls = [];
   const funnel = (() => { const g = new THREE.BufferGeometry(), L = 4, A = 32, R = 11, p = [], ix = []; for (let l = 0; l < L; l++) for (let j = 0; j <= R; j++) for (let i = 0; i <= A; i++) p.push(i / A, j / R, l / (L - 1)); for (let l = 0; l < L; l++) for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) { const o2 = (l * (R + 1) + j) * (A + 1) + i; ix.push(o2, o2 + 1, o2 + A + 1, o2 + A + 1, o2 + 1, o2 + A + 2); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; })();
   function makeWhirl() {
-    const u = { uHot: { value: 0 }, uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uC: { value: new THREE.Vector4() }, uE: { value: new THREE.Vector4() }, c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, uSun: sun, uSky: sky, uFallAt: fall.at, uFall: fall.color, uFallK: fall.k };
+    const u = { uHot: { value: 0 }, uEdge: { value: new THREE.Color(0, 0, 0) }, uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uC: { value: new THREE.Vector4() }, uE: { value: new THREE.Vector4() }, c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, uSun: sun, uSky: sky, uFallAt: fall.at, uFall: fall.color, uFallK: fall.k };
     const m = shown(new THREE.Mesh(funnel, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       // uA: place, height; uB: radius at the foot and the top, how it flares, how it sways; uC: time, turns a second, how dense, glow; uE: twist, seed, thinned, open toward the eye
       vertexShader: `uniform vec4 uA, uB, uC; varying vec3 vP, vN, vW; void main() { float g = position.x * 6.28318, v = position.y, l = position.z, r = mix(uB.x, uB.y, pow(v, uB.z)) * (0.34 + 0.66 * l); vec2 c = uB.w * v * vec2(sin(v * 2.6 + uC.x * 1.9), cos(v * 2.1 + uC.x * 1.5)); vP = position; vN = vec3(cos(g), 0.0, sin(g)); vW = vec3(uA.x + c.x + vN.x * r, uA.y + v * uA.w, uA.z + c.y + vN.z * r); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
-      fragmentShader: `${NOISE} uniform vec4 uA, uB, uC, uE; uniform float uFallK, uHot; uniform vec3 c0, c1, uSun, uSky, uFallAt, uFall; varying vec3 vP, vN, vW;
+      fragmentShader: `${NOISE} uniform vec4 uA, uB, uC, uE; uniform float uFallK, uHot; uniform vec3 uEdge, c0, c1, uSun, uSky, uFallAt, uFall; varying vec3 vP, vN, vW;
         void main() {
           float v = vP.y, l = vP.z, r = mix(uB.x, uB.y, pow(v, uB.z)) * (0.34 + 0.66 * l), a = vP.x * 6.28318 - uC.x * 6.28318 * uC.y * (1.45 - 0.45 * l) + v * uE.x; vec2 o = vec2(cos(a), sin(a));
           float h = v * uA.w, n = fxB(vec3(o * (1.1 + r * 2.0), h * 4.6 - uC.x * 1.1 + l * 7.0 + uE.y)), b = 0.5 + 0.5 * sin(2.0 * a + h * 11.0 + 7.0 * n + l * 2.0), f = fxN(vec3(o * (5.0 + 9.0 * r), h * 24.0 + uE.y));
@@ -444,14 +446,14 @@ function ChacklateFx(THREE, o) {
           float d = 0.62 * n + 0.26 * b + 0.12 * f, e = clamp(abs(dot(normalize(cameraPosition - vW), vN)), 0.0, 1.0);
           float al = fxS(0.38 + 0.3 * uE.z, 0.80 + 0.2 * uE.z, d) * uC.z * fxS(0.0, 0.10, v) * fxS(1.0, 0.62, v) * fxS(0.02, 0.55, e); al *= 1.0 - uE.w * fxS(-0.25, 0.45, dot(vN.xz, normalize(cameraPosition.xz - uA.xz))); if (al < 0.004) discard;
           vec3 q = uFallAt - vW; float s = clamp(0.55 + 0.45 * dot(vN, normalize(vec3(-0.55, 0.0, 0.6))) + 0.5 * (d - 0.55), 0.0, 1.2); vec3 c = mix(c1, c0, clamp(d * 1.5 - 0.35, 0.0, 1.0));
-          gl_FragColor = vec4((c * (uSun * s + uSky + uFall / (1.0 + uFallK * dot(q, q)) + uC.w) + uHot * (c1 * d + c0 * pow(d, 4.0) * 3.0)) * al, al * (1.0 - 0.55 * min(uHot, 1.0)));${END}
+          gl_FragColor = vec4((c * (uSun * s + uSky + uFall / (1.0 + uFallK * dot(q, q)) + uC.w) + uHot * (c1 * d + c0 * pow(d, 4.0) * 3.0)) * al + uEdge * al * max(1.0 - al, 0.0) * 2.4, al * (1.0 - 0.55 * min(uHot, 1.0)));${END}
         }` })), 6);
     m.visible = false; const w = { m, u, e: null }; whirls.push(w); return w;
   }
-  // q: { x, y, z, h (height), r0, r1 (foot and top), flare, sway, spin (turns a second), a (how dense), twist, c0, c1, glow, hot (it burns), open (1: nothing of it between the eye and the board), life (ms), fadeIn, fadeOut (ms), follow(e, k) }
+  // q: { x, y, z, h (height), r0, r1 (foot and top), flare, sway, spin (turns a second), a (how dense), twist, c0, c1, glow, hot (it burns), edge (the colour its thin parts shine in), open (1: nothing of it between the eye and the board; over 0.5 it is soft and wide, like a storm), life (ms), fadeIn, fadeOut (ms), follow(e, k) }
   function whirl(q) {
     while (whirls.length < WHIRLS) makeWhirl(); const w = whirls.find((v) => !v.m.visible) || whirls[0], e = Object.assign({ x: 0, y: 0, z: 0, h: 1.4, r0: 0.16, r1: 0.5, flare: 1.4, sway: 0.08, spin: 1.5, a: 0.5, twist: 3, c0: '#e8cb95', c1: '#a8824a', glow: 0, hot: 0, open: 0, life: 1200, fadeIn: 200, fadeOut: 400, delay: 0, seed: rnd(0, 30), born: clock }, q); e.born += e.delay; w.e = e;
-    w.u.c0.value.copy(tone(e.c0)); w.u.c1.value.copy(tone(e.c1)); w.m.visible = true; stepWhirls(); o.wake();
+    w.u.c0.value.copy(tone(e.c0)); w.u.c1.value.copy(tone(e.c1)); if (e.edge) w.u.uEdge.value.copy(tone(e.edge)); else w.u.uEdge.value.setRGB(0, 0, 0); w.m.visible = true; stepWhirls(); o.wake();
     return e;
   }
   function stepWhirls() {
@@ -466,33 +468,37 @@ function ChacklateFx(THREE, o) {
   // Liquid on the board: round blobs that flow into one another, with a swollen edge that catches the lamps.
   const POOLS = 2, BLOBS = 14, pools = [];
   function makePool() {
-    const u = { uB: { value: Array.from({ length: BLOBS }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRim: { value: 0.07 }, uSheen: { value: new THREE.Color(0, 0, 0) } };
+    const u = { uB: { value: Array.from({ length: BLOBS }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRim: { value: 0.07 }, uSheen: { value: new THREE.Color(0, 0, 0) }, uLake: { value: new THREE.Vector4(0, 0, 0, 0) }, uLk: { value: new THREE.Vector4(0, 1, 0, 0) } };
     const mt = new THREE.MeshPhysicalMaterial({ color: '#3a1a0c', roughness: 0.09, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.04, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     mt.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPool;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPool = position.xy * 2.0;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         varying vec2 vPool; ${STEP} uniform vec4 uB[${BLOBS}]; uniform float uRim; uniform vec3 uSheen;
-        float pool(vec2 p) { float v = 0.0; for (int i = 0; i < ${BLOBS}; i++) { vec4 b = uB[i]; if (b.z <= 0.0) continue; vec2 d = p - b.xy; v += exp(-max(dot(d, d) / (b.z * b.z) - 0.2, 0.0) * 2.6); } return v; }`)
+        uniform vec4 uLake, uLk;   // uLake: half the board, how far out it reaches, where it starts, how far round it has come; uLk: time, scale, drawn back
+        float lake(vec2 p) { vec2 w = p * uLk.y; float r = length(w), g = atan(w.x, -w.y), th = abs(fract((g - uLake.z) * 0.1591549 + 0.5) - 0.5) * 2.0, R = uLake.y + 0.20 * sin(g * 5.0 + 1.0) + 0.11 * sin(g * 11.0 + 3.0) - uLk.z; return clamp(0.5 + 2.4 * min(min(R - r, max(abs(w.x), abs(w.y)) - uLake.x + 0.35), (uLake.w * 1.08 - th) * 3.1416 * r + 0.3 * sin(r * 5.0 + uLk.x * 2.0)), 0.0, 1.3); }
+        float pool(vec2 p) { float v = uLake.x > 0.0 ? lake(p) : 0.0; for (int i = 0; i < ${BLOBS}; i++) { vec4 b = uB[i]; if (b.z <= 0.0) continue; vec2 d = p - b.xy; v += exp(-max(dot(d, d) / (b.z * b.z) - 0.2, 0.0) * 2.6); } return v; }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\nfloat pv = pool(vPool), pe = fwidth(pv) + 1e-4; float pa = fxS(0.5 - pe, 0.5 + pe, pv); if (pa < 0.01) discard; diffuseColor.a *= pa;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { float e = 0.01; vec2 g = vec2(pool(vPool + vec2(e, 0.0)) - pool(vPool - vec2(e, 0.0)), pool(vPool + vec2(0.0, e)) - pool(vPool - vec2(0.0, e))) / (2.0 * e); float h = 1.0 - fxS(0.5, 1.05, pv); g *= -h * h * uRim * 3.2; vec3 w = normalize(vec3(g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }`)
+          { float e = 0.01; vec2 g = vec2(pool(vPool + vec2(e, 0.0)) - pool(vPool - vec2(e, 0.0)), pool(vPool + vec2(0.0, e)) - pool(vPool - vec2(0.0, e))) / (2.0 * e); float h = 1.0 - fxS(0.5, 1.05, pv); g *= -h * h * uRim * 3.2; if (uLake.x > 0.0) { vec2 q = vPool * uLk.y; float a = uLk.x; g += 0.055 * vec2(sin(q.x * 2.3 + a * 1.9 + 1.4 * sin(q.y * 1.7 - a)), sin(q.y * 2.6 - a * 1.6 + 1.3 * sin(q.x * 1.9 + a * 0.8))) + 0.022 * vec2(sin(q.x * 7.1 - a * 3.1 + q.y * 3.0), sin(q.y * 6.3 + a * 2.7 - q.x * 2.0)); } vec3 w = normalize(vec3(g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }`)
         .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uSheen * (1.0 - fxS(0.5, 0.9, pv));');
     };
     mt.customProgramCacheKey = () => 'fx-pool';
     const m = shown(new THREE.Mesh(flatG, mt), 3); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; m.visible = false; if (o.reflect) m.layers.disable(o.reflect);
     const p = { m, u, e: null }; pools.push(p); return p;
   }
-  // blobs: [{ x, z, r, delay, grow }] about (x, z) in squares; the puddle stays for life ms, then draws together and dries
+  // blobs: [{ x, z, r, delay, grow }] about (x, z) in squares; the puddle stays for life ms, then draws together and dries.
+  // lake: { half (of the board), out (how far it reaches), from (the angle where it starts), run (ms until it closes) } runs round the board instead
   function puddle(q) {
-    while (pools.length < POOLS) makePool(); const p = pools.find((w) => !w.m.visible) || pools[0], e = Object.assign({ x: 0, z: 0, r: 1.4, color: '#3a1a0c', rough: 0.09, life: 5000, dry: 1100, sheen: '#000000', born: clock }, q); p.e = e;
-    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.u.uSheen.value.copy(tone(e.sheen)); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
+    while (pools.length < POOLS) makePool(); const p = pools.find((w) => !w.m.visible) || pools[0], e = Object.assign({ x: 0, z: 0, r: 1.4, color: '#3a1a0c', rough: 0.09, life: 5000, dry: 1100, sheen: '#000000', blobs: [], born: clock }, q); p.e = e; if (!e.lake) p.u.uLake.value.set(0, 0, 0, 0);
+    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.m.material.envMapIntensity = e.mirror || 1; p.u.uSheen.value.copy(tone(e.sheen)); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
     return e;
   }
   function stepPools() {
     for (const p of pools) {
       if (!p.m.visible) continue; const e = p.e, t = clock - e.born; if (t >= e.life) { p.m.visible = false; continue; }
       const out = 1 - Math.pow(clamp01((t - e.life + e.dry) / e.dry), 2);
+      if (e.lake) { const k = clamp01(t / e.lake.run); p.u.uLake.value.set(e.lake.half, e.lake.out, e.lake.from, k * (1.6 - 0.6 * k)); p.u.uLk.value.set(t / 1000, e.r, 3.2 * (1 - out), 0); }
       p.u.uB.value.forEach((v, i) => { const b = e.blobs[i]; if (!b) { v.set(0, 0, 0, 0); return; } const k = clamp01((t - (b.delay || 0)) / (b.grow || 300)), g = 1 - Math.pow(1 - k, 2.4); v.set((b.x0 === undefined ? b.x : lerp(b.x0, b.x, g)) / e.r, -(b.z0 === undefined ? b.z : lerp(b.z0, b.z, g)) / e.r, b.r * g * out / e.r, 0); });
     }
   }
@@ -552,20 +558,24 @@ function ChacklateFx(THREE, o) {
   // Made for a height of 1; up to three stand at once.
   let fountG = null, fountC = null, fount = null;
   function makeFountain() {
-    const pts = (l) => l.map(([x, y]) => new THREE.Vector2(x, y)), u = { uFt: { value: 0 }, uFk: { value: new THREE.Vector2(0, 0) }, uFy: { value: 0 } };
-    const gold = new THREE.LatheGeometry(pts([[0.17, 0], [0.182, 0.008], [0.172, 0.022], [0.12, 0.034], [0.06, 0.052], [0.046, 0.085], [0.075, 0.104], [0.2, 0.124], [0.275, 0.152], [0.3, 0.176], [0.306, 0.184], [0.299, 0.19], [0.27, 0.168], [0.1, 0.148], [0.035, 0.15], [0.03, 0.18], [0.05, 0.225], [0.056, 0.262], [0.036, 0.31], [0.026, 0.352], [0.05, 0.374], [0.14, 0.392], [0.195, 0.416], [0.214, 0.438], [0.219, 0.445], [0.212, 0.45], [0.18, 0.432], [0.06, 0.416], [0.026, 0.42], [0.024, 0.45], [0.038, 0.49], [0.042, 0.52], [0.026, 0.56], [0.02, 0.588], [0.04, 0.604], [0.095, 0.62], [0.13, 0.64], [0.142, 0.656], [0.146, 0.662], [0.14, 0.666], [0.115, 0.652], [0.04, 0.642], [0.018, 0.646], [0.018, 0.68], [0.03, 0.712], [0.03, 0.735], [0.018, 0.775], [0.016, 0.8], [0.034, 0.814], [0.06, 0.826], [0.072, 0.842], [0.075, 0.848], [0.07, 0.852], [0.0, 0.84]]), 40);
-    const flow = new THREE.LatheGeometry(new THREE.SplineCurve(pts([[0.0, 0.9], [0.02, 0.897], [0.045, 0.884], [0.066, 0.866], [0.08, 0.848], [0.085, 0.82], [0.089, 0.76], [0.094, 0.7], [0.098, 0.668], [0.108, 0.66], [0.128, 0.663], [0.143, 0.67], [0.153, 0.662], [0.158, 0.63], [0.164, 0.56], [0.17, 0.49], [0.174, 0.452], [0.184, 0.443], [0.2, 0.447], [0.215, 0.454], [0.226, 0.446], [0.231, 0.41], [0.238, 0.33], [0.244, 0.25], [0.248, 0.196], [0.258, 0.183], [0.28, 0.184], [0.299, 0.192]])).getSpacedPoints(88), 40);
-    const inst = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFu; varying float vFy;').replace('#include <project_vertex>', '#include <project_vertex>\nvFu = uv; vFy = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;'); };
-    const mg = new THREE.MeshStandardMaterial({ color: '#e6b551', metalness: 1, roughness: 0.22 }), mc = new THREE.MeshPhysicalMaterial({ color: '#642e12', metalness: 0, roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.05, side: THREE.DoubleSide });
-    mg.onBeforeCompile = (s) => { inst(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFy; uniform float uFy;').replace('#include <clipping_planes_fragment>', 'if (vFy < uFy) discard;'); };
+    const pts = (l) => l.map(([x, y]) => new THREE.Vector2(x, y)), u = { uFt: { value: 0 }, uFk: { value: new THREE.Vector2(0, 0) }, uFy: { value: 0 }, uSun: sun, uSky: sky, uFallC: fall.color }, A = 48;
+    // the gold: a foot, a dish, and three canopies on a stem; '1' marks an edge, which is fluted
+    const G = [[0.2, 0], [0.21, 0.008], [0.2, 0.024], [0.13, 0.04], [0.06, 0.06], [0.05, 0.085], [0.08, 0.1], [0.2, 0.118], [0.3, 0.142], [0.345, 0.156, 1], [0.37, 0.167, 1], [0.379, 0.184, 1], [0.368, 0.2, 1], [0.35, 0.2, 1], [0.335, 0.184], [0.29, 0.166], [0.05, 0.15], [0.034, 0.17], [0.05, 0.21], [0.05, 0.25], [0.034, 0.3], [0.03, 0.37], [0.05, 0.4], [0.13, 0.409], [0.2, 0.401], [0.234, 0.391, 1], [0.245, 0.395, 1], [0.246, 0.405, 1], [0.238, 0.413, 1], [0.21, 0.43], [0.16, 0.462], [0.1, 0.49], [0.03, 0.514], [0.028, 0.53], [0.036, 0.56], [0.03, 0.605], [0.1, 0.629], [0.138, 0.622], [0.155, 0.615, 1], [0.164, 0.619, 1], [0.165, 0.628, 1], [0.158, 0.635, 1], [0.138, 0.65], [0.1, 0.68], [0.06, 0.702], [0.026, 0.712], [0.024, 0.73], [0.03, 0.755], [0.024, 0.785], [0.065, 0.8], [0.084, 0.795, 1], [0.092, 0.8, 1], [0.092, 0.808, 1], [0.086, 0.814, 1], [0.07, 0.828], [0.045, 0.85], [0.016, 0.866], [0.022, 0.892], [0.032, 0.907], [0.031, 0.92], [0.014, 0.938], [0.012, 0.958], [0.022, 0.972], [0.017, 0.989], [0, 1]];
+    const gold = new THREE.LatheGeometry(pts(G), A); { const P = gold.attributes.position; for (let i = 0; i <= A; i++) for (let j = 0; j < G.length; j++) if (G[j][2]) { const n = i * G.length + j, k = 1 + 0.032 * Math.cos(i / A * TAU * 12); P.setX(n, P.getX(n) * k); P.setZ(n, P.getZ(n) * k); } gold.computeVertexNormals(); }
+    const flow = new THREE.LatheGeometry(new THREE.SplineCurve(pts([[0.018, 0.88], [0.03, 0.875], [0.05, 0.862], [0.072, 0.842], [0.086, 0.825], [0.095, 0.812], [0.098, 0.799], [0.0985, 0.78], [0.099, 0.745], [0.1, 0.712], [0.103, 0.698], [0.112, 0.688], [0.128, 0.674], [0.145, 0.658], [0.158, 0.644], [0.168, 0.632], [0.172, 0.619], [0.173, 0.6], [0.1745, 0.56], [0.176, 0.51], [0.178, 0.476], [0.182, 0.463], [0.194, 0.455], [0.21, 0.443], [0.228, 0.429], [0.243, 0.416], [0.252, 0.403], [0.2545, 0.388], [0.256, 0.35], [0.2585, 0.29], [0.261, 0.23], [0.264, 0.2], [0.27, 0.184], [0.284, 0.18], [0.31, 0.181], [0.34, 0.187]])).getSpacedPoints(76), 40);
+    const inst = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFu; varying vec2 vFy;').replace('#include <project_vertex>', '#include <project_vertex>\nvFu = uv; vFy = vec2((modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y, position.y);'); };
+    const mg = new THREE.MeshStandardMaterial({ color: '#f0bf5c', metalness: 1, roughness: 0.2 }), mc = new THREE.MeshPhysicalMaterial({ color: '#54280f', metalness: 0, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
+    mg.onBeforeCompile = (s) => { inst(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFy; uniform float uFy;').replace('#include <clipping_planes_fragment>', 'if (vFy.x < uFy) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.05;'); };
     mg.customProgramCacheKey = () => 'fx-fount-gold';
-    mc.onBeforeCompile = (s) => { inst(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFu; varying float vFy; uniform float uFy, uFt; uniform vec2 uFk; ${NOISE}`)
-      .replace('#include <clipping_planes_fragment>', `if (vFy < uFy) discard; float fa = vFu.x * 6.28318, fs = vFu.y; vec2 fo = vec2(cos(fa), sin(fa)); float fn = fxN(vec3(fo * 3.0, 2.0)) + 0.4 * fxN(vec3(fo * 9.0, 6.0)); if (fs > uFk.x - 0.10 * fn || fs < uFk.y - 0.08 * fn) discard;
-        float fh = fxN(vec3(fo * 2.6, fs * 19.0 - uFt * 2.3)) + 0.55 * fxN(vec3(fo * 8.5, fs * 7.0 - uFt * 2.3)) + 0.18 * fxN(vec3(fo * 20.0, fs * 12.0 - uFt * 3.0));`)
+    mc.onBeforeCompile = (s) => { inst(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFu, vFy; uniform float uFy, uFt; uniform vec2 uFk; uniform vec3 uSun, uSky, uFallC; ${NOISE}`)
+      .replace('#include <clipping_planes_fragment>', `if (vFy.x < uFy) discard; float fa = vFu.x * 6.28318, fs = vFu.y, fy = vFy.y; vec2 fo = vec2(cos(fa), sin(fa)); float fn = fxN(vec3(fo * 3.0, 2.0)) + 0.4 * fxN(vec3(fo * 9.0, 6.0)); if (fs > uFk.x - 0.10 * fn || fs < uFk.y - 0.08 * fn) discard;
+        float fh = 0.9 * fxN(vec3(fo * 5.0, fy * 2.0 + uFt * 0.7)) + 0.5 * fxN(vec3(fo * 13.0, fy * 4.0 + uFt * 1.5)) + 0.16 * fxN(vec3(fo * 30.0, fy * 9.0 + uFt * 2.2)) + 0.5 * fxN(vec3(fo * 3.0, fy * 15.0 + uFt * 1.9));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), dx = clamp(dFdx(fh), -0.35, 0.35), dy = clamp(dFdy(fh), -0.35, 0.35); normal = normalize(abs(det) * normal + 0.11 * sign(det) * (dx * r1 + dy * r2)); }`)
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), dx = clamp(dFdx(fh), -0.3, 0.3), dy = clamp(dFdy(fh), -0.3, 0.3); normal = normalize(abs(det) * normal + 0.10 * sign(det) * (dx * r1 + dy * r2)); }`)
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normal;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.0); totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.5 * fr);'); };
+      // wet: two tall windows always mirror in it, so it shines in a dark room too
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { vec3 iv = normalize(vViewPosition), rf = reflect(-iv, normal); float az = atan(rf.x, rf.z), fr = pow(1.0 - clamp(abs(dot(iv, normal)), 0.0, 1.0), 3.0), w1 = exp(-pow((az + 0.85) / 0.20, 2.0)), w2 = exp(-pow((az - 1.15) / 0.12, 2.0)), up = fxS(-0.55, 0.05, rf.y) * fxS(1.0, 0.55, rf.y); vec3 lt = uSun * 0.30 + uSky * 0.5 + uFallC * 0.045; totalEmissiveRadiance += diffuseColor.rgb * (uSky * 0.5 + 0.10 + 0.5 * fr) + lt * vec3(1.0, 0.90, 0.78) * ((0.85 * w1 + 0.45 * w2) * up + 0.20 * fxS(0.55, 0.95, rf.y) + 0.10 * fr); }`); };
     mc.customProgramCacheKey = () => 'fx-fount-choc';
     fountG = shown(new THREE.InstancedMesh(gold, mg, 3), 1); fountC = shown(new THREE.InstancedMesh(flow, mc, 3), 1); fountG.castShadow = true; for (const m of [fountG, fountC]) { m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } fountC.userData.u = u; u.uFy.value = floorY(20, 20) + 0.004; return fountG;
   }
