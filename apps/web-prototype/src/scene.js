@@ -1051,23 +1051,21 @@ function ChacklateScene(canvas, options) {
   // petal or stone storm when a game is won (elements3d.js). The equipped capture and victory
   // effects name their element (data.strike, data.storm); effects without one use the room's
   // own. The website has no elements.
+  const filmSun = new THREE.Color(), filmSky = new THREE.Color();
   const EL = typeof ChacklateElements !== 'undefined' ? ChacklateElements(THREE, {
-    scene, camera, level: lvl, rich: hq, wake: () => requestRender(),
+    scene, camera, renderer, level: lvl, rich: hq, wake: () => requestRender(), reflect: REFLECT,
     // where things land: the board, or the table around it
     floorY: (x, z) => (Math.abs(x) < 4.6 && Math.abs(z) < 4.6 ? 0 : TABLE_Y),
+    // the room's light, for smoke and dust: its lamp from above, and what comes from all round
+    lights: () => ({ sun: filmSun.copy(key.color).multiplyScalar(key.intensity * 0.42), sky: filmSky.copy(hemi.color).multiplyScalar(0.16 + hemi.intensity * 0.3) }),
   }) : null;
   let elementsOn = true, stormHint = false;
   const element = () => (EL && ChacklateElements.ROOMS[roomId]) || (EL && ChacklateElements.ROOMS.salon);
   // the capture strike to play: the effect's own, else the room's ('none' plays nothing)
   const strikeKind = () => (fx.capture && fx.capture.kind === 'none' ? null : (fx.capture && fx.capture.strike) || element().strike);
   const stormKind = () => (fx.victory && fx.victory.kind === 'none' ? null : (fx.victory && fx.victory.storm) || element().storm);
-  // power: how grand the strike is (a pawn's is small, the queen's the biggest)
-  function strikeAt(x, z, power, own) {
-    if (!EL || !elementsOn || !animations) return;
-    const el = element(), kind = own || strikeKind();
-    if (!kind) return;
-    EL.strike(kind, x, z, { dust: el.dust, stone: el.stone, petals: (fx.capture && fx.capture.strike && fx.capture.colors) || el.petals, power: power || 1 });
-  }
+  const strikeForm = () => (fx.capture && fx.capture.strike && fx.capture.form) || '';
+  const strikeColors = (kind) => (fx.capture && fx.capture.strike && fx.capture.colors) || (kind === 'petals' ? element().petals : null);
   // a short jolt of the camera at a hit (on top of any element shake)
   let jolt = 0, joltAt = 0;
   // effects that wait a moment to start (a capture's burst, a win's confetti): forgotten when the
@@ -1265,119 +1263,74 @@ function ChacklateScene(canvas, options) {
   };
 
   // ------------------------------------------------------------------ the effect takes the piece
-  // With an element effect on, the taken piece does not simply fly to its tray: the effect takes
-  // it. It is pushed a step aside, caught by the effect (it burns away, crackles with lightning,
-  // whirls up in petals, turns to stone and crumbles, melts into a puddle, freezes and shatters,
-  // rockets up and bursts like a firework, glows white-hot under a shower of sparks, shrinks
-  // into an ink whirlpool, inflates and pops, or wraps in a rose that opens), vanishes in it and
-  // pops up again, small and safe, in its tray. The attacker's run carries a trail of the effect.
-  // A coat drawn over the piece shows the effect on it: chocolate, ice, stone, white heat, ink.
-  const COAT = {
-    fire: ['#ff7a2a', '#ff5a10', 0.7], lightning: ['#cfe0ff', '#6f9cff', 0.6], petals: ['#ffb0c8', '#ff6a9a', 0.45],
-    stone: ['#9a9286', '#000000', 0.95], melt: ['#5a2e16', '#140600', 0.93], freeze: ['#d8f2ff', '#4a8aff', 0.72],
-    weld: ['#ffb060', '#ff6a10', 0.85], vortex: ['#1a1428', '#3a2a6a', 0.9], bloom: ['#ff7aa0', '#d02a5a', 0.55],
+  // With an effect on, the taken piece takes the hit: the attacker strikes it from the near edge of its
+  // square, the effect has it there (elements3d.js: it burns to ash, shatters, melts, is drawn down a
+  // whirlpool), and only then the attacker steps onto the square, through what is left of it. Then it
+  // stands whole again in its tray, put together out of light.
+  // impact: the blow; gone: nothing of the piece is left standing; on: the attacker steps onto the
+  // square; tray: it comes back in its tray; slow: how long the queen's moment runs in slow motion.
+  const TAKES = {
+    1: { dur: 4000, impact: 1250, gone: 2700, on: [2660, 3240], tray: [3020, 3820], back: 2560, lean: 1, power: 1.5, slow: 560 },
+    2: { dur: 2000, impact: 560, gone: 1260, on: [1090, 1500], tray: [1380, 1900], back: 1320, lean: 0.55, power: 0.85 },
+    3: { dur: 1000, impact: 300, gone: 620, on: [570, 800], tray: [640, 960], power: 0.5 },
   };
-  const coatMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#000000', roughness: 0.22, metalness: 0, transparent: true, opacity: 0, depthWrite: false });
-  // a speck that is always drawn, so the coat's shader compiles with the room, not mid-capture
-  { const w = new THREE.Mesh(new THREE.SphereGeometry(0.001, 4, 2), coatMat); w.frustumCulled = false; w.position.set(0, -1, 0); scene.add(w); }
-  function coat(s, kind, a) {
-    const look = COAT[kind];
-    if (!s.obj || !look || !(a > 0.01)) { uncoat(s); return; }
-    if (s.coat !== s.obj) {
-      uncoat(s);
-      const list = [];
-      s.obj.traverse((m) => { if (m.isMesh) list.push(m); });
-      s.coatMeshes = list.map((m) => { const c = new THREE.Mesh(m.geometry, coatMat); c.scale.setScalar(1.025); c.renderOrder = 3; m.add(c); return c; });
-      s.coat = s.obj;
-    }
-    coatMat.color.set(look[0]); coatMat.emissive.set(look[1]);
-    coatMat.emissiveIntensity = kind === 'weld' || kind === 'fire' ? 0.6 + 1.4 * a : 0.4;
-    coatMat.opacity = Math.min(1, a) * look[2];
-  }
-  // Deep Freeze: the taken piece is sealed in a block of clear blue ice that grows up from the
-  // board, with bright crystal edges, then shatters (so it never reads as a burst of fire)
-  const iceBlock = (() => {
-    const geo = new THREE.CylinderGeometry(0.4, 0.46, 1, 6, 1);
-    const mat = new THREE.MeshStandardMaterial({ color: '#cfeeff', emissive: '#1f63d8', emissiveIntensity: 0.45, roughness: 0.04, metalness: 0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(geo, mat);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0, toneMapped: false }));
-    m.add(edges); m.renderOrder = 4; m.visible = false; m.frustumCulled = false; m.userData.edges = edges;
-    scene.add(m);
-    return m;
-  })();
-  function iceAt(v, k) {
-    if (!v.obj) return;
-    if (!v.iceH) { const b = new THREE.Box3().setFromObject(v.obj); v.iceH = Math.max(0.6, (b.max.y - b.min.y) / Math.max(0.001, v.obj.scale.y || 1)); }
-    const grow = Math.min(1, k * 1.7), h = v.iceH * (v.scale || 1) * 1.12 * Math.max(0.04, grow), y0 = worldY(v);
-    iceBlock.visible = true;
-    iceBlock.position.set(v.x, y0 + h / 2, v.z);
-    iceBlock.scale.set(v.scale || 1, h, v.scale || 1);
-    iceBlock.rotation.y = 0.4 + v.yaw * 0.15;
-    iceBlock.material.opacity = 0.42 * Math.min(1, k * 2.5);
-    iceBlock.userData.edges.material.opacity = 0.85 * Math.min(1, k * 2.5);
-  }
-  function uncoat(s) { if (s.coatMeshes) for (const c of s.coatMeshes) if (c.parent) c.parent.remove(c); s.coatMeshes = null; s.coat = null; }
-  // how thick the coat is as the effect takes hold (k from 0 to 1); lightning's shimmers gently
-  const coatK = (kind, k) => (kind === 'lightning' ? (0.7 + 0.3 * Math.sin(performance.now() / 70)) * Math.min(1, k * 3) : Math.min(1, k * (kind === 'stone' || kind === 'freeze' ? 1.8 : 1.3)));
-  // where the piece is pushed: a square's width to the side, away from the attacker and a little
-  // toward the camera, so nothing stands in front of it; kept on the board
-  function fateSpot(c) {
-    const side = Math.sign(c.vx - c.sx) || (c.vx > 0 ? -1 : 1), near = Math.sign(camera.position.z) || 1;
-    for (const [ox, oz] of [[side * 1.15, near * 0.35], [-side * 1.15, near * 0.35], [0, near * 1.15], [side * 1.15, -near * 0.5]]) {
-      const x = c.vx + ox, z = c.vz + oz;
-      if (Math.abs(x) < 3.6 && Math.abs(z) < 3.6) return [x, z];
-    }
-    return [c.vx, c.vz];
-  }
-  // the piece while the effect holds it (k from 0 to 1)
-  function pose(v, kind, k, t) {
-    switch (kind) {
-      case 'fire': v.scale = 1 - 0.25 * k; v.tilt = 0.05 * Math.sin(t / 30) * k; break;
-      case 'lightning': v.x += (Math.random() - 0.5) * 0.06; v.z += (Math.random() - 0.5) * 0.06; v.y += 0.06 * Math.abs(Math.sin(t / 25)); v.tilt = 0.08 * Math.sin(t / 19); break;
-      case 'petals': v.y += 0.9 * easeIn(k); v.yaw += TAU * 3 * k * k; v.scale = 1 - 0.75 * easeIn(k); break;
-      case 'stone': v.squash = k > 0.7 ? 0.5 * seg(k, 0.7, 1) : 0; v.tilt = k > 0.55 ? 0.03 * Math.sin(t / 20) : 0; break;
-      case 'melt': v.squash = 0.85 * easeIn(k); v.y -= 0.04 * k; v.tilt = 0.04 * Math.sin(t / 90) * k; break;
-      case 'freeze': v.tilt = k > 0.7 ? 0.035 * Math.sin(t / 18) : 0; break;
-      case 'fireworks': { const r = seg(k, 0.25, 1); v.squash = k < 0.25 ? 0.3 * Math.sin(Math.PI * k / 0.25) : -0.15 * (1 - r); v.y += 2 * easeIn(r); v.yaw += TAU * 3 * r * r; break; }
-      case 'weld': v.x += (Math.random() - 0.5) * 0.025 * k; v.z += (Math.random() - 0.5) * 0.025 * k; v.tilt = 0.03 * Math.sin(t / 15) * k; break;
-      case 'vortex': v.yaw += TAU * 5 * k * k; v.scale = Math.max(0.02, 1 - easeIn(k)); v.y += 0.3 * Math.sin(Math.PI * k); v.tilt = 0.15 * k; break;
-      case 'burst': v.scale = 1 + 0.75 * easeIn(k); v.squash = 0.14 * Math.sin(k * TAU * 4) * k; v.y += 0.1 * k; break;
-      case 'bloom': v.y += 0.35 * k; v.yaw += TAU * 2 * k; v.scale = Math.max(0.02, 1 - 0.85 * easeIn(k)); break;
-    }
-  }
-  function stepFate(c, t, dt) {
-    const S = c.S, kind = c.fate, v = c.v, m = c.m;
-    // the attacker's run: a trail of the effect, and a step of its own
-    if (t < S.impact) {
-      EL.fate(kind, 'aura', m.x, worldY(m) + 0.35, m.z, dt);
-      if (kind === 'burst') m.squash = 0.16 * Math.sin(t / 55);
-      else if (kind === 'freeze') m.tilt += 0.05 * Math.sin(t / 90);
-      else if (kind === 'lightning' && t > 80) { m.x += (Math.random() - 0.5) * 0.03; m.z += (Math.random() - 0.5) * 0.03; }
-      else if (kind === 'melt') m.squash = 0.08 * Math.sin(t / 80);
-      else if (kind === 'vortex') m.yaw += 0.6 * Math.sin(t / 120);
-    }
-    const f0 = S.fateAt || S.impact, f1 = S.dur - 40;
-    if (t < f0) return;
-    const W = f1 - f0, A = f0 + W * 0.18, B = f0 + W * 0.78;
-    if (!c.f) { const [ax, az] = fateSpot(c); c.f = { x: v.x, y: worldY(v), z: v.z, yaw: v.yaw, scale: v.scale || 1, ax, az }; }
-    const F = c.f;
-    v.bow = 0; v.tilt = 0; v.squash = 0; v.grave = false;
-    if (t < B) {
-      const a = easeInOut(seg(t, f0, A));
-      v.x = lerp(F.x, F.ax, a); v.z = lerp(F.z, F.az, a);
-      v.y = lerp(F.y, 0, a) + (F.y < 0.3 ? Math.sin(Math.PI * a) * 0.35 : 0);
-      v.scale = lerp(F.scale, 1, a); v.yaw = F.yaw + Math.PI * a;
-      const k = seg(t, A, B);
-      if (t >= A) { pose(v, kind, k, t); EL.fate(kind, 'hold', v.x, worldY(v), v.z, k, dt); if (kind === 'freeze') iceAt(v, k); }
-      coat(v, kind, coatK(kind, t < A ? seg(t, f0, A) * 0.3 : k));
+  function runTake(c, t) {
+    const S = c.S, m = c.m, v = c.v, I = S.impact, [o0, o1] = S.on, k = seg(t, 0, I);
+    face(c, t, 0, I * 0.45);
+    if (t < I) {
+      if (c.level === 1) {
+        // it gathers itself and leaps, hangs over her while it turns once in the air, and comes down like a hammer
+        if (t < 280) { at(m, c.sx, c.sz, c.px, c.pz, 0, 0); m.bow = -0.2 * easeOut(seg(t, 0, 280)); m.squash = 0.1 * easeOut(seg(t, 0, 280)); }
+        else if (t < 720) { const q = seg(t, 280, 720); at(m, c.sx, c.sz, c.px, c.pz, 0.74 * easeOut(q), 1.75 * easeOut(q)); m.bow = -0.2 * (1 - q); m.squash = 0.1 * (1 - q) - 0.08 * Math.sin(Math.PI * q); }
+        else if (t < 1080) { const q = seg(t, 720, 1080); at(m, c.sx, c.sz, c.px, c.pz, 0.74 + 0.1 * q, 1.75 + 0.1 * Math.sin(Math.PI * q)); m.yaw = c.fM + TAU * easeInOut(q); m.bow = -0.22 * Math.sin(Math.PI * q); }
+        else { const q = seg(t, 1080, I); at(m, c.sx, c.sz, c.px, c.pz, 0.84 + 0.16 * easeIn(q), 1.75 * (1 - easeIn(q))); m.bow = 0.34 * q; }
+      } else if (c.leap) {
+        const w = I * 0.27, q = seg(t, w, I);
+        if (t < w) { at(m, c.sx, c.sz, c.px, c.pz, 0, 0); m.bow = -0.2 * easeOut(seg(t, 0, w)); m.squash = 0.1 * easeOut(seg(t, 0, w)); }
+        else { at(m, c.sx, c.sz, c.px, c.pz, easeInOut(q), Math.sin(Math.PI * Math.pow(q, 0.82)) * (c.level === 2 ? 1.25 : 0.62)); m.bow = -0.2 + 0.52 * q; m.squash = -0.07 * Math.sin(Math.PI * q); }
+      } else {
+        const w = I * 0.3, q = seg(t, w, I);
+        if (t < w) { const r = easeOut(seg(t, 0, w)); at(m, c.sx, c.sz, c.px, c.pz, -0.1 * r / Math.max(0.5, c.run), 0); m.bow = -0.24 * r; }
+        else { at(m, c.sx, c.sz, c.px, c.pz, lerp(-0.1 / Math.max(0.5, c.run), 1, q * q), 0.05 * Math.sin(Math.PI * q)); m.bow = lerp(-0.24, 0.34, q); }
+      }
+      // it sees it coming: turns to face it, and leans away
+      v.yaw = lerpA(c.vYaw, c.fV, easeInOut(seg(t, I * 0.2, I * 0.65))); v.bow = -0.2 * seg(t, I * 0.6, I); v.tilt = (c.level === 1 ? 0.05 : 0.03) * Math.sin(t / 22) * seg(t, I * 0.6, I);
+    } else if (t < o0) {
+      // the blow stops it dead; it draws back a little, and watches
+      const r = easeOut(seg(t, I, I + 260)), b = c.ep ? 0 : 0.2 * r;
+      m.x = c.px - c.dx * b; m.z = c.pz - c.dz * b; m.y = 0; m.bow = 0.34 * (1 - r) - 0.06 * Math.sin(Math.PI * seg(t, I, I + 420)); m.squash = 0.12 * bell(t, I - 20, I + 200);
     } else {
-      if (!F.gone) { F.gone = true; uncoat(v); EL.fate(kind, 'end', v.x, worldY(v), v.z, S.power || 1, c.colors); bump(0.03 * (S.power || 1)); }
-      // and it pops up again in its tray, small and safe
-      const k = seg(t, B + 60, f1), back = k * k * (2.7 * k - 1.7);
-      if (k > 0 && !F.tray) { F.tray = true; EL.fate(kind, 'tray', c.gx, TRAY_Y + 0.1, c.gz); }
-      Object.assign(v, { x: c.gx, z: c.gz, y: 0, grave: true, scale: Math.max(0.001, 0.72 * back), yaw: c.gYaw + TAU * (1 - k) });
+      // and steps onto the square, through what is left
+      const q = easeInOut(seg(t, o0, o1)), b = c.ep ? 0 : 0.2, x0 = c.px - c.dx * b, z0 = c.pz - c.dz * b;
+      at(m, x0, z0, c.tx, c.tz, q, (c.ep ? 0 : c.level === 3 ? 0.1 : 0.14) * bell(t, o0, o1)); m.bow = 0.12 * bell(t, o0, o1); m.squash = 0.06 * bell(t, o1 - 30, o1 + 170);
+      if (c.take) c.take.walk(m.x, m.z);
     }
+    rest(c, t, o1 - 60, Math.min(S.dur - 20, o1 + 380));
+    // the taken piece, as the effect has it
+    const E = c.take, P = E.pose;
+    if (t < I) { Object.assign(v, { x: c.vx, z: c.vz }); E.run(I - t); }
+    else if (t < S.gone) { Object.assign(v, { x: c.vx, z: c.vz, y: P.y, yaw: c.fV + P.yaw, tilt: P.tilt, bow: -0.2 * (1 - seg(t, I, I + 120)) + P.bow, squash: P.squash, scale: 1 }); E.step(seg(t, I, S.gone)); }
+    else {
+      if (!c.ended) { c.ended = true; E.end(); v.obj.visible = false; if (v.contact) v.contact.visible = false; }
+      const q = seg(t, S.tray[0], S.tray[1]);
+      Object.assign(v, { x: c.gx, z: c.gz, y: 0.05 * (1 - easeOut(q)), grave: true, scale: 0.72, yaw: c.gYaw, tilt: 0, bow: 0, squash: 0 });
+      if (q > 0) { v.obj.visible = true; E.arrive(q); }
+    }
+    once(c, 'blow', I, t, () => {
+      E.hit(); bump(0.03 + 0.05 * S.power); if (S.slow) EL.slow(0.32, S.slow); flinch(c);
+      // the camera lifts its eyes after what goes up
+      if (EL.kit && c.fate === 'fireworks' && c.form !== 'star' && !attract && !c.restored && S.lean) { cam.tLookY = c.level === 1 ? 1.7 : 1.1; cam.tZoom = Math.min(cam.tZoom * 1.35, c.saved.zoom); }
+    });
   }
+  // the pieces round the blow rock with it
+  function flinch(c) {
+    if (c.level === 3 || lvl() >= 3) return;
+    const now = performance.now();
+    for (const s of sprites) { if (s === c.m || s === c.v || s.dead || s.anim || !s.obj) continue; const x = s.x - c.vx, z = s.z - c.vz, d = Math.hypot(x, z); if (d > 2.4 || d < 0.1) continue; s.anim = { type: 'rock', start: now + d * 40, dur: 620, a: (0.1 + 0.05 * (c.level === 1)) * (1 - d / 2.9), dir: (x * Math.cos(s.yaw) - z * Math.sin(s.yaw)) / d, fwd: (x * Math.sin(s.yaw) + z * Math.cos(s.yaw)) / d }; }
+  }
+  // the pieces near the square, for the broken parts to come to rest against
+  const postsNear = (c) => sprites.filter((s) => s !== c.m && s !== c.v && !s.dead && Math.hypot(s.x - c.vx, s.z - c.vz) < 2.6).map((s) => [s.x, s.z, 0.3, 1.1]);
+  const cutKey = (s) => setId + ':' + TYPE[kindOf(s.piece)] + (s.piece > 0 ? 'w' : 'b') + (fullDetail ? '+' : '');
 
   // Castling: the king and the rook turn and bow to each other, the king strides two squares,
   // the rook hops over it into place, and both turn back to face the game with a gold shimmer.
@@ -1415,19 +1368,27 @@ function ChacklateScene(canvas, options) {
     return list[turn[level]++ % list.length];
   }
   function startCine(name, info, m, v, grave, gYaw, toGrave, done, o) {
-    const S = SCENES[name], now = performance.now();
+    const now = performance.now(), fate = !(o && o.elements === false) && EL && elementsOn && animations && v.obj ? strikeKind() : null, level = LEVEL[kindOf(v.piece)] || 3;
+    const S = fate ? TAKES[level] : SCENES[name];
     const sx = m.x, sz = m.z, vx = v.x, vz = v.z;
     const L = Math.hypot(vx - sx, vz - sz) || 1, dx = (vx - sx) / L, dz = (vz - sz) / L;
-    const gap = S.gap || 0.8;
+    const gap = fate ? 0.66 : S.gap || 0.8;
     m.anim = null; v.anim = null; v.dead = true; m.selected = false; m.tp = null;
     cine = { name, S, start: now, info, m, v, sx, sz, vx, vz, dx, dz, gap, px: vx - dx * gap, pz: vz - dz * gap,
       tx: sqX(info.to), tz: sqZ(info.to), gx: grave[0], gz: grave[1], gYaw,
       mYaw: m.yaw, vYaw: v.yaw, fM: Math.atan2(sqX(info.to) - sx, sqZ(info.to) - sz), fV: Math.atan2(-dx, -dz),
       endYaw: baseYaw(info.promo || m.piece, info.to), knight: kindOf(m.piece) === 2, far: L > 1.6,
       kind: !fx.capture || !fx.capture.kind ? 'dust' : fx.capture.kind === 'nibs' ? 'dust' : fx.capture.kind === 'rocket' ? 'sparks' : fx.capture.kind, colors: (fx.capture && fx.capture.colors) || [],
-      fired: new Set(), toGrave, done, onImpact: o && o.onImpact, elements: !(o && o.elements === false), last: now,
+      fired: new Set(), toGrave, done, onImpact: o && o.onImpact, last: now, fate, level, run: L - gap,
       saved: { yaw: cam.tYaw, pitch: cam.tPitch, zoom: cam.tZoom, lookY: cam.tLookY, lookZ: cam.tLookZ } };
-    cine.fate = cine.elements && EL && elementsOn && animations ? strikeKind() : null;
+    if (fate) {
+      const c = cine; c.form = strikeForm(); c.leap = c.knight || name === 'vault' || name === 'pop';
+      // en passant: the pawn goes straight to its square, and the blow falls beside it
+      if (Math.hypot(c.tx - vx, c.tz - vz) > 0.1) { const d = Math.hypot(vx - c.tx, vz - c.tz); Object.assign(c, { ep: true, px: c.tx, pz: c.tz, dx: (vx - c.tx) / d, dz: (vz - c.tz) / d }); }
+      c.take = EL.take(fate, { obj: v.obj, key: cutKey(v), m, x: vx, z: vz, dx: c.dx, dz: c.dz, P: S.power, L: level, life: S.gone - S.impact - (S.slow || 0) * 0.62, el: element(), form: c.form,
+        colors: strikeColors(fate), posts: postsNear(c) });
+      if (!c.take) { c.fate = null; c.S = SCENES[name]; }
+    }
     if (S.lean) leanIn((sx + vx) / 2 * 0.4 + vx * 0.6, (sz + vz) / 2 * 0.4 + vz * 0.6, S.lean);
     clearTimeout(skipTimer);
     if (!o || o.skipHint !== false) skipTimer = setTimeout(() => showSkip(true), 500);
@@ -1464,14 +1425,10 @@ function ChacklateScene(canvas, options) {
     const c = cine, t = now - c.start;
     // the scene sets what it needs each frame; leaning and hopping start from upright
     c.m.bow = c.m.tilt = c.v.bow = c.v.tilt = 0; c.m.squash = c.v.squash = 0;
-    iceBlock.visible = false;   // stepFate shows it again while a piece is frozen
     if (!c.castle) c.v.y = 0;
-    c.S.run(c, t);
-    const dt = Math.min(0.05, Math.max(0, (now - c.last) / 1000)); c.last = now;
-    if (c.fate) stepFate(c, t, dt);
+    if (c.take) runTake(c, t); else c.S.run(c, t);
     if (!c.castle) trailOf(c.m);
     if (c.onImpact) once(c, 'impact', c.S.impact, t, c.onImpact);
-    if (!c.castle && c.elements) once(c, 'strike', c.S.impact, t, () => strikeAt(c.vx, c.vz, c.S.power));
     // pull back out once the taken piece heads for the tray
     once(c, 'pullback', c.S.back || c.S.dur - 1300, t, restoreCam);
     if (t >= c.S.dur) endCine(false);
@@ -1488,13 +1445,12 @@ function ChacklateScene(canvas, options) {
   function endCine(skipped, dropped) {
     const c = cine;
     if (!c) return;
-    iceBlock.visible = false;
+    if (c.take) { c.take.drop(); EL.slow(1, 0); if (c.v.obj) c.v.obj.visible = true; if (skipped && !dropped) EL.kit.calm(400); }
     restoreCam();
     cine = null;
     clearTimeout(skipTimer); showSkip(false);
     if (dropped) return;
     if (skipped && c.onImpact && !c.fired.has('impact')) c.onImpact();
-    if (skipped && !c.castle && c.elements && !c.fired.has('strike')) strikeAt(c.vx, c.vz, c.S.power);
     const m = c.m, v = c.v;
     if (c.castle) {
       Object.assign(m, { x: c.tx, z: c.tz, y: 0, bow: 0, tilt: 0, yaw: c.endYaw });
@@ -1505,7 +1461,6 @@ function ChacklateScene(canvas, options) {
       if (c.done) c.done();
       return;
     }
-    uncoat(v);
     Object.assign(v, { bow: 0, tilt: 0, squash: 0 });
     c.toGrave(v);
     Object.assign(m, { x: c.tx, z: c.tz, y: 0, bow: 0, tilt: 0, squash: 0, scale: 1, yaw: c.endYaw });
@@ -1630,7 +1585,7 @@ function ChacklateScene(canvas, options) {
   }
   // the king's end-of-game pose, at once (a skip, or animations off): home, facing the winner
   function mateHome(k, a) {
-    k.anim = null; k.pose = null; uncoat(k);
+    k.anim = null; k.pose = null;
     Object.assign(k, { x: a.home[0], z: a.home[1], y: 0, tilt: 0, bow: 0, squash: 0, scale: 1, yaw: a.face });
     placeSprite(k);
   }
@@ -1706,11 +1661,8 @@ function ChacklateScene(canvas, options) {
     if (fam) {
       const k = seg(ms, 700, a.t0);
       const at = s.pose ? s.pose.p : [s.x, s.y, s.z];
-      if (ms >= 700 && ms < a.hit) EL.fate(fam, 'hold', at[0], at[1], at[2], k, dt);
-      coat(s, fam, ms < a.hit ? coatK(fam, k) : fam === 'stone' || fam === 'freeze' ? 0 : coatK(fam, 1) * (1 - seg(ms, a.hit + 300, a.hit + 1300)));
     }
     if (a.style === 'mate') {
-      fire('spot', 1450, () => { if (EL && animations) EL.spot(s.x, s.z); });
       fire('flare', 1500, () => {
         spawn('firework', s.x, 2.4, s.z, vcol(), pn(70));
         spawn('ring', s.x, 2, s.z, vcol(), pn(30), { speed: 0.7 });
@@ -1734,8 +1686,6 @@ function ChacklateScene(canvas, options) {
         spawn('dust', x, 0.1, z, ['#fff2dc', '#c8a27a'], pn(50));
         spawn('sparks', x, 0.4, z, vcol(), pn(50));
         bump(0.14);
-        if (fam) EL.fate(fam, 'end', x, 0.2, z, 1.6, fx.victory && fx.victory.colors);
-        strikeAt(x, z, 1.3, fam);
       } else {
         spawn('ring', x, 0.06, z, vcol(), pn(40), { speed: 1.1 });
         spawn('dust', x, 0.08, z, ['#fff2dc', '#c8a27a'], pn(26));
@@ -1815,7 +1765,7 @@ function ChacklateScene(canvas, options) {
   const LENS = 34;
   const cam = { yaw: 0, pitch: 0.8, zoom: 1, lookY: 0, lookZ: 0, panX: 0, panZ: 0, tYaw: 0, tPitch: 0.8, tZoom: 1, tLookY: 0, tLookZ: 0, tPanX: 0, tPanZ: 0, fov: LENS, tFov: LENS, turn: 0, tTurn: 0, intro: null, free: 0,
     ins: { top: 0, right: 0, bottom: 0, left: 0 }, tIns: { top: 0, right: 0, bottom: 0, left: 0 } };
-  if (window.__SHOT) { window.__cam = cam; window.__scene = scene; window.__suites = W.SUITES; window.__cardView = () => { trays.visible = false; if (room.standing) room.standing([]); return cardView(room); }; }   // screenshot tooling reads the camera and scene
+  if (window.__SHOT) { window.__cam = cam; window.__scene = scene; window.__effects = EL; window.__suites = W.SUITES; window.__cardView = () => { trays.visible = false; if (room.standing) room.standing([]); return cardView(room); }; }   // screenshot tooling reads the camera and scene
   const FIT = [], FIT_TALL = [];
   for (const x of [-5.05, 5.05]) for (const z of [-5.05, 5.05]) FIT.push([x, 0.06, z], [x, -0.46, z]);
   for (const z of [-3.5, 3.5]) FIT.push([-0.5, 1.62, z], [0.5, 1.62, z], [-3.5, 0.97, z], [3.5, 0.97, z]);
@@ -2222,6 +2172,12 @@ function ChacklateScene(canvas, options) {
           s.y = Math.sin(Math.PI * t) * 1.2 + (TRAY_Y) * e * 0; s.grave = t > 0.5;
           if (s.grave) s.y -= 0;
           s.scale = 1 - 0.28 * e; s.yaw = a.fyaw + e * Math.PI * 1.5;
+        } else if (a.type === 'taken') {
+          const ms = t * a.dur - a.hit, E = a.take, P = E.pose;
+          if (ms < 0) E.run(-ms);
+          else if (ms < 320) { E.hit(); E.step(ms / 320); Object.assign(s, { y: P.y, yaw: a.yaw + P.yaw, tilt: P.tilt, bow: P.bow, squash: P.squash }); }
+          else { if (!a.out) { a.out = true; E.end(); } const q = seg(ms, 420, 880); s.obj.visible = q > 0; Object.assign(s, { x: a.gx, z: a.gz, y: 0, grave: true, scale: 0.72, yaw: a.gYaw, tilt: 0, bow: 0, squash: 0 }); if (q > 0) E.arrive(q); }
+          if (t >= 1) { E.drop(); s.obj.visible = true; }
         } else if (a.type === 'mate') {
           mateStep(s, a, t * a.dur);
         } else if (a.type === 'faint') {
@@ -2236,6 +2192,8 @@ function ChacklateScene(canvas, options) {
           s.glow = Math.sin(Math.PI * Math.min(1, t * 2));
         } else if (a.type === 'hop') {
           s.y = Math.sin(Math.PI * t) * 0.35;
+        } else if (a.type === 'rock') {
+          const w = a.a * Math.sin(t * 13) * (1 - t) * (1 - t); s.tilt = -a.dir * w; s.bow = a.fwd * w; if (t >= 1) s.tilt = s.bow = 0;
         } else if (a.type === 'back') {
           const e = easeOut(t);
           s.x = a.fx + (a.tx - a.fx) * e; s.z = a.fz + (a.tz - a.fz) * e; s.y = a.fy * (1 - e);
@@ -2246,7 +2204,8 @@ function ChacklateScene(canvas, options) {
       placeSprite(s);
     }
     if (EL && EL.active()) {
-      busy = EL.step(now, dt) || busy;
+      busy = EL.step(now) || busy;
+      if (EL.moved) dirtyShadows();
       if (stormHint && !celebrating()) { stormHint = false; if (!cine) showSkip(false); }
     }
     if (arrowLayer.shownAt && arrowLayer.mesh) {
@@ -2287,26 +2246,14 @@ function ChacklateScene(canvas, options) {
     if (composer) composer.render(); else renderer.render(scene, camera);
     if (lent) lent();
   }
-  // An element effect borrows the table's lights for one frame (a flash, the glow of a fire,
-  // a storm's darkness) and hands them back after drawing, whatever the room has set.
+  // A flash borrows the room's lamp for one frame: it stands where the flash is, and goes back after drawing. Nothing is
+  // ever dimmed for an effect.
   function lendLights() {
-    EL.draw(pAdd.material.uniforms.scale.value, (canvas.clientWidth || 1) / (canvas.clientHeight || 1));
     const l = EL.light();
     if (!l) return null;
-    const was = { expo: renderer.toneMappingExposure, key: key.intensity, rim: rim.intensity, hemi: hemi.intensity, hemiC: hemi.color.clone(), keyC: key.color.clone(),
-      ch: chandLight.intensity, chC: chandLight.color.clone(), chP: chandLight.position.clone(), chD: chandLight.distance };
-    renderer.toneMappingExposure = was.expo * l.expo;
-    key.intensity *= l.key; rim.intensity *= l.key;
-    if (l.tintK > 0) { key.color.lerp(l.tint, l.tintK * 0.6); hemi.color.lerp(l.tint, l.tintK); }
-    if (l.point) {
-      chandLight.position.set(l.point.x, l.point.y, l.point.z); chandLight.color.copy(l.point.color);
-      chandLight.intensity = l.point.power; chandLight.distance = 9;
-    }
-    return () => {
-      renderer.toneMappingExposure = was.expo; key.intensity = was.key; rim.intensity = was.rim; hemi.intensity = was.hemi;
-      hemi.color.copy(was.hemiC); key.color.copy(was.keyC);
-      chandLight.intensity = was.ch; chandLight.color.copy(was.chC); chandLight.position.copy(was.chP); chandLight.distance = was.chD;
-    };
+    const was = { ch: chandLight.intensity, chC: chandLight.color.clone(), chP: chandLight.position.clone(), chD: chandLight.distance };
+    chandLight.position.set(l.x, Math.max(l.y, 0.3), l.z); chandLight.color.copy(l.color); chandLight.intensity = l.power * 0.34; chandLight.distance = 16;
+    return () => { chandLight.intensity = was.ch; chandLight.color.copy(was.chC); chandLight.position.copy(was.chP); chandLight.distance = was.chD; };
   }
   // the idle frame gap: 30 fps on full detail, 20 fps on phones and slower machines, 15 at the
   // bottom levels (candle flicker and the slow orbit don't need more)
@@ -3463,7 +3410,7 @@ function ChacklateScene(canvas, options) {
     playElement(type, kind, sq) {
       if (!EL) return;
       const x = sq >= 0 ? sqX(sq) : 0, z = sq >= 0 ? sqZ(sq) : 0, el = element();
-      if (type === 'storm') EL.storm(kind, x, z, { petals: el.petals }); else EL.strike(kind, x, z, { dust: el.dust, stone: el.stone });
+      if (type === 'storm') EL.storm(kind, x, z, { colors: el.petals, el });
     },
     setQuality(q) {
       q = q === 'low' ? 'low' : 'high';
@@ -3621,11 +3568,14 @@ function ChacklateScene(canvas, options) {
         const [gx, gz] = gravePos(capturer, graveIdx);
         const vx = victim.x, vz = victim.z;
         const impact = now + dur * 0.8;
-        if (!quick && captureFxOn && fx.capture && fx.capture.kind !== 'none') {
+        const kind = !quick && captureFxOn && EL && elementsOn && !(o && o.elements === false) && victim.obj ? strikeKind() : null;
+        if (!kind && !quick && captureFxOn && fx.capture && fx.capture.kind !== 'none') {
           later(() => spawn(fx.capture.kind, vx, 0.4, vz, fx.capture.colors, fx.capture.kind === 'sparks' ? 46 : 30), Math.max(0, impact - performance.now()));
         }
-        if (!quick && !(o && o.elements === false)) later(() => strikeAt(vx, vz), Math.max(0, impact - performance.now()));
-        victim.anim = { type: 'grave', start: impact, dur: quick ? 220 : 560, fx: vx, fz: vz, tx: gx, tz: gz, fyaw: victim.yaw, done: () => toGrave(victim) };
+        // without a scene (lessons, puzzles, online games) the effect takes it in the blink the move leaves
+        const L = Math.hypot(vx - mover.x, vz - mover.z) || 1, take = kind && EL.take(kind, { obj: victim.obj, key: cutKey(victim), m: mover, x: vx, z: vz, dx: (vx - mover.x) / L, dz: (vz - mover.z) / L, P: 0.5, L: 3, life: 300, el: element(), form: strikeForm(), colors: strikeColors(kind) });
+        if (take) victim.anim = { type: 'taken', start: now, hit: impact - now, dur: impact - now + 900, take, x: vx, z: vz, gx, gz, yaw: victim.yaw, gYaw: graveYaw(capturer), done: () => toGrave(victim) };
+        else victim.anim = { type: 'grave', start: impact, dur: quick ? 220 : 560, fx: vx, fz: vz, tx: gx, tz: gz, fyaw: victim.yaw, done: () => toGrave(victim) };
       }
       if (castleRook) {
         const r = castleRook;
