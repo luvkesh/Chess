@@ -1,232 +1,232 @@
 {
- "egypt/fd75e228": {
+ "egypt/54e131a9": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Bienvenue en Égypte, il y a plus de 3 000 ans ! Le grand fleuve Nil coule près des temples et des pyramides, et au palais le jeune pharaon Toutânkhamon joue au senet, l'un des plus vieux jeux de plateau du monde."
+  "text": "Bienvenue en Égypte, il y a plus de 3 000 ans. Le grand fleuve Nil coule le long des temples et des pyramides, et au palais, le jeune pharaon Toutânkhamon joue au senet, l'un des plus vieux jeux de société du monde."
  },
- "egypt/f9b3efb9": {
+ "egypt/17d11c85": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Un plateau de senet a 30 cases en trois rangées de dix. Chaque joueur fait courir une équipe de pions le long des rangées jusqu'au bout. Au lieu de dés, on lançait des bâtonnets plats pour savoir de combien avancer. Toutânkhamon a même été enterré avec plusieurs plateaux de senet."
+  "text": "Un plateau de senet a 30 cases, en trois rangées de dix. Chaque joueur fait courir une équipe de pièces le long des rangées jusqu'à l'arrivée. Pas de dés : on lançait des bâtonnets plats pour savoir de combien avancer. Toutânkhamon aimait tant ce jeu qu'il a été enterré avec plusieurs plateaux de senet."
  },
- "egypt/a075c05e": {
+ "egypt/88a8238d": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Le senet n'est pas un ancien jeu d'échecs. Les échecs sont nés en Inde environ deux mille ans plus tard. Mais le senet avait déjà ce qu'ont les échecs : un plateau de cases, deux camps et des pièces qui bougent selon des règles. Les échecs ont enlevé la chance : chaque coup est ton propre choix."
+  "text": "Le senet n'est pas un ancêtre des échecs. Les échecs sont nés en Inde, environ deux mille ans plus tard. Mais le senet avait déjà ce qu'ont les échecs : un plateau de cases, deux camps et des pièces qui bougent selon des règles. Les échecs ont supprimé la chance. Aux échecs, chaque coup est ton propre choix."
  },
- "egypt/88ad34bc": {
+ "egypt/df845377": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Je suis Miu. Tu sais, les chats étaient adorés dans l'Égypte ancienne. Aujourd'hui, je vais t'apprendre le cavalier, la pièce en forme de cheval. Les chevaux du pharaon tiraient ses chars dorés !"
+  "text": "Je suis Miu. Les chats étaient adorés dans l'Égypte ancienne, tu sais. Aujourd'hui, je vais t'apprendre le cavalier, la pièce en forme de cheval. Après tout, les chevaux du pharaon tiraient ses chars dorés."
  },
  "egypt/9945f5cb": {
   "who": "miu",
   "voice": "ff_siwis",
   "text": "Que lançaient les joueurs de senet pour savoir de combien avancer ?"
  },
- "egypt/d5808261": {
+ "egypt/99902fbb": {
   "who": "miu",
   "voice": "ff_siwis",
-  "text": "Le senet était un jeu de course, donc la chance décidait de combien on avançait. Aux échecs, il n'y a pas de chance : chaque coup est ton propre choix."
+  "text": "Des bâtonnets plats. Le senet était un jeu de course, donc la chance décidait de combien tu avançais. Aux échecs, il n'y a aucune chance : chaque coup est ton propre choix."
  },
- "greece/ce09589d": {
+ "greece/dd1805a5": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Bienvenue à Athènes ! Sur la colline qu'on appelle l'Acropole, des bâtisseurs terminent le Parthénon, un temple de marbre blanc pour la déesse Athéna."
+  "text": "Bienvenue à Athènes. Sur la colline de l'Acropole, les bâtisseurs achèvent le Parthénon, un temple de marbre blanc pour la déesse Athéna."
  },
- "greece/f3a729a0": {
+ "greece/55e55e0a": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Les Grecs jouaient à un jeu appelé petteia, où on piégeait les pièces de l'autre camp sur une grille. Le philosophe Platon en a parlé dans ses écrits ! Les penseurs grecs adoraient les nombres et la logique, exactement comme les joueurs d'échecs."
+  "text": "Les Grecs jouaient à un jeu appelé petteia, où l'on piégeait les pièces de l'autre camp sur une grille. Même le philosophe Platon en a parlé. Les penseurs grecs adoraient les nombres et la logique, comme les joueurs d'échecs."
  },
- "greece/b202cd9c": {
+ "greece/0aee6619": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Je suis Sophie. La chouette était l'oiseau d'Athéna, un signe de sagesse. Les joueurs sages comptent avant de prendre : un pion vaut 1, un cavalier ou un fou 3, une tour 5 et une dame 9."
+  "text": "Je suis Sophie. La chouette était l'oiseau d'Athéna, symbole de sagesse. Et les joueurs sages comptent avant de prendre : un pion vaut 1, un cavalier ou un fou 3, une tour 5, et une dame 9."
  },
  "greece/57f33bab": {
   "who": "sophie",
   "voice": "ff_siwis",
   "text": "Combien de points vaut une tour ?"
  },
- "greece/48c004b4": {
+ "greece/e09569bb": {
   "who": "sophie",
   "voice": "ff_siwis",
-  "text": "Une tour vaut 5 : plus qu'un cavalier ou un fou, moins qu'une dame."
+  "text": "Cinq. Une tour vaut plus qu'un cavalier ou un fou, et moins qu'une dame."
  },
- "rome/2c98ee18": {
+ "rome/d0391391": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Bienvenue à Rome ! L'empereur Trajan vient de terminer une grande colonne, sculptée d'une spirale de plus de 2 500 personnages qui monte jusqu'en haut."
+  "text": "Bienvenue à Rome. L'empereur Trajan vient d'achever une grande colonne, sculptée d'une spirale de plus de 2 500 personnages qui monte jusqu'au sommet."
  },
  "rome/6bf98f8b": {
   "who": "marcus",
   "voice": "em_santa",
   "text": "Les soldats romains jouaient au ludus latrunculorum, le jeu des petits soldats. On prenait une pièce ennemie en la coinçant entre deux des siennes."
  },
- "rome/a07a3ca0": {
+ "rome/9f5be32a": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Je suis Marcus. Dans la plus vieille légende de Rome, une louve a pris soin des jumeaux Romulus et Rémus. Une bataille est gagnée quand le chef ennemi est piégé. Aux échecs, on appelle ça échec et mat !"
+  "text": "Je suis Marcus. Dans la plus ancienne légende de Rome, une louve a pris soin des jumeaux Romulus et Rémus. Au combat, on gagne quand le chef ennemi est pris au piège. Aux échecs, on appelle ça l'échec et mat."
  },
  "rome/8f47c366": {
   "who": "marcus",
   "voice": "em_santa",
   "text": "C'est quoi, l'échec et mat ?"
  },
- "rome/05daa1a5": {
+ "rome/5e96270f": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "L'échec et mat termine la partie : le roi est en échec et n'a aucune sortie."
+  "text": "L'échec et mat termine la partie : le roi est en échec, et il n'a aucune issue."
  },
- "mughal/799f1b6a": {
+ "mughal/59c6584d": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Bienvenue à Agra ! L'empereur Shah Jahan construit le Taj Mahal, un tombeau de marbre blanc si beau que des gens viennent encore du monde entier pour le voir."
+  "text": "Bienvenue à Agra. L'empereur Shah Jahan construit le Taj Mahal, un tombeau de marbre blanc si beau que des gens viennent encore du monde entier pour le voir."
  },
- "mughal/82e97960": {
+ "mughal/7d2b079d": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Les échecs sont nés en Inde il y a environ 1 500 ans. On les appelait chaturanga, les quatre parties d'une armée : les soldats à pied, les chevaux, les éléphants et les chars. Aujourd'hui, ce sont nos pions, nos cavaliers, nos fous et nos tours."
+  "text": "Les échecs sont nés ici, en Inde, il y a environ 1 500 ans. On les appelait le chaturanga, les quatre corps d'une armée : fantassins, chevaux, éléphants et chars. Aujourd'hui, ce sont nos pions, cavaliers, fous et tours."
  },
- "mughal/f9e9ab02": {
+ "mughal/3e3fe04e": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Je suis Moti. Eh oui, le fou était autrefois un éléphant ! Comme les éléphants dans une bataille, les pièces d'échecs sont plus fortes au centre. Contrôle le centre et ton armée pourra aller partout."
+  "text": "Je suis Moti. Et oui, le fou était autrefois un éléphant ! Comme les éléphants au combat, les pièces d'échecs sont plus fortes au centre. Contrôle le centre, et ton armée pourra aller partout."
  },
  "mughal/38e72d4b": {
   "who": "moti",
   "voice": "em_santa",
   "text": "Où sont nés les échecs ?"
  },
- "mughal/e10aaab4": {
+ "mughal/d7b66701": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Les échecs sont nés en Inde sous le nom de chaturanga, puis ils ont voyagé jusqu'en Perse, dans le monde arabe et en Europe."
+  "text": "En Inde, sous le nom de chaturanga. De là, ils ont voyagé jusqu'en Perse, dans le monde arabe et en Europe."
  },
- "ming/8c67e7b0": {
+ "ming/46dc4ce5": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "Bienvenue à Pékin ! La Cité interdite vient d'être terminée : un palais aux murs rouges et aux toits dorés avec des centaines de bâtiments, où vivait l'empereur."
+  "text": "Bienvenue à Pékin. La Cité interdite vient d'être achevée : un palais aux murs rouges et aux toits dorés, avec des centaines de bâtiments, où vit l'empereur."
  },
- "ming/cadffc7e": {
+ "ming/8f81d80d": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "En Chine, on joue au xiangqi, un cousin des échecs. Les pièces sont des disques plats avec des caractères dessus, une rivière traverse le milieu de l'échiquier, et les canons sautent par-dessus les pièces pour prendre !"
+  "text": "En Chine, on joue au xiangqi, un cousin des échecs. Les pièces sont des disques plats portant des caractères, une rivière traverse le milieu du plateau, et les canons sautent par-dessus les pièces pour prendre."
  },
- "ming/d8592e0f": {
+ "ming/1d158ce2": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "Je suis Bao. Les pandas sont patients, et les joueurs patients repèrent les enfilades : attaque une grosse pièce, et quand elle s'en va, prends la pièce qui est derrière."
+  "text": "Je suis Bao. Les pandas sont patients, et les joueurs patients repèrent les enfilades : attaque une grosse pièce, et quand elle s'écarte, prends la pièce derrière elle."
  },
  "ming/f9439574": {
   "who": "bao",
   "voice": "ff_siwis",
   "text": "Qu'est-ce qui traverse le milieu d'un échiquier de xiangqi ?"
  },
- "ming/c0841772": {
+ "ming/232f9ba7": {
   "who": "bao",
   "voice": "ff_siwis",
-  "text": "La rivière sépare les deux armées. Certaines pièces bougent différemment une fois qu'elles l'ont traversée."
+  "text": "Une rivière. Elle sépare les deux armées, et certaines pièces bougent autrement une fois qu'elles l'ont traversée."
  },
  "venice/134c524c": {
   "who": "marco",
   "voice": "em_santa",
   "text": "Bienvenue à Venise, une ville construite sur l'eau, où les gens se déplacent en gondole le long des canaux. Sur l'île de Murano, les verriers soufflent le plus beau verre du monde."
  },
- "venice/1d411ff7": {
+ "venice/96f48656": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Il y a longtemps, la dame ne pouvait bouger que d'une case en diagonale. Puis, vers 1475, des joueurs en Espagne et en Italie lui ont donné de nouveaux pouvoirs : elle pouvait aller aussi loin qu'elle voulait, dans toutes les directions. On appelait ça les échecs de la dame enragée !"
+  "text": "Pendant des siècles, la dame ne pouvait avancer que d'une case, en diagonale. Puis, vers 1475, des joueurs d'Espagne et d'Italie lui ont donné de nouveaux pouvoirs : n'importe quelle distance, dans n'importe quelle direction. On l'a appelé le jeu de la dame enragée."
  },
- "venice/903507a7": {
+ "venice/c883a82d": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Je suis Marco. Le lion ailé est le symbole de Venise. Un grand pouvoir demande beaucoup de prudence : sors ta dame trop tôt et elle sera chassée sur tout l'échiquier."
+  "text": "Je suis Marco. Le lion ailé est le symbole de Venise. Un grand pouvoir exige une grande prudence : sors ta dame trop tôt, et elle sera pourchassée sur tout l'échiquier."
  },
  "venice/1de173df": {
   "who": "marco",
   "voice": "em_santa",
   "text": "Qu'est-ce que la dame a gagné vers 1475 ?"
  },
- "venice/7ac8aae1": {
+ "venice/eee93426": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Ce changement a fait de la dame la pièce la plus forte et a rendu les échecs beaucoup plus rapides."
+  "text": "De longs déplacements dans toutes les directions. Ce changement a fait de la dame la pièce la plus forte, et a rendu les échecs bien plus rapides."
  },
- "paris/2ebe4090": {
+ "paris/50fae693": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Bienvenue à Paris en 1889 ! Pour l'Exposition universelle, la ville a construit la plus haute tour du monde, en dentelle de fer. On l'appelle la tour Eiffel."
+  "text": "Bienvenue à Paris, en 1889. Pour l'Exposition universelle, la ville a construit la plus haute tour du monde, en dentelle de fer. On l'appelle la tour Eiffel."
  },
- "paris/156249a8": {
+ "paris/28495298": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Pas loin d'ici se trouve le café de la Régence, où on a joué aux échecs pendant plus de cent ans. Le grand joueur Philidor y a appris le jeu."
+  "text": "Non loin de là se trouve le café de la Régence, où l'on a joué aux échecs pendant deux cents ans. Le grand Philidor, le meilleur joueur de son temps, y tenait salon."
  },
- "paris/21e7523a": {
+ "paris/0e81373b": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Je suis Gaston. Le coq est un symbole de la France. Philidor disait que les pions sont l'âme des échecs. Un pion que personne ne peut arrêter peut marcher jusqu'au bout et devenir une dame !"
+  "text": "Je suis Gaston. Le coq est un symbole de la France. Philidor disait que les pions sont l'âme des échecs. Un pion que personne ne peut arrêter peut marcher jusqu'au bout, et devenir dame."
  },
  "paris/8110982f": {
   "who": "gaston",
   "voice": "em_santa",
   "text": "Comment Philidor appelait-il les pions ?"
  },
- "paris/ab684328": {
+ "paris/c3408000": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Les pions décident de la forme de la partie, et un pion qui atteint l'autre bout devient une dame."
+  "text": "L'âme des échecs. Les pions décident de la forme de la partie, et un pion qui atteint l'autre bout devient dame."
  },
- "russia/145dfcb5": {
+ "russia/84dd3e86": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Bienvenue à Saint-Pétersbourg ! La neige scintille sur les coupoles dorées, et les joailliers royaux fabriquent des œufs de Pâques couverts de bijoux pour la famille du tsar."
+  "text": "Bienvenue à Saint-Pétersbourg. La neige scintille sur les dômes dorés, et les joailliers royaux créent des œufs de Pâques sertis de joyaux pour la famille du tsar."
  },
  "russia/88b3ff8c": {
   "who": "mishka",
   "voice": "em_santa",
   "text": "La Russie adore les échecs. Elle a donné beaucoup de champions du monde, et ses écoles d'échecs sont célèbres pour enseigner la finale : la dernière partie du jeu, quand il ne reste que quelques pièces."
  },
- "russia/c8032e87": {
+ "russia/2536242c": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Je suis Mishka. Dans la finale, même le roi devient un combattant ! Quand deux rois sont face à face avec une case entre eux, on appelle ça l'opposition."
+  "text": "Je suis Mishka. En finale, même le roi devient un combattant. Quand deux rois se font face, avec une case entre eux, on appelle ça l'opposition."
  },
  "russia/22dea253": {
   "who": "mishka",
   "voice": "em_santa",
   "text": "Dans la finale, que doit faire ton roi ?"
  },
- "russia/b92ad2a8": {
+ "russia/92404c9f": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Quand il reste moins de pièces, le roi est assez en sécurité pour aider, et c'est une pièce forte."
+  "text": "Rejoindre le combat. Avec moins de pièces sur l'échiquier, le roi est assez en sécurité pour aider, et c'est une pièce forte."
  },
- "deco/74c28959": {
+ "deco/697f325c": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Bienvenue à New York en 1930 ! Le Chrysler Building vient de devenir le plus haut bâtiment du monde, avec une couronne d'arches en acier brillant et une flèche pointue comme une aiguille."
+  "text": "Bienvenue à New York, en 1930. Le Chrysler Building vient de devenir le plus haut bâtiment du monde, avec une couronne d'arches en acier brillant et une flèche aiguisée comme une aiguille."
  },
- "deco/d7e4b410": {
+ "deco/616e5510": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "La ville est pleine de clubs d'échecs, et le Manhattan Chess Club est l'un des plus célèbres du monde. Le grand champion cubain José Raúl Capablanca y a joué."
+  "text": "La ville regorge de clubs d'échecs, et le Manhattan Chess Club est l'un des plus célèbres du monde. Le grand champion cubain José Raúl Capablanca y jouait."
  },
- "deco/3b4bc95d": {
+ "deco/3f09167d": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Je suis Skye. De là-haut, un aigle voit tout l'échiquier. Les bons joueurs connaissent leurs motifs de mat par cœur, alors ils les repèrent en un éclair."
+  "text": "Je suis Skye. De là-haut, un aigle voit tout l'échiquier. Les joueurs forts connaissent leurs motifs de mat par cœur, alors ils les repèrent en un éclair."
  },
  "deco/e60884a2": {
   "who": "skye",
   "voice": "ff_siwis",
   "text": "Quel champion du monde venu de Cuba a joué au Manhattan Chess Club ?"
  },
- "deco/306e1491": {
+ "deco/1adaae9f": {
   "who": "skye",
   "voice": "ff_siwis",
-  "text": "Capablanca a été champion du monde de 1921 à 1927 et il était célèbre pour son style clair et simple."
+  "text": "José Raúl Capablanca. Il a été champion du monde de 1921 à 1927, célèbre pour son style clair et simple."
  }
 }

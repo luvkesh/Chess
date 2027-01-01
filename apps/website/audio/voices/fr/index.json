@@ -4,7 +4,7 @@
   "voice": "ff_siwis",
   "speed": 1.04,
   "pitch": 5.5,
-  "text": "Salut ! Je suis Truffle. Je viens juste d'apprendre comment bougent les pièces. Amusons-nous !"
+  "text": "Salut, je suis Truffle ! Je viens tout juste d'apprendre comment bougent les pièces. Amusons-nous !"
  },
  "friend-bramble": {
   "who": "bramble",
@@ -32,7 +32,7 @@
   "voice": "em_santa",
   "speed": 1.02,
   "pitch": 1.8,
-  "text": "Psst ! Je suis Rocco. J'ai quelques tours dans mon sac. Sauras-tu les voir ?"
+  "text": "Psst. Je suis Rocco. J'ai quelques tours dans mon sac. Tu crois pouvoir les repérer ?"
  },
  "friend-ivy": {
   "who": "ivy",
@@ -46,21 +46,21 @@
   "voice": "em_santa",
   "speed": 0.94,
   "pitch": 0,
-  "text": "Croa ! Je suis Onyx. Je calcule chaque coup. Et toi ?"
+  "text": "Je suis Onyx. Je calcule chaque coup. Et toi ?"
  },
  "friend-ember": {
   "who": "ember",
   "voice": "em_santa",
   "speed": 0.86,
   "pitch": -3.2,
-  "text": "Alors, tu oses affronter Ember the Dragon ? Jouons !"
+  "text": "Alors, tu oses affronter Ember le dragon ? Alors, jouons."
  },
  "world-egypt": {
   "who": "miu",
   "voice": "ff_siwis",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Tu as bien appris. Maintenant, joue contre moi ! Gagne, et le jeu Pharaoh's Treasure est à toi."
+  "text": "Tu as bien appris. Maintenant, joue contre moi. Gagne, et le jeu Pharaoh's Treasure est à toi."
  },
  "world-greece": {
   "who": "sophie",
@@ -95,14 +95,14 @@
   "voice": "em_santa",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Benvenuto ! Voyons ce que tu sais faire avec une dame. Gagne, et le jeu Murano Glass est à toi."
+  "text": "Benvenuto ! Voyons ce que tu sais faire avec une dame. Gagne, et le jeu Murano Glass est à toi."
  },
  "world-paris": {
   "who": "gaston",
   "voice": "em_santa",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Bonjour ! À Paris, chaque pion rêve de devenir une dame. Gagne, et le jeu Ruby & Pearl est à toi."
+  "text": "Bonjour ! À Paris, chaque pion rêve de devenir dame. Gagne, et le jeu Ruby and Pearl est à toi."
  },
  "world-russia": {
   "who": "mishka",
@@ -116,6 +116,6 @@
   "voice": "ff_siwis",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Bienvenue au sommet du monde ! C'est le dernier défi. Gagne, et le jeu Manhattan Deco est à toi."
+  "text": "Bienvenue au sommet du monde. Voici le défi final. Gagne, et le jeu Manhattan Deco est à toi."
  }
 }

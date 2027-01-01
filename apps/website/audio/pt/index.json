@@ -2,7 +2,7 @@
  "lang": "pt",
  "lines": {
   "hero": {
-   "text": "Boas-vindas ao Chackmate. Eu sou o Rooky, seu treinador de xadrez. Juntos, vamos jogar pelas grandes eras do xadrez, do antigo Egito à Nova York moderna. Role para baixo, e eu te mostro tudo.",
+   "text": "Boas-vindas ao Chackmate. Eu sou o Rooky, seu treinador de xadrez. Juntos, vamos viajar pelas grandes épocas do xadrez, das Pirâmides do Egito aos terraços de Nova York. Role para baixo, e eu te mostro tudo.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -15,34 +15,34 @@
     },
     {
      "t": 4.56,
-     "text": "Juntos, vamos jogar pelas grandes eras do xadrez, do antigo Egito à Nova York moderna."
+     "text": "Juntos, vamos viajar pelas grandes épocas do xadrez, das Pirâmides do Egito aos terraços de Nova York."
     },
     {
-     "t": 9.77,
+     "t": 10.61,
      "text": "Role para baixo, e eu te mostro tudo."
     }
    ]
   },
   "learn": {
-   "text": "Esta é uma partida de verdade. Eu jogo a abertura e explico cada lance. Depois você joga de brancas, e a cada lance seu eu digo o que ele faz e por quê.",
+   "text": "Vamos começar com uma partida de verdade. Eu jogo a abertura e explico cada lance. Depois você joga com as brancas, e a cada lance seu, eu conto o que ele faz, e por quê.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Esta é uma partida de verdade."
+     "text": "Vamos começar com uma partida de verdade."
     },
     {
-     "t": 2.1,
+     "t": 2.79,
      "text": "Eu jogo a abertura e explico cada lance."
     },
     {
-     "t": 4.81,
-     "text": "Depois você joga de brancas, e a cada lance seu eu digo o que ele faz e por quê."
+     "t": 5.5,
+     "text": "Depois você joga com as brancas, e a cada lance seu, eu conto o que ele faz, e por quê."
     }
    ]
   },
   "wonders": {
-   "text": "Agora, vamos viajar. Nove mundos, das Pirâmides a Nova York, cada um com sua história, música e campeão. Escolha um e jogue alguns lances ali mesmo.",
+   "text": "Agora, vamos viajar. Nove mundos, das Pirâmides a Nova York, cada um com sua história, música e campeão. Escolha uma e jogue alguns lances ali mesmo.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -50,53 +50,57 @@
      "text": "Agora, vamos viajar."
     },
     {
-     "t": 1.73,
+     "t": 1.71,
      "text": "Nove mundos, das Pirâmides a Nova York, cada um com sua história, música e campeão."
     },
     {
-     "t": 6.5,
-     "text": "Escolha um e jogue alguns lances ali mesmo."
+     "t": 6.48,
+     "text": "Escolha uma e jogue alguns lances ali mesmo."
     }
    ]
   },
   "collect": {
-   "text": "Cada jogo de xadrez tem sua própria história. Ganhe, colecione e experimente na sua mesa. Nada é por sorte, e ninguém pode comprar um exército mais forte.",
+   "text": "Cada jogo de xadrez aqui tem uma história. Conquiste, colecione e experimente na sua mesa. Nada é por sorte, e ninguém pode comprar um exército mais forte.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Cada jogo de xadrez tem sua própria história."
+     "text": "Cada jogo de xadrez aqui tem uma história."
     },
     {
-     "t": 2.86,
-     "text": "Ganhe, colecione e experimente na sua mesa."
+     "t": 2.76,
+     "text": "Conquiste, colecione e experimente na sua mesa."
     },
     {
-     "t": 5.69,
+     "t": 5.89,
      "text": "Nada é por sorte, e ninguém pode comprar um exército mais forte."
     }
    ]
   },
   "ages": {
-   "text": "Então, com quem você quer jogar? Truffle, a coelhinha, é gentil com iniciantes, e Ember, o dragão, joga com força total. Toque em cada um para ver o que ele diz.",
+   "text": "Então, contra quem você vai jogar primeiro? Truffle, o coelhinho, é gentil com iniciantes. Ember, o dragão, joga com força total. Toque em cada um e ouça o que eles têm a dizer.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Então, com quem você quer jogar?"
+     "text": "Então, contra quem você vai jogar primeiro?"
     },
     {
-     "t": 2.21,
-     "text": "Truffle, a coelhinha, é gentil com iniciantes, e Ember, o dragão, joga com força total."
+     "t": 2.65,
+     "text": "Truffle, o coelhinho, é gentil com iniciantes."
     },
     {
-     "t": 7.1,
-     "text": "Toque em cada um para ver o que ele diz."
+     "t": 5.59,
+     "text": "Ember, o dragão, joga com força total."
+    },
+    {
+     "t": 8.3,
+     "text": "Toque em cada um e ouça o que eles têm a dizer."
     }
    ]
   },
   "close": {
-   "text": "Seu primeiro lance está esperando. Pronto? Vamos jogar!",
+   "text": "Seu primeiro lance está esperando. Pronto? Vamos jogar.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -104,93 +108,105 @@
      "text": "Seu primeiro lance está esperando."
     },
     {
-     "t": 2.47,
+     "t": 2.29,
      "text": "Pronto?"
     },
     {
-     "t": 3.59,
-     "text": "Vamos jogar!"
+     "t": 3.22,
+     "text": "Vamos jogar."
     }
    ]
   },
   "item-sets-pharaoh": {
-   "text": "Olhe como este brilha! O Pharaoh's Treasure é de alabastro branco e liso e basalto escuro, e cada peça usa uma gola de ouro, lápis-lazúli azul e cornalina vermelha, como as joias de um faraó de verdade. Miu, o Gato, o guarda às margens do Nilo. Vença-a, e ele é seu.",
+   "text": "Olhe o ouro neste aqui. Pharaoh's Treasure é alabastro branco e liso e basalto escuro, e cada peça usa um colar de ouro, lápis-lazúli e cornalina, como as joias de um faraó. Miu, a gata, guarda este jogo à beira do Nilo. Vença-a, e ele é seu.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Olhe como este brilha!"
+     "text": "Olhe o ouro neste aqui."
     },
     {
-     "t": 1.85,
-     "text": "O Pharaoh's Treasure é de alabastro branco e liso e basalto escuro, e cada peça usa uma gola de ouro, lápis-lazúli azul e cornalina vermelha, como as joias de um faraó de verdade."
+     "t": 1.72,
+     "text": "Pharaoh's Treasure é alabastro branco e liso e basalto escuro, e cada peça usa um colar de ouro, lápis-lazúli e cornalina, como as joias de um faraó."
     },
     {
-     "t": 12.15,
-     "text": "Miu, o Gato, o guarda às margens do Nilo."
+     "t": 10.29,
+     "text": "Miu, a gata, guarda este jogo à beira do Nilo."
     },
     {
-     "t": 15.02,
+     "t": 13.06,
      "text": "Vença-a, e ele é seu."
     }
    ]
   },
   "item-sets-olympian": {
-   "text": "Passe o dedo por este rei. Esses sulcos são entalhados como as colunas de um templo grego, em mármore branco do Pentélico com uma coroa de louros de bronze. Sophie, a Coruja, guarda este conjunto, e ele é seu quando você vencê-la em Atenas.",
+   "text": "Percorra este rei com o olhar. Essas caneluras lembram as colunas de um templo grego, em mármore pentélico branco, com uma coroa de louros em bronze. Sophie, a coruja, guarda este jogo em Atenas. Vença-a, e ele é seu.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Passe o dedo por este rei."
+     "text": "Percorra este rei com o olhar."
     },
     {
-     "t": 2.09,
-     "text": "Esses sulcos são entalhados como as colunas de um templo grego, em mármore branco do Pentélico com uma coroa de louros de bronze."
+     "t": 2.05,
+     "text": "Essas caneluras lembram as colunas de um templo grego, em mármore pentélico branco, com uma coroa de louros em bronze."
     },
     {
-     "t": 9.52,
-     "text": "Sophie, a Coruja, guarda este conjunto, e ele é seu quando você vencê-la em Atenas."
+     "t": 8.94,
+     "text": "Sophie, a coruja, guarda este jogo em Atenas."
+    },
+    {
+     "t": 11.86,
+     "text": "Vença-a, e ele é seu."
     }
    ]
   },
   "item-sets-imperial": {
-   "text": "Aqui está um conjunto digno de um imperador. O Imperial Rome junta mármore branco de Carrara com pórfiro roxo profundo, uma pedra tão rara que só os imperadores podiam usar, e cada rei usa uma coroa de louros dourada. Vença Marcus, o Lobo, em Roma para que ele seja seu.",
+   "text": "Um jogo digno de um imperador. Imperial Rome combina mármore branco de Carrara com pórfiro roxo profundo, uma pedra tão rara que só os imperadores podiam usá-la. Cada rei usa uma coroa de louros dourada. Vença Marcus, o Lobo, em Roma, e ele é seu.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Aqui está um conjunto digno de um imperador."
+     "text": "Um jogo digno de um imperador."
     },
     {
-     "t": 3.03,
-     "text": "O Imperial Rome junta mármore branco de Carrara com pórfiro roxo profundo, uma pedra tão rara que só os imperadores podiam usar, e cada rei usa uma coroa de louros dourada."
+     "t": 2.19,
+     "text": "Imperial Rome combina mármore branco de Carrara com pórfiro roxo profundo, uma pedra tão rara que só os imperadores podiam usá-la."
     },
     {
-     "t": 13.21,
-     "text": "Vença Marcus, o Lobo, em Roma para que ele seja seu."
+     "t": 9.83,
+     "text": "Cada rei usa uma coroa de louros dourada."
+    },
+    {
+     "t": 12.67,
+     "text": "Vença Marcus, o Lobo, em Roma, e ele é seu."
     }
    ]
   },
   "item-sets-maharaja": {
-   "text": "Este é digno de um palácio. Jade branco e verde, com rubis e esmeraldas pequeninos cravejados nas coroas, igualzinho às joias dos imperadores mogóis. Segure a dama contra a luz e veja o brilho verde.",
+   "text": "Este merece um palácio. Jade branco e verde, com rubis e esmeraldas minúsculos cravejados nas coroas, como as joias dos imperadores mogóis. Levante a dama contra a luz e veja o verde brilhar. Vença Moti, o Elefante, em Agra para levá-lo para casa.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Este é digno de um palácio."
+     "text": "Este merece um palácio."
     },
     {
-     "t": 2.15,
-     "text": "Jade branco e verde, com rubis e esmeraldas pequeninos cravejados nas coroas, igualzinho às joias dos imperadores mogóis."
+     "t": 1.82,
+     "text": "Jade branco e verde, com rubis e esmeraldas minúsculos cravejados nas coroas, como as joias dos imperadores mogóis."
     },
     {
-     "t": 9.74,
-     "text": "Segure a dama contra a luz e veja o brilho verde."
+     "t": 8.88,
+     "text": "Levante a dama contra a luz e veja o verde brilhar."
+    },
+    {
+     "t": 12.08,
+     "text": "Vença Moti, o Elefante, em Agra para levá-lo para casa."
     }
    ]
   },
   "item-sets-dynasty": {
-   "text": "Azul e branco, como um precioso vaso Ming. O Ming Porcelain é pintado à mão em azul-cobalto profundo, e cada peça fica sobre laca de cinábrio vermelho, entalhada camada por camada em desenhos. Vença Bao, o Panda, em Pequim, e o próprio conjunto da Cidade Proibida é seu.",
+   "text": "Azul e branco, como um precioso vaso Ming. Cada peça é pintada à mão em azul-cobalto profundo, e fica sobre laca de cinábrio vermelho, entalhada camada por camada. Vença Bao, o panda, em Pequim, e este tesouro da Cidade Proibida é seu.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -198,53 +214,61 @@
      "text": "Azul e branco, como um precioso vaso Ming."
     },
     {
-     "t": 2.92,
-     "text": "O Ming Porcelain é pintado à mão em azul-cobalto profundo, e cada peça fica sobre laca de cinábrio vermelho, entalhada camada por camada em desenhos."
+     "t": 2.74,
+     "text": "Cada peça é pintada à mão em azul-cobalto profundo, e fica sobre laca de cinábrio vermelho, entalhada camada por camada."
     },
     {
-     "t": 12.12,
-     "text": "Vença Bao, o Panda, em Pequim, e o próprio conjunto da Cidade Proibida é seu."
+     "t": 10.06,
+     "text": "Vença Bao, o panda, em Pequim, e este tesouro da Cidade Proibida é seu."
     }
    ]
   },
   "item-sets-murano": {
-   "text": "Os vidreiros de Veneza fazem vidro assim há setecentos anos. Branco como leite e azul-cobalto, com hastes torcidas e fios de ouro. Cada peça pega a luz de um jeito diferente, então nenhuma partida parece igual.",
+   "text": "Os vidreiros venezianos fazem vidro assim há setecentos anos. Branco como leite e azul-cobalto, com hastes torcidas e fios de ouro. Cada peça capta a luz de um jeito um pouco diferente. Vença Marco, o Leão Alado, em Veneza para ganhá-lo.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Os vidreiros de Veneza fazem vidro assim há setecentos anos."
+     "text": "Os vidreiros venezianos fazem vidro assim há setecentos anos."
     },
     {
-     "t": 3.81,
+     "t": 3.78,
      "text": "Branco como leite e azul-cobalto, com hastes torcidas e fios de ouro."
     },
     {
-     "t": 7.99,
-     "text": "Cada peça pega a luz de um jeito diferente, então nenhuma partida parece igual."
+     "t": 7.78,
+     "text": "Cada peça capta a luz de um jeito um pouco diferente."
+    },
+    {
+     "t": 11.1,
+     "text": "Vença Marco, o Leão Alado, em Veneza para ganhá-lo."
     }
    ]
   },
   "item-sets-ruby-pearl": {
-   "text": "Paris, 1889: a Torre Eiffel é novinha, e este conjunto também. O Ruby and Pearl tem lírios e tulipas subindo por cada peça, em pérola cremosa e vermelho-rubi profundo, enrolados em finas gavinhas douradas. Vença Gaston, o Galo, em Paris, e este conjunto romântico é seu.",
+   "text": "Paris, 1889. A Torre Eiffel é novinha, e este jogo também. Lírios e tulipas sobem por cada peça, em pérola cremosa e rubi profundo, envoltos em finas gavinhas douradas. Vença Gaston, o galo, em Paris, e ele é seu.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Paris, 1889: a Torre Eiffel é novinha, e este conjunto também."
+     "text": "Paris, 1889."
     },
     {
-     "t": 5.2,
-     "text": "O Ruby and Pearl tem lírios e tulipas subindo por cada peça, em pérola cremosa e vermelho-rubi profundo, enrolados em finas gavinhas douradas."
+     "t": 2.5,
+     "text": "A Torre Eiffel é novinha, e este jogo também."
     },
     {
-     "t": 14.08,
-     "text": "Vença Gaston, o Galo, em Paris, e este conjunto romântico é seu."
+     "t": 5.27,
+     "text": "Lírios e tulipas sobem por cada peça, em pérola cremosa e rubi profundo, envoltos em finas gavinhas douradas."
+    },
+    {
+     "t": 12.18,
+     "text": "Vença Gaston, o galo, em Paris, e ele é seu."
     }
    ]
   },
   "item-sets-tsarina": {
-   "text": "Agora, a joia da coroa. O conjunto da czarina cintila com esmalte guilhochê, linhas gravadas fininhas brilhando sob cor transparente, com malaquita verde, pérolas, diamantes pequeninos e ouro rosé. Parece um tesouro de um palácio real. Vença Mishka, o Urso, em São Petersburgo, e ele é seu.",
+   "text": "Agora, a joia da coroa. Tsarina's Treasure brilha com esmalte guilloché, finas linhas gravadas cintilando sob cor transparente, com malaquita verde, pérolas, diamantes minúsculos e ouro rosé. Vença Mishka, o Urso, em São Petersburgo, e ele é seu.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -252,39 +276,35 @@
      "text": "Agora, a joia da coroa."
     },
     {
-     "t": 2.07,
-     "text": "O conjunto da czarina cintila com esmalte guilhochê, linhas gravadas fininhas brilhando sob cor transparente, com malaquita verde, pérolas, diamantes pequeninos e ouro rosé."
+     "t": 1.89,
+     "text": "Tsarina's Treasure brilha com esmalte guilloché, finas linhas gravadas cintilando sob cor transparente, com malaquita verde, pérolas, diamantes minúsculos e ouro rosé."
     },
     {
-     "t": 12.31,
-     "text": "Parece um tesouro de um palácio real."
-    },
-    {
-     "t": 14.94,
+     "t": 11.47,
      "text": "Vença Mishka, o Urso, em São Petersburgo, e ele é seu."
     }
    ]
   },
   "item-sets-manhattan": {
-   "text": "O Manhattan Deco é tão alto e estiloso quanto a própria Nova York. Esmalte creme e ônix preto brilhante sobem em degraus, igualzinho aos arranha-céus dos anos 1930, com as linhas ousadas da era do jazz. Vença Skye, a Águia, lá no alto sobre Manhattan para conquistá-lo.",
+   "text": "Manhattan Deco é tão alto e elegante quanto a própria Nova York. Esmalte creme e ônix preto polido sobem em degraus, como os arranha-céus dos anos trinta. Vença Skye, a Águia, lá no alto sobre Manhattan para conquistá-lo.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "O Manhattan Deco é tão alto e estiloso quanto a própria Nova York."
+     "text": "Manhattan Deco é tão alto e elegante quanto a própria Nova York."
     },
     {
-     "t": 4.07,
-     "text": "Esmalte creme e ônix preto brilhante sobem em degraus, igualzinho aos arranha-céus dos anos 1930, com as linhas ousadas da era do jazz."
+     "t": 3.74,
+     "text": "Esmalte creme e ônix preto polido sobem em degraus, como os arranha-céus dos anos trinta."
     },
     {
-     "t": 13.0,
+     "t": 9.0,
      "text": "Vença Skye, a Águia, lá no alto sobre Manhattan para conquistá-lo."
     }
    ]
   },
   "item-sets-regency": {
-   "text": "Toda grande coleção começa em algum lugar, e a sua começa aqui. O Regency Gilt é de laca preta e branca brilhante, e as coroas e as crinas dos cavalos são pinceladas com folha de ouro de verdade, do jeito que os moveleiros trabalhavam há duzentos anos. Ele está esperando por você desde a sua primeira partida.",
+   "text": "Toda grande coleção começa em algum lugar, e a sua começa aqui. Regency Gilt é laca preta e branca brilhante, com coroas e crinas pinceladas em folha de ouro de verdade, como os marceneiros trabalhavam há duzentos anos. Ele é seu desde a sua primeira partida.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -292,17 +312,17 @@
      "text": "Toda grande coleção começa em algum lugar, e a sua começa aqui."
     },
     {
-     "t": 4.03,
-     "text": "O Regency Gilt é de laca preta e branca brilhante, e as coroas e as crinas dos cavalos são pinceladas com folha de ouro de verdade, do jeito que os moveleiros trabalhavam há duzentos anos."
+     "t": 3.85,
+     "text": "Regency Gilt é laca preta e branca brilhante, com coroas e crinas pinceladas em folha de ouro de verdade, como os marceneiros trabalhavam há duzentos anos."
     },
     {
-     "t": 15.14,
-     "text": "Ele está esperando por você desde a sua primeira partida."
+     "t": 13.03,
+     "text": "Ele é seu desde a sua primeira partida."
     }
    ]
   },
   "item-sets-staunton": {
-   "text": "Quase todo jogo de xadrez do mundo aprendeu sua forma com este. O Classic Staunton é de buxo claro e ébano escuro, com um orgulhoso cavalo esculpido e uma pequena cruz no rei. Simples, honesto e inteligente. É seu desde o começo.",
+   "text": "Quase todo jogo de xadrez do mundo aprendeu sua forma com este. Classic Staunton é buxo claro e ébano escuro, com um cavalo entalhado com orgulho e uma pequena cruz no rei. Simples, honesto e bonito. É seu desde o começo.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -310,21 +330,21 @@
      "text": "Quase todo jogo de xadrez do mundo aprendeu sua forma com este."
     },
     {
-     "t": 4.06,
-     "text": "O Classic Staunton é de buxo claro e ébano escuro, com um orgulhoso cavalo esculpido e uma pequena cruz no rei."
+     "t": 3.88,
+     "text": "Classic Staunton é buxo claro e ébano escuro, com um cavalo entalhado com orgulho e uma pequena cruz no rei."
     },
     {
-     "t": 10.64,
-     "text": "Simples, honesto e inteligente."
+     "t": 10.18,
+     "text": "Simples, honesto e bonito."
     },
     {
-     "t": 12.91,
+     "t": 12.15,
      "text": "É seu desde o começo."
     }
    ]
   },
   "item-sets-marble": {
-   "text": "Alguns conjuntos sussurram em vez de gritar. O Carrara and Nero é feito de formas simples, cones, esferas e discos, cortados em mármore branco e preto e polidos até ficarem fresquinhos e lisos na sua mão. Os adultos adoram este. Ele vem com o Marble Hall e seu tabuleiro de mármore.",
+   "text": "Alguns conjuntos sussurram em vez de gritar. Carrara and Nero são formas puras, cones, esferas e discos, cortados em mármore branco e preto e polidos até ficarem frios e lisos na mão. Ele vem com o Marble Hall e seu tabuleiro Night Marble.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -332,43 +352,35 @@
      "text": "Alguns conjuntos sussurram em vez de gritar."
     },
     {
-     "t": 2.93,
-     "text": "O Carrara and Nero é feito de formas simples, cones, esferas e discos, cortados em mármore branco e preto e polidos até ficarem fresquinhos e lisos na sua mão."
+     "t": 2.75,
+     "text": "Carrara and Nero são formas puras, cones, esferas e discos, cortados em mármore branco e preto e polidos até ficarem frios e lisos na mão."
     },
     {
-     "t": 12.45,
-     "text": "Os adultos adoram este."
-    },
-    {
-     "t": 14.51,
-     "text": "Ele vem com o Marble Hall e seu tabuleiro de mármore."
+     "t": 11.05,
+     "text": "Ele vem com o Marble Hall e seu tabuleiro Night Marble."
     }
    ]
   },
   "item-sets-cocoa-gilt": {
-   "text": "Cuidado, este parece bom de comer! O Cocoa and Gilt transforma cada peça em uma guloseima: trufas de chocolate, rosetas confeitadas e forminhas de papel, em cacau escuro e dourado brilhante. É o conjunto mais doce da coleção. Chegue ao nível dez, e a caixa é sua.",
+   "text": "Este poderia estar na vitrine de um chocolatier. Cocoa and Gilt combina esmalte de cacau brilhante com coroas de ouro reluzente, polido até parecer bom de comer. Ele vem com a loja de chocolate na Grand-Place de Bruxelas.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Cuidado, este parece bom de comer!"
+     "text": "Este poderia estar na vitrine de um chocolatier."
     },
     {
-     "t": 2.51,
-     "text": "O Cocoa and Gilt transforma cada peça em uma guloseima: trufas de chocolate, rosetas confeitadas e forminhas de papel, em cacau escuro e dourado brilhante."
+     "t": 3.04,
+     "text": "Cocoa and Gilt combina esmalte de cacau brilhante com coroas de ouro reluzente, polido até parecer bom de comer."
     },
     {
-     "t": 11.93,
-     "text": "É o conjunto mais doce da coleção."
-    },
-    {
-     "t": 14.5,
-     "text": "Chegue ao nível dez, e a caixa é sua."
+     "t": 9.43,
+     "text": "Ele vem com a loja de chocolate na Grand-Place de Bruxelas."
     }
    ]
   },
   "item-sets-jade-onyx": {
-   "text": "Estas peças ficam de pé como pedras antigas em um campo de neblina. O Jade and Onyx é cortado em quadrado em jade verde-claro e ônix preto profundo, com quinas retas e limpas que dá para sentir. Shelly, a Tartaruga, o guarda, então vença o jogo lento e firme dela para levá-lo para casa.",
+   "text": "Estas peças ficam de pé como pedras antigas em um campo de neblina. Jade and Onyx é talhado em ângulos retos em jade verde-claro e ônix preto profundo, com bordas nítidas e limpas. Ele vem com uma torre de vigia na Grande Muralha da China.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -376,17 +388,17 @@
      "text": "Estas peças ficam de pé como pedras antigas em um campo de neblina."
     },
     {
-     "t": 4.26,
-     "text": "O Jade and Onyx é cortado em quadrado em jade verde-claro e ônix preto profundo, com quinas retas e limpas que dá para sentir."
+     "t": 4.08,
+     "text": "Jade and Onyx é talhado em ângulos retos em jade verde-claro e ônix preto profundo, com bordas nítidas e limpas."
     },
     {
-     "t": 11.89,
-     "text": "Shelly, a Tartaruga, o guarda, então vença o jogo lento e firme dela para levá-lo para casa."
+     "t": 11.01,
+     "text": "Ele vem com uma torre de vigia na Grande Muralha da China."
     }
    ]
   },
   "item-sets-gold-silver": {
-   "text": "Cada peça deste conjunto é um troféu. O Gold and Platinum dá a cada peça taças brilhantes e alças enroladas, polidas como os prêmios de um grande torneio, e o rei segura a taça mais alta de todas. Ele vem com o Premium, para jogadores que adoram um pouco de brilho.",
+   "text": "Cada peça deste conjunto é um troféu. Gold and Platinum dá a cada peça uma taça reluzente e alças curvas, e o rei segura a taça mais alta de todas. Ele vem com o Premium.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -394,39 +406,35 @@
      "text": "Cada peça deste conjunto é um troféu."
     },
     {
-     "t": 2.84,
-     "text": "O Gold and Platinum dá a cada peça taças brilhantes e alças enroladas, polidas como os prêmios de um grande torneio, e o rei segura a taça mais alta de todas."
+     "t": 2.66,
+     "text": "Gold and Platinum dá a cada peça uma taça reluzente e alças curvas, e o rei segura a taça mais alta de todas."
     },
     {
-     "t": 12.23,
-     "text": "Ele vem com o Premium, para jogadores que adoram um pouco de brilho."
+     "t": 9.29,
+     "text": "Ele vem com o Premium."
     }
    ]
   },
   "item-sets-ruby-chocolate": {
-   "text": "Chocolate rosa existe de verdade, e aqui está ele no seu tabuleiro! O Ruby Chocolate tem peças moldadas, macias e cheias de bolhas, em rubi rosado e chocolate amargo escuro, com bolinhas como chocolate recém-saído da forma. É doce, alegre e bem cor-de-rosa. Ele vem com o Fairy-Tale Castle, para jogadores que voltam sete dias seguidos.",
+   "text": "O chocolate rosa existe, e aqui está ele no seu tabuleiro. Ruby Chocolate são peças macias e moldadas, em rubi rosado e chocolate amargo, recém-saídas da forma. É a recompensa por jogar sete dias seguidos, e vem com o Fairy-Tale Castle.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Chocolate rosa existe de verdade, e aqui está ele no seu tabuleiro!"
+     "text": "O chocolate rosa existe, e aqui está ele no seu tabuleiro."
     },
     {
-     "t": 4.18,
-     "text": "O Ruby Chocolate tem peças moldadas, macias e cheias de bolhas, em rubi rosado e chocolate amargo escuro, com bolinhas como chocolate recém-saído da forma."
+     "t": 3.5,
+     "text": "Ruby Chocolate são peças macias e moldadas, em rubi rosado e chocolate amargo, recém-saídas da forma."
     },
     {
-     "t": 13.91,
-     "text": "É doce, alegre e bem cor-de-rosa."
-    },
-    {
-     "t": 16.39,
-     "text": "Ele vem com o Fairy-Tale Castle, para jogadores que voltam sete dias seguidos."
+     "t": 10.02,
+     "text": "É a recompensa por jogar sete dias seguidos, e vem com o Fairy-Tale Castle."
     }
    ]
   },
   "item-sets-milk-dark": {
-   "text": "Você sabia que o chocolate cresce em frutos nas árvores? O Milk and Dark transforma cada peça em um fruto de cacau com gomos sobre pés de folhas, em chocolate ao leite cremoso e chocolate amargo intenso. É o grande prêmio da trilha grátis da temporada Colheita do Cacau, então continue jogando para chegar lá.",
+   "text": "Você sabia que o chocolate cresce em frutos nas árvores? Milk and Dark transforma cada peça num fruto de cacau listrado sobre pés de folhas, em chocolate ao leite cremoso e meio amargo intenso. É o prêmio máximo da trilha gratuita da temporada Cocoa Harvest.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -434,17 +442,17 @@
      "text": "Você sabia que o chocolate cresce em frutos nas árvores?"
     },
     {
-     "t": 3.74,
-     "text": "O Milk and Dark transforma cada peça em um fruto de cacau com gomos sobre pés de folhas, em chocolate ao leite cremoso e chocolate amargo intenso."
+     "t": 3.56,
+     "text": "Milk and Dark transforma cada peça num fruto de cacau listrado sobre pés de folhas, em chocolate ao leite cremoso e meio amargo intenso."
     },
     {
-     "t": 12.59,
-     "text": "É o grande prêmio da trilha grátis da temporada Colheita do Cacau, então continue jogando para chegar lá."
+     "t": 11.66,
+     "text": "É o prêmio máximo da trilha gratuita da temporada Cocoa Harvest."
     }
    ]
   },
   "item-sets-caramel-cream": {
-   "text": "Veja a luz escorrer por estas torções. O Caramel and Cream tem espirais de bala de açúcar em caramelo dourado e creme branco fresquinho, como doces na vitrine de uma loja antiga. Parecem até grudentas! É um dos prêmios do passe da temporada Colheita do Cacau.",
+   "text": "Veja a luz escorrer por estas torções. Caramel and Cream são espirais de bala torcida em caramelo dourado e creme fresco, como doces na vitrine de uma loja antiga. É um prêmio do passe da temporada Colheita do Cacau.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -452,43 +460,35 @@
      "text": "Veja a luz escorrer por estas torções."
     },
     {
-     "t": 2.69,
-     "text": "O Caramel and Cream tem espirais de bala de açúcar em caramelo dourado e creme branco fresquinho, como doces na vitrine de uma loja antiga."
+     "t": 2.51,
+     "text": "Caramel and Cream são espirais de bala torcida em caramelo dourado e creme fresco, como doces na vitrine de uma loja antiga."
     },
     {
-     "t": 11.03,
-     "text": "Parecem até grudentas!"
-    },
-    {
-     "t": 13.05,
-     "text": "É um dos prêmios do passe da temporada Colheita do Cacau."
+     "t": 9.99,
+     "text": "É um prêmio do passe da temporada Colheita do Cacau."
     }
    ]
   },
   "item-sets-crystal": {
-   "text": "Segure uma peça na frente da janela e veja as cores dançarem. O Crystal Jewels é de cristal lapidado, transparente de um lado e azeviche negro do outro, e cada tipo de peça leva sua própria pedra colorida. Cada um brilha de um jeito. Ele vem com o Premium.",
+   "text": "Levante uma peça contra a janela e veja as cores dançarem. O Crystal Jewels é de cristal lapidado, transparente de um lado e azeviche negro do outro, e cada tipo de peça leva sua própria pedra colorida. Ele vem com o Premium.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Segure uma peça na frente da janela e veja as cores dançarem."
+     "text": "Levante uma peça contra a janela e veja as cores dançarem."
     },
     {
-     "t": 3.98,
+     "t": 3.62,
      "text": "O Crystal Jewels é de cristal lapidado, transparente de um lado e azeviche negro do outro, e cada tipo de peça leva sua própria pedra colorida."
     },
     {
-     "t": 12.82,
-     "text": "Cada um brilha de um jeito."
-    },
-    {
-     "t": 14.76,
+     "t": 12.28,
      "text": "Ele vem com o Premium."
     }
    ]
   },
   "item-sets-celestial": {
-   "text": "Este conjunto vem do céu noturno. O Celestial Opal é de opala branca leitosa e opala negra cravejadas em prata, com planetas com anéis, uma lua crescente e estrelinhas douradas. Gire devagar, e a opala brilha em azul e verde. Ele vem com o Premium, para os sonhadores.",
+   "text": "Este conjunto vem do céu noturno. Celestial Opal é opala branca leitosa e negra cravejada em prata, com planetas com anéis, uma lua crescente e estrelas douradas. Gire devagar, e a opala solta lampejos azuis e verdes. Ele vem com o Premium.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -496,21 +496,21 @@
      "text": "Este conjunto vem do céu noturno."
     },
     {
-     "t": 2.45,
-     "text": "O Celestial Opal é de opala branca leitosa e opala negra cravejadas em prata, com planetas com anéis, uma lua crescente e estrelinhas douradas."
+     "t": 2.27,
+     "text": "Celestial Opal é opala branca leitosa e negra cravejada em prata, com planetas com anéis, uma lua crescente e estrelas douradas."
     },
     {
-     "t": 11.08,
-     "text": "Gire devagar, e a opala brilha em azul e verde."
+     "t": 10.05,
+     "text": "Gire devagar, e a opala solta lampejos azuis e verdes."
     },
     {
-     "t": 14.17,
-     "text": "Ele vem com o Premium, para os sonhadores."
+     "t": 13.68,
+     "text": "Ele vem com o Premium."
     }
    ]
   },
   "item-sets-peacock": {
-   "text": "Os pavões são as aves mais orgulhosas do jardim, e estas peças sabem disso. O Peacock Court é de marfim e esmalte azul-pavão, com caudas em leque, cristinhas e olhos de penas em cada peça. É elegante, claro e um pouquinho real. Ele vem com o Mysore Palace, todo iluminado à noite.",
+   "text": "Os pavões são as aves mais orgulhosas do jardim, e estas peças sabem disso. O Peacock Court é de marfim e esmalte azul-pavão, com caudas em leque, cristinhas e olhos de penas em cada peça. Ele vem com o Palácio de Mysore, iluminado para a festa.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -518,87 +518,75 @@
      "text": "Os pavões são as aves mais orgulhosas do jardim, e estas peças sabem disso."
     },
     {
-     "t": 4.88,
+     "t": 4.7,
      "text": "O Peacock Court é de marfim e esmalte azul-pavão, com caudas em leque, cristinhas e olhos de penas em cada peça."
     },
     {
-     "t": 11.64,
-     "text": "É elegante, claro e um pouquinho real."
-    },
-    {
-     "t": 14.13,
-     "text": "Ele vem com o Mysore Palace, todo iluminado à noite."
+     "t": 11.28,
+     "text": "Ele vem com o Palácio de Mysore, iluminado para a festa."
     }
    ]
   },
   "item-sets-army": {
-   "text": "Lá vem um exército inteiro! No The Royal Army, a torre é um elefante de guerra, o bispo anda de camelo, o cavalo é um cavaleiro e os peões carregam espadas e escudos. O xadrez começou como um jogo de exércitos na Índia, e este conjunto lembra isso. Ele vem com o Premium.",
+   "text": "Lá vem um exército inteiro. Em The Royal Army, a torre é um elefante de guerra, o bispo monta um camelo, o cavalo é um cavaleiro, e os peões carregam espadas e escudos. O xadrez nasceu na Índia como um jogo de exércitos, e este jogo se lembra disso. Ele vem com o Premium.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Lá vem um exército inteiro!"
+     "text": "Lá vem um exército inteiro."
     },
     {
-     "t": 2.03,
-     "text": "No The Royal Army, a torre é um elefante de guerra, o bispo anda de camelo, o cavalo é um cavaleiro e os peões carregam espadas e escudos."
+     "t": 1.93,
+     "text": "Em The Royal Army, a torre é um elefante de guerra, o bispo monta um camelo, o cavalo é um cavaleiro, e os peões carregam espadas e escudos."
     },
     {
-     "t": 9.99,
-     "text": "O xadrez começou como um jogo de exércitos na Índia, e este conjunto lembra isso."
+     "t": 9.84,
+     "text": "O xadrez nasceu na Índia como um jogo de exércitos, e este jogo se lembra disso."
     },
     {
-     "t": 15.14,
+     "t": 14.57,
      "text": "Ele vem com o Premium."
     }
    ]
   },
   "item-sets-robots": {
-   "text": "Bip bop! O Robot Squad é um time de robôs de brinquedo simpáticos, de plástico brilhante e cromo reluzente, e todos eles têm olhos que acendem. Parecem prontas para marchar pelo tabuleiro. Os jogadores mais novos adoram este, e ele é desbloqueado quando você chega ao nível cinco.",
+   "text": "Conheça o Robot Squad, uma equipe de robôs de brinquedo em plástico brilhante e cromo polido, todos com olhos luminosos. Eles estão prontos para marchar pelo tabuleiro, e vêm com um jardim num terraço de Tóquio.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Bip bop!"
+     "text": "Conheça o Robot Squad, uma equipe de robôs de brinquedo em plástico brilhante e cromo polido, todos com olhos luminosos."
     },
     {
-     "t": 1.18,
-     "text": "O Robot Squad é um time de robôs de brinquedo simpáticos, de plástico brilhante e cromo reluzente, e todos eles têm olhos que acendem."
-    },
-    {
-     "t": 9.11,
-     "text": "Parecem prontas para marchar pelo tabuleiro."
-    },
-    {
-     "t": 12.1,
-     "text": "Os jogadores mais novos adoram este, e ele é desbloqueado quando você chega ao nível cinco."
+     "t": 7.23,
+     "text": "Eles estão prontos para marchar pelo tabuleiro, e vêm com um jardim num terraço de Tóquio."
     }
    ]
   },
   "item-sets-ocean": {
-   "text": "Mergulhe no fundo do mar! Coral Kingdom é a corte de uma cidade submersa, em pérola e ouro: um rei do mar com seu tridente, uma rainha sereia, águas-vivas que brilham, cavalos-marinhos espinhosos e faróis que ainda iluminam. Os peões são pérolas em conchas abertas. Chegue ao nível doze, e o reino inteiro vem nadando até o seu tabuleiro.",
+   "text": "Vamos mergulhar. Coral Kingdom é a corte de uma cidade submersa, em pérola e ouro: um rei do mar com seu tridente, uma rainha sereia, águas-vivas luminosas, cavalos-marinhos e faróis que ainda brilham. Os peões são pérolas em conchas abertas. Ele vem com o Coral Palace.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Mergulhe no fundo do mar!"
+     "text": "Vamos mergulhar."
     },
     {
-     "t": 2.0,
-     "text": "Coral Kingdom é a corte de uma cidade submersa, em pérola e ouro: um rei do mar com seu tridente, uma rainha sereia, águas-vivas que brilham, cavalos-marinhos espinhosos e faróis que ainda iluminam."
+     "t": 1.46,
+     "text": "Coral Kingdom é a corte de uma cidade submersa, em pérola e ouro: um rei do mar com seu tridente, uma rainha sereia, águas-vivas luminosas, cavalos-marinhos e faróis que ainda brilham."
     },
     {
-     "t": 13.02,
+     "t": 11.55,
      "text": "Os peões são pérolas em conchas abertas."
     },
     {
-     "t": 15.9,
-     "text": "Chegue ao nível doze, e o reino inteiro vem nadando até o seu tabuleiro."
+     "t": 14.26,
+     "text": "Ele vem com o Coral Palace."
     }
    ]
   },
   "item-boards-walnut": {
-   "text": "Um bom tabuleiro começa com uma boa madeira. O Walnut and Maple coloca nogueira escura desenhada ao lado de bordo claro, em uma moldura unida nos cantos como móveis finos, com finas linhas douradas em volta. É quentinho, clássico e seu desde a sua primeira partida.",
+   "text": "Um bom tabuleiro começa com uma boa madeira. Walnut and Maple coloca nogueira escura e ondulada ao lado de bordo claro, numa moldura de cantos em meia-esquadria como um móvel fino, com finas linhas douradas ao redor. Ele é seu desde a sua primeira partida.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -606,53 +594,53 @@
      "text": "Um bom tabuleiro começa com uma boa madeira."
     },
     {
-     "t": 3.04,
-     "text": "O Walnut and Maple coloca nogueira escura desenhada ao lado de bordo claro, em uma moldura unida nos cantos como móveis finos, com finas linhas douradas em volta."
+     "t": 2.86,
+     "text": "Walnut and Maple coloca nogueira escura e ondulada ao lado de bordo claro, numa moldura de cantos em meia-esquadria como um móvel fino, com finas linhas douradas ao redor."
     },
     {
      "t": 12.5,
-     "text": "É quentinho, clássico e seu desde a sua primeira partida."
+     "text": "Ele é seu desde a sua primeira partida."
     }
    ]
   },
   "item-boards-cocoa-cream": {
-   "text": "Não parece uma caixa de chocolates chique? O Cocoa and Cream tem casas de laca brilhante cor de cacau e creme suave, com finas junções vermelho-framboesa entre elas. É aconchegante e doce, e vem com a loja de chocolate de Bruxelas.",
+   "text": "Não parece uma caixa de chocolates finos? Cocoa and Cream tem casas de laca de cacau brilhante e creme suave, com finas emendas de framboesa entre elas. Ele vem com a loja de chocolate em Bruxelas.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Não parece uma caixa de chocolates chique?"
+     "text": "Não parece uma caixa de chocolates finos?"
     },
     {
-     "t": 2.88,
-     "text": "O Cocoa and Cream tem casas de laca brilhante cor de cacau e creme suave, com finas junções vermelho-framboesa entre elas."
+     "t": 2.81,
+     "text": "Cocoa and Cream tem casas de laca de cacau brilhante e creme suave, com finas emendas de framboesa entre elas."
     },
     {
-     "t": 10.54,
-     "text": "É aconchegante e doce, e vem com a loja de chocolate de Bruxelas."
+     "t": 9.56,
+     "text": "Ele vem com a loja de chocolate em Bruxelas."
     }
    ]
   },
   "item-boards-tournament": {
-   "text": "Visite qualquer clube de xadrez e você vai ver este tabuleiro. O Tournament Green é o verde e bege que os jogadores usam nos clubes e campeonatos do mundo todo, com casas nítidas que não cansam os olhos. Ele está pronto para você desde o começo.",
+   "text": "Entre em qualquer clube de xadrez, e você vai ver este tabuleiro. Tournament Green é o verde e bege usado em clubes e campeonatos do mundo todo, nítido e agradável aos olhos. É seu desde o começo.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Visite qualquer clube de xadrez e você vai ver este tabuleiro."
+     "text": "Entre em qualquer clube de xadrez, e você vai ver este tabuleiro."
     },
     {
-     "t": 3.97,
-     "text": "O Tournament Green é o verde e bege que os jogadores usam nos clubes e campeonatos do mundo todo, com casas nítidas que não cansam os olhos."
+     "t": 3.76,
+     "text": "Tournament Green é o verde e bege usado em clubes e campeonatos do mundo todo, nítido e agradável aos olhos."
     },
     {
-     "t": 12.35,
-     "text": "Ele está pronto para você desde o começo."
+     "t": 10.34,
+     "text": "É seu desde o começo."
     }
    ]
   },
   "item-boards-night-marble": {
-   "text": "Imagine jogar no chão de um palácio. O Carrara and Nero é de mármore branco de Carrara e preto Nero Marquina, polido até você quase ver suas peças refletidas nele. Parece fresco, calmo e grandioso. Chegue ao nível três para desbloquear.",
+   "text": "Imagine jogar no chão de um palácio. Night Marble é Carrara branco e Nero Marquina preto, polidos até suas peças quase se refletirem nele. Fresco, calmo e grandioso. Ele vem com o Marble Hall.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -660,21 +648,21 @@
      "text": "Imagine jogar no chão de um palácio."
     },
     {
-     "t": 2.61,
-     "text": "O Carrara and Nero é de mármore branco de Carrara e preto Nero Marquina, polido até você quase ver suas peças refletidas nele."
+     "t": 2.43,
+     "text": "Night Marble é Carrara branco e Nero Marquina preto, polidos até suas peças quase se refletirem nele."
     },
     {
-     "t": 10.16,
-     "text": "Parece fresco, calmo e grandioso."
+     "t": 8.36,
+     "text": "Fresco, calmo e grandioso."
     },
     {
-     "t": 12.81,
-     "text": "Chegue ao nível três para desbloquear."
+     "t": 10.37,
+     "text": "Ele vem com o Marble Hall."
     }
    ]
   },
   "item-boards-rosewood-gold": {
-   "text": "O jacarandá tem um brilho vermelho profundo que fica mais rico com o tempo. O Rosewood and Gold Leaf o coloca contra casas cor de mel, e a moldura é coberta com folha de ouro de verdade, uma folhinha fina de cada vez. Ele vem com o Mysore Palace e o Peacock Court.",
+   "text": "O jacarandá tem um brilho vermelho profundo que fica mais rico com o tempo. Aqui ele fica ao lado de casas cor de mel, numa moldura revestida de folha de ouro de verdade, uma folha fina de cada vez. Ele vem com o Mysore Palace e o Peacock Court.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -682,57 +670,53 @@
      "text": "O jacarandá tem um brilho vermelho profundo que fica mais rico com o tempo."
     },
     {
-     "t": 4.58,
-     "text": "O Rosewood and Gold Leaf o coloca contra casas cor de mel, e a moldura é coberta com folha de ouro de verdade, uma folhinha fina de cada vez."
+     "t": 4.4,
+     "text": "Aqui ele fica ao lado de casas cor de mel, numa moldura revestida de folha de ouro de verdade, uma folha fina de cada vez."
     },
     {
-     "t": 13.14,
+     "t": 11.61,
      "text": "Ele vem com o Mysore Palace e o Peacock Court."
     }
    ]
   },
   "item-boards-emerald-ivory": {
-   "text": "Olhe bem dentro das casas verdes. O Emerald and Ivory é de mármore verde com veios de jade, contra pedra marfim quentinha, então não há duas casas iguais. É fresco e elegante, e vem com o Great Wall e o conjunto Jade and Onyx.",
+   "text": "Olhe dentro das casas verdes. Emerald and Ivory é mármore verde com veios de jade, contra uma pedra marfim acolhedora, então não há duas casas iguais. Ele vem com a Grande Muralha e o jogo Jade and Onyx.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Olhe bem dentro das casas verdes."
+     "text": "Olhe dentro das casas verdes."
     },
     {
-     "t": 2.59,
-     "text": "O Emerald and Ivory é de mármore verde com veios de jade, contra pedra marfim quentinha, então não há duas casas iguais."
+     "t": 2.22,
+     "text": "Emerald and Ivory é mármore verde com veios de jade, contra uma pedra marfim acolhedora, então não há duas casas iguais."
     },
     {
-     "t": 9.8,
-     "text": "É fresco e elegante, e vem com o Great Wall e o conjunto Jade and Onyx."
+     "t": 9.27,
+     "text": "Ele vem com a Grande Muralha e o jogo Jade and Onyx."
     }
    ]
   },
   "item-boards-obsidian": {
-   "text": "Obsidiana é vidro feito por vulcões! O Obsidian Glass é de vidro vulcânico preto esfumaçado com uma borda cromada brilhante, e cada peça que você coloca mostra o reflexo embaixo. É elegante e um pouco misterioso. Ele vem com o Crystal Palace e o Crystal Jewels.",
+   "text": "Obsidiana é vidro feito por vulcões. Este tabuleiro é vidro vulcânico preto esfumado com borda cromada brilhante, e cada peça que você coloca mostra seu reflexo embaixo. Ele vem com o Crystal Palace e Crystal Jewels.",
    "voice": "pm_alex",
    "cues": [
     {
      "t": 0.0,
-     "text": "Obsidiana é vidro feito por vulcões!"
+     "text": "Obsidiana é vidro feito por vulcões."
     },
     {
-     "t": 2.81,
-     "text": "O Obsidian Glass é de vidro vulcânico preto esfumaçado com uma borda cromada brilhante, e cada peça que você coloca mostra o reflexo embaixo."
+     "t": 2.63,
+     "text": "Este tabuleiro é vidro vulcânico preto esfumado com borda cromada brilhante, e cada peça que você coloca mostra seu reflexo embaixo."
     },
     {
-     "t": 11.5,
-     "text": "É elegante e um pouco misterioso."
-    },
-    {
-     "t": 13.88,
-     "text": "Ele vem com o Crystal Palace e o Crystal Jewels."
+     "t": 10.63,
+     "text": "Ele vem com o Crystal Palace e Crystal Jewels."
     }
    ]
   },
   "item-boards-sakura": {
-   "text": "No Japão, as famílias fazem piquenique debaixo das cerejeiras floridas toda primavera. O Sakura Lacquer captura esse rosa suave em camadas de laca brilhante, lisa como uma pétala. Ele vem com o Tokyo Sky Garden e o Robot Squad.",
+   "text": "No Japão, as famílias fazem piquenique debaixo das cerejeiras floridas toda primavera. Sakura Lacquer captura esse rosa suave em camadas de laca brilhante, lisa como uma pétala. Ele vem com o Tokyo Sky Garden e o Robot Squad.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -740,11 +724,11 @@
      "text": "No Japão, as famílias fazem piquenique debaixo das cerejeiras floridas toda primavera."
     },
     {
-     "t": 5.39,
-     "text": "O Sakura Lacquer captura esse rosa suave em camadas de laca brilhante, lisa como uma pétala."
+     "t": 5.21,
+     "text": "Sakura Lacquer captura esse rosa suave em camadas de laca brilhante, lisa como uma pétala."
     },
     {
-     "t": 11.08,
+     "t": 10.62,
      "text": "Ele vem com o Tokyo Sky Garden e o Robot Squad."
     }
    ]

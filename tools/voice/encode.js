@@ -16,7 +16,6 @@ const wavDir = process.argv[2];
 const cache = path.join(wavDir, '.mp3');
 const out = path.join(__dirname, '..', '..', 'apps', 'web-prototype', 'public', 'voice');
 const PAGES_MAX = 25 * 1024 * 1024;
-const R2_VOICES = 'https://voices.chacklate.com/voice/';
 const only = process.argv[3] ? new Set(process.argv[3].split(',')) : null;
 const index = { version: 2, engine: 'Kokoro-82M (Apache-2.0)', keys: {}, voices: {} };
 if (only) Object.assign(index.voices, JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).voices);
@@ -55,17 +54,29 @@ for (const v of V.voices) {
   }
   if (parts.length !== index.keys[v.lang].length) continue;
   const pack = Buffer.concat(parts);
-  fs.writeFileSync(path.join(out, v.id + '.mp3'), pack);
   // v: a hash of the pack, so its URL changes whenever it is re-recorded and can be cached for good.
   index.voices[v.id] = { lang: v.lang, v: crypto.createHash('sha1').update(pack).digest('hex').slice(0, 10), sizes: parts.map((p) => p.length) };
-  // Cloudflare Pages refuses files over 25 MiB, so a bigger pack is served from R2 storage instead
-  // (upload it with tools/voice/r2-upload.py; the key carries the hash, so it can be cached for good).
-  if (pack.length > PAGES_MAX) index.voices[v.id].parts = [{ url: R2_VOICES + v.id + '-' + index.voices[v.id].v + '.mp3', n: parts.length }];
+  if (pack.length <= PAGES_MAX) { fs.writeFileSync(path.join(out, v.id + '.mp3'), pack); continue; }
+  // Cloudflare Pages refuses files over 25 MiB, so a bigger pack is cut into files of whole clips
+  // (voice/<id>.p1.mp3, .p2 ...), each under the limit; audio.js reads a pack's parts in order.
+  // (Before 25 Dec 2026 such packs went to R2 storage with tools/voice/r2-upload.py, which needed the
+  // owner's keys for every re-recording.)
+  index.voices[v.id].parts = [];
+  for (let i = 0; i < parts.length;) {
+    let j = i, size = 0;
+    while (j < parts.length && size + parts[j].length <= PAGES_MAX - 1024 * 1024) size += parts[j++].length;
+    const name = v.id + '.p' + (index.voices[v.id].parts.length + 1) + '.mp3';
+    fs.writeFileSync(path.join(out, name), Buffer.concat(parts.slice(i, j)));
+    index.voices[v.id].parts.push({ url: 'voice/' + name + '?v=' + index.voices[v.id].v, n: j - i });
+    i = j;
+  }
 }
 // Packs of voices that are no longer in voice.json are deleted.
 for (const f of fs.readdirSync(out)) {
   const p = path.join(out, f);
-  if (fs.statSync(p).isDirectory() || (f.endsWith('.mp3') && !index.voices[f.slice(0, -4)])) fs.rmSync(p, { recursive: true });
+  const id = f.replace(/(\.p\d+)?\.mp3$/, ''), v = index.voices[id];
+  const keep = f.endsWith('.mp3') && v && (v.parts ? v.parts.some((q) => q.url.startsWith('voice/' + f + '?')) : f === id + '.mp3');
+  if (fs.statSync(p).isDirectory() || (f.endsWith('.mp3') && !keep)) fs.rmSync(p, { recursive: true });
 }
 fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index));
 console.log('encoded', made, 'new clips;', Object.keys(index.voices).length, 'voice packs;', missing.length, 'lines not recorded yet');

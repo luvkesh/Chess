@@ -2,57 +2,57 @@
  "home.first": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "嗨，我是 Rooky！点“旅程”和我一起穿越时间，或者点“快速对局”和动物朋友下一盘。"
+  "text": "嗨，我是 Rooky，你的国际象棋教练。点“旅程”和我一起穿越各个时代，或者点“快速对局”马上来一盘。"
  },
  "home": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "欢迎回来！点“旅程”继续你的冒险，或者点“快速对局”玩一盘。"
+  "text": "欢迎回来！你的旅程还停在上次离开的地方。也可以点“快速对局”开一盘新棋。"
  },
  "home.resume": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你的棋还在等你呢！点“继续对局”，从上次停下的地方接着下。"
+  "text": "你的对局还在棋盘上。点“继续”，从你停下的地方接着下。"
  },
  "play": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "选一个动物朋友一起下棋。如果你是新手，先从小兔 Truffle 开始。每个朋友都比前一个强一点。"
+  "text": "选择你的对手。如果你刚开始学棋，就先从 Truffle 小兔开始。每位朋友都比前一位稍强一点。"
  },
  "journey": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "每个时代都是一次新的冒险！点一个开放的时代，去见见住在那里的朋友。"
+  "text": "九个时代，九位冠军。点一个已开放的时代，去见见住在那里的朋友。"
  },
  "learn": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "选一节课，我会一步一步教你。从最上面开始，一节一节往下学。"
+  "text": "这是你的学习路线。从最上面开始，我会一步一步教你。"
  },
  "puzzles": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "谜题就是小小的寻宝游戏。选一道，然后找出最好的一步。"
+  "text": "每道谜题都藏着一步妙棋。选一组，去把它找出来。"
  },
  "training": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们来练习吧！选一项技能，我们一起练。"
+  "text": "我们来磨练一下。选一项技能，我们一起练。"
  },
  "progress": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这是你的进步！你下的每一局都会让这些线条更长。点一项技能上的“练习”，让它变得更强。"
+  "text": "这是你的进步。你下的每一盘棋都会改变这些线条。在某项技能上点“练习”，让它变得更强。"
  },
  "minis": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "小游戏很快就能玩完！选一个，打破你的最好成绩。"
+  "text": "快节奏小游戏，每局一到三分钟。选一个，刷新你的最好成绩。"
  },
  "mini": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "需要规则的话就点卷轴。玩得开心！"
+  "text": "需要的话，规则写在卷轴上。祝你好运！"
  },
  "openings": {
   "who": "rooky",
@@ -62,302 +62,312 @@
  "dojo": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "残局是一盘棋的最后阶段，只剩下几个棋子。选一个，一步一步赢下来。"
+  "text": "残局才是决定胜负的地方。只剩几个棋子，每一步都很关键。选一个，把它下完。"
  },
  "collection": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这是你的收藏！点任何一件就能凑近看，我会把它的一切都告诉你。然后点“装备”，把它摆到你的桌上。"
+  "text": "欢迎来到你的收藏。点任何一件就能凑近看，我会讲它的故事。然后点“装备”，把它摆到你的桌上。"
  },
  "profile": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这就是你！在这里你能看到你的等级、你下过的棋和你的徽章。"
+  "text": "这就是你：你的等级、你的对局，还有你赢得的每一枚徽章。"
  },
  "club": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "欢迎来到俱乐部！看看你的排名，在联赛里往上爬，还能找到用代码一起下棋的朋友。"
+  "text": "欢迎来到俱乐部。看看你的排名，在联赛中晋级，还能用代码添加好友。"
  },
  "season": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "下棋、学习、解谜题，就能在赛季里往上爬。每一阶都有奖品！"
+  "text": "下棋、学习、解谜，在赛季中不断升级。每一级都有奖励在等你。"
  },
  "store": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "在这里可以看看高级版和赛季通行证。你下棋赢得的一切都永远属于你。"
+  "text": "这里是 Premium 和赛季通行证。你通过下棋赢得的一切，永远属于你。"
  },
  "review": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们来回顾一下你的棋吧。点箭头，一步一步往下看。"
+  "text": "我们来回顾一下你的对局。用箭头一步一步往下看。"
  },
  "game.white": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你先走！点一个你的棋子，再点你想让它去的格子。"
+  "text": "你执白，所以你先走。点一个棋子，再点你想让它去的格子。"
  },
  "game.black": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你的朋友先走。看看他走了什么，然后就轮到你啦！"
+  "text": "你执黑，所以对手先走。看清对手的着法，然后轮到你。"
  },
  "game.check": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "哎呀，你的王被将军了！把它移到安全的地方，挡住攻击，或者吃掉攻击的棋子。"
+  "text": "将军！你的王正受到攻击。把它移开、挡住攻击，或者吃掉进攻的棋子。"
  },
  "game.idle": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "慢慢来。如果卡住了，点“提示”，我会告诉你一个好主意。"
+  "text": "别着急。如果卡住了，点“提示”，我会给你指一个好思路。"
  },
  "game.over": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "下得好！点“和 Rooky 复盘”看看你最好的几步，或者再来一盘。"
- },
- "lesson.steps": {
-  "who": "rooky",
-  "voice": "zm_yunxi",
-  "text": "我们来学习吧！仔细听，看着棋盘。准备好了就点“下一步”。"
+  "text": "好棋！点“和 Rooky 复盘”看看你的精彩时刻，或者再来一盘。"
  },
  "lesson.open.board": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你好，小探险家！每一次国际象棋冒险都从棋盘开始。听完后点“下一步”继续。"
+  "text": "每一盘棋都从这里开始，在六十四个格子上。我们来学学它们的名字。"
  },
  "lesson.open.setup": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "该叫醒军队啦！我们把每个棋子都放回家。"
+  "text": "我们来摆好两军，每个棋子都站在自己的初始格上。"
  },
  "lesson.open.rook-bishop": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "直线、斜线，还有一个非常小心的王。准备好了吗？出发！"
+  "text": "直线、斜线，还有一位非常谨慎的王。我们来看看它们怎么走。"
  },
  "lesson.open.knight": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "嘣！马是唯一会跳的棋子。看它蹦！"
+  "text": "马是唯一能跳的棋子。注意它走的形状。"
  },
  "lesson.open.pawns": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "小小的兵，大大的梦想！走到对面，你就能变成后。"
+  "text": "兵虽小，梦想却很大。走到对面底线，兵就能变成后。"
  },
  "lesson.open.values": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "哪个棋子最值钱？我们像称宝藏一样称一称。"
+  "text": "哪个棋子最值钱？我们来称一称，这样你总能看出哪笔交换划算。"
  },
  "lesson.open.check": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "哎呀，王有危险！我们来学三种救他的办法。"
+  "text": "你的王正受到攻击。我们来学三种救王的方法。"
  },
  "lesson.open.checkmate": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这可是最重要的！将死就赢下整盘棋。"
+  "text": "这是最重要的一课：怎样赢下一盘棋。"
  },
  "lesson.open.castling": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "王和车的秘密招式！我们来看看它怎么走。"
+  "text": "有一种特殊着法能让王和车一起移动。我们来看看它怎么走。"
  },
  "lesson.open.stalemate": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "不是每盘棋都有赢家。我们来看看为什么！"
+  "text": "不是每盘棋都有赢家。我们来看看为什么。"
  },
  "lesson.open.centre": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "棋盘中间是最好的地方。我们去占领它！"
+  "text": "棋盘中心是最好的位置。我们去占领它。"
  },
  "lesson.open.king-safety": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "把王安顿好，小心狡猾的后！"
+  "text": "保护好你的王，同时盯紧对方的后。"
  },
  "lesson.open.traps": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "有些棋结束得超级快！我们来学学这些陷阱，让它们永远抓不住你。"
+  "text": "有些对局几步就结束了。学会这些陷阱，它们就永远抓不到你。"
  },
  "lesson.open.three-phases": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "每盘棋都是分成三段的旅程！我们来看看大师们是怎样一步步赢下来的。"
+  "text": "每盘棋都有三个阶段。我们来看看大师们怎样一步步走向胜利。"
  },
  "lesson.open.forks": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "一个棋子，两个目标！捉双是我最喜欢的招数。"
+  "text": "一个棋子，两个目标。捉双是我最喜欢的招数。"
  },
  "lesson.open.pins": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "有些棋子被卡住，动不了！我们来学牵制和串击。"
+  "text": "有些棋子一动，身后的东西就会丢。我们来学牵制和串击。"
  },
  "lesson.open.discovered": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "走开一个棋子，惊喜！另一个棋子发动攻击。"
+  "text": "走开一个棋子，另一个棋子就发起攻击。这就是闪击。"
  },
  "lesson.open.mates": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们来收集一些有名的将死，就像收集闪亮的贴纸！"
+  "text": "有些将死一再出现。我们来学那些有名的。"
  },
  "lesson.open.scan": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "侦探时间到！你的对手在打什么主意？"
+  "text": "每走一步之前，先问自己一个问题：对手在打什么主意？"
  },
  "lesson.open.blocking": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "筑起一道墙，让你的王舒舒服服、安安全全！"
+  "text": "攻击来了，就放一个棋子挡在中间。"
  },
  "lesson.open.counter": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "被攻击了？有时候最好的回答是更大的攻击！"
+  "text": "受到攻击？有时最好的回应，是你自己发出更大的威胁。"
  },
  "lesson.open.pawn-islands": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "兵喜欢待在一起。我们来看看哪些兵会变孤单。"
+  "text": "兵在一起时最强。我们来看看哪些兵落了单。"
  },
  "lesson.open.passed": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "前面道路畅通的兵就是超级明星。冲啊！"
+  "text": "前面毫无阻挡的兵能赢下整盘棋。我们把它一路推到底。"
  },
  "lesson.open.outposts": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们来给你的马找一个完美的家，谁也赶不走它。"
+  "text": "我们给你的马找一个兵永远赶不走它的格子。"
  },
  "lesson.open.open-files": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "车喜欢敞开的大路，象喜欢开阔的天空！"
+  "text": "车喜欢开放的直线，象喜欢开放的斜线。"
  },
  "lesson.open.when-to-trade": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "换还是不换？我们来学学什么时候兑子能帮你赢。"
+  "text": "换还是不换？我们来学什么时候交换对你有利。"
  },
  "lesson.open.three-questions": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "每个厉害的棋手都有计划。我们来做你的计划吧！"
+  "text": "每位强手都有计划。三个问题就能帮你找到你的计划。"
  },
  "lesson.open.initiative": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "一个威胁接一个威胁，向王进军！"
+  "text": "不断制造威胁，让对手连喘口气的机会都没有。"
  },
  "lesson.open.activity": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "开心的棋子会团队合作。我们给它们发挥的空间吧！"
+  "text": "棋子有施展空间时才能赢棋。我们来把它们解放出来。"
  },
  "lesson.open.king-activity": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "惊喜！到了残局，王会变成英雄。"
+  "text": "残局需要一个勇敢的王。我们来看看为什么。"
  },
  "lesson.open.opposition": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "两个王，面对面！谁先眨眼？"
+  "text": "这个小小的想法决定了很多残局的胜负。它叫作对王。"
  },
  "lesson.open.lucena": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "车残局很难，不过我知道两个神奇的局面！"
+  "text": "车残局是最常见的残局。掌握两个局面，就能赢下其中大部分。"
  },
  "lesson.open.candidates": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "走棋之前，先挑几个想法，再一个个检验。"
+  "text": "走棋之前，先列出几个好主意，再逐一检验。"
  },
  "lesson.open.visualise": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "闭上眼睛，想象棋盘的样子。我们来往前看几步！"
+  "text": "我们来练习在下棋之前先在脑子里看清着法。"
  },
  "lesson.open.blunder-check": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "走棋前快速看一眼，就能救下整盘棋！"
+  "text": "每步棋前快速检查一下，就能挽救整盘棋。"
  },
  "lesson.open.combinations": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "现在我们把招数组合起来，放一场真正的烟花！"
+  "text": "现在我们把各种招数组合起来。好戏就在这里。"
  },
  "lesson.open.clock": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "滴答滴答！我们来学学怎样聪明地用时间。"
+  "text": "时间也是一个棋子。我们来学怎样用好它。"
  },
  "lesson.open.repertoire": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "挑选你最喜欢的开局，从每盘棋里学到东西！"
+  "text": "选你喜欢的开局，从每盘棋里学到点东西。"
  },
  "lesson.open.etiquette": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "好棋手也是好朋友。我们要公平下棋，保持冷静。"
+  "text": "优秀的棋手也有好风度。我们公平下棋，保持冷静。"
  },
  "lesson.open.table-words": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们来学学全世界棋手都会说的特别用语！"
+  "text": "世界各地的棋手都在用同一套词汇。我们来学一学。"
  },
  "lesson.ex": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "现在轮到你啦！在棋盘上走一步来回答。"
+  "text": "现在来练一练。"
  },
  "lesson.idle": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "需要帮忙吗？点“提示”，我给你一点线索。"
+  "text": "需要点拨一下吗？点“提示”，我给你一条线索。"
  },
  "lesson.done": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "真棒，你学完这节课了！点金色按钮继续。"
+  "text": "课程完成，干得漂亮！点“下一课”继续。"
+ },
+ "lesson.done.back": {
+  "who": "rooky",
+  "voice": "zm_yunxi",
+  "text": "课程完成，干得漂亮！"
+ },
+ "lesson.again": {
+  "who": "rooky",
+  "voice": "zm_yunxi",
+  "text": "再来一个。"
+ },
+ "trainer.done": {
+  "who": "rooky",
+  "voice": "zm_yunxi",
+  "text": "这一轮真棒！点“再来一轮”继续。"
  },
  "puzzle.start": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "找出最好的一步！看看将军、吃子和威胁。"
+  "text": "找出最好的一步。看清每一个将军、每一次吃子和每一个威胁。"
  },
  "puzzle.mate": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "找出将死！将军，让王无路可逃。"
+  "text": "找出将死。将军，并且不给王留任何退路。"
  },
  "puzzle.mateN": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "规划你的将死！每一步都让王的退路更少。"
+  "text": "规划将死。每一步都要再夺走王的一个格子。"
  },
  "puzzle.wrong": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "试得好！再看一看，或者点“提示”要一点线索。"
+  "text": "还差一点。再看一看，或者点“提示”拿一条线索。"
  },
  "puzzle.idle": {
   "who": "rooky",
@@ -367,242 +377,242 @@
  "puzzle.solved": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你做到了！点“下一道谜题”继续。"
+  "text": "解开了！点“下一道谜题”，保持连胜。"
  },
  "era.egypt.tale": {
   "who": "miu",
   "voice": "zf_xiaoxiao",
-  "text": "欢迎来到古埃及！我是 Miu。点第一关“法老的游戏”，我给你讲个故事。"
+  "text": "欢迎来到古埃及。我是 Miu。点“法老的游戏”，我给你讲个故事。"
  },
  "era.egypt.lesson": {
   "who": "miu",
   "voice": "zf_xiaoxiao",
-  "text": "听得真认真！现在点课程“战车比赛”，学点新东西。"
+  "text": "现在上课。点“战车比赛”，我来演示我的马怎么走。"
  },
  "era.egypt.puzzles": {
   "who": "miu",
   "voice": "zf_xiaoxiao",
-  "text": "干得好！接下来点“古墓宝藏”，解开我的谜题。"
+  "text": "做得好。点“古墓宝藏”，找出散落各处的棋子。"
  },
  "era.egypt.champion": {
   "who": "miu",
   "voice": "zf_xiaoxiao",
-  "text": "你准备好了！点“Miu 的挑战”，和我下一盘。赢了，Pharaoh's Treasure 棋子套装就归你！"
+  "text": "你已经准备好挑战我了。点“Miu 的挑战”。赢了，Pharaoh's Treasure 这套棋就归你。"
  },
  "era.egypt.done": {
   "who": "miu",
   "voice": "zf_xiaoxiao",
-  "text": "你打败我了！Pharaoh's Treasure 棋子套装归你了。点“所有时代”，继续前往古希腊。"
+  "text": "你赢了我！Pharaoh's Treasure 这套棋归你了。点“所有时代”，扬帆前往古希腊。"
  },
  "era.greece.tale": {
   "who": "sophie",
   "voice": "zf_xiaoyi",
-  "text": "欢迎来到古希腊！我是 Sophie。点第一关“思想家和他们的游戏”，我给你讲个故事。"
+  "text": "欢迎来到古希腊。我是 Sophie。点“思想家和他们的游戏”，我给你讲个故事。"
  },
  "era.greece.lesson": {
   "who": "sophie",
   "voice": "zf_xiaoyi",
-  "text": "听得真认真！现在点课程“阿哥拉集市”，学点新东西。"
+  "text": "现在我们来学习。点“阿哥拉集市”，吃子之前先算一算。"
  },
  "era.greece.puzzles": {
   "who": "sophie",
   "voice": "zf_xiaoyi",
-  "text": "干得好！接下来点“猫头鹰的眼睛”，解开我的谜题。"
+  "text": "很明智。点“猫头鹰的眼睛”，看看你能发现什么。"
  },
  "era.greece.champion": {
   "who": "sophie",
   "voice": "zf_xiaoyi",
-  "text": "你准备好了！点“Sophie 的挑战”，和我下一盘。赢了，Olympian Marble 棋子套装就归你！"
+  "text": "现在，让我看看你学到了什么。点“Sophie 的挑战”。赢了，Olympian Marble 这套棋就归你。"
  },
  "era.greece.done": {
   "who": "sophie",
   "voice": "zf_xiaoyi",
-  "text": "你打败我了！Olympian Marble 棋子套装归你了。点“所有时代”，继续前往古罗马。"
+  "text": "下得好，你比猫头鹰还聪明！Olympian Marble 这套棋归你了。点“所有时代”，向古罗马进发。"
  },
  "era.rome.tale": {
   "who": "marcus",
   "voice": "zm_yunjian",
-  "text": "欢迎来到古罗马！我是 Marcus。点第一关“小士兵的游戏”，我给你讲个故事。"
+  "text": "你好，旅行者。我是 Marcus。点“小士兵的游戏”，听听罗马人怎么下棋。"
  },
  "era.rome.lesson": {
   "who": "marcus",
   "voice": "zm_yunjian",
-  "text": "听得真认真！现在点课程“军团的城墙”，学点新东西。"
+  "text": "现在开始训练。点“军团的城墙”，学习两个车怎样围猎一个王。"
  },
  "era.rome.puzzles": {
   "who": "marcus",
   "voice": "zm_yunjian",
-  "text": "干得好！接下来点“困住将军”，解开我的谜题。"
+  "text": "很好。点“困住将军”，每场战斗都一步结束。"
  },
  "era.rome.champion": {
   "who": "marcus",
   "voice": "zm_yunjian",
-  "text": "你准备好了！点“Marcus 的挑战”，和我下一盘。赢了，Imperial Rome 棋子套装就归你！"
+  "text": "竞技场已经准备好了。点“Marcus 的挑战”。赢了，Imperial Rome 这套棋就归你。"
  },
  "era.rome.done": {
   "who": "marcus",
   "voice": "zm_yunjian",
-  "text": "你打败我了！Imperial Rome 棋子套装归你了。点“所有时代”，继续前往莫卧儿印度。"
+  "text": "胜利属于你，Imperial Rome 这套棋也属于你。点“所有时代”，继续前往莫卧儿印度。"
  },
  "era.mughal.tale": {
   "who": "moti",
   "voice": "zm_yunjian",
-  "text": "欢迎来到莫卧儿印度！我是 Moti。点第一关“恰图兰卡”，我给你讲个故事。"
+  "text": "Namaste，欢迎来到莫卧儿印度。我是 Moti。点“恰图兰卡”，我告诉你国际象棋从哪里开始。"
  },
  "era.mughal.lesson": {
   "who": "moti",
   "voice": "zm_yunjian",
-  "text": "听得真认真！现在点课程“大象走向中心”，学点新东西。"
+  "text": "现在上一课。点“大象走向中心”，学习为什么中心这么重要。"
  },
  "era.mughal.puzzles": {
   "who": "moti",
   "voice": "zm_yunjian",
-  "text": "干得好！接下来点“大象的捉双”，解开我的谜题。"
+  "text": "Shabash！点“大象的捉双”，同时攻击两个棋子。"
  },
  "era.mughal.champion": {
   "who": "moti",
   "voice": "zm_yunjian",
-  "text": "你准备好了！点“Moti 的挑战”，和我下一盘。赢了，Maharaja's Jade 棋子套装就归你！"
+  "text": "宫廷在等着你。点“Moti 的挑战”。赢了，Maharaja's Jade 这套棋就归你。"
  },
  "era.mughal.done": {
   "who": "moti",
   "voice": "zm_yunjian",
-  "text": "你打败我了！Maharaja's Jade 棋子套装归你了。点“所有时代”，继续前往明朝中国。"
+  "text": "你堂堂正正地赢了我！Maharaja's Jade 这套棋归你了。点“所有时代”，继续前往明朝中国。"
  },
  "era.ming.tale": {
   "who": "bao",
   "voice": "zf_xiaoxiao",
-  "text": "欢迎来到明朝中国！我是 Bao。点第一关“象、炮和一条河”，我给你讲个故事。"
+  "text": "你好，欢迎来到明朝中国。我是 Bao。点“象、炮和一条河”，我给你讲个故事。"
  },
  "era.ming.lesson": {
   "who": "bao",
   "voice": "zf_xiaoxiao",
-  "text": "听得真认真！现在点课程“Bao 的竹矛”，学点新东西。"
+  "text": "现在上一课。点“Bao 的竹矛”，学习串击。"
  },
  "era.ming.puzzles": {
   "who": "bao",
   "voice": "zf_xiaoxiao",
-  "text": "干得好！接下来点“熊猫的串击”，解开我的谜题。"
+  "text": "做得好。点“熊猫的串击”，找出藏在后面的棋子。"
  },
  "era.ming.champion": {
   "who": "bao",
   "voice": "zf_xiaoxiao",
-  "text": "你准备好了！点“Bao 的挑战”，和我下一盘。赢了，Ming Porcelain 棋子套装就归你！"
+  "text": "耐心把你带到了这里。点“Bao 的挑战”。赢了，Ming Porcelain 这套棋就归你。"
  },
  "era.ming.done": {
   "who": "bao",
   "voice": "zf_xiaoxiao",
-  "text": "你打败我了！Ming Porcelain 棋子套装归你了。点“所有时代”，继续前往威尼斯。"
+  "text": "你赢了我！Ming Porcelain 这套棋归你了。点“所有时代”，扬帆前往威尼斯。"
  },
  "era.venice.tale": {
   "who": "marco",
   "voice": "zm_yunjian",
-  "text": "欢迎来到威尼斯！我是 Marco。点第一关“后获得了力量”，我给你讲个故事。"
+  "text": "Benvenuto，欢迎来到威尼斯！我是 Marco。点“后获得了力量”，听听国际象棋是怎样永远改变的。"
  },
  "era.venice.lesson": {
   "who": "marco",
   "voice": "zm_yunjian",
-  "text": "听得真认真！现在点课程“总督的警告”，学点新东西。"
+  "text": "现在上一课。点“总督的警告”，学习为什么后不该过早出动。"
  },
  "era.venice.endgame": {
   "who": "marco",
   "voice": "zm_yunjian",
-  "text": "干得好！接下来点“加冕一位新后”，赢下这个残局。"
+  "text": "Bravo。点“加冕一位新后”，让你的兵冲向对面底线。"
  },
  "era.venice.champion": {
   "who": "marco",
   "voice": "zm_yunjian",
-  "text": "你准备好了！点“Marco 的挑战”，和我下一盘。赢了，Murano Glass 棋子套装就归你！"
+  "text": "宫殿已经准备好了。点“Marco 的挑战”。赢了，Murano Glass 这套棋就归你。"
  },
  "era.venice.done": {
   "who": "marco",
   "voice": "zm_yunjian",
-  "text": "你打败我了！Murano Glass 棋子套装归你了。点“所有时代”，继续前往巴黎。"
+  "text": "Bravissimo，你赢了我！Murano Glass 这套棋归你了。点“所有时代”，继续前往巴黎。"
  },
  "era.paris.tale": {
   "who": "gaston",
   "voice": "zm_yunjian",
-  "text": "欢迎来到巴黎！我是 Gaston。点第一关“国际象棋的灵魂”，我给你讲个故事。"
+  "text": "Bonjour，欢迎来到巴黎！我是 Gaston。点“国际象棋的灵魂”，我给你讲个故事。"
  },
  "era.paris.lesson": {
   "who": "gaston",
   "voice": "zm_yunjian",
-  "text": "听得真认真！现在点课程“兵在前进”，学点新东西。"
+  "text": "现在上一课。点“兵在前进”，看看兵到底有多大本事。"
  },
  "era.paris.puzzles": {
   "who": "gaston",
   "voice": "zm_yunjian",
-  "text": "干得好！接下来点“咖啡馆谜题”，解开我的谜题。"
+  "text": "Magnifique。点“咖啡馆谜题”，找出每道题里的妙招。"
  },
  "era.paris.champion": {
   "who": "gaston",
   "voice": "zm_yunjian",
-  "text": "你准备好了！点“Gaston 的挑战”，和我下一盘。赢了，Ruby & Pearl 棋子套装就归你！"
+  "text": "桌子已经摆好了。点“Gaston 的挑战”。赢了，Ruby and Pearl 这套棋就归你。"
  },
  "era.paris.done": {
   "who": "gaston",
   "voice": "zm_yunjian",
-  "text": "你打败我了！Ruby & Pearl 棋子套装归你了。点“所有时代”，继续前往沙皇俄国。"
+  "text": "Formidable，你赢了我！Ruby and Pearl 这套棋归你了。点“所有时代”，继续前往沙皇俄国。"
  },
  "era.russia.tale": {
   "who": "mishka",
   "voice": "zm_yunjian",
-  "text": "欢迎来到沙皇俄国！我是 Mishka。点第一关“残局学校”，我给你讲个故事。"
+  "text": "Privet，欢迎来到沙皇俄国。我是 Mishka。点“残局学校”，我给你讲个故事。"
  },
  "era.russia.lesson": {
   "who": "mishka",
   "voice": "zm_yunjian",
-  "text": "听得真认真！现在点课程“雪中的王”，学点新东西。"
+  "text": "现在上一课。点“雪中的王”，学习对王。"
  },
  "era.russia.endgame": {
   "who": "mishka",
   "voice": "zm_yunjian",
-  "text": "干得好！接下来点“兵的进军”，赢下这个残局。"
+  "text": "Molodets。点“兵的进军”，把你的兵一路送到底。"
  },
  "era.russia.champion": {
   "who": "mishka",
   "voice": "zm_yunjian",
-  "text": "你准备好了！点“Mishka 的挑战”，和我下一盘。赢了，Tsarina's Treasure 棋子套装就归你！"
+  "text": "你能在残局里打败一只熊吗？点“Mishka 的挑战”。赢了，Tsarina's Treasure 这套棋就归你。"
  },
  "era.russia.done": {
   "who": "mishka",
   "voice": "zm_yunjian",
-  "text": "你打败我了！Tsarina's Treasure 棋子套装归你了。点“所有时代”，继续前往纽约。"
+  "text": "你赢了我！Tsarina's Treasure 这套棋归你了。点“所有时代”，飞往纽约。"
  },
  "era.deco.tale": {
   "who": "skye",
   "voice": "zf_xiaoyi",
-  "text": "欢迎来到纽约！我是 Skye。点第一关“国际象棋俱乐部之城”，我给你讲个故事。"
+  "text": "欢迎来到纽约！我是 Skye。点“国际象棋俱乐部之城”，我给你讲个故事。"
  },
  "era.deco.lesson": {
   "who": "skye",
   "voice": "zf_xiaoyi",
-  "text": "听得真认真！现在点课程“屋顶上的将死”，学点新东西。"
+  "text": "现在上一课。点“屋顶上的将死”，学习每位纽约棋手都烂熟于心的将死。"
  },
  "era.deco.puzzles": {
   "who": "skye",
   "voice": "zf_xiaoyi",
-  "text": "干得好！接下来点“天际线终点”，解开我的谜题。"
+  "text": "漂亮的着法。点“天际线终点”，把每一个将死走出来。"
  },
  "era.deco.champion": {
   "who": "skye",
   "voice": "zf_xiaoyi",
-  "text": "你准备好了！点“Skye 的挑战”，和我下一盘。赢了，Manhattan Deco 棋子套装就归你！"
+  "text": "这是最后的挑战。点“Skye 的挑战”。赢了，Manhattan Deco 这套棋就归你。"
  },
  "era.deco.done": {
   "who": "skye",
   "voice": "zf_xiaoyi",
-  "text": "你打败我了！Manhattan Deco 棋子套装归你了。多棒的旅程，一路走过了整部国际象棋历史！"
+  "text": "你赢了我！Manhattan Deco 这套棋归你了。九个时代，九位冠军。多么精彩的旅程！"
  },
  "placement.offer": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你以前下过国际象棋吗？做一下我的小测试，我会帮你挑第一节课和一个对手朋友。也可以跳过，我们从头开始。"
+  "text": "以前下过棋吗？做一下我的小测试，我会为你找到合适的第一课和合适的对手。或者跳过，我们从最开始学起。"
  },
  "placement.q01": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "点车能到达的每一个格子。记住，它可以吃黑方的棋子，但不能跳过去。"
+  "text": "点出车能到达的每一个格子。它可以吃掉黑棋，但不能跳过棋子。"
  },
  "placement.q02": {
   "who": "rooky",
@@ -617,7 +627,7 @@
  "placement.q04": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "用你的后将军，要走到一个她不会被吃掉的格子上。"
+  "text": "用你的后将军，而且要走到不会被吃掉的格子上。"
  },
  "placement.q05": {
   "who": "rooky",
@@ -627,22 +637,22 @@
  "placement.q06": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "黑王被自己的兵挡住了。找出一步将死。"
+  "text": "黑王被自己的兵困住了。找出一步将死。"
  },
  "placement.q07": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "找一步马棋，同时攻击王和车。"
+  "text": "找一步马，同时攻击王和车。"
  },
  "placement.q08": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "白方先走。黑王能在兵变成后之前追上它吗？"
+  "text": "白方走。黑王能在兵变成后之前追上它吗？"
  },
  "placement.q09": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你的对手刚走了一步。找出最好的一步，然后接着下。"
+  "text": "对手刚走了一步。找出最好的应着，然后继续。"
  },
  "placement.q10": {
   "who": "rooky",
@@ -652,7 +662,7 @@
  "placement.r1": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "谢谢你来试试！我们从最开始的棋子走法学起。你很快就会学会的！"
+  "text": "谢谢你的尝试！我们从头开始，先学棋子怎么走。你很快就能学会。"
  },
  "placement.r2": {
   "who": "rooky",
@@ -667,27 +677,27 @@
  "placement.r4": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "哇，你发现了捉双！你可以学战术了，比如捉双和牵制。"
+  "text": "你发现了捉双！你已经可以学战术了，比如捉双和牵制。"
  },
  "placement.r5": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "太厉害了，你几乎全都找到了！你可以学防守和王的安全了。"
+  "text": "你几乎全找到了！你已经可以学防守和王的安全了。"
  },
  "variants": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "国际象棋在世界各地都有亲戚！选一个学学它的规则，然后来下一盘。"
+  "text": "国际象棋在世界各地都有亲戚。选一种，学会规则，然后来一盘。"
  },
  "variant": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "规则都在这一页上。金色的那些和国际象棋不一样。先上我的小课，再选个朋友来下。"
+  "text": "所有规则都在这一页。金色的那些和国际象棋不同。先上我的小课，再选对手。"
  },
  "variant.chaturanga.hello": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "很久以前在印度，国际象棋有另一个名字：恰图兰卡。意思是军队的四个部分。我们用古老的方式来下吧！"
+  "text": "很久以前在印度，国际象棋有另一个名字：恰图兰卡，意思是军队的四个兵种。我们按老规矩来下一盘。"
  },
  "variant.chaturanga.same": {
   "who": "rooky",
@@ -697,12 +707,12 @@
  "variant.chaturanga.mantri": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "王的旁边站着曼特里，他聪明的谋士。他每次斜着走一小步。很久以后，他变成了后！"
+  "text": "王旁边站着 Mantri，他的智慧谋士。他沿斜线走一小步。几百年后，他变成了后。"
  },
  "variant.chaturanga.gaja": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "加贾是一头战象。它斜着正好跳两格，路上有什么都能跳过去。后来它变成了象。"
+  "text": "Gaja 是一头战象。它沿斜线正好跳两格，不管中间有什么都能跳过去。它后来变成了象。"
  },
  "variant.chaturanga.soldier": {
   "who": "rooky",
@@ -712,12 +722,12 @@
  "variant.chaturanga.castle": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "恰图兰卡里没有王车易位。把你的王一步一步走到安全的地方。"
+  "text": "恰图兰卡没有王车易位。把你的王一步一步走到安全的地方。"
  },
  "variant.chaturanga.win": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "将死仍然能赢。如果你吃掉了对方除王以外的所有棋子，也能赢。王完全没法走的一方也算输！"
+  "text": "将死仍然获胜。吃光对方除王以外的所有棋子也能赢。而王无路可走时，也算输。"
  },
  "variant.chaturanga.ex.mantri": {
   "who": "rooky",
@@ -737,37 +747,37 @@
  "variant.chaturanga.ex.promote": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这个步兵快要走到对面了。他会变成什么？"
+  "text": "这名步兵快到对面底线了。他会变成什么？"
  },
  "variant.chaturanga.ex.stuck": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "找一步让黑方完全没法走的棋。在恰图兰卡里，这样就赢了！"
+  "text": "找一步棋，让黑方无棋可走。在恰图兰卡里，这样就赢了。"
  },
  "variant.chess960.hello": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "一位名叫鲍比·菲舍尔的世界冠军有个好玩的主意：每盘棋前把底线打乱！它叫 Chess960。"
+  "text": "世界冠军 Bobby Fischer 有个大胆的想法：每盘开始前打乱底线棋子。这叫 Chess960。"
  },
  "variant.chess960.mirror": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "仔细看。黑方的棋子一列一列地照着白方摆，就像照镜子。兵还待在老地方。"
+  "text": "仔细看。黑方的棋子和白方一列一列地对称。兵还待在原来的位置。"
  },
  "variant.chess960.order": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "打乱只有两条规则。两个象站在不同颜色的格子上，王站在两个车中间。"
+  "text": "打乱只有两条规则。两个象站在不同颜色的格子上，王站在两个车之间。"
  },
  "variant.chess960.castle": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "王车易位的结果和国际象棋一样：王在 g 列或 c 列，车紧挨在它旁边。要易位，就把王走到你的车上。"
+  "text": "王车易位的结果和国际象棋一样：王到 g 列或 c 列，车紧挨在它旁边。要易位，就把王走到自己的车上。"
  },
  "variant.chess960.think": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这里谁都不懂开局，所以从第一步就要动脑筋。把棋子走出来，让你的王保持安全。"
+  "text": "这里谁都不懂开局，所以从第一步就要动脑。出动你的棋子，保护好你的王。"
  },
  "variant.chess960.ex.short": {
   "who": "rooky",
@@ -792,27 +802,27 @@
  "variant.koth.hello": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "欢迎来到“山丘之王”！中间的四个格子就是山丘。把你的王走上去就赢了。"
+  "text": "欢迎来到山丘之王！中心的四个格子就是山丘。让你的王登上去，你就赢了。"
  },
  "variant.koth.hill": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "看到发光的格子了吗？d4、e4、d5 和 e5。只要走上其中任何一格，马上就赢。"
+  "text": "看到发光的格子了吗？d4、e4、d5 和 e5。只要一步走上其中任何一格，就当场获胜。"
  },
  "variant.koth.safe": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "可是王永远不能走到被敌方控制的格子上。这个车控制着第四横排，所以那几个山丘格子去不了。"
+  "text": "但王永远不能走到对方控制的格子上。这个车控制着第四横排，所以那些山丘格子被封住了。"
  },
  "variant.koth.block": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "所以也要留意对方的王！如果它靠近山丘，在它爬上去之前守住山丘格子。"
+  "text": "所以也要盯紧对方的王。如果它靠近山丘，在它登顶之前守住山丘格子。"
  },
  "variant.koth.same": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "将死仍然能赢，每个棋子的走法都和国际象棋一样。现在，我们去爬山吧！"
+  "text": "将死仍然获胜，每个棋子的走法都和国际象棋一样。现在，我们去登山。"
  },
  "variant.koth.ex.climb": {
   "who": "rooky",
@@ -827,12 +837,12 @@
  "variant.koth.ex.guarded": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "象控制着一个山丘格子。找到安全的那个，爬上去。"
+  "text": "这个象控制着一个山丘格子。找出安全的那一格，登上去。"
  },
  "variant.threecheck.hello": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "在“三将军”里，每次将军都算数！将军三次你就赢了，不用将死也行。"
+  "text": "在三将杀里，每一次将军都算数。将军三次你就赢了，就算没有将死也行。"
  },
  "variant.threecheck.count": {
   "who": "rooky",
@@ -842,17 +852,17 @@
  "variant.threecheck.safe": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "所以要把你的王藏好。别太早打开通向它的线路，不然将军会一下子越积越多。"
+  "text": "所以把你的王藏好。太早朝它打开线路，将军就会很快累积起来。"
  },
  "variant.threecheck.same": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "将死仍然能赢，每个棋子的走法都和国际象棋一样。我们来练习吧！"
+  "text": "将死仍然获胜，每个棋子的走法都和国际象棋一样。我们来练习。"
  },
  "variant.threecheck.ex.third": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你已经将军两次了。再将第三次就赢了。"
+  "text": "你已经将军两次了。再将一次，赢下比赛。"
  },
  "variant.threecheck.ex.knight": {
   "who": "rooky",
@@ -872,42 +882,42 @@
  "variant.xiangqi.points": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "仔细看：棋子站在线和线交叉的点上，而不是格子里。中间横着的那一条就是河。"
+  "text": "仔细看：棋子站在线的交叉点上，而不是格子里。中间那条带子就是河。"
  },
  "variant.xiangqi.palace": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这九个画着交叉线的点就是九宫。帅和他的两个仕从不离开这里。帅沿着线走，仕斜着走。"
+  "text": "这九个带交叉线的点是九宫。将和两个士永远不离开这里。将沿着线走，士沿着斜线走。"
  },
  "variant.xiangqi.horse": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "马的走法像国际象棋的马：先沿线走一步，再斜走一步。但如果紧挨着它有一个棋子，那个方向就被挡住了。看到下面的兵怎样挡住两步了吗？"
+  "text": "马的走法像国际象棋的马：沿线走一步，再斜走一步。但紧挨着它的棋子会挡住去路。看到下面的兵怎样挡住它的两步了吗？"
  },
  "variant.xiangqi.elephant": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "相斜着正好跳两个点。它是守家的：永远不能过河。"
+  "text": "象沿斜线正好跳两个点。它守护自己这一边，永远不能过河。"
  },
  "variant.xiangqi.cannon": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "这是国际象棋里没有的棋子：炮！它像车一样走，但吃子时必须正好跳过一个棋子，这个棋子叫“炮架”。"
+  "text": "这是国际象棋没有的棋子：炮。它像车一样走，但吃子时必须正好隔一个棋子跳过去，这个棋子叫炮架。"
  },
  "variant.xiangqi.soldier": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "兵每次向前走一步。过了河以后，也可以向左右走。兵永远不能后退。"
+  "text": "兵向前走一步。过了河以后，也能横着走。它们永远不能后退。"
  },
  "variant.xiangqi.generals": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "一条特别的规则：两个帅（将）永远不能在一条没有棋子挡着的线上面对面。所以你的帅控制着他整条线，一直到棋盘那头！"
+  "text": "有一条特殊规则：两个将永远不能在没有遮挡的直线上面对面。所以你的将控制着它所在的整条直线，一直到棋盘另一端。"
  },
  "variant.xiangqi.win": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "将死就赢。完全没有合法着法的一方也算输。我们来练习吧！"
+  "text": "将死获胜。没有任何合法着法的一方也算输。我们来练习。"
  },
  "variant.xiangqi.ex.horse": {
   "who": "rooky",
@@ -927,7 +937,7 @@
  "variant.xiangqi.ex.mate": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "一步将死。你的帅也能帮忙！"
+  "text": "一步将死。你的将可以帮忙。"
  },
  "variant.xiangqi.ex.river": {
   "who": "rooky",
@@ -937,91 +947,91 @@
  "trainers": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "十三个训练器，每个练一项国际象棋技能。选一个，来一轮快速练习吧！"
+  "text": "十三位教练，每项国际象棋技能一位。选一位，来一轮快速练习。"
  },
  "lesson.open.openings": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "预备，出动！让我们像冠军一样开始每一盘棋。"
+  "text": "出动棋子，占领中心，尽早易位。我们让每盘棋都像高手一样开局。"
  },
  "lesson.open.time": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "滴答，滴答！我们来和棋钟交朋友吧。"
+  "text": "时钟在走。我们来学怎样让每一秒都有价值。"
  },
  "lesson.open.resourcefulness": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "永不放弃！我们去找找困境里的秘密出口。"
+  "text": "永不放弃。就算处境艰难，往往也有出路。"
  },
  "lesson.open.advantage": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "你领先了？太棒了！现在我们把胜利拿下。"
+  "text": "你领先了？太好了。现在我们来学怎样收官。"
  },
  "lesson.open.endgame": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "只剩几个棋子了。这正是王变成英雄的时候！"
+  "text": "只剩几个棋子了。这里每一步都很关键。"
  },
  "lesson.open.tactics": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "妙招时间！我们用捉双、牵制和串击来抓棋子。"
+  "text": "捉双、牵制和串击。我们去赢几个棋子。"
  },
  "lesson.open.blunders": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们来造一面魔法盾牌，挡住粗心的失误。"
+  "text": "我们来养成一个习惯，在粗心失误发生之前就阻止它。"
  },
  "lesson.open.intuition": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们来训练你的国际象棋第六感！"
+  "text": "我们来训练你一眼看出正确着法的棋感。"
  },
  "lesson.open.three-sixty": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "我们把棋盘转一圈，偷看对手的计划。"
+  "text": "从对手那一边看棋盘，然后阻止他们的计划。"
  },
  "lesson.open.retry": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "出错的时刻就是学习的时刻。我们一起来改正吧！"
+  "text": "每个错误都是一堂课。我们再下一遍你的难点局面。"
  },
  "lesson.open.defences": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "举起盾牌！我们来学习在进攻下稳稳守住。"
+  "text": "受到攻击？我们来学怎样稳住阵脚。"
  },
  "lesson.open.blindfold": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "闭上眼睛……开玩笑的！我们来训练你的棋局记忆力。"
+  "text": "不许偷看！我们来训练你的棋盘记忆。"
  },
  "lesson.open.patterns": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "有些将杀太有名了，都有自己的名字。我们去认识它们吧！"
+  "text": "有些将死太有名了，都有自己的名字。我们去认识它们。"
  },
  "lesson.open.notation": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "国际象棋有自己的秘密代码！我们一个字母一个字母地学会读它。"
+  "text": "国际象棋有自己的语言。我们来学着读懂它，一个字母一个字母地来。"
  },
  "lesson.open.notation-signs": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "加号、井号，还有小小的 O！每个符号都在讲一个故事。"
+  "text": "一个加号，一个井号，一个小小的 O。每个符号都在告诉你一些事。"
  },
  "lesson.open.chess-words": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "全世界的棋手都用同样的词。我们先学最基本的几个！"
+  "text": "世界各地的棋手都用同样的词。我们先学最基本的。"
  },
  "lesson.open.tactic-words": {
   "who": "rooky",
   "voice": "zm_yunxi",
-  "text": "捉双、牵制、串打！这些词听起来很好玩，但它们能赢棋。"
+  "text": "捉双、牵制和串击。名字很有趣，但它们能赢棋。"
  }
 }

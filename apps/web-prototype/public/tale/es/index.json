@@ -1,232 +1,232 @@
 {
- "egypt/ed25192c": {
+ "egypt/8f13ca03": {
   "who": "miu",
   "voice": "ef_dora",
-  "text": "¡Bienvenido a Egipto, hace más de 3.000 años! El gran río Nilo pasa junto a templos y pirámides, y en el palacio el joven faraón Tutankamón juega al senet, uno de los juegos de tablero más antiguos del mundo."
+  "text": "Bienvenido a Egipto, hace más de 3.000 años. El gran río Nilo fluye junto a templos y pirámides, y en el palacio, el joven faraón Tutankamón juega al Senet, uno de los juegos de mesa más antiguos del mundo."
  },
- "egypt/9e6efe0f": {
+ "egypt/731cfdef": {
   "who": "miu",
   "voice": "ef_dora",
-  "text": "Un tablero de senet tiene 30 casillas en tres filas de diez. Cada jugador hace correr un equipo de piezas por las filas hasta el final. En lugar de dados, se lanzaban palitos planos para saber cuánto avanzar. Tutankamón incluso fue enterrado con varios tableros de senet."
+  "text": "Un tablero de Senet tiene 30 casillas, en tres filas de diez. Cada jugador hace correr un equipo de piezas por las filas hasta el final. No había dados: los jugadores lanzaban palitos planos para saber cuánto avanzar. A Tutankamón le gustaba tanto el juego que lo enterraron con varios tableros de Senet."
  },
- "egypt/72505cd5": {
+ "egypt/0396fcc7": {
   "who": "miu",
   "voice": "ef_dora",
-  "text": "El senet no es un ajedrez antiguo. El ajedrez nació en la India unos dos mil años después. Pero el senet ya tenía lo que tiene el ajedrez: un tablero de casillas, dos bandos y piezas que se mueven según reglas. El ajedrez quitó la suerte: cada jugada es tu propia elección."
+  "text": "El Senet no es una forma antigua de ajedrez. El ajedrez nació en la India, unos dos mil años después. Pero el Senet ya tenía lo que tiene el ajedrez: un tablero de casillas, dos bandos y piezas que se mueven según reglas. El ajedrez eliminó la suerte. En el ajedrez, cada jugada es decisión tuya."
  },
- "egypt/66129f07": {
+ "egypt/ef6426de": {
   "who": "miu",
   "voice": "ef_dora",
-  "text": "Soy Miu. ¿Sabes? En el antiguo Egipto los gatos eran muy queridos. Hoy te enseñaré el caballo, la pieza con forma de caballo. ¡Los caballos del faraón tiraban de sus carros dorados!"
+  "text": "Soy Miu. En el antiguo Egipto, los gatos eran muy queridos, ¿sabes? Hoy te enseñaré el caballo, la pieza con forma de caballo. Al fin y al cabo, los caballos del faraón tiraban de sus carros dorados."
  },
  "egypt/6d91c9dd": {
   "who": "miu",
   "voice": "ef_dora",
   "text": "¿Qué lanzaban los jugadores de senet para saber cuánto avanzar?"
  },
- "egypt/745742f8": {
+ "egypt/99ea7e48": {
   "who": "miu",
   "voice": "ef_dora",
-  "text": "El senet era un juego de carreras, así que la suerte decidía cuánto avanzabas. En el ajedrez no hay suerte: cada jugada es tu propia elección."
+  "text": "Palitos planos. El Senet era un juego de carreras, así que la suerte decidía cuánto avanzabas. En el ajedrez no hay suerte: cada jugada es decisión tuya."
  },
- "greece/498ef1f0": {
+ "greece/21778e68": {
   "who": "sophie",
   "voice": "ef_dora",
-  "text": "¡Bienvenido a Atenas! En la colina llamada Acrópolis, los constructores están terminando el Partenón, un templo de mármol blanco para la diosa Atenea."
+  "text": "Bienvenido a Atenas. En la colina llamada Acrópolis, los constructores están terminando el Partenón, un templo de mármol blanco para la diosa Atenea."
  },
- "greece/52c4cbd4": {
+ "greece/f4e655d3": {
   "who": "sophie",
   "voice": "ef_dora",
-  "text": "Los griegos jugaban a un juego llamado petteia, en el que atrapaban las piezas del otro bando en una cuadrícula. ¡El filósofo Platón escribió sobre él! A los pensadores griegos les encantaban los números y la lógica, igual que a los ajedrecistas."
+  "text": "Los griegos jugaban a un juego llamado petteia, en el que atrapaban las piezas del otro bando en una cuadrícula. Hasta el filósofo Platón escribió sobre él. A los pensadores griegos les encantaban los números y la lógica, igual que a los ajedrecistas."
  },
- "greece/89e0046d": {
+ "greece/2069462a": {
   "who": "sophie",
   "voice": "ef_dora",
-  "text": "Soy Sophie. La lechuza era el ave de Atenea, un símbolo de sabiduría. Los jugadores sabios cuentan antes de capturar: un peón vale 1, un caballo o un alfil 3, una torre 5 y una dama 9."
+  "text": "Soy Sophie. La lechuza era el ave de Atenea, símbolo de la sabiduría. Y los jugadores sabios cuentan antes de capturar: un peón vale 1, un caballo o un alfil 3, una torre 5 y una dama 9."
  },
  "greece/d9913381": {
   "who": "sophie",
   "voice": "ef_dora",
   "text": "¿Cuántos puntos vale una torre?"
  },
- "greece/06a08e9b": {
+ "greece/7f62a6a3": {
   "who": "sophie",
   "voice": "ef_dora",
-  "text": "Una torre vale 5: más que un caballo o un alfil, menos que una dama."
+  "text": "Cinco. Una torre vale más que un caballo o un alfil, y menos que una dama."
  },
- "rome/c24b16a6": {
+ "rome/837b4b91": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "¡Bienvenido a Roma! El emperador Trajano acaba de terminar una gran columna, tallada con una espiral de más de 2500 figuras que sube hasta arriba del todo."
+  "text": "Bienvenido a Roma. El emperador Trajano acaba de terminar una gran columna, tallada con una espiral de más de 2.500 figuras que sube hasta la cima."
  },
  "rome/f006d131": {
   "who": "marcus",
   "voice": "em_santa",
   "text": "Los soldados romanos jugaban al ludus latrunculorum, el juego de los soldaditos. Capturabas una pieza enemiga atrapándola entre dos de las tuyas."
  },
- "rome/a6fafb7d": {
+ "rome/ac9b9760": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "Soy Marcus. En la leyenda más antigua de Roma, una loba cuidó de los gemelos Rómulo y Remo. Una batalla se gana cuando el jefe enemigo queda atrapado. ¡En ajedrez lo llamamos jaque mate!"
+  "text": "Soy Marcus. En la leyenda más antigua de Roma, una loba cuidó de los gemelos Rómulo y Remo. En la batalla, ganas cuando el jefe enemigo queda atrapado. En el ajedrez, eso se llama jaque mate."
  },
  "rome/63d87daa": {
   "who": "marcus",
   "voice": "em_santa",
   "text": "¿Qué es el jaque mate?"
  },
- "rome/1729b949": {
+ "rome/72746599": {
   "who": "marcus",
   "voice": "em_santa",
-  "text": "El jaque mate termina la partida: el rey está en jaque y no tiene salida."
+  "text": "El jaque mate termina la partida: el rey está en jaque y no tiene escapatoria."
  },
- "mughal/5a967731": {
+ "mughal/1172192e": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "¡Bienvenido a Agra! El emperador Shah Jahan está construyendo el Taj Mahal, una tumba de mármol blanco tan bonita que todavía hoy viene gente de todo el mundo a verla."
+  "text": "Bienvenido a Agra. El emperador Shah Jahan está construyendo el Taj Mahal, una tumba de mármol blanco tan bella que todavía viene gente de todo el mundo a verla."
  },
- "mughal/deb0eccc": {
+ "mughal/83bb124c": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "El ajedrez nació en la India hace unos 1500 años. Se llamaba chaturanga, las cuatro partes de un ejército: soldados de a pie, caballos, elefantes y carros. Hoy son nuestros peones, caballos, alfiles y torres."
+  "text": "El ajedrez nació aquí, en la India, hace unos 1.500 años. Se llamaba chaturanga, las cuatro partes de un ejército: soldados de a pie, caballos, elefantes y carros. Hoy son nuestros peones, caballos, alfiles y torres."
  },
- "mughal/53d8b539": {
+ "mughal/6268268d": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "Soy Moti. ¡Sí, el alfil antes era un elefante! Como los elefantes en una batalla, las piezas de ajedrez son más fuertes en el centro. Controla el centro y tu ejército podrá ir a cualquier parte."
+  "text": "Soy Moti. ¡Y sí, el alfil antes era un elefante! Como los elefantes en la batalla, las piezas de ajedrez son más fuertes en el centro. Controla el centro y tu ejército podrá ir a cualquier parte."
  },
  "mughal/f33e3bbd": {
   "who": "moti",
   "voice": "em_santa",
   "text": "¿Dónde nació el ajedrez?"
  },
- "mughal/c40276e8": {
+ "mughal/1ff4fa10": {
   "who": "moti",
   "voice": "em_santa",
-  "text": "El ajedrez nació en la India como chaturanga y luego viajó a Persia, al mundo árabe y a Europa."
+  "text": "En la India, como chaturanga. De allí viajó a Persia, al mundo árabe y a Europa."
  },
- "ming/4a705097": {
+ "ming/b0328682": {
   "who": "bao",
   "voice": "ef_dora",
-  "text": "¡Bienvenido a Pekín! Acaban de terminar la Ciudad Prohibida: un palacio de muros rojos y tejados dorados con cientos de edificios, donde vivía el emperador."
+  "text": "Bienvenido a Pekín. La Ciudad Prohibida acaba de terminarse: un palacio de muros rojos y tejados dorados, con cientos de edificios, donde vive el emperador."
  },
- "ming/62267a79": {
+ "ming/d2679f3d": {
   "who": "bao",
   "voice": "ef_dora",
-  "text": "En China se juega al xiangqi, un primo del ajedrez. Las piezas son discos planos con caracteres escritos, un río cruza el centro del tablero ¡y los cañones saltan sobre las piezas para capturar!"
+  "text": "En China se juega al xiangqi, un primo del ajedrez. Las piezas son discos planos con caracteres, un río cruza el centro del tablero, y los cañones saltan sobre las piezas para capturar."
  },
- "ming/b7152ca2": {
+ "ming/2c06d7f9": {
   "who": "bao",
   "voice": "ef_dora",
-  "text": "Soy Bao. Los pandas son pacientes, y los jugadores pacientes ven las ensartadas: ataca una pieza grande y, cuando se aparte, captura la pieza que está detrás."
+  "text": "Soy Bao. Los pandas son pacientes, y los jugadores pacientes ven las ensartadas: ataca una pieza grande y, cuando se aparte, captura la que tiene detrás."
  },
  "ming/121eaa44": {
   "who": "bao",
   "voice": "ef_dora",
   "text": "¿Qué cruza el centro de un tablero de xiangqi?"
  },
- "ming/23d76725": {
+ "ming/1606b16d": {
   "who": "bao",
   "voice": "ef_dora",
-  "text": "El río separa los dos ejércitos. Algunas piezas se mueven de otra forma cuando lo cruzan."
+  "text": "Un río. Separa a los dos ejércitos, y algunas piezas se mueven de otra forma cuando lo cruzan."
  },
  "venice/04d16d5b": {
   "who": "marco",
   "voice": "em_santa",
   "text": "Bienvenido a Venecia, una ciudad construida sobre el agua, donde la gente viaja en góndola por los canales. En la isla de Murano, los vidrieros soplan el mejor vidrio del mundo."
  },
- "venice/6e564a2d": {
+ "venice/70459f39": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Hace mucho tiempo, la dama solo podía moverse una casilla en diagonal. Luego, hacia 1475, los jugadores de España e Italia le dieron nuevos poderes: podía moverse cualquier distancia, en cualquier dirección. ¡La gente lo llamó el ajedrez de la dama loca!"
+  "text": "Durante siglos, la dama solo podía moverse una casilla, en diagonal. Luego, hacia 1475, jugadores de España e Italia le dieron nuevos poderes: cualquier distancia, en cualquier dirección. Lo llamaron el ajedrez de la dama loca."
  },
- "venice/d3cf1f1b": {
+ "venice/06f122da": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Soy Marco. El león alado es el símbolo de Venecia. Un gran poder exige mucho cuidado: si sacas tu dama demasiado pronto, la perseguirán por todo el tablero."
+  "text": "Soy Marco. El león alado es el símbolo de Venecia. Un gran poder exige un gran cuidado: si sacas tu dama demasiado pronto, la perseguirán por todo el tablero."
  },
  "venice/ae8d8626": {
   "who": "marco",
   "voice": "em_santa",
   "text": "¿Qué ganó la dama hacia 1475?"
  },
- "venice/0931df61": {
+ "venice/335644f1": {
   "who": "marco",
   "voice": "em_santa",
-  "text": "Ese cambio convirtió a la dama en la pieza más fuerte e hizo el ajedrez mucho más rápido."
+  "text": "Movimientos largos en cualquier dirección. Ese cambio convirtió a la dama en la pieza más fuerte e hizo el ajedrez mucho más rápido."
  },
- "paris/79613060": {
+ "paris/fa7ae5fa": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "¡Bienvenido a París en 1889! Para la Exposición Universal, la ciudad ha construido la torre más alta de la Tierra, hecha de encaje de hierro. Se llama la torre Eiffel."
+  "text": "Bienvenido a París, 1889. Para la Exposición Universal, la ciudad ha construido la torre más alta del mundo, hecha de encaje de hierro. Se llama la Torre Eiffel."
  },
- "paris/0b4a53a5": {
+ "paris/8b411c10": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "No muy lejos está el Café de la Régence, donde se jugó al ajedrez durante más de cien años. El gran jugador Philidor aprendió a jugar allí."
+  "text": "No muy lejos está el Café de la Régence, donde se jugó al ajedrez durante doscientos años. El gran Philidor, el mejor jugador de su época, reinaba allí."
  },
- "paris/fb9acc2e": {
+ "paris/45bb7d02": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Soy Gaston. El gallo es un símbolo de Francia. Philidor decía que los peones son el alma del ajedrez. ¡Un peón que nadie puede detener puede marchar hasta el final y convertirse en dama!"
+  "text": "Soy Gaston. El gallo es un símbolo de Francia. Philidor decía que los peones son el alma del ajedrez. Un peón al que nadie puede detener puede llegar hasta el final y convertirse en dama."
  },
  "paris/55856ceb": {
   "who": "gaston",
   "voice": "em_santa",
   "text": "¿Cómo llamaba Philidor a los peones?"
  },
- "paris/13e6f0fa": {
+ "paris/105310a8": {
   "who": "gaston",
   "voice": "em_santa",
-  "text": "Los peones deciden la forma de la partida, y un peón que llega al otro lado se convierte en dama."
+  "text": "El alma del ajedrez. Los peones deciden la forma de la partida, y un peón que llega al otro lado se convierte en dama."
  },
- "russia/f1aa8222": {
+ "russia/c7ccbf5d": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "¡Bienvenido a San Petersburgo! La nieve brilla sobre las cúpulas doradas, y los joyeros reales están haciendo huevos de Pascua enjoyados para la familia del zar."
+  "text": "Bienvenido a San Petersburgo. La nieve brilla sobre cúpulas doradas, y los joyeros reales están creando huevos de Pascua enjoyados para la familia del zar."
  },
  "russia/0b4d748f": {
   "who": "mishka",
   "voice": "em_santa",
   "text": "A Rusia le encanta el ajedrez. Ha dado muchos campeones del mundo, y sus escuelas de ajedrez son famosas por enseñar el final: la última parte de la partida, cuando quedan pocas piezas."
  },
- "russia/b0080480": {
+ "russia/98d4b74c": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Soy Mishka. ¡En el final, hasta el rey se vuelve un luchador! Cuando dos reyes están frente a frente con una casilla entre ellos, lo llamamos la oposición."
+  "text": "Soy Mishka. En el final, hasta el rey se convierte en luchador. Cuando dos reyes están frente a frente, con una casilla entre ellos, lo llamamos la oposición."
  },
  "russia/0e1d3bfc": {
   "who": "mishka",
   "voice": "em_santa",
   "text": "En el final, ¿qué debería hacer tu rey?"
  },
- "russia/1e6412d7": {
+ "russia/0a5a498c": {
   "who": "mishka",
   "voice": "em_santa",
-  "text": "Con menos piezas en el tablero, el rey está lo bastante seguro para ayudar, y es una pieza fuerte."
+  "text": "Unirse a la lucha. Con menos piezas en juego, el rey está lo bastante seguro para ayudar, y es una pieza fuerte."
  },
- "deco/cdab0cfd": {
+ "deco/bb48fff9": {
   "who": "skye",
   "voice": "ef_dora",
-  "text": "¡Bienvenido a Nueva York en 1930! El edificio Chrysler acaba de convertirse en el más alto del mundo, con una brillante corona de acero hecha de arcos y una aguja afilada."
+  "text": "Bienvenido a Nueva York, 1930. El edificio Chrysler acaba de convertirse en el más alto del mundo, con una brillante corona de arcos de acero y una aguja afilada."
  },
- "deco/b7d9c217": {
+ "deco/e13f22d8": {
   "who": "skye",
   "voice": "ef_dora",
-  "text": "La ciudad está llena de clubes de ajedrez, y el Manhattan Chess Club es uno de los más famosos del mundo. El gran campeón cubano José Raúl Capablanca jugó allí."
+  "text": "La ciudad está llena de clubes de ajedrez, y el Manhattan Chess Club es uno de los más famosos del mundo. El gran campeón cubano José Raúl Capablanca jugaba allí."
  },
- "deco/05d610f8": {
+ "deco/a2c20847": {
   "who": "skye",
   "voice": "ef_dora",
-  "text": "Soy Skye. Desde lo alto, un águila ve todo el tablero. Los jugadores fuertes se saben de memoria los patrones de jaque mate, así que los descubren en un abrir y cerrar de ojos."
+  "text": "Soy Skye. Desde lo alto, un águila ve todo el tablero. Los jugadores fuertes se saben de memoria sus patrones de mate, así que los ven en un instante."
  },
  "deco/102ee573": {
   "who": "skye",
   "voice": "ef_dora",
   "text": "¿Qué campeón del mundo de Cuba jugaba en el Manhattan Chess Club?"
  },
- "deco/c156822e": {
+ "deco/ae1ee37b": {
   "who": "skye",
   "voice": "ef_dora",
-  "text": "Capablanca fue campeón del mundo de 1921 a 1927 y era famoso por su estilo claro y sencillo."
+  "text": "José Raúl Capablanca. Fue campeón del mundo de 1921 a 1927, famoso por su estilo claro y sencillo."
  }
 }
