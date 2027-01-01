@@ -633,14 +633,28 @@ def story_rooms():
     return {room[hero], home_place()['room']['id'], campaign['eras'][0]['room']}
 
 
+def drop_pitches(out, lang):
+    """Leave a language's pitches out of the copy. The device's own voice reads them there, as it does
+    in the languages that have no recordings."""
+    page = (out / 'index.html').read_text()
+    at = page.index('window.SITE = ') + len('window.SITE = ')
+    site, end = json.JSONDecoder().raw_decode(page, at)
+    for key, line in site['guide'].items():
+        if key.startswith(('item-', 'fx-')):
+            line.get('langs', {}).pop(lang, None)
+    (out / 'index.html').write_text(page[:at] + json.dumps(site, separators=(',', ':'), ensure_ascii=False) + page[end:])
+    for part in (out / 'audio' / lang).glob('part-*.wasm'):
+        part.unlink()
+
+
 def fit_preview(out, mib):
     """Keep the copy within a host's cap (--max-mib; the Claude preview's host takes 256 MiB a version,
     the story site's Worker has no such cap). Over it, first the packs only the showroom's stage draws
     are written again with lighter textures, a step at a time and no further than needed: a set there
-    is a few hundred pixels tall. Should that not be enough, finished rooms are left out, the largest
-    first, and the page is told so: those rooms show as the game draws them without their pack. The
-    rooms that only the showroom has go before those of the nine worlds, and the ones the story stands
-    in always stay."""
+    is a few hundred pixels tall. Then Rooky's pitches go, one language at a time and never the English
+    ones (drop_pitches). Should that not be enough, finished rooms are left out, the largest first, and
+    the page is told so: those rooms show as the game draws them without their pack. The rooms that only
+    the showroom has go before those of the nine worlds, and the ones the story stands in always stay."""
     size = lambda: sum(f.stat().st_size for f in out.rglob('*') if f.is_file())
     if not mib:
         print('preview: %.1f MiB' % (size() / 2 ** 20))
@@ -651,6 +665,11 @@ def fit_preview(out, mib):
             break
         print('preview: %.1f MiB, over the host\'s cap: the showroom\'s own sets at texture quality %d' % (size() / 2 ** 20, quality))
         preview_packs(out, web_packs()[0] - table_packs(), quality)
+    for lang in ('zh', 'pt', 'fr', 'es', 'hi'):
+        if size() <= cap:
+            break
+        print('preview: %.1f MiB, over the host\'s cap: left out the pitches in %s' % (size() / 2 ** 20, lang))
+        drop_pitches(out, lang)
     page = (out / 'index.html').read_text()
     m = re.search(r'const CHACKLATE_ROOMS = (\{[^;]*\});', page)
     rooms, keep, worlds = json.loads(m.group(1)), story_rooms(), {e['room'] for e in load('campaign.json')['eras']}
@@ -670,7 +689,7 @@ def fit_preview(out, mib):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--preview', metavar='DIR', help='write a stand-alone copy with privacy and terms beside it')
-    ap.add_argument('--max-mib', type=float, metavar='N', help='keep the stand-alone copy within N MiB (256 for the Claude preview): lighter textures for the showroom\'s own sets, then fewer finished rooms')
+    ap.add_argument('--max-mib', type=float, metavar='N', help='keep the stand-alone copy within N MiB (256 for the Claude preview): lighter textures for the showroom\'s own sets, then fewer languages\' pitches, then fewer finished rooms')
     ap.add_argument('--missing', metavar='LANG', help='list every string LANG misses')
     args = ap.parse_args()
     global SHOW_MISSING

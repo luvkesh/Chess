@@ -243,7 +243,6 @@
  "A plain round tower with four square battlements.": "Une simple tour ronde avec quatre créneaux carrés.",
  "A planet with a silver ring, like Saturn, crowned with a starry cross.": "Une planète avec un anneau d'argent, comme Saturne, couronnée d'une croix étoilée.",
  "A plank table by the fire in a great Viking hall, its doors open to a fjord and a longship.": "Une table en planches près du feu dans une grande halle viking, les portes ouvertes sur un fjord et un drakkar.",
- "A plank table by the campfire, deep in a pine forest. Down on the fjord, a longship waits in the moonlight.": "Une table en planches près du feu de camp, au fond d'une forêt de pins. En bas sur le fjord, un drakkar attend au clair de lune.",
  "A pointed cocoa pod with the bishop's slit.": "Une cabosse de cacao pointue avec la fente du fou.",
  "A pointed spindle with a glowing heart, wrapped in ice shards or curling flames.": "Un fuseau pointu au cœur brillant, entouré d'éclats de glace ou de flammes en volutes.",
  "A pointed stone with a notch cut in its side, the bishop's mark.": "Une pierre pointue avec une encoche taillée sur le côté, la marque du fou.",
@@ -2791,5 +2790,6 @@
  "A knight in the corner is much weaker. Tap its squares.": "Un cavalier dans le coin est bien plus faible. Touche ses cases.",
  "Tap every square this pawn can move to.": "Touche toutes les cases où ce pion peut aller.",
  "Rocks block the road. Tap every square the knight on g2 can leap to.": "Des rochers bloquent la route. Touche toutes les cases où le cavalier en g2 peut sauter.",
- "They sit in 8 columns and 8 rows. Each player always has a light square in the bottom-right corner.": "Elles forment 8 colonnes et 8 rangées. Chaque joueur a toujours une case claire dans le coin en bas à droite."
+ "They sit in 8 columns and 8 rows. Each player always has a light square in the bottom-right corner.": "Elles forment 8 colonnes et 8 rangées. Chaque joueur a toujours une case claire dans le coin en bas à droite.",
+ "A plank table by the fire in a great Viking hall. Out on the fjord, a longship waits under the northern lights.": "Une table en planches près du feu, dans une grande halle viking. Dehors, sur le fjord, un drakkar attend sous les aurores boréales."
 }

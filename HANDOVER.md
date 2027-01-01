@@ -72,8 +72,8 @@ claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB webs
 limits shaped some code (packs served as `.wasm`, the game's voice as base64 `bundle/*.txt` parts,
 the website's voices as raw `audio/*/part-*.wasm` parts, and `build.py --preview D --max-mib 256`,
 which would pass 256 MB and so gives the sets that only the Collect showroom draws lighter textures;
-since the seventeen finished rooms that is not enough, and the largest rooms that only its Collect
-showroom has, six of the seven early ones, show there as the game draws them without their pack). On
+since the seventeen finished rooms that is not enough, so some languages' piece pitches stay out and
+the device's voice reads them there; every room and every recording is in the story site's copy). On
 Cloudflare Pages the limits are 20,000 files and 25 MiB a file. Since 25 Dec `encode.js` cuts any
 voice pack over 25 MiB (priya, dev, nicole) into files of whole clips, `voice/<id>.p1.mp3`, `.p2` ...,
 listed as `parts` in `voice/index.json`, so every pack deploys with the site. (Before that those three
