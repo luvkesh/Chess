@@ -289,15 +289,15 @@ function ChacklateScene(canvas, options) {
     if (show) cam.tYaw = cam.yaw + Math.atan2(Math.sin(a.turn - cam.yaw), Math.cos(a.turn - cam.yaw));   // the short way round
   }
   const isRoom = (id) => !!room && room.def === W.ROOMS[id];
-  function loadRoom(id) {
+  function loadRoom(id, wait) {
     if (id === roomId && (holding || (room && room.def && roomGroup.children.length))) return;
     roomId = id; holding = false;
     if (isRoom(id) && (room.finished || !finished(id))) return;   // gone back to before the next had come
     if (!finished(id) || !room) { showRoom(W.room(id)); finishRoom(id); return; }
     // The room before it stays for a moment. Most often the finished one is there by then, and its
-    // stand-in is never seen.
+    // stand-in is never seen. With `wait` it stays for as long as that takes.
     finishRoom(id);
-    setTimeout(() => standIn(id), 2500);
+    if (!wait) setTimeout(() => standIn(id), patience);
   }
   function standIn(id) {
     if (id !== roomId || isRoom(id) || glLost) return;
@@ -331,11 +331,17 @@ function ChacklateScene(canvas, options) {
     warm();
   }
   // A room's finished version comes in a pack of its own, some seconds after the room was asked for.
-  // It goes onto the graphics card a picture at a time while another is still shown (all at once
+  // It goes onto the graphics card a few pictures at a time while another is still shown (all at once
   // would stop the table for a moment), and then the view fades from the one into the other.
   const finished = (id) => !!RF && RF.has(id);
-  let coming = null;   // { id, kit }: the one on its way to the table
-  const loadFinished = (id) => { if (!coming || coming.id !== id) coming = { id, kit: RF.load(id, perf >= 3 || quality === 'low' ? 1 : 0) }; return coming.kit; };
+  // how long a stand-in is held back for it, in ms: longer on a page that has something else to show meanwhile
+  const patience = opts.patience || 2500;
+  let coming = null, early = null;   // { id, kit }: the one on its way to the table, and one got ready before it is asked for
+  const kitOf = (id) => ({ id, kit: RF.load(id, perf >= 3 || quality === 'low' ? 1 : 0) });
+  function loadFinished(id) {
+    if (!coming || coming.id !== id) { coming = early && early.id === id ? early : kitOf(id); if (coming === early) early = null; }
+    return coming.kit;
+  }
   async function finishRoom(id) {
     if (!finished(id)) return;
     const wanted = () => id === roomId && !(isRoom(id) && room.finished) && !glLost;
@@ -344,27 +350,44 @@ function ChacklateScene(canvas, options) {
     if (!kit) standIn(id);
     const next = wanted() ? RF.make(kit, W.ROOMS[id]) : null;
     if (!next) return;
-    for (const t of next.textures) { if (!wanted()) break; renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
+    await upload(next, wanted);
     if (wanted()) await compileNow(next.group);
     if (!wanted()) { next.dispose(); return; }
     fadeOver();
     showRoom(next);
     requestRender();
   }
+  async function upload(next, wanted) {
+    let since = performance.now();
+    for (const t of next.textures) {
+      if (!wanted()) return;
+      renderer.initTexture(t);
+      if (performance.now() - since > 6) { await new Promise((r) => setTimeout(r, 0)); since = performance.now(); }
+    }
+  }
   // The first room. If it has a finished version the table waits a little for that, so most players
-  // never see the stand-in; on a slow line the stand-in opens the game and is replaced later.
+  // never see the stand-in; on a slow line the stand-in opens the game and is replaced later. On a page
+  // that can wait longer the table opens whole: the finished room, with the set's own pieces in it.
   let holding = false;
   function firstRoom(id) {
     if (!finished(id)) { loadRoom(id); return; }
     roomId = id; holding = true;
-    const open = (next) => {
-      if (!holding || roomId !== id) return;
+    const wanted = () => holding && roomId === id;
+    let next;   // not there yet; null if it cannot be had
+    const open = () => {
+      if (!wanted()) return;
       holding = false;
       if (next) showRoom(next); else { showRoom(W.room(id)); finishRoom(id); }
       requestRender();
     };
-    loadFinished(id).then((kit) => { if (holding && roomId === id) { coming = null; open(RF.make(kit, W.ROOMS[id])); } });
-    setTimeout(() => open(null), 2500);
+    loadFinished(id).then(async (kit) => {
+      if (!wanted()) return;
+      coming = null;
+      next = RF.make(kit, W.ROOMS[id]);
+      if (opts.patience) { await P.ready(setId); if (next) await upload(next, wanted); }
+      if (wanted()) open(); else if (next && room !== next) next.dispose();
+    });
+    setTimeout(open, patience);
   }
   // The picture as it stands is laid over the table and fades out once the next one has been drawn.
   let afterDraw = null;
@@ -2558,7 +2581,7 @@ function ChacklateScene(canvas, options) {
     glLost = false;
     // a finished room let go of its pictures once they were on the card: it is unpacked again, and the
     // stand-in fills the moment until then
-    if (room && room.finished) { showRoom(W.room(roomId)); finishRoom(roomId); } else if (room) scene.environment = W.environment(renderer, room.env);
+    if (holding || (room && room.finished)) { holding = false; showRoom(W.room(roomId)); finishRoom(roomId); } else if (room) scene.environment = W.environment(renderer, room.env);
     clockKey = '';
     if (!window.__SHOT) perf = Math.min(MAX_PERF, perf + 1);
     buildComposer();
@@ -3401,20 +3424,22 @@ function ChacklateScene(canvas, options) {
       if (pieces) loadSet(pieces.set || 'regency');
       requestRender();
     },
-    // Paints a room's and a board's textures and sculpts a set's pieces ahead of time (they stay
-    // in the caches, on the CPU only), so a later setRoom/setTheme to them is quick. Nothing is
-    // drawn or uploaded.
-    prepare(look) {
+    // Gets another look ready behind the one shown, so that a later setRoom/setTheme to it is quick. Nothing
+    // of it is drawn. First its packs are fetched (`files`: that and no more), then they are unpacked and the
+    // board's textures painted. A room takes up to 40 MB of memory until it is shown.
+    prepare(look, files) {
       look = look || {};
       try {
-        if (look.room && look.room !== roomId) { if (finished(look.room)) RF.ahead(look.room); else W.room(look.room).dispose(); }
+        if (files) { if (look.room !== roomId && finished(look.room)) RF.ahead(look.room); P.ahead(look.set); return; }
+        if (look.room && look.room !== roomId) { if (!finished(look.room)) W.room(look.room).dispose(); else if (!early || early.id !== look.room) early = kitOf(look.room); }
         if (look.board && look.board !== boardId) W.board(look.board, labelSide).userData.dispose();
-        if (look.set && P.SETS[look.set]) for (const t of ['k', 'q', 'r', 'b', 'n', 'p']) for (const sd of (P.SETS[look.set].piecesB || P.SETS[look.set].sided || P.SETS[look.set].bySide) ? ['w', 'b'] : ['w']) P.geometry(look.set, t, fullDetail ? 'show' : 'play', sd);
+        if (P.pending(look.set)) P.ready(look.set);
+        else if (look.set && P.SETS[look.set]) for (const t of ['k', 'q', 'r', 'b', 'n', 'p']) for (const sd of (P.SETS[look.set].piecesB || P.SETS[look.set].sided || P.SETS[look.set].bySide) ? ['w', 'b'] : ['w']) P.geometry(look.set, t, fullDetail ? 'show' : 'play', sd);
       } catch (e) { /* a look that fails here fails again, visibly, when it is shown */ }
     },
     // resolves once the room shown is the best there is of it (its finished version, where it has one)
     roomReady: async () => { for (let i = 0; i < 400 && (holding || !isRoom(roomId) || (finished(roomId) && !room.finished)); i++) await new Promise((r) => setTimeout(r, 50)); return !!(room && room.finished); },
-    setRoom(r) { if (r && EL && (r.room || 'salon') !== roomId) EL.clear(); if (r) loadRoom(r.room || 'salon'); particles = particles.filter((p) => p.kind !== 'mote'); requestRender(); },
+    setRoom(r) { if (r && EL && (r.room || 'salon') !== roomId) EL.clear(); if (r) loadRoom(r.room || 'salon', r.wait); particles = particles.filter((p) => p.kind !== 'mote'); requestRender(); },
     setFx(f) { fx = Object.assign({}, fx, f); },
     setCaptureEffects(on) { captureFxOn = on; },
     // the room's element effects (Settings, Dramatic effects)
