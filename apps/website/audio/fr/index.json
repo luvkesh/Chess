@@ -1720,7 +1720,7 @@
    ]
   },
   "item-places-norse": {
-   "text": "Tu entends le feu crépiter ? Tu es dans une clairière de pins, il y a mille ans. Une maison longue brille derrière toi, des pierres runiques bordent le chemin, et un drakkar attend sur le fjord en contrebas. Norse Carved joue ici, sur Runewood.",
+   "text": "Tu entends le feu crépiter ? Tu es dans une grande halle viking, il y a mille ans. Des boucliers peints ornent les murs, et les portes s'ouvrent sur le fjord, où un drakkar attend sous les aurores boréales. Norse Carved joue ici, sur Runewood.",
    "voice": "ff_siwis,am_puck",
    "cues": [
     {
@@ -1729,14 +1729,14 @@
     },
     {
      "t": 1.59,
-     "text": "Tu es dans une clairière de pins, il y a mille ans."
+     "text": "Tu es dans une grande halle viking, il y a mille ans."
     },
     {
-     "t": 4.02,
-     "text": "Une maison longue brille derrière toi, des pierres runiques bordent le chemin, et un drakkar attend sur le fjord en contrebas."
+     "t": 4.14,
+     "text": "Des boucliers peints ornent les murs, et les portes s'ouvrent sur le fjord, où un drakkar attend sous les aurores boréales."
     },
     {
-     "t": 10.88,
+     "t": 10.29,
      "text": "Norse Carved joue ici, sur Runewood."
     }
    ]
