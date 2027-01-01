@@ -739,7 +739,7 @@ function ChacklateScene(canvas, options) {
   const hlGeo = new THREE.PlaneGeometry(1, 1); hlGeo.rotateX(-Math.PI / 2);
   const hlPool = [];
   let hlUsed = 0;
-  function hl(sq, color, alpha, shape, scale, glowy) {
+  function hl(sq, color, alpha, shape, scale, glowy, through) {
     let m = hlPool[hlUsed];
     if (!m) { m = new THREE.Mesh(hlGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); m.renderOrder = 3; hlPool.push(m); fxGroup.add(m); }
     hlUsed++;
@@ -748,6 +748,7 @@ function ChacklateScene(canvas, options) {
     m.material.color.set(color).multiplyScalar(glowy ? 1.6 : 1);
     m.material.opacity = alpha;
     m.material.blending = glowy ? THREE.AdditiveBlending : THREE.NormalBlending;
+    m.material.depthFunc = through ? THREE.GreaterDepth : THREE.LessEqualDepth;   // through: only where something stands before it
     m.scale.set(scale || 1, 1, scale || 1);
     m.position.set(sqX(sq), 0.004 + hlUsed * 0.0002, sqZ(sq));
     m.userData.pulse = shape === 4 ? { base: 0.65, amp: 0.3 } : null;
@@ -784,6 +785,12 @@ function ChacklateScene(canvas, options) {
     // move dots: a soft dark well with a gold glint, readable on light and dark squares
     for (const t of h.targets || []) { hl(t, '#1a0d04', 0.55, 2, 1.1); hl(t, '#ffd27a', 0.9, 2, 0.52, true); }
     for (const t of h.captures || []) { hl(t, '#1a0d04', 0.35, 3, 1.02); hl(t, '#ff8aa0', 0.85, 3, 0.96, true); }
+    // in the Room view the marks of the piece in hand shine through the pieces that hide them
+    if (cam.tLow > 0.5) {
+      if (h.selected >= 0) hl(h.selected, '#ffd27a', 0.5, 1, 1, false, true);
+      for (const t of h.targets || []) { hl(t, '#1a0d04', 0.42, 2, 1.1, false, true); hl(t, '#ffd27a', 0.85, 2, 0.6, false, true); }
+      for (const t of h.captures || []) hl(t, '#ff6f88', 0.55, 3, 0.96, false, true);
+    }
     for (let i = hlUsed; i < hlPool.length; i++) hlPool[i].visible = false;
   }
   // Move arrows are painted, not built from triangles: one canvas the size of the board, laid on
@@ -1927,13 +1934,14 @@ function ChacklateScene(canvas, options) {
   FIT_TALL.push(...FIT);
   for (const x of [-2.75, 2.75]) for (const z of [-7.0, 7.0]) FIT_TALL.push([x, -0.3, z]);
   const fitCam = new THREE.PerspectiveCamera(), fitV = new THREE.Vector3(), fitCache = new Map();
-  function extent(pitch, d, lookY, turn, low) {
+  const ROWS = 4.4;   // half the depth of the eight rows, and a little
+  function extent(pitch, d, lookY, turn, low, roomy) {
     const c = Math.cos(turn), s = Math.sin(turn), tray = 1 - 0.28 * (low || 0);   // (from low down the trays need not be in the picture)
     fitCam.position.set(0, Math.sin(pitch) * d + lookY, Math.cos(pitch) * d);
     fitCam.lookAt(0, lookY, 0); fitCam.updateMatrixWorld();
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const p of layoutPortrait ? FIT_TALL : FIT) {
-      const z = Math.abs(p[2]) > 6 ? p[2] * tray : p[2];
+      let z = Math.abs(p[2]) > 6 ? p[2] * tray : p[2]; if (roomy < 1 && Math.abs(z) > ROWS) z = Math.sign(z) * (ROWS + (Math.abs(z) - ROWS) * roomy);
       fitV.set(p[0] * c - z * s, p[1], p[0] * s + z * c).project(fitCam);
       if (fitV.x < x0) x0 = fitV.x; if (fitV.x > x1) x1 = fitV.x; if (fitV.y < y0) y0 = fitV.y; if (fitV.y > y1) y1 = fitV.y;
     }
@@ -1946,13 +1954,16 @@ function ChacklateScene(canvas, options) {
     const fw = Math.max(60, W - ins.left - ins.right), fh = Math.max(60, H - ins.top - ins.bottom);
     const m = Math.min(fw, fh) * 0.03;
     const ax = (fw / 2 - m) / (W / 2), ay = (fh / 2 - m) / (H / 2);
+    // On a phone with the move list open there is no room for the trays as well: they, and then the board's frame,
+    // may slip under the bars, so that the squares stay large enough for a fingertip (roomy 1: all of it is shown)
+    const px = Math.min(fw / 10.7, 0.94 * fh / (14 * Math.sin(pitch) + 1.6 * Math.cos(pitch))), q = clamp01((px - 24) / 8), roomy = layoutPortrait ? q * q * (3 - 2 * q) : 1;
     fitCam.aspect = W / H;
     let fov = lens, dist = 0;
     for (;;) {
       fitCam.fov = fov; fitCam.updateProjectionMatrix();
       let lo = 3, hi = 90;
       for (let i = 0; i < 22; i++) {
-        const mid = (lo + hi) / 2, e = extent(pitch, mid, lookY, turn, low);
+        const mid = (lo + hi) / 2, e = extent(pitch, mid, lookY, turn, low, roomy);
         if (e[1] - e[0] <= 2 * ax && e[3] - e[2] <= 2 * ay) hi = mid; else lo = mid;
       }
       dist = hi;
@@ -1960,9 +1971,9 @@ function ChacklateScene(canvas, options) {
       if (dist <= (pitch > 0.9 ? 23 : 16) || fov >= 70) break;
       fov += 4;
     }
-    const e = extent(pitch, dist, lookY, turn, low);
+    const e = extent(pitch, dist, lookY, turn, low, roomy);
     const fcx = ((ins.left + fw / 2) / W) * 2 - 1, fcy = 1 - ((ins.top + fh / 2) / H) * 2;
-    f = { dist, fov, ox: (e[0] + e[1]) / 2 - fcx, oy: (e[2] + e[3]) / 2 - fcy };
+    f = { dist, fov, roomy, ox: (e[0] + e[1]) / 2 - fcx, oy: (e[2] + e[3]) / 2 - fcy };
     if (fitCache.size > 500) fitCache.clear();
     fitCache.set(k, f);
     return f;
@@ -2025,22 +2036,28 @@ function ChacklateScene(canvas, options) {
     // indoors the camera stays inside the walls and under the ceiling, however far it backs off.
     // A finished room's own bounds are the free camera's and may end lower, clear of lamps and
     // beams; the seat keeps its height there too, or a phone cuts off the board's outer files
+    let wide = 1;
     if (room && room.bounds && !room.outdoor && !attract) {
-      const b = room.bounds, lim = b.r + 2.4, top = Math.max(b.y1, SEAT_TOP), h = Math.hypot(camera.position.x, camera.position.z);
-      if (h > lim || camera.position.y > top) {
-        orbitV.set(tx, lookY, tz);
-        let k = 1;
-        if (h > lim) { const dx = camera.position.x - tx, dz = camera.position.z - tz, a = dx * dx + dz * dz, bb = 2 * (tx * dx + tz * dz), c = tx * tx + tz * tz - lim * lim; k = Math.min(k, (-bb + Math.sqrt(Math.max(0, bb * bb - 4 * a * c))) / (2 * a)); }
-        if (camera.position.y > top && camera.position.y > lookY) k = Math.min(k, (top - lookY) / (camera.position.y - lookY));
-        camera.position.lerpVectors(orbitV, camera.position, Math.max(0.1, k));
-      }
+      const b = room.bounds, lim = b.r + 2.4, top = Math.max(b.y1, SEAT_TOP);
+      const allowed = (dist) => {   // the share of that distance the walls and the ceiling leave
+        const dx = Math.sin(cam.yaw) * cp * dist, dy = Math.sin(cam.pitch) * dist, dz = Math.cos(cam.yaw) * cp * dist; let k = 1;
+        if (Math.hypot(tx + dx, tz + dz) > lim) { const a = dx * dx + dz * dz, bb = 2 * (tx * dx + tz * dz), c = tx * tx + tz * tz - lim * lim; k = Math.min(k, (-bb + Math.sqrt(Math.max(0, bb * bb - 4 * a * c))) / (2 * a)); }
+        if (lookY + dy > top && dy > 0) k = Math.min(k, (top - lookY) / dy);
+        return Math.max(0.1, k);
+      };
+      const k = allowed(d), k1 = cam.zoom === 1 ? k : allowed(f.dist);
+      if (k < 1) camera.position.lerpVectors(orbitV.set(tx, lookY, tz), camera.position, k);
+      // Where the ceiling holds the eye too near the board for its rows to clear the bars, a wider lens makes up for
+      // it (never to squares under 34 px). On a phone held upright only while the move list is open: otherwise
+      // the board there is as wide as the screen, which is best for fingers.
+      if (k1 < 1) wide = layoutPortrait ? Math.pow(1 / k1, 1 - f.roomy) : Math.max(1, Math.min(1 / k1, H / 2 / Math.tan(f.fov * Math.PI / 360) / (k1 * f.dist) / 34));
     }
     // On a phone Home backs off to where the coded rooms' pillars, chairs and window frames stand:
     // whatever is further out than HOME_CLEAR on the camera's side is cut away from before the lens.
     // (A finished room names the things that step aside itself: `aside` in rooms3d.js.)
     camera.near = attract && !(room && room.finished) ? Math.max(NEAR, Math.hypot(camera.position.x, camera.position.z) - HOME_CLEAR) : NEAR;
     camera.lookAt(tx, lookY, tz);
-    camera.fov = f.fov; camera.aspect = W / H;
+    camera.fov = wide > 1 ? Math.atan(Math.tan(f.fov * Math.PI / 360) * wide) * 360 / Math.PI : f.fov; camera.aspect = W / H;
     // the board is normally shifted into the space the menus leave; the opening shot of a
     // landmark looks straight out instead (cam.free 1), easing back as it sweeps in
     const fit = 1 - free;
@@ -2530,24 +2547,41 @@ function ChacklateScene(canvas, options) {
     return [ray.origin.x + ray.direction.x * k, ray.origin.z + ray.direction.z * k];
   }
   const sqAt = (x, z) => { const file = Math.floor(x + 4), rank = Math.floor(4 - z); return file >= 0 && file < 8 && rank >= 0 && rank < 8 ? rank * 8 + file : -1; };
-  function pick(clientX, clientY) {
+  // every square a tap could mean, nearest first: the pieces along the line of sight, then the ground behind them
+  function under(clientX, clientY) {
     applyCamera(); camera.updateMatrixWorld();
     raycaster.setFromCamera(ndc(clientX, clientY), camera);
-    const live = sprites.filter((s) => s.obj && !s.dead);
-    const hits = raycaster.intersectObjects(live.map((s) => s.obj), true);
-    if (hits.length) {
-      let o = hits[0].object; while (o && !live.some((s) => s.obj === o)) o = o.parent;
+    const live = sprites.filter((s) => s.obj && !s.dead), out = [];
+    for (const h of raycaster.intersectObjects(live.map((s) => s.obj), true)) {
+      let o = h.object; while (o && !live.some((s) => s.obj === o)) o = o.parent;
       const s = live.find((x) => x.obj === o);
-      if (s) return s.sq;
+      if (s && !out.includes(s.sq)) out.push(s.sq);
     }
-    const g = groundPoint(clientX, clientY, 0);
-    return g ? sqAt(g[0], g[1]) : -1;
+    const g = groundPoint(clientX, clientY, 0), sq = g ? sqAt(g[0], g[1]) : -1;
+    if (sq >= 0 && !out.includes(sq)) out.push(sq);
+    return out;
+  }
+  const canMove = (sq) => (opts.canMove || opts.canDrag)(sq), marked = () => (highlights.targets || []).concat(highlights.captures || []);
+  // From low down one piece hides another, the king the pawn before him and the square that pawn may go to. So in the
+  // Room view a tap on a piece of the player's that has no move goes on to what lies behind it: a mark of the piece in
+  // hand, or a piece that can move. Marks shine through what hides them (drawHighlights); a tap right on one means it.
+  function pick(clientX, clientY) {
+    const all = under(clientX, clientY), s = all.length ? all[0] : -1;
+    if (cam.low < 0.5 || all.length < 2) return s;
+    const marks = marked(), held = highlights.selected, g = marks.length ? groundPoint(clientX, clientY, 0) : null, m = g ? sqAt(g[0], g[1]) : -1;
+    if (m >= 0 && marks.includes(m) && Math.abs(g[0] - sqX(m)) < 0.3 && Math.abs(g[1] - sqZ(m)) < 0.45) return m;
+    if (!opts.canDrag(s) || canMove(s)) return s;
+    const behind = all.find((q) => marks.includes(q) || (q !== held && canMove(q)));
+    return behind !== undefined ? behind : all.includes(held) ? held : s;
   }
   // From low down the far squares are narrow strips and a fingertip covers two of them. So in the Room view a tap on
-  // an empty square right above or below a mark (a square the piece in hand may go to) means the mark.
+  // an empty square right above or below a mark (a square the piece in hand may go to) means the mark, and so does a
+  // tap on a piece of the other side that hides one.
   function nearMark(clientX, clientY, sq) {
-    const marks = (highlights.targets || []).concat(highlights.captures || []);
-    if (cam.low < 0.5 || !marks.length || marks.includes(sq) || (sq >= 0 && sprites.some((s) => s.sq === sq && !s.dead))) return sq;
+    const marks = marked();
+    if (cam.low < 0.5 || !marks.length || marks.includes(sq)) return sq;
+    const hid = under(clientX, clientY).find((q) => marks.includes(q)); if (hid !== undefined) return hid;
+    if (sq >= 0 && sprites.some((s) => s.sq === sq && !s.dead)) return sq;
     const p = ndc(clientX, clientY), W = canvas.clientWidth / 2, H = canvas.clientHeight / 2; let best = sq, d = 20;
     for (const m of marks) {
       orbitV.set(sqX(m), 0, sqZ(m)).project(camera); const x = orbitV.x, dy = Math.abs(orbitV.y - p.y) * H;
@@ -2584,7 +2618,9 @@ function ChacklateScene(canvas, options) {
       const sq = pick(e.clientX, e.clientY);
       const sprite = sq >= 0 ? sprites.find((s) => s.sq === sq && !s.dead && !s.anim) : null;
       if (sprite && opts.canDrag(sq)) {
-        dragging = { sq, sprite, x: e.clientX, y: e.clientY, moved: false, over: sq };
+        // pressed again in the Room view: if it is not dragged away, what lies behind it is meant (see `end`)
+        const all = cam.low > 0.5 && highlights.selected === sq ? under(e.clientX, e.clientY) : [], marks = marked(), row = all.filter(canMove), mark = all.find((q) => marks.includes(q));
+        dragging = { sq, sprite, x: e.clientX, y: e.clientY, moved: false, over: sq, next: mark !== undefined ? mark : row[(row.indexOf(sq) + 1) % row.length] };
         opts.onSquare(sq, 'down');
       } else drag = { x: e.clientX, y: e.clientY, moved: false };
     }
@@ -2657,7 +2693,7 @@ function ChacklateScene(canvas, options) {
         const to = d.over;
         dragging = null;
         if (!(to >= 0 && to !== d.sq && opts.onDrop(d.sq, to))) { dragging = d; cancelDrag(); }
-      } else dragging = null;
+      } else { dragging = null; if (d.next !== undefined && d.next !== d.sq) opts.onSquare(d.next, 'click'); }
       canvas.style.cursor = '';
     } else if (drag && !drag.moved && pointers.size === 0 && alt) {
       applyCamera(); camera.updateMatrixWorld();
@@ -3659,7 +3695,7 @@ function ChacklateScene(canvas, options) {
         if (facesViewer(setId)) for (const s of sprites) if (!s.anim && !s.grave && !s.pose) { s.yaw = baseYaw(s.piece, s.sq); placeSprite(s); }
       }
       const room2 = preset === 'room' ? roomSeat() : null;
-      attract = false; show = null; cam.tLookY = room2 ? room2.lookY : 0; cam.tLookZ = 0; cam.tZoom = 1; cam.tFov = room2 ? room2.fov : LENS; cam.tTurn = 0; cam.tLow = room2 ? 1 : 0;
+      attract = false; show = null; cam.tLookY = room2 ? room2.lookY : 0; cam.tLookZ = 0; cam.tZoom = 1; cam.tFov = room2 ? room2.fov : LENS; cam.tTurn = 0; cam.tLow = room2 ? 1 : 0; drawHighlights();
       let yaw = side === 'black' ? Math.PI : 0;
       while (yaw - cam.yaw > Math.PI) yaw -= TAU;
       while (cam.yaw - yaw > Math.PI) yaw += TAU;

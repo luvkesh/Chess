@@ -668,11 +668,12 @@
   // ------------------------------------------------------------------ the 3D table
   const canvas = $('board');
   let view = null;
-  const ctlHooks = { onSquare() {}, canDrag() { return false; }, onDrop() { return false; } };
+  const ctlHooks = { onSquare() {}, canDrag() { return false; }, canMove() { return false; }, onDrop() { return false; } };
   try {
     view = ChacklateScene(canvas, {
       onSquare: (sq, how) => ctlHooks.onSquare(sq, how),
       canDrag: (sq) => ctlHooks.canDrag(sq),
+      canMove: (sq) => ctlHooks.canMove(sq),
       onDrop: (f, t) => ctlHooks.onDrop(f, t),
       onContextLost() { $('nogl').hidden = false; },
       onContextRestored() { $('nogl').hidden = true; },
@@ -710,7 +711,7 @@
       animateMove(info, done) { done(); }, snapshot: () => Promise.resolve(null), boards: () => ({}), rooms: () => ({}),
       sets() { if (!sets) { try { sets = ChacklatePieces(window.THREE, ChacklateKit(window.THREE)).list(); } catch (e) { sets = []; } } return sets; } };
   }
-  function setHooks(h) { ctlHooks.onSquare = h.onSquare || (() => {}); ctlHooks.canDrag = h.canDrag || (() => false); ctlHooks.onDrop = h.onDrop || (() => false); }
+  function setHooks(h) { ctlHooks.onSquare = h.onSquare || (() => {}); ctlHooks.canDrag = h.canDrag || (() => false); ctlHooks.canMove = h.canMove || ctlHooks.canDrag; ctlHooks.onDrop = h.onDrop || (() => false); }
   const setInfo = (id) => view.sets().find((s) => s.id === id) || null;
 
   function piecesOf(pos) {
@@ -4835,6 +4836,7 @@
     setHooks({
       onSquare: onSquare,
       canDrag: (sq) => humanTurn() && E.pieceAt(G.g.pos, sq) && Math.sign(E.pieceAt(G.g.pos, sq)) === G.g.pos.side,
+      canMove: (sq) => humanTurn() && G.g.targets(sq).length > 0,
       onDrop: (from, to) => {
         if (!humanTurn() || !G.g.targets(from).includes(to)) { if (from !== to) AU.play('illegal'); return false; }
         attempt(from, to, true);
@@ -6684,6 +6686,7 @@
       setHooks({
         onSquare: (sq) => exSquare(sq),
         canDrag: (sq) => { const p = exPos(); return !R.ex.busy && E.pieceAt(p, sq) && Math.sign(E.pieceAt(p, sq)) === p.side; },
+        canMove: (sq) => !R.ex.busy && new E.Game(exPos().fen()).targets(sq).length > 0,
         onDrop: (from, to) => exTry(from, to),
       });
       if (first && first[0]) exPlay(first[0]); else showExplore();
