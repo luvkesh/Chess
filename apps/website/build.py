@@ -250,9 +250,11 @@ def data_uri(path):
 
 
 # Clips fetched beside the page when they are needed, not carried inside it: the piece pitches, the
-# details tabs and the late sections (the preview's host caps a page at 16 MB).
+# details tabs, the late sections, and every clip in another language (a visitor hears one language,
+# and five of them made the page half as heavy again).
 BESIDE = ('earn', 'pricing', 'about')
 PART = 2   # MB of sound the preview fetches at a time (main)
+PAGE = 2 ** 24 - 2 ** 12   # bytes: the Claude preview's host takes a page of 16 MiB, the head it adds included
 
 
 def beside(key):
@@ -353,8 +355,8 @@ def guide(coach, collection):
     for key, line in lines.items():
         text = line.replace('{coach}', coach)
         assert recorded.get(key, {}).get('text') == text, 'audio/%s.mp3 says something else; run tools/record-guide.py' % key
-        # The section lines are inlined so the tour starts at once; the 60 piece pitches are
-        # fetched when needed (the game server serves them at /pitch/site/, the preview beside the page).
+        # The section lines are inlined so the tour starts at once; the 60 piece pitches are fetched when
+        # needed (the game server serves the clips at /pitch/site/, the preview beside the page).
         src = ('@@PITCHES@@' + key + '.mp3' if beside(key) else
                'data:audio/mpeg;base64,' + base64.b64encode((here / 'audio' / (key + '.mp3')).read_bytes()).decode())
         out[key] = {'text': text, 'cues': recorded[key]['cues'], 'src': src}
@@ -364,9 +366,7 @@ def guide(coach, collection):
         said = json.loads((d / 'index.json').read_text())['lines']
         for key, rec in said.items():
             if key in out and (d / (key + '.mp3')).exists():
-                src = ('@@PITCHES@@' + d.name + '/' + key + '.mp3' if beside(key) else
-                       'data:audio/mpeg;base64,' + base64.b64encode((d / (key + '.mp3')).read_bytes()).decode())
-                out[key].setdefault('langs', {})[d.name] = {'cues': rec['cues'], 'src': src}
+                out[key].setdefault('langs', {})[d.name] = {'cues': rec['cues'], 'src': '@@PITCHES@@%s/%s.mp3' % (d.name, key)}
     return out
 
 
@@ -660,8 +660,9 @@ def fit_preview(out, mib):
         print('preview: left out the finished room', rid, '(over the host\'s cap)')
     page = page.replace(m.group(0), 'const CHACKLATE_ROOMS = %s;' % json.dumps(rooms, separators=(',', ':')))
     (out / 'index.html').write_text(page)
-    total = size()
+    total, heavy = size(), (out / 'index.html').stat().st_size
     assert total <= cap, 'the preview is %.1f MiB, over the %g MiB asked for' % (total / 2 ** 20, mib)
+    assert heavy <= PAGE, 'the page is %.2f MiB, over the 16 MiB the preview\'s host takes' % (heavy / 2 ** 20)
     print('preview: %.1f of %g MiB' % (total / 2 ** 20, mib))
 
 
@@ -683,39 +684,37 @@ def main():
             (out / 'img' / pic.name).write_bytes(pic.read_bytes())
         # the modelled sets' mesh packs, which the live table fetches beside the page
         preview_packs(out)
-        # Rooky's pitches, joined per language into parts of about PART MB (the preview's host caps how
-        # many files a page may serve); the page plays "audio/<lang>/part-<n>.wasm#start-end" as those bytes
-        # of the part. The parts hold the clips' own bytes, a quarter smaller than base64 text, under the one
-        # binary name the host serves as it is (like the mesh packs).
+        # Rooky's clips, joined per language (the preview's host caps how many files a page may serve):
+        # the section lines in one file, so that a tour in another language is fetched once, as it
+        # starts, and the pitches in parts of about PART MB. The page plays "audio/hi/lines.wasm#0-9000"
+        # as those bytes of the file. The files hold the clips' own bytes, a quarter smaller than base64
+        # text, under the one binary name the host serves as it is (like the mesh packs).
         page = (out / 'index.html').read_text()
-        for lang, d in [('en', here / 'audio')] + [(x.name, x) for x in sorted((here / 'audio').iterdir()) if x.is_dir()]:
-            clips = sorted(d.glob('item-*.mp3')) + sorted(d.glob('fx-*.mp3')) + [d / (k + '.mp3') for k in BESIDE if (d / (k + '.mp3')).exists()]
-            if not clips:
-                continue
-            (out / 'audio' / lang).mkdir(exist_ok=True)
-            data, n = b'', 0
-            for i, clip in enumerate(clips):
+
+        def join(name, where, clips):
+            nonlocal page
+            data = b''
+            for clip in clips:
                 raw = clip.read_bytes()
-                name = 'audio/%s/part-%d.wasm' % (lang, n)
-                url = '%s#%d-%d' % (name, len(data), len(data) + len(raw))
-                ref = '"audio/%s%s"' % ('' if lang == 'en' else lang + '/', clip.name)
+                ref = '"audio/%s%s"' % (where, clip.name)
                 assert page.count(ref) == 1, clip
-                page = page.replace(ref, '"%s"' % url)
+                page = page.replace(ref, '"audio/%s.wasm#%d-%d"' % (name, len(data), len(data) + len(raw)))
                 data += raw
-                if len(data) > PART * 1024 * 1024 or i == len(clips) - 1:
-                    (out / name).write_bytes(data)
-                    data, n = b'', n + 1
-        # the characters' voices: one part per language, the same way
+            (out / 'audio' / (name + '.wasm')).parent.mkdir(exist_ok=True)
+            (out / 'audio' / (name + '.wasm')).write_bytes(data)
+        for lang, d in [('en', here / 'audio')] + [(x.name, x) for x in sorted((here / 'audio').iterdir()) if (x / 'index.json').exists()]:
+            where = '' if lang == 'en' else lang + '/'
+            pitches = sorted(d.glob('item-*.mp3')) + sorted(d.glob('fx-*.mp3'))
+            join(lang + '/lines', where, [f for f in sorted(d.glob('*.mp3')) if f not in pitches and (where or f.stem in BESIDE)])
+            part, n = [], 0
+            for clip in pitches:
+                part.append(clip)
+                if sum(f.stat().st_size for f in part) > PART * 1024 * 1024 or clip == pitches[-1]:
+                    join('%s/part-%d' % (lang, n), where, part)
+                    part, n = [], n + 1
+        # the characters' voices: one file per language, the same way
         for d in sorted((here / 'audio' / 'voices').iterdir()) if (here / 'audio' / 'voices').exists() else []:
-            (out / 'audio' / 'voices').mkdir(exist_ok=True)
-            name, data = 'audio/voices/%s.wasm' % d.name, b''
-            for clip in [d / (k + '.mp3') for k in sorted(json.loads((d / 'index.json').read_text()))]:
-                raw = clip.read_bytes()
-                ref = '"audio/voices/%s/%s"' % (d.name, clip.name)
-                assert page.count(ref) == 1, clip
-                page = page.replace(ref, '"%s#%d-%d"' % (name, len(data), len(data) + len(raw)))
-                data += raw
-            (out / name).write_bytes(data)
+            join('voices/' + d.name, 'voices/%s/' % d.name, [d / (k + '.mp3') for k in sorted(json.loads((d / 'index.json').read_text()))])
         (out / 'index.html').write_text(page)
         (out / 'fx').mkdir(exist_ok=True)
         for clip in (here / 'fx').glob('*.*'):
