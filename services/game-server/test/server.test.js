@@ -924,6 +924,22 @@ test('live games: a friend code cannot pull a player into a second game; a rejec
   } finally { await app.close(); }
 });
 
+test('the website\'s film stills and clips are served beside it, and nothing outside', async () => {
+  const { app, port } = await boot();
+  try {
+    const page = fs.readFileSync(path.join(__dirname, '../../../apps/website/index.html'), 'utf8');
+    const stills = Array.from(new Set(page.match(/\/film\/[a-z0-9-]+\.webp/g)));
+    assert.ok(stills.length > 8, 'the page names its stills');
+    for (const p of stills.concat('/film/world-egypt-tall.webp', '/film/worlds-wide.webp')) {
+      const r = await fetch('http://127.0.0.1:' + port + p);
+      assert.strictEqual(r.status, 200, p);
+      assert.strictEqual(r.headers.get('content-type'), 'image/webp', p);
+      await r.arrayBuffer();
+    }
+    for (const p of ['/film/worlds.json', '/film/..%2Fbuild.py', '/film/none.webp']) assert.strictEqual((await fetch('http://127.0.0.1:' + port + p)).status, 404, p);
+  } finally { await app.close(); }
+});
+
 test('the game\'s other recordings and its mesh packs are served beside the page, and nothing outside', async () => {
   const { app, port } = await boot();
   try {
