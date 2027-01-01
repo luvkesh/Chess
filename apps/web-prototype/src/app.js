@@ -1674,6 +1674,11 @@
     return '<div class="avatar ' + (cls || '') + (ring && !img ? ' ringed" style="--ring:' + f.data.ring : '') + (img ? ' framed' : '') + '"><img src="' + medal(a.data.art, a.data.from, a.data.to, { ring: !ring }) + '" alt="">' + bezel + '</div>';
   }
 
+  // The three seats at a game, one after the other: the player's, the Room view (low across the board, the place
+  // standing above it) and from the top. The button names the one that comes next.
+  const VIEWS = ['player', 'room', 'top'], VIEW_WORD = { player: 'play.btn.playerView', room: 'play.btn.roomView', top: 'play.btn.topView' };
+  const nextView = () => VIEWS[(VIEWS.indexOf(state.settings.view) + 1) % VIEWS.length];
+
   // A calm table behind the menus: the start position, slowly circling.
   function idleBoard() {
     const pos = new E.Pos(); pos.load(E.START_FEN);
@@ -4775,7 +4780,7 @@
       (G.kind === 'ai' ? '<button class="btn coach-btn" id="g-coach" aria-haspopup="menu" aria-label="' + t('play.btn.coachLabel', { coach: COACH.name }) + '"><img class="portrait" src="' + face(COACH) + '" alt=""><span class="btn-lbl">' + t('play.btn.coach') + '</span></button>' : '') +
       '<span class="sep"></span>' +
       '<button class="btn" id="g-flip">' + icon('flip') + '<span class="btn-lbl">' + t('play.btn.flip') + '</span></button>' +
-      '<button class="btn" id="g-view">' + icon('cam') + '<span class="btn-lbl" id="g-view-lbl">' + t('play.btn.topView') + '</span></button>' +
+      '<button class="btn" id="g-view">' + icon('cam') + '<span class="btn-lbl" id="g-view-lbl">' + t(VIEW_WORD[nextView()]) + '</span></button>' +
       '<span class="sep"></span>' +
       (online ? '<button class="btn" id="g-emote" aria-haspopup="true">' + icon('smile') + '<span class="btn-lbl">' + t('play.btn.react') + '</span></button>' : '') +
       (local || dojo ? '' : '<button class="btn" id="g-draw">' + icon('draw') + '<span class="btn-lbl">' + t('play.btn.draw') + '</span></button>') +
@@ -4810,7 +4815,7 @@
     if ($('g-hint')) $('g-hint').onclick = hint;
     if ($('g-coach')) $('g-coach').onclick = () => { AU.unlock(); coachMenu(); };
     $('g-flip').onclick = () => { AU.play('tap'); G.viewSide = G.viewSide === 'white' ? 'black' : 'white'; view.setView(G.viewSide, state.settings.view); renderCards(); renderHud(); };
-    $('g-view').onclick = () => { AU.play('tap'); state.settings.view = state.settings.view === 'top' ? 'player' : 'top'; view.setView(G.viewSide, state.settings.view); save(); renderHud(); };
+    $('g-view').onclick = () => { AU.play('tap'); state.settings.view = nextView(); view.setView(G.viewSide, state.settings.view); save(); renderHud(); };
     if ($('g-draw')) $('g-draw').onclick = offerDraw;
     if ($('g-emote')) $('g-emote').onclick = emotePicker;
     $('g-resign').onclick = resign;
@@ -6124,7 +6129,7 @@
     $('g-review').hidden = !done || g.moves.length < 4;
     $('g-new').hidden = !done || G.kind === 'online' || !!G.setup.journey || !!G.setup.dojo;
     $('g-explore').hidden = !done || !view.explore;
-    $('g-view-lbl').textContent = t(state.settings.view === 'top' ? 'play.btn.3dView' : 'play.btn.topView');
+    $('g-view-lbl').textContent = t(VIEW_WORD[nextView()]);
     $('move-input').disabled = !humanTurn();
     renderMoves();
     renderClocks();

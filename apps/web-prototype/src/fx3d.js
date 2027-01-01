@@ -744,7 +744,7 @@ function ChacklateFx(THREE, o0) {
   // ------------------------------------------------------------------ skin: what happens to the piece itself
   // The piece's own materials are copied once with this shader in them and lent to the piece while the
   // effect has it, so gold still looks like gold where the fire has not reached yet.
-  const MODE = { none: 0, burn: 1, volt: 2, petal: 3, stone: 4, choc: 5, frost: 6, cut: 7, ink: 8, sand: 9, light: 10, night: 11 };
+  const MODE = { none: 0, burn: 1, volt: 2, petal: 3, stone: 4, choc: 5, frost: 6, cut: 7, ink: 8, sand: 9, light: 10, night: 11, gilt: 12 };
   const SKIN = `
     uniform vec4 uFx, uFxA, uFxP; uniform vec3 uFx0, uFx1, uFx2; varying vec3 vFxQ; ${NOISE}
     float fxMatte = 0.0;`;
@@ -776,6 +776,11 @@ function ChacklateFx(THREE, o0) {
         float f = k * 1.6 - 0.1 - n * 0.5, c = fxS(0.0, 0.3, f), g = fxH(floor(q * 75.0)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(uFx0, uFx1, g) * (0.8 + 0.35 * n), c); roughnessFactor = mix(roughnessFactor, 1.0, c); metalnessFactor *= 1.0 - c; fxMatte = c; float w = d * 1.7 - (0.5 + dot(q.xz, uFxP.xz) * 0.9) - (1.0 - y) * 0.35 - 0.30 * n - 0.12 * g; if (d > 0.0 && w > 0.0) discard;
       } else if (uFx.x < 10.5) {  // light: it glows from inside (uFxP.w: it is lit from below, by a jet) and is gone in it, from the foot up (uFxP.z 1: from the head down)
         float w = d * 1.3 - n * 0.55 - fxN(q * 17.0) * 0.3 - mix(0.25 * y, 0.45 * (1.0 - y), uFxP.z); if (d > 0.0 && w > 0.0) discard; totalEmissiveRadiance += uFx0 * (k * (0.35 + 1.5 * rim)) + uFx1 * (3.0 * fxS(-0.12, 0.0, w) * step(0.001, d) ); if (uFxP.w > 0.0) totalEmissiveRadiance += uFx1 * uFxP.w * 5.0 * (diffuseColor.rgb + 0.035) * fxS(1.05, 0.0, y) * (0.25 + 0.75 * clamp(0.55 - inverseTransformDirection(normal, viewMatrix).y, 0.0, 1.0));
+      } else if (uFx.x > 11.5) {  // gilt: leaf by leaf it is covered in gold, from the crown down
+        vec2 s = vec2(atan(q.z, q.x) * 2.7, q.y * 6.5 + 0.9 * fxN(q * 3.0)); s.x += 0.5 * mod(floor(s.y), 2.0) + 0.5 * fxN(q * 4.0 + 9.0); vec2 fr = abs(fract(s) - 0.5); float leaf = fxH(vec3(floor(s), 7.0)), lap = fxS(0.44, 0.5, max(fr.x, fr.y));
+        float f = k * 1.62 - 0.12 - (1.0 - y) * 0.95 - leaf * 0.34, c = fxS(0.0, 0.035, f), e = fxS(0.0, 0.02, f) * fxS(0.22, 0.0, f);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.0, 0.66, 0.24), vec3(1.0, 0.77, 0.36), leaf) * (1.0 - 0.16 * lap), c); roughnessFactor = mix(roughnessFactor, 0.17 + 0.10 * leaf + 0.22 * lap * fxN(q * 40.0), c); metalnessFactor = mix(metalnessFactor, 1.0, c); normal = normalize(mix(normal, normalize(normal + 0.05 * (viewMatrix * vec4(fxN(q * 11.0) - 0.5, fxN(q * 11.0 + 5.0) - 0.5, fxN(q * 11.0 + 9.0) - 0.5, 0.0)).xyz), c));
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.0), c) + (uFx0 * e * 1.5 + uFx1 * step(0.992, fxH(floor(q * 60.0))) * fxS(0.75, 1.0, sin(t * 7.0 + 40.0 * fxH(floor(q * 60.0) + 3.0))) * 2.6) * c;
       } else {                    // night: it turns into a piece of the night sky, full of stars, and goes up star by star
         float f = k * 1.5 - 0.1 - n * 0.35 - y * 0.35, c = fxS(0.0, 0.14, f), band = fxS(0.35, 0.75, fxB(q * 3.2 + vec3(0.0, t * 0.12, 4.0))), st = 0.0;
         for (int i = 0; i < 3; i++) { float z = i == 0 ? 8.0 : i == 1 ? 15.0 : 27.0; vec3 g = q * z, id = floor(g), o = fract(g) - 0.5 - 0.3 * (vec3(fxH(id + 1.0), fxH(id + 2.0), fxH(id + 3.0)) - 0.5); float h = fxH(id + 7.0); float l = length(o); st += (fxS(0.16, 0.02, l) + 0.35 * fxS(0.42, 0.0, l)) * step(0.5, h) * (0.5 + 0.5 * sin(t * (2.0 + 5.0 * h) + h * 40.0)) * (0.5 + 1.5 * fract(h * 17.0)); }

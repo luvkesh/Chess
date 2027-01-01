@@ -1897,8 +1897,14 @@ function ChacklateScene(canvas, options) {
   // panX/panZ slide the whole view across the table; only capture scenes use them.
   // fov is the narrowest lens the fit may use and turn the side of the table the board is fitted
   // from: only a showcase framed by the page changes them (frameShow).
-  const LENS = 34;
-  const cam = { yaw: 0, pitch: 0.8, zoom: 1, lookY: 0, lookZ: 0, panX: 0, panZ: 0, tYaw: 0, tPitch: 0.8, tZoom: 1, tLookY: 0, tLookZ: 0, tPanX: 0, tPanZ: 0, fov: LENS, tFov: LENS, turn: 0, tTurn: 0, intro: null, free: 0,
+  // low (0 to 1) is the Room view: the eye close above the table behind the player's own pieces, the board
+  // in the lower part of the free space and the place the table stands in above it.
+  const LENS = 34, // [on a wide screen, on a tall one], lower still where a landmark stands far off; air: how much of the free
+    // space's height is kept for the place
+    ROOM_VIEW = { room: [{ pitch: 0.34, lookY: 0.9, air: 0.33, fov: 46 }, { pitch: 0.46, lookY: 0.7, air: 0.34, fov: 54 }], vista: [{ pitch: 0.29, lookY: 1, air: 0.35, fov: 50 }, { pitch: 0.4, lookY: 0.8, air: 0.36, fov: 58 }] },
+    roomSeat = () => ROOM_VIEW[room && room.vista ? 'vista' : 'room'][portraitNow() ? 1 : 0];
+  if (window.__SHOT) window.__roomView = ROOM_VIEW;   // (tried out by the screenshot tooling)
+  const cam = { yaw: 0, pitch: 0.8, zoom: 1, lookY: 0, lookZ: 0, panX: 0, panZ: 0, tYaw: 0, tPitch: 0.8, tZoom: 1, tLookY: 0, tLookZ: 0, tPanX: 0, tPanZ: 0, fov: LENS, tFov: LENS, turn: 0, tTurn: 0, low: 0, tLow: 0, intro: null, free: 0,
     ins: { top: 0, right: 0, bottom: 0, left: 0 }, tIns: { top: 0, right: 0, bottom: 0, left: 0 } };
   if (window.__SHOT) { window.__cam = cam; window.__scene = scene; window.__effects = EL; window.__suites = W.SUITES; window.__cardView = () => { trays.visible = false; if (room.standing) room.standing([]); return cardView(room); }; }   // screenshot tooling reads the camera and scene
   const FIT = [], FIT_TALL = [];
@@ -1908,19 +1914,20 @@ function ChacklateScene(canvas, options) {
   FIT_TALL.push(...FIT);
   for (const x of [-2.75, 2.75]) for (const z of [-7.0, 7.0]) FIT_TALL.push([x, -0.3, z]);
   const fitCam = new THREE.PerspectiveCamera(), fitV = new THREE.Vector3(), fitCache = new Map();
-  function extent(pitch, d, lookY, turn) {
-    const c = Math.cos(turn), s = Math.sin(turn);
+  function extent(pitch, d, lookY, turn, low) {
+    const c = Math.cos(turn), s = Math.sin(turn), tray = 1 - 0.28 * (low || 0);   // (from low down the trays need not be in the picture)
     fitCam.position.set(0, Math.sin(pitch) * d + lookY, Math.cos(pitch) * d);
     fitCam.lookAt(0, lookY, 0); fitCam.updateMatrixWorld();
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const p of layoutPortrait ? FIT_TALL : FIT) {
-      fitV.set(p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c).project(fitCam);
+      const z = Math.abs(p[2]) > 6 ? p[2] * tray : p[2];
+      fitV.set(p[0] * c - z * s, p[1], p[0] * s + z * c).project(fitCam);
       if (fitV.x < x0) x0 = fitV.x; if (fitV.x > x1) x1 = fitV.x; if (fitV.y < y0) y0 = fitV.y; if (fitV.y > y1) y1 = fitV.y;
     }
     return [x0, x1, y0, y1];
   }
-  function fitView(pitch, lookY, ins, W, H, lens, turn) {
-    const k = [layoutPortrait, Math.round(lens * 10), Math.round(turn * 200), Math.round(pitch * 500), Math.round(lookY * 100), Math.round(ins.top), Math.round(ins.right), Math.round(ins.bottom), Math.round(ins.left), W, H].join();
+  function fitView(pitch, lookY, ins, W, H, lens, turn, low) {
+    const k = [Math.round((low || 0) * 50), layoutPortrait, Math.round(lens * 10), Math.round(turn * 200), Math.round(pitch * 500), Math.round(lookY * 100), Math.round(ins.top), Math.round(ins.right), Math.round(ins.bottom), Math.round(ins.left), W, H].join();
     let f = fitCache.get(k);
     if (f) return f;
     const fw = Math.max(60, W - ins.left - ins.right), fh = Math.max(60, H - ins.top - ins.bottom);
@@ -1932,7 +1939,7 @@ function ChacklateScene(canvas, options) {
       fitCam.fov = fov; fitCam.updateProjectionMatrix();
       let lo = 3, hi = 90;
       for (let i = 0; i < 22; i++) {
-        const mid = (lo + hi) / 2, e = extent(pitch, mid, lookY, turn);
+        const mid = (lo + hi) / 2, e = extent(pitch, mid, lookY, turn, low);
         if (e[1] - e[0] <= 2 * ax && e[3] - e[2] <= 2 * ay) hi = mid; else lo = mid;
       }
       dist = hi;
@@ -1940,7 +1947,7 @@ function ChacklateScene(canvas, options) {
       if (dist <= (pitch > 0.9 ? 23 : 16) || fov >= 70) break;
       fov += 4;
     }
-    const e = extent(pitch, dist, lookY, turn);
+    const e = extent(pitch, dist, lookY, turn, low);
     const fcx = ((ins.left + fw / 2) / W) * 2 - 1, fcy = 1 - ((ins.top + fh / 2) / H) * 2;
     f = { dist, fov, ox: (e[0] + e[1]) / 2 - fcx, oy: (e[2] + e[3]) / 2 - fcy };
     if (fitCache.size > 500) fitCache.clear();
@@ -1995,7 +2002,9 @@ function ChacklateScene(canvas, options) {
     const up = lookUpNow();
     const lookY = cam.lookY + up * (room && room.vista ? 6.5 : 3.6);
     const free = Math.max(cam.free, up);
-    const f = fitView(cam.pitch, cam.lookY, cam.ins, W, H, cam.fov, cam.turn);
+    // the Room view leaves the upper part of the free space to the place (tipped up toward the board, it is the seat again)
+    const low = cam.low * (1 - clamp01((cam.pitch - 0.62) / 0.3)), ins = low > 0.001 ? Object.assign({}, cam.ins, { top: cam.ins.top + low * roomSeat().air * Math.max(60, H - cam.ins.top - cam.ins.bottom) }) : cam.ins;
+    const f = fitView(cam.pitch, cam.lookY, ins, W, H, cam.fov, cam.turn, low);
     const d = f.dist * cam.zoom, cp = Math.cos(cam.pitch);
     // lookZ slides the point the camera turns around toward the near side of the table
     const tx = Math.sin(cam.yaw) * cam.lookZ + cam.panX, tz = Math.cos(cam.yaw) * cam.lookZ + cam.panZ;
@@ -2276,7 +2285,7 @@ function ChacklateScene(canvas, options) {
         // machines. A page that shows the room off (the website) asks for that one level further down too.
         if (lvl() === 0 || (opts.smoothOrbit && lvl() <= 1)) orbitSmooth = true;
       }
-      for (const k of ['yaw', 'pitch', 'zoom', 'lookY', 'lookZ', 'panX', 'panZ', 'fov', 'turn']) {
+      for (const k of ['yaw', 'pitch', 'zoom', 'lookY', 'lookZ', 'panX', 'panZ', 'fov', 'turn', 'low']) {
         const t = 't' + k[0].toUpperCase() + k.slice(1);
         const d = cam[t] - cam[k];
         if (Math.abs(d) > 0.0005) { cam[k] += d * Math.min(1, dt * 7); busy = true; } else cam[k] = cam[t];
@@ -2518,6 +2527,19 @@ function ChacklateScene(canvas, options) {
     const g = groundPoint(clientX, clientY, 0);
     return g ? sqAt(g[0], g[1]) : -1;
   }
+  // From low down the far squares are narrow strips and a fingertip covers two of them. So in the Room view a tap on
+  // an empty square right above or below a mark (a square the piece in hand may go to) means the mark.
+  function nearMark(clientX, clientY, sq) {
+    const marks = (highlights.targets || []).concat(highlights.captures || []);
+    if (cam.low < 0.5 || !marks.length || marks.includes(sq) || (sq >= 0 && sprites.some((s) => s.sq === sq && !s.dead))) return sq;
+    const p = ndc(clientX, clientY), W = canvas.clientWidth / 2, H = canvas.clientHeight / 2; let best = sq, d = 20;
+    for (const m of marks) {
+      orbitV.set(sqX(m), 0, sqZ(m)).project(camera); const x = orbitV.x, dy = Math.abs(orbitV.y - p.y) * H;
+      orbitV.set(sqX(m) + Math.cos(cam.yaw) * 0.55, 0, sqZ(m) - Math.sin(cam.yaw) * 0.55).project(camera);
+      if (Math.abs(x - p.x) * W < Math.abs(orbitV.x - x) * W && dy < d) { d = dy; best = m; }
+    }
+    return best;
+  }
   function setHover(sq) {
     if (alt) sq = -1;
     if (sq === hoverSq) return;
@@ -2626,7 +2648,7 @@ function ChacklateScene(canvas, options) {
       raycaster.setFromCamera(ndc(e.clientX, e.clientY), camera);
       alt.click(raycaster);
     } else if (drag && !drag.moved && pointers.size === 0) {
-      const sq = pick(e.clientX, e.clientY);
+      const sq = nearMark(e.clientX, e.clientY, pick(e.clientX, e.clientY));
       if (sq >= 0) opts.onSquare(sq, 'click');
     }
     if (pointers.size === 0) { drag = null; pinch = 0; }
@@ -3595,6 +3617,7 @@ function ChacklateScene(canvas, options) {
       stopFly(true); if (on) { winBack(); mateBack(); dropLater(); cheerOff(); if (EL) EL.calm(); }
       if (cam.intro) endIntro(true);
       attract = on; show = on && frame || null; showT = 0;
+      cam.tLow = 0; if (instant || !animations) cam.low = 0;
       if (on) { takePose(); cam.tZoom = 1; }
       else { cam.tLookY = 0; cam.tFov = LENS; cam.tTurn = 0; }
       cam.tLookZ = 0;
@@ -3619,13 +3642,14 @@ function ChacklateScene(canvas, options) {
         // a set that faces the viewer turns round with the board
         if (facesViewer(setId)) for (const s of sprites) if (!s.anim && !s.grave && !s.pose) { s.yaw = baseYaw(s.piece, s.sq); placeSprite(s); }
       }
-      attract = false; show = null; cam.tLookY = 0; cam.tLookZ = 0; cam.tZoom = 1; cam.tFov = LENS; cam.tTurn = 0;
+      const room2 = preset === 'room' ? roomSeat() : null;
+      attract = false; show = null; cam.tLookY = room2 ? room2.lookY : 0; cam.tLookZ = 0; cam.tZoom = 1; cam.tFov = room2 ? room2.fov : LENS; cam.tTurn = 0; cam.tLow = room2 ? 1 : 0;
       let yaw = side === 'black' ? Math.PI : 0;
       while (yaw - cam.yaw > Math.PI) yaw -= TAU;
       while (cam.yaw - yaw > Math.PI) yaw += TAU;
       cam.tYaw = yaw;
-      cam.tPitch = preset === 'top' ? 1.5 : preset === 'low' ? 0.58 : portraitNow() ? 1.08 : 0.8;
-      if (instant || !animations) { cam.yaw = cam.tYaw; cam.pitch = cam.tPitch; cam.zoom = 1; cam.lookY = 0; cam.lookZ = 0; cam.fov = LENS; cam.turn = 0; endIntro(); }
+      cam.tPitch = preset === 'top' ? 1.5 : room2 ? room2.pitch : portraitNow() ? 1.08 : 0.8;
+      if (instant || !animations) { cam.yaw = cam.tYaw; cam.pitch = cam.tPitch; cam.zoom = 1; cam.lookY = cam.tLookY; cam.lookZ = 0; cam.fov = cam.tFov; cam.turn = 0; cam.low = cam.tLow; endIntro(); }
       requestRender();
     },
     // A closer camera for showing an item off: { pitch, zoom, lookY, lookZ }, each optional.
