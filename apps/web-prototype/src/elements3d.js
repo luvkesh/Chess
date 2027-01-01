@@ -398,11 +398,11 @@ function ChacklateElements(THREE, o) {
   // Plays the capture and the win once ahead of time, unseen and with next to nothing in them, so that everything
   // they draw with exists and its shaders can be compiled before the first piece is taken. A generator: it gives way
   // every few steps. The real thing starting meanwhile ends it (`halt`).
-  // q: { strike, form, storm, stormForm, obj (any piece), el }
+  // q: { strike, form, storm, stormForm, trail (the trail's data), obj (any piece), el }
   let stage = null;
-  function halt() { if (!stage) return; stage = null; for (const e of shows) if (e.S.end) e.S.end(e); shows.length = acts.length = blown.length = 0; shakeNow = 0; X.practice.off(); }
+  function halt() { if (!stage) return; stage = null; for (const e of shows) if (e.S.end) e.S.end(e); shows.length = acts.length = blown.length = 0; shakeNow = 0; TRAILS.clear(); X.practice.off(); }
   function* rehearse(q) {
-    if (acts.length || shows.length || X.active()) return false;
+    if (acts.length || shows.length || TRAILS.active() || X.active()) return false;
     const me = stage = {}, home = new THREE.Group(); let n = 0; X.practice.on();
     const copy = () => { const c = q.obj.clone(); c.position.set(0, 0, 0); c.visible = true; home.add(c); return c; };
     function* run(ms, step, each) { for (let t = 0; t <= ms; t += step) { if (each) each(t / ms); X.practice.tick(step / 1000); if (++n % 5 === 0) { yield; if (stage !== me) return false; } } return true; }
@@ -416,6 +416,10 @@ function ChacklateElements(THREE, o) {
       const d = q.storm !== 'calm' && WINS.smite(q.storm, { obj: copy(), x: 1, z: -2, H: 1.5, form: q.stormForm, el: q.el }); if (d && d.skin) { d.skin.set(0.5, 0); d.skin.off(); }
       show(q.storm, 0, 0, { form: q.stormForm, el: q.el, men: [{ x: 1, z: 1, h: 0.8, own: true }, { x: -1, z: 1, h: 1, own: false }] });
       if (!(yield* run(STORM_MS - 200, 90))) return false;
+    }
+    if (q.trail) {
+      const t = TRAILS.follow(q.trail.style, q.trail.colors, 1); if (!(yield* run(300, 20, (k) => t.at(4 * k - 2, 0, k)))) return false;
+      t.land(); if (!(yield* run(900, 90))) return false;
     }
     if (stage === me) halt();
     return true;
@@ -438,10 +442,12 @@ function ChacklateElements(THREE, o) {
       drop() { const i = acts.indexOf(a); if (i >= 0) acts.splice(i, 1); if (a.skin) { a.skin.off(); a.skin = null; } if (a.cap && a.cap.parent) { a.hat.off(); a.cap.parent.remove(a.cap); } a.cap = null; if (a.back) { a.back.off(); a.back = null; } for (const b of a.leaf || []) b.life = Math.min(b.life, X.now - b.born + 300); },
     };
   }
+  const TRAILS = (typeof ChacklateTrails !== 'undefined' ? ChacklateTrails : require('./trails3d.js'))(THREE, X, o);
   X.onTick = (dt) => {
     X.winds.length = 0; shakeNow *= Math.exp(-dt * 9);
     for (const a of acts) { const H = HITS[a.kind]; a.t += dt * 1000; if (!a.state) H.run && H.run(a, a.t, dt); else if (a.state === 1) H.step(a, a.k, a.t, dt); if (a.wind) X.winds.push(a.wind); }
     for (const a of blown) X.winds.push(a);
+    TRAILS.step(dt);
     for (let i = shows.length - 1; i >= 0; i--) {
       const e = shows[i]; e.t += dt * 1000; if (e.t >= STORM_MS || e.calm !== undefined) { shows.splice(i, 1); if (e.S.end) e.S.end(e); continue; }
       e.S.run(e, e.t, dt); if (e.wind) X.winds.push(e.wind);
@@ -459,17 +465,20 @@ function ChacklateElements(THREE, o) {
     take(kind, q) { halt(); return act(kind, q); },
     // a win: the storm of the family, centred on the winner's king (x, z); colors, form as for a capture
     storm(kind, x, z, opt) { halt(); return show(kind, x, z, opt); },
+    // A piece sets off with a trail: trail(style, colours, P) gives { at(x, y, z), land() } (trails3d.js). P: 1 for a king or a
+    // queen, less for the others.
+    trail(style, colors, P) { halt(); const t = TRAILS.follow(style, colors, P); return { at(x, y, z) { if (!acts.length && !shows.length) X.pace = 1; t.at(x, y, z); }, land: t.land }; },
     // The blow that fells the beaten king: q { obj, x, z, H, dx, dz, colors, form, el }.
     smite(kind, q) { halt(); return WINS.smite(kind, q); },
-    // ahead of time: the films a capture and a win play, and the rehearsal
-    films: (strike, form, storm) => [...new Set(wants(strike, form).films.concat((STORMS[storm] && STORMS[storm].films) || [], storm ? ['mist', 'wisp'] : []))], rehearse, halt,
+    // ahead of time: the films a capture, a win and a trail play, and the rehearsal
+    films: (strike, form, storm, trail) => [...new Set(wants(strike, form).films.concat((STORMS[storm] && STORMS[storm].films) || [], storm ? ['mist', 'wisp'] : [], trail ? TRAILS.films(trail) : []))], rehearse, halt,
     // Calms a storm early (a tap on the table): nothing new is made and what is there fades within half a second.
     calm() { if (stage || !shows.length) return false; for (const e of shows) e.calm = 1; X.calm(500); return true; },
     // Everything gone at once (a new game, the home screen).
-    clear() { halt(); for (const e of shows) if (e.S.end) e.S.end(e); shows.length = 0; acts.length = 0; blown.length = 0; shakeNow = 0; X.clear(); },
+    clear() { halt(); for (const e of shows) if (e.S.end) e.S.end(e); shows.length = 0; acts.length = 0; blown.length = 0; shakeNow = 0; TRAILS.clear(); X.clear(); },
     storming: () => !stage && shows.some((e) => e.calm === undefined),
-    active: () => !stage && (acts.length > 0 || shows.length > 0 || X.active()),
-    step: (now) => { X.work(5); X.step(now); return acts.length > 0 || shows.length > 0 || X.active(); },
+    active: () => !stage && (acts.length > 0 || shows.length > 0 || TRAILS.active() || X.active()),
+    step: (now) => { X.work(5); X.step(now); return acts.length > 0 || shows.length > 0 || TRAILS.active() || X.active(); },
     light: X.light, slow: X.slow, get moved() { return X.moved; },
     shake() { const s = shakeNow < 0.002 ? 0 : shakeNow; shakeV.x = (Math.random() - 0.5) * 2 * s; shakeV.y = (Math.random() - 0.5) * s; shakeV.z = (Math.random() - 0.5) * 2 * s; return shakeV; },
   };

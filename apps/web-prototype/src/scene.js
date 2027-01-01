@@ -1023,9 +1023,12 @@ function ChacklateScene(canvas, options) {
   // Subtle, but never hard to see (user, 2026-11-06: the Mint Wisp was "too much"): the stroke is a
   // slim line of light, not a beam, and the three levels differ in length and weight, not glare.
   const TRAIL_K = { 1: { per: 30, size: 2.1, life: 1.7, head: 0.46, land: 28 }, 2: { per: 21, size: 1.6, life: 1.3, head: 0.3, land: 16 }, 3: { per: 13, size: 1.2, life: 1.0, head: 0, land: 9 } };
+  // (the kit's own trails, trails3d.js; what follows below is for the website, which has no kit)
+  const TRAIL_P = { 1: 1, 2: 0.72, 3: 0.5 };
   function trailOf(s) {
     const tr = fx.trail;
-    if (!tr || !animations) { s.tp = null; return; }
+    if (!tr || !animations) { s.tp = s.way = null; return; }
+    if (EL) { if (!s.way || s.way.of !== tr) { s.way = EL.trail(tr.style, tr.colors, TRAIL_P[TRAIL_LEVEL[kindOf(s.piece)] || 3]); s.way.of = tr; } s.way.at(s.x, worldY(s), s.z); return; }
     const here = [s.x, worldY(s) + 0.28 * s.scale, s.z], prev = s.tp;
     s.tp = here;
     if (!prev) return;
@@ -1050,6 +1053,7 @@ function ChacklateScene(canvas, options) {
   function trailLand(s) {
     const tr = fx.trail;
     if (!tr || !animations) return;
+    if (s.way) { s.way.land(); s.way = null; return; }
     s.tp = null; s.td = 0;
     const k = TRAIL_K[TRAIL_LEVEL[kindOf(s.piece)] || 3];
     spawn('ring', s.x, 0.06, s.z, tr.colors, pn(k.land), { speed: 0.35 + 0.25 * k.size });
@@ -1090,14 +1094,14 @@ function ChacklateScene(canvas, options) {
 
   // ------------------------------------------------------------------ effects made ready ahead of time
   // The first capture of a game must run as smoothly as the tenth. So while the table rests, the effects that are
-  // equipped are made ready for the set on the board: their films are fetched, the capture and the win are played
+  // equipped are made ready for the set on the board: their films are fetched, the capture, the win and the trail are played
   // through once unseen so that all they draw with exists, every kind of piece is cut into the parts it would break
   // into, and the shaders of it all are compiled in the background and drawn with once, where nobody looks. What is not
   // ready yet when a piece is taken is made then, as the attacker sets off.
   let armed = '', arming = '', armTimer = 0, backstage = null, tiny = null;
   const practised = new Set(), OFF_LAYER = 31, OFF_MIRROR = 30, offEye = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   const showsStrikes = () => elementsOn && captureFxOn && animations;
-  const armKey = () => [setId, !!P.pending(setId), fullDetail, hq(), lvl() >= 4, !!composer, roomId, !!(room && room.finished), showsStrikes() && strikeKind(), strikeForm(), elementsOn && animations && (reducedMotion() ? 'calm' : stormKind()), stormForm()].join('|');
+  const armKey = () => [setId, !!P.pending(setId), fullDetail, hq(), lvl() >= 4, !!composer, roomId, !!(room && room.finished), showsStrikes() && strikeKind(), strikeForm(), elementsOn && animations && (reducedMotion() ? 'calm' : stormKind()), stormForm(), animations && fx.trail && fx.trail.style].join('|');
   const armRest = () => !cine && !mate && !win && !stormWait && !drag && !paused && !glLost && !document.hidden && !compiling && !warmWanted && !holding && !EL.active() && !sprites.some((s) => s.anim);
   function armSoon() {
     if (!EL || attract || armTimer || arming || glLost || (window.__SHOT && !window.__ARM) || armed === armKey()) return;
@@ -1108,13 +1112,13 @@ function ChacklateScene(canvas, options) {
     // gives way to whatever the table is doing; false once there is no point in going on
     const rest = async () => { for (;;) { await breath(); if (!on()) return false; if (armRest()) return true; await new Promise((r) => setTimeout(r, 240)); } };
     try {
-      const strike = showsStrikes() ? strikeKind() : null, form = strikeForm(), storm = elementsOn && animations ? (reducedMotion() ? 'calm' : stormKind()) : null, w = EL.wants(strike, form);
-      for (const f of EL.films(strike, form, storm)) X.film(f).want();
-      if (!(strike || storm)) { armed = key; return; }
+      const strike = showsStrikes() ? strikeKind() : null, form = strikeForm(), storm = elementsOn && animations ? (reducedMotion() ? 'calm' : stormKind()) : null, trail = (animations && fx.trail) || null, way = trail && trail.style, w = EL.wants(strike, form);
+      for (const f of EL.films(strike, form, storm, way)) X.film(f).want();
+      if (!(strike || storm || trail)) { armed = key; return; }
       if (!(await rest())) return;
-      const any = sprites.find((s) => s.obj && !s.dead), play = [strike, form, storm, stormForm()].join('|'); if (!any) return;
+      const any = sprites.find((s) => s.obj && !s.dead), play = [strike, form, storm, stormForm(), way].join('|'); if (!any) return;
       if (!practised.has(play)) {
-        const it = EL.rehearse({ strike, form, storm, stormForm: stormForm(), obj: any.obj, el: element() });
+        const it = EL.rehearse({ strike, form, storm, stormForm: stormForm(), trail, obj: any.obj, el: element() });
         for (;;) {
           const t = performance.now(); let r; do r = it.next(); while (!r.done && performance.now() - t < 5);
           if (r.done) { if (!r.value) return; practised.add(play); break; }
@@ -1124,7 +1128,7 @@ function ChacklateScene(canvas, options) {
       const compile = (g) => Promise.all([compileNow(g), compileMirrored(g)]);
       await compile(X.group); if (!(await rest())) return;
       // every kind of piece on the board (a captured one wears the effect's skin and breaks, the beaten king wears the win's)
-      const kinds = new Map(); for (const s of sprites) if (s.obj && !s.dead && (strike || kindOf(s.piece) === 6)) { const k = cutKey(s); if (!kinds.has(k)) kinds.set(k, s); }
+      const kinds = new Map(); for (const s of sprites) if (s.obj && !s.dead && (strike || (storm && kindOf(s.piece) === 6))) { const k = cutKey(s); if (!kinds.has(k)) kinds.set(k, s); }
       for (const [k, s] of kinds) {
         const cut = w.cut && kindOf(s.piece) !== 6;
         if (cut) { X.prepare(k, s.obj); while (X.work(4)) if (!(await rest())) return; }
@@ -1133,7 +1137,7 @@ function ChacklateScene(canvas, options) {
         if (!(await rest())) return;
       }
       // the films, one at a time, once they have arrived
-      for (const f of EL.films(strike, form, storm)) { await Promise.race([X.film(f).want(), new Promise((r) => setTimeout(r, 4000))]); if (!(await rest())) return; X.film(f).upload(); }
+      for (const f of EL.films(strike, form, storm, way)) { await Promise.race([X.film(f).want(), new Promise((r) => setTimeout(r, 4000))]); if (!(await rest())) return; X.film(f).upload(); }
       await new Promise((done) => { backstage = { wear, done }; requestRender(); });
       armed = key;
     } catch (e) { armed = key; if (window.console) console.warn('effects not made ready', e && e.message); } finally { for (const c of wear) c.end(); arming = ''; if (key !== armKey()) armSoon(); }
@@ -1455,7 +1459,7 @@ function ChacklateScene(canvas, options) {
     const sx = m.x, sz = m.z, vx = v.x, vz = v.z;
     const L = Math.hypot(vx - sx, vz - sz) || 1, dx = (vx - sx) / L, dz = (vz - sz) / L;
     const gap = fate ? 0.66 : S.gap || 0.8;
-    m.anim = null; v.anim = null; v.dead = true; m.selected = false; m.tp = null;
+    m.anim = null; v.anim = null; v.dead = true; m.selected = false; m.tp = m.way = null;
     cine = { name, S, start: now, info, m, v, sx, sz, vx, vz, dx, dz, gap, px: vx - dx * gap, pz: vz - dz * gap,
       tx: sqX(info.to), tz: sqZ(info.to), gx: grave[0], gz: grave[1], gYaw,
       mYaw: m.yaw, vYaw: v.yaw, fM: Math.atan2(sqX(info.to) - sx, sqZ(info.to) - sz), fV: Math.atan2(-dx, -dz),
@@ -1548,7 +1552,7 @@ function ChacklateScene(canvas, options) {
     Object.assign(m, { x: c.tx, z: c.tz, y: 0, bow: 0, tilt: 0, squash: 0, scale: 1, yaw: c.endYaw });
     if (c.info.promo) { m.piece = c.info.promo; rebuildSprite(m); if (!skipped) spawn('sparks', m.x, 0.6, m.z, ['#ffe28a', '#ffffff'], pn(46)); }
     placeSprite(m);
-    if (!skipped) trailLand(m); else m.tp = null;
+    if (!skipped) trailLand(m); else m.tp = m.way = null;
     if (skipped) particles = particles.filter((p) => p.kind === 'mote');
     requestRender();
     if (c.done) c.done();
@@ -3735,7 +3739,7 @@ function ChacklateScene(canvas, options) {
       // with a trail on, the grander pieces travel a touch slower so their trail can be seen
       const showy = fx.trail && !quick ? ({ 1: 160, 2: 90, 3: 40 })[TRAIL_LEVEL[kindOf(info.mover)] || 3] : 0;
       const dur = (dist < 0.6 ? 130 : Math.min(300, 200 + dist * 14) + (knight ? 50 : 0)) + showy;
-      mover.tp = null;
+      mover.tp = mover.way = null;
       const landX = sqX(info.to), landZ = sqZ(info.to);
       mover.anim = { type: 'move', start: now, dur, quick, fx: mover.x, fz: mover.z, fy: mover.y, tx: landX, tz: landZ,
         arc: dist < 0.6 ? 0 : knight ? 0.6 : 0.16, promoteTo: info.promo || 0, done: finish,
