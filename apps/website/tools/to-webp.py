@@ -50,10 +50,6 @@ for png in sorted((here / 'out').glob('*.png')):
         im.resize((240, 240), Image.LANCZOS).save(img / (png.stem + '.webp'), quality=84, method=6)
         print(png.stem)
         continue
-    if png.stem.startswith('set-'):
-        im = im.crop((70, 50, 570, 480))                     # the pedestal, without the empty margins
-        im.save(img / (png.stem + '.webp'), quality=82, method=6)
-        continue
     im = im.convert('RGB')
     im.save(img / (png.stem + '.webp'), quality=68, method=6)
     print(png.stem)

@@ -79,6 +79,10 @@ const ChacklateLive = (() => {
   let gl = null, glc = null, U = null, dead = false;
   const tex = new Map();     // animal -> { t: WebGLTexture, ready }
   function boot() {
+    // layout checks (window.__liveLayout, set only by test tools): the canvases go into the page
+    // exactly as on a device with WebGL, painted once and never moved, so a check that runs
+    // without WebGL still sees the page a player sees
+    if (window.__liveLayout) return true;
     if (gl || dead) return !!gl;
     try {
       glc = document.createElement('canvas'); glc.width = glc.height = SIZE;
@@ -140,7 +144,7 @@ const ChacklateLive = (() => {
   const mounts = new Set();
   let most = MOST, cost = 0, frames = 0, gap = 16, calls = 0, seenAt = 0;
   let lookup = null, talking = false, talkLevel = 0, raf = 0, last = 0, seen = null, scanQueued = false, seed = 0;
-  const still = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const still = () => !window.__liveLayout && !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);   // (layout checks mount them anyway)
 
   function mount(img, info) {
     const box = { width: img.offsetWidth, height: img.offsetHeight };

@@ -1,0 +1,77 @@
+name: Layout gate
+
+# Opens every game screen, in-game bar and pop-up in a real browser (Playwright's headless
+# Chromium, without WebGL) at 16 window sizes in the dark and the light look, and fails on any
+# finding of the kinds that must not ship: an icon out of line with its words, uneven gaps in a
+# row, a button or bar off centre, a menu bar breaking onto two lines, a picture painted over
+# words, a portrait cut off by its box, overlapping text, sideways scroll, text off screen, a raw
+# translation key, a broken picture or a script error (apps/web-prototype/tools/layout-sweep.js).
+# It checks the committed page, so it runs when that page or the check changes. Run the same
+# command locally before pushing to save a round trip (AGENTS.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web-prototype/dist/chackmate.html
+      - apps/web-prototype/tools/layout-sweep.js
+      - .github/workflows/layout.yml
+  pull_request:
+    paths:
+      - apps/web-prototype/dist/chackmate.html
+      - apps/web-prototype/tools/layout-sweep.js
+      - .github/workflows/layout.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: layout-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  sweep:
+    name: Layout gate (${{ matrix.scheme }}, ${{ matrix.portraits }} portraits, part ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The 16 sizes in two halves per look, the portraits moving as most devices show them.
+          - { scheme: dark, portraits: live, sizes: 'core,between', part: '1/2' }
+          - { scheme: dark, portraits: live, sizes: 'core,between', part: '2/2' }
+          - { scheme: light, portraits: live, sizes: 'core,between', part: '1/2' }
+          - { scheme: light, portraits: live, sizes: 'core,between', part: '2/2' }
+          # Still portraits (reduced motion) at the six core sizes.
+          - { scheme: dark, portraits: still, sizes: core, part: '1/1' }
+          - { scheme: light, portraits: still, sizes: core, part: '1/1' }
+    steps:
+      # Only the page and the check: the rest of the repository is large and not needed.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /apps/web-prototype/dist/chackmate.html
+            /apps/web-prototype/tools/layout-sweep.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and its headless Chromium
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+      - name: Sweep every screen
+        run: >-
+          node apps/web-prototype/tools/layout-sweep.js --gate
+          --sizes=${{ matrix.sizes }} --scheme=${{ matrix.scheme }}
+          --portraits=${{ matrix.portraits }} --shard=${{ matrix.part }}
+          --shots=layout-gate
+      - name: Keep the report and pictures of the screens that failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-gate-${{ matrix.scheme }}-${{ matrix.portraits }}-${{ strategy.job-index }}
+          path: layout-gate/
+          retention-days: 14

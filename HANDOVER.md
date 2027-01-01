@@ -71,7 +71,8 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
 claude.ai artifacts with hard limits (256 MB and 511 files a version, 16 MB website page). Those
 limits shaped some code (packs served as `.wasm`, the game's voice as base64 `bundle/*.txt` parts,
 the website's voices as raw `audio/*/part-*.wasm` parts, and `build.py --preview D --max-mib 256`,
-which leaves out the finished rooms the website's story does not stand in once it would pass 256 MB). On
+which would pass 256 MB and so gives the sets that only the Collect showroom draws lighter textures;
+today all 26 set packs and all ten finished rooms fit, and rooms outside the story go next). On
 Cloudflare Pages the limits are 20,000 files and 25 MiB a file. Since 25 Dec `encode.js` cuts any
 voice pack over 25 MiB (priya, dev, nicole) into files of whole clips, `voice/<id>.p1.mp3`, `.p2` ...,
 listed as `parts` in `voice/index.json`, so every pack deploys with the site. (Before that those three
@@ -109,15 +110,25 @@ check for both builds, the server tests, Docker and Unity core. Most important C
 - **Every new string in all 10 languages** (section 5).
 - **One style guide**: no styles in `shell.html`/page templates, no fixed `style=""`, a token is
   defined once, no colour written out in the game's stylesheets (only `tokens.css` holds colours),
-  every themed token has a light and a dark value, no byte-identical duplicate files
+  every themed token has a light and a dark value, no byte-identical duplicate files, no rule
+  that finds a picture by its neighbours (`img + img`, `img:nth-child()`: a moving portrait puts a
+  canvas beside its picture, so place each by its own class), and `.lbl` only on headings (a
+  button's words are `.btn-lbl`; the heading rule once leaked into the game's action bar)
   (`packages/style/test/style.test.js`).
 - **Voice clips must match their text**: changing a guide line, coach line or translation means
   re-recording it, or `voice.test.js`/`guide.test.js` fail.
 
-Playwright audits (not in CI, run after a build): `tools/layout-sweep.js` (every screen at 27
-sizes × 10 languages: overlap, clipped text, sideways scroll), `tools/puzzle-flow.js`,
-`tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and the contrast check in both
-looks (`--scheme=light`). The style guide page: `python3 packages/style/guide/build.py` writes
+Playwright audits (run after a build; the layout sweep is also the "Layout gate" GitHub check,
+`.github/workflows/layout.yml`, on every pull request that changes the built page, in both looks
+with moving and still portraits): `tools/layout-sweep.js` (every screen at 36
+sizes × 10 languages: overlap, clipped text, sideways scroll, an icon off its words' middle line,
+uneven gaps in a row, a small icon, a control's content off centre, a picture over words, a cut
+face), `tools/puzzle-flow.js`, `tools/button-contrast.js`, `test/online.e2e.js`. Run the sweep and
+the contrast check in both looks (`--scheme=light`). **Before every merge or release** run
+`node apps/web-prototype/tools/layout-sweep.js --sizes=core,between --gate` in both looks: it
+mounts the moving portraits as a real device does (`window.__liveLayout`, no WebGL needed; a sweep
+with still faces missed the Play vs AI faces covering their title) and exits 1 on any finding of
+the kinds a player sees. The style guide page: `python3 packages/style/guide/build.py` writes
 `packages/style/guide/dist/style-guide.html` (not committed).
 
 **Merging (owner's standing approval):** PRs merge on their own once CI is green. The owner
@@ -346,7 +357,8 @@ and 6 MB to fetch (`test/looks.test.js`), and its board reads at 3 to 1 or bette
 (`tools/room/check.js`). The owner sees pictures of a room before it goes live. The website shows the
 same finished rooms (its Worlds chapter and the Collect showroom load the same packs), so a new one
 also needs its website pictures: `shoot.js <era>` for an era's room and `shoot.js items room.<id>.v1`,
-then `to-webp.py`.
+then `to-webp.py`, and for an era's room its film stills (`tools/film`, The film in the README there) and its
+landmark's place in the Worlds chapter (`LANDMARK` in `apps/website/src/index.html`), so the title never covers it.
 
 ## 8. Characters
 
@@ -356,7 +368,8 @@ panda, lion, rooster, bear, eagle (named Skye). Portraits are cut from the owner
 sheets (`tools/characters/from-refs.py` → `src/art/avatar-<animal>.webp`) and animated in WebGL
 by `src/live.js` (breathing, sway, blink, Rooky talks). The owner approved this ("looks great").
 Code-sculpted 3D characters were rejected (all looked the same, "old school and goofy", thin
-necks); do not go back to them. The full-body poses on the sheets are unused so far. The owner
+necks); do not go back to them. The website seats the sheets' full figures at its tables (`tools/cut-figure.py`
+there); the game does not use them so far. The owner
 wants characters "like AAA games", cute and modern, each with its own face, clearly distinct.
 
 ## 9. The website
@@ -373,6 +386,12 @@ A board picture draws its suite's king and knight and a place picture eight of i
 shoot `items pieces.<set>.v1,board.<board>.v1,room.<room>.v1` together (the suite is in
 `src/suites3d.js`), plus `shoot.js <era>` for an era set, then `tools/to-webp.py` and both builds.
 A set outside the web list (`CHACKLATE_OFF`) is shot with its coded pieces, as the site shows it.
+The film stills (`tools/film`) follow their rooms, sets and boards too, and the starting set and board are
+also in `shoot.js salon,ranks`, `shoot-puzzles.js` and the details chapter's still (the README there lists every tool).
+On 1 Jan 2027 the owner asked for a site that is "a lot more attractive. Gotta have it types": since then every
+chapter opens on a place, in full view and before its cards. The first screen passes through nine ages in a ring of
+light, Rooky sits across the live board, the friend a visitor picks sits across the board in Paris, and the
+pictures are stills of the game's own rooms taken with a film camera (`tools/film`), never painted or generated ones.
 The playable tables zoom (the − / + pill, the wheel over the board, a pinch). The puzzle also has
 a full screen button in that pill (`Full` in `src/index.html`): its card, board space and Rooky's
 bar move into a layer over the table, which takes the whole screen, and move back on Esc.

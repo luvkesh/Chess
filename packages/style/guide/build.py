@@ -30,19 +30,27 @@ def data_uri(path):
     return 'data:image/webp;base64,' + base64.b64encode(path.read_bytes()).decode()
 
 
-# The game's own line icons, read from app.js (the I map) so the guide always draws the same ones.
-ICONS = json.loads(subprocess.run(['node', '-e', """
+# The game's own line icons, read from app.js (the I map) so the guide always draws the same ones,
+# each with its box cut to its drawing as the game cuts it (inkX in app.js, run here as it is).
+GLYPHS = json.loads(subprocess.run(['node', '-e', """
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const a = src.indexOf('  const I = {'), b = src.indexOf('\\n  };', a);
-console.log(JSON.stringify(new Function('return ' + src.slice(a + '  const I = '.length, b + 4))()));
+const I = new Function('return ' + src.slice(a + '  const I = '.length, b + 4))();
+const c = src.indexOf('  const INK = new Map();'), d = src.indexOf('\\n  // arrow and back point', c);
+if (c < 0 || d < 0) throw new Error('app.js has no inkX: the guide cannot cut the icons as the game does');
+const inkX = new Function('I', src.slice(c, d) + '\\nreturn inkX;')(I);
+const out = {}; for (const k of Object.keys(I)) out[k] = [I[k], inkX(k)];
+console.log(JSON.stringify(out));
 """, str(game / 'src' / 'app.js')], check=True, capture_output=True, text=True).stdout)
+ICONS = {k: v[0] for k, v in GLYPHS.items()}
 DIR = {'arrow', 'back', 'prev', 'next', 'first', 'last'}
 
 
 def icon(name):
     if name not in ICONS:
         raise SystemExit('the guide asks for an icon the game does not have: ' + name)
-    return ('<svg class="ico ' + ('ico-dir ' if name in DIR else '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    x0, x1 = GLYPHS[name][1]
+    return ('<svg class="ico ' + ('ico-dir ' if name in DIR else '') + '" viewBox="' + ('%g' % round(x0, 2)) + ' 0 ' + ('%g' % round(x1 - x0, 2)) + ' 24" fill="none" stroke="currentColor" '
             'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>')
 
 
@@ -144,6 +152,7 @@ page = page.replace('{{colours}}', COLOURS).replace('{{materials}}', MATERIALS).
 page = re.sub(r'\{\{icon:([\w-]+)\}\}', lambda m: icon(m.group(1)), page)
 page = page.replace('{{crest}}', data_uri(game / 'src' / 'crest.webp'))
 page = re.sub(r'\{\{pic:([\w-]+)\}\}', lambda m: data_uri(game / 'src' / 'art' / ('ui-' + m.group(1) + '.webp')), page)
+page = re.sub(r'\{\{face:([\w-]+)\}\}', lambda m: data_uri(game / 'src' / 'art' / ('avatar-' + m.group(1) + '.webp')), page)
 left = re.findall(r'\{\{[^}]*\}\}', page)
 if left:
     raise SystemExit('marks left in the guide: ' + ', '.join(sorted(set(left))))

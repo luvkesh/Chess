@@ -61,6 +61,10 @@
 .gs .toast.gs-still { animation: none; }
 .gs-looks .looks { max-width: 520px; }
 
+/* the action bar, as it sits over the board: a pill of glass round a row of buttons */
+.gs-bar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; padding: 7px; border-radius: 30px; }   /* one row is a pill; a narrow pane folds it */
+.gs-bar .btn { border-radius: 999px; min-height: 44px; padding: 0 16px; }
+
 /* progress bars at a quarter, three fifths and full */
 .gs-bars .bar { flex: 1 1 140px; }
 .gs-w25 { width: 25%; } .gs-w60 { width: 60%; } .gs-w100 { width: 100%; }

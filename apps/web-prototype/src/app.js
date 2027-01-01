@@ -58,7 +58,7 @@
     pin: '<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
     city: '<path d="M3 21h18M5 21V8l6-3v16M11 21V3l8 4v14"/><path d="M14 9h2M14 13h2M14 17h2M7.5 11h1M7.5 15h1"/>',
     locate: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
-    draw: '<path d="M7 12h10M7 8h10M7 16h10"/>',
+    draw: '<path d="M5.5 5.5l3-2v8M18.5 3.5l-13 17M13.5 14.2a2.8 2.8 0 0 1 5.6 0c0 1.3-.8 2.1-1.9 3.1l-3.7 3.2h5.8"/>',   // one half, a draw in chess, drawn as big as the other icons
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
     bag: '<path d="M4.5 8h15l-1.3 12.2a2 2 0 0 1-2 1.8H7.8a2 2 0 0 1-2-1.8z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/>',
     flip: '<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
@@ -115,8 +115,63 @@
   };
   // The options of a question in a fresh order each time, so the right answer is never always in the same place.
   const shuffled = (a) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  // How far across its 24-unit square an icon is drawn (left and right, half the stroke added).
+  // Its box is cut to that width, so the drawing sits in the middle of a square box, and beside
+  // words (a button with a label: .btn > .ico is as wide as its drawing) every icon keeps the same
+  // gap to its words, whether it is drawn wide like Flip or narrow like Hint.
+  const INK = new Map();
+  function inkX(k) {
+    if (INK.has(k)) return INK.get(k);
+    let lo = 24, hi = 0;
+    const put = (x) => { if (x < lo) lo = x; if (x > hi) hi = x; };
+    const src = I[k] || '';
+    const arc = (x1, y1, rx, ry, phi, fa, fs, x2, y2) => {   // SVG arc, end points to centre (SVG 1.1, F.6.5)
+      rx = Math.abs(rx); ry = Math.abs(ry);
+      if (!rx || !ry) { put(x2); return; }
+      const c = Math.cos(phi * Math.PI / 180), s = Math.sin(phi * Math.PI / 180), dx = (x1 - x2) / 2, dy = (y1 - y2) / 2;
+      const xp = c * dx + s * dy, yp = -s * dx + c * dy, l = xp * xp / (rx * rx) + yp * yp / (ry * ry);
+      if (l > 1) { rx *= Math.sqrt(l); ry *= Math.sqrt(l); }
+      const den = rx * rx * yp * yp + ry * ry * xp * xp;
+      let co = den ? Math.sqrt(Math.max(0, (rx * rx * ry * ry - den) / den)) : 0; if (fa === fs) co = -co;
+      const cxp = co * rx * yp / ry, cyp = -co * ry * xp / rx, cx = c * cxp - s * cyp + (x1 + x2) / 2;
+      const ang = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+      const t1 = ang(1, 0, (xp - cxp) / rx, (yp - cyp) / ry);
+      let dt = ang((xp - cxp) / rx, (yp - cyp) / ry, (-xp - cxp) / rx, (-yp - cyp) / ry);
+      if (!fs && dt > 0) dt -= 2 * Math.PI; else if (fs && dt < 0) dt += 2 * Math.PI;
+      for (let n = 0; n <= 32; n++) { const a = t1 + dt * n / 32; put(cx + rx * Math.cos(a) * c - ry * Math.sin(a) * s); }
+    };
+    for (const m of src.matchAll(/<path d="([^"]+)"/g)) {
+      const t = m[1].match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?/g) || [];
+      let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, qx = 0, qy = 0;
+      const n = () => +t[i++];
+      while (i < t.length) {
+        if (/[a-zA-Z]/.test(t[i])) cmd = t[i++];
+        const C = cmd.toUpperCase(), ox = cmd === C ? 0 : x, oy = cmd === C ? 0 : y;
+        if (C === 'Z') { x = sx; y = sy; if (i < t.length && !/[a-zA-Z]/.test(t[i])) break; continue; }
+        if (C === 'M' || C === 'L') { x = ox + n(); y = oy + n(); put(x); if (C === 'M') { sx = x; sy = y; cmd = cmd === 'M' ? 'L' : 'l'; } qx = x; qy = y; }
+        else if (C === 'H') { x = ox + n(); put(x); qx = x; qy = y; }
+        else if (C === 'V') { y = oy + n(); qx = x; qy = y; }
+        else if (C === 'C' || C === 'S') {
+          const x1 = C === 'C' ? ox + n() : 2 * x - qx, y1 = C === 'C' ? oy + n() : 2 * y - qy;
+          const x2 = ox + n(), y2 = oy + n(), ex = ox + n(), ey = oy + n();
+          for (let s = 0; s <= 24; s++) { const u = s / 24, v = 1 - u; put(v * v * v * x + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * ex); }
+          qx = x2; qy = y2; x = ex; y = ey;
+        } else if (C === 'A') { const rx = n(), ry = n(), phi = n(), fa = n(), fs = n(), ex = ox + n(), ey = oy + n(); arc(x, y, rx, ry, phi, fa, fs, ex, ey); x = ex; y = ey; qx = x; qy = y; }
+        else break;   // a command these icons never use
+      }
+    }
+    for (const m of src.matchAll(/<circle cx="([\d.]+)" cy="[\d.]+" r="([\d.]+)"/g)) { put(+m[1] - +m[2]); put(+m[1] + +m[2]); }
+    for (const m of src.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)) { put(+m[1]); put(+m[1] + +m[2]); }
+    for (const m of src.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)"(?: transform="rotate\(([-\d.]+) ([\d.]+) ([\d.]+)\)")?/g)) {
+      const a = (+m[5] || 0) * Math.PI / 180, ox = m[6] ? +m[6] : 0, oy = m[7] ? +m[7] : 0;
+      for (let s = 0; s < 36; s++) { const u = s / 36 * 2 * Math.PI, ex = +m[1] + +m[3] * Math.cos(u) - ox, ey = +m[2] + +m[4] * Math.sin(u) - oy; put(ox + ex * Math.cos(a) - ey * Math.sin(a)); }
+    }
+    const r = hi > lo ? [Math.max(0, lo - 0.9), Math.min(24, hi + 0.9)] : [0, 24];
+    INK.set(k, r);
+    return r;
+  }
   // arrow and back point the way the page reads, so they turn round in right-to-left languages.
-  const icon = (k, cls) => '<svg class="ico ' + (k === 'arrow' || k === 'back' || k === 'prev' || k === 'next' || k === 'first' || k === 'last' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
+  const icon = (k, cls) => { const [x0, x1] = inkX(k); return '<svg class="ico ' + (k === 'arrow' || k === 'back' || k === 'prev' || k === 'next' || k === 'first' || k === 'last' ? 'ico-dir ' : '') + (cls || '') + '" viewBox="' + +x0.toFixed(2) + ' 0 ' + +(x1 - x0).toFixed(2) + ' 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>'; };
   // Full screen: one round button beside Settings on the menu bar and on every game and lesson
   // screen, always there. Where the browser can do it for the page (desktop, Android, iPad) it
   // toggles full screen; Esc, or the browser's own control, leaves it too, and every button
@@ -1978,7 +2033,7 @@
     if (!list.length) return '';
     const done = list.filter((m) => m.done).length;
     return acard({ id: 'a-missions', cls: 'strip2', pic: uiPic('missions'), title: t('menu.missions'), line: done === list.length ? t('home.missions.allDone') : t('menu.missionsLine'),
-      after: '<span class="steps" aria-hidden="true">' + list.map((m) => '<i' + (m.done ? ' class="on"' : '') + '>' + (m.done ? icon('check') : '') + '</i>').join('') + '</span><span class="count">' + t('menu.nOf', { n: done, of: list.length }) + '</span>' });
+      after: '<span class="steprow" aria-hidden="true">' + list.map((m) => '<i' + (m.done ? ' class="on"' : '') + '>' + (m.done ? icon('check') : '') + '</i>').join('') + '</span><span class="count">' + t('menu.nOf', { n: done, of: list.length }) + '</span>' });
   }
   function seasonStrip() {
     const s = state.progress.season && PG.seasonInfo(state.progress, state.progress.season);
@@ -2062,7 +2117,7 @@
       '</div>' +
       lbl(t('menu.challenge')) +
       '<div class="ac-grid three">' +
-      acard({ id: 'p-ai', pic: '<span class="faces">' + [0, 2, 3].map((i) => '<img src="' + face(OPP[i]) + '" alt="">').join('') + '</span>', title: t('menu.vsAi'), line: t('menu.vsAiLine', { n: OPP.length }) }) +
+      acard({ id: 'p-ai', pic: '<span class="faces">' + [0, 2, 3].map((i, k) => '<img class="fc f' + (k + 1) + '" src="' + face(OPP[i]) + '" alt="">').join('') + '</span>', title: t('menu.vsAi'), line: t('menu.vsAiLine', { n: OPP.length }) }) +
       acard({ id: 'p-friend', pic: uiPic('friend2'), badge: onlineSoon() ? t('play.var.soon') : '', title: t('play.friend'), line: t('menu.friendLine') }) +
       acard({ id: 'p-world', pic: uiPic('online'), badge: onlineSoon() ? t('play.var.soon') : '', title: t('menu.online'), line: t('menu.onlineLine') }) +
       '</div>' +
@@ -2377,12 +2432,12 @@
       '<div class="player-card glass top" id="x-top"></div><div class="player-card glass bottom" id="x-bottom"></div>' +
       '<aside class="side glass" id="side"><header><b>' + t('play.hud.moves') + '</b></header><div class="moves-wrap" id="moves-wrap"><ol class="moves" id="x-moves" aria-label="' + t('play.hud.played') + '"></ol></div></aside>' +
       '<div class="actionbar glass" id="actionbar">' +
-      '<button class="btn" id="x-undo">' + icon('undo') + '<span class="lbl">' + t('play.btn.undo') + '</span></button>' +
+      '<button class="btn" id="x-undo">' + icon('undo') + '<span class="btn-lbl">' + t('play.btn.undo') + '</span></button>' +
       '<span class="sep"></span>' +
-      '<button class="btn" id="x-flip">' + icon('flip') + '<span class="lbl">' + t('play.btn.flip') + '</span></button>' +
-      '<button class="btn" id="x-view">' + icon('cam') + '<span class="lbl">' + t(state.settings.view === 'top' ? 'play.btn.playerView' : 'play.btn.topView') + '</span></button>' +
+      '<button class="btn" id="x-flip">' + icon('flip') + '<span class="btn-lbl">' + t('play.btn.flip') + '</span></button>' +
+      '<button class="btn" id="x-view">' + icon('cam') + '<span class="btn-lbl">' + t(state.settings.view === 'top' ? 'play.btn.playerView' : 'play.btn.topView') + '</span></button>' +
       '<span class="sep"></span>' +
-      '<button class="btn" id="x-resign">' + icon('flag') + '<span class="lbl">' + t('play.btn.resign') + '</span></button>' +
+      '<button class="btn" id="x-resign">' + icon('flag') + '<span class="btn-lbl">' + t('play.btn.resign') + '</span></button>' +
       '<button class="btn" id="x-new" hidden>' + icon('play') + '<span>' + t('play.btn.new') + '</span></button>' +
       '</div>');
     const cards = () => {
@@ -2537,7 +2592,7 @@
     $('x-flip').onclick = () => { AU.play('tap'); Q.viewSide = Q.viewSide === 'black' ? 'white' : 'black'; setCam(); cards(); hud(); applyInsets(); };
     $('x-view').onclick = () => {
       AU.play('tap'); state.settings.view = state.settings.view === 'top' ? 'player' : 'top'; save(); setCam();
-      $('x-view').querySelector('.lbl').textContent = t(state.settings.view === 'top' ? 'play.btn.playerView' : 'play.btn.topView');
+      $('x-view').querySelector('.btn-lbl').textContent = t(state.settings.view === 'top' ? 'play.btn.playerView' : 'play.btn.topView');
     };
     $('x-resign').onclick = () => {
       if (Q.g.outcome) return;
@@ -2723,7 +2778,7 @@
     const scene = ART.eraUri(e.id), view = ART.bannerUri(e.landmark, { from: e.colors[0], to: e.colors[1] });
     const why = info.open ? '' : info.premium && !P.premium ? t('menu.premiumLocked') : t('menu.locked');
     const state2 = info.done ? '<span class="state done">' + icon('check') + t('menu.complete') + '</span>'
-      : info.open ? '<span class="pips">' + info.stages.map((d) => '<i' + (d ? ' class="on"' : '') + '>' + (d ? icon('check') : '') + '</i>').join('') + '</span>'
+      : info.open ? '<span class="steprow pips">' + info.stages.map((d) => '<i' + (d ? ' class="on"' : '') + '>' + (d ? icon('check') : '') + '</i>').join('') + '</span>'
       : '<span class="state">' + icon(info.premium && !P.premium ? 'crown' : 'lock') + esc(why) + '</span>';
     return '<button class="ecard' + (info.open ? '' : ' locked') + (cur ? ' current' : '') + (info.done ? ' done' : '') + '" data-era="' + e.id + '">' +
       '<span class="bg" style="background-image:url(\'' + view + '\')"></span>' + (scene ? '<span class="who" style="background-image:url(\'' + scene + '\')"></span>' : '') +
@@ -4713,20 +4768,20 @@
       '<div id="coach-slot"></div><div class="moves-wrap" id="moves-wrap"><ol class="moves" id="moves" aria-label="' + t('play.hud.played') + '"></ol></div>' +
       '<form id="move-form" class="move-form" autocomplete="off"><label class="sr" for="move-input">' + t('play.hud.type') + '</label><input id="move-input" class="text-in" placeholder="' + esc(moveHint(G.g.pos)) + '" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go"><button class="btn small">' + t('common.nav.play') + '</button></form></aside>' +
       '<div class="actionbar glass" id="actionbar">' +
-      (online && !G.setup.undoOnce ? '' : '<button class="btn" id="g-undo">' + icon('undo') + '<span class="lbl">' + t(online ? 'online.takeBack' : 'play.btn.undo') + '</span></button>') +
-      (online ? '' : '<button class="btn" id="g-hint">' + icon('hint') + '<span class="lbl">' + t('play.btn.hint') + '</span></button>') +
-      (G.kind === 'ai' ? '<button class="btn coach-btn" id="g-coach" aria-haspopup="menu" aria-label="' + t('play.btn.coachLabel', { coach: COACH.name }) + '"><img class="portrait" src="' + face(COACH) + '" alt=""><span class="lbl">' + t('play.btn.coach') + '</span></button>' : '') +
+      (online && !G.setup.undoOnce ? '' : '<button class="btn" id="g-undo">' + icon('undo') + '<span class="btn-lbl">' + t(online ? 'online.takeBack' : 'play.btn.undo') + '</span></button>') +
+      (online ? '' : '<button class="btn" id="g-hint">' + icon('hint') + '<span class="btn-lbl">' + t('play.btn.hint') + '</span></button>') +
+      (G.kind === 'ai' ? '<button class="btn coach-btn" id="g-coach" aria-haspopup="menu" aria-label="' + t('play.btn.coachLabel', { coach: COACH.name }) + '"><img class="portrait" src="' + face(COACH) + '" alt=""><span class="btn-lbl">' + t('play.btn.coach') + '</span></button>' : '') +
       '<span class="sep"></span>' +
-      '<button class="btn" id="g-flip">' + icon('flip') + '<span class="lbl">' + t('play.btn.flip') + '</span></button>' +
-      '<button class="btn" id="g-view">' + icon('cam') + '<span class="lbl" id="g-view-lbl">' + t('play.btn.topView') + '</span></button>' +
+      '<button class="btn" id="g-flip">' + icon('flip') + '<span class="btn-lbl">' + t('play.btn.flip') + '</span></button>' +
+      '<button class="btn" id="g-view">' + icon('cam') + '<span class="btn-lbl" id="g-view-lbl">' + t('play.btn.topView') + '</span></button>' +
       '<span class="sep"></span>' +
-      (online ? '<button class="btn" id="g-emote" aria-haspopup="true">' + icon('smile') + '<span class="lbl">' + t('play.btn.react') + '</span></button>' : '') +
-      (local || dojo ? '' : '<button class="btn" id="g-draw">' + icon('draw') + '<span class="lbl">' + t('play.btn.draw') + '</span></button>') +
-      '<button class="btn" id="g-resign">' + icon('flag') + '<span class="lbl">' + t('play.btn.resign') + '</span></button>' +
+      (online ? '<button class="btn" id="g-emote" aria-haspopup="true">' + icon('smile') + '<span class="btn-lbl">' + t('play.btn.react') + '</span></button>' : '') +
+      (local || dojo ? '' : '<button class="btn" id="g-draw">' + icon('draw') + '<span class="btn-lbl">' + t('play.btn.draw') + '</span></button>') +
+      '<button class="btn" id="g-resign">' + icon('flag') + '<span class="btn-lbl">' + t('play.btn.resign') + '</span></button>' +
       '<button class="btn primary" id="g-claim" hidden>' + t('play.btn.claim') + '</button>' +
-      '<button class="btn primary" id="g-review" hidden>' + icon('star') + '<span class="lbl">' + t('play.btn.review') + '</span></button>' +
-      '<button class="btn" id="g-new" hidden>' + icon('play') + '<span class="lbl">' + t('play.btn.new') + '</span></button>' +
-      '<button class="btn" id="g-explore" hidden>' + icon('compass') + '<span class="lbl">' + t('play.btn.explore') + '</span></button>' +
+      '<button class="btn primary" id="g-review" hidden>' + icon('star') + '<span class="btn-lbl">' + t('play.btn.review') + '</span></button>' +
+      '<button class="btn" id="g-new" hidden>' + icon('play') + '<span class="btn-lbl">' + t('play.btn.new') + '</span></button>' +
+      '<button class="btn" id="g-explore" hidden>' + icon('compass') + '<span class="btn-lbl">' + t('play.btn.explore') + '</span></button>' +
       '</div>');
     const gv = variantOfGame(G.g);
     $('g-home').onclick = () => { AU.play('tap'); goBack(() => { if (era) go('era', era.id); else if (dojo) go('dojo'); else if (gv) go('variant', gv.id); else go('home'); }); };
@@ -5845,15 +5900,15 @@
     const btn = $('g-resign');
     if (Date.now() - resignArmed > 3000) {
       // Where the bar shows icons only (phones, narrow windows), a red ring alone does not say "tap again": ask in words.
-      const lbl = btn.querySelector('.lbl');
+      const lbl = btn.querySelector('.btn-lbl');
       if (!lbl || lbl.getBoundingClientRect().width < 4) {
         const m = modal('<h2>' + t('play.resign.title') + '</h2><p class="sub">' + t('play.resign.sub') + '</p><div class="row"><button class="btn" data-close>' + t('play.resign.keep') + '</button><button class="btn warn" id="gr-yes">' + icon('flag') + ' ' + t('play.btn.resign') + '</button></div>', { cls: 'narrow' });
         m.querySelector('#gr-yes').onclick = () => { m.close(); resignArmed = Date.now(); resign(); };
         return;
       }
       resignArmed = Date.now();
-      btn.classList.add('warn'); btn.querySelector('.lbl').textContent = t('play.sure');
-      setTimeout(() => { if (Date.now() - resignArmed >= 3000 && btn.isConnected) { btn.classList.remove('warn'); btn.querySelector('.lbl').textContent = t('play.btn.resign'); } }, 3100);
+      btn.classList.add('warn'); btn.querySelector('.btn-lbl').textContent = t('play.sure');
+      setTimeout(() => { if (Date.now() - resignArmed >= 3000 && btn.isConnected) { btn.classList.remove('warn'); btn.querySelector('.btn-lbl').textContent = t('play.btn.resign'); } }, 3100);
       return;
     }
     resignArmed = 0;
@@ -6465,11 +6520,11 @@
     function renderBar() {
       const bar = $('rv-bar');
       if (R.ex) {
-        bar.innerHTML = '<button class="btn" id="ex-undo" aria-label="' + t('learn.rv.exUndo') + '">' + icon('undo') + '<span class="lbl">' + t('learn.rv.exUndo') + '</span></button>' +
-          '<button class="btn" id="ex-reset">' + icon('refresh') + '<span class="lbl">' + t('learn.rv.exReset') + '</span></button>' +
-          '<label class="btn toggle-btn"><input type="checkbox" id="ex-reply"' + (R.ex.reply ? ' checked' : '') + '><span class="lbl">' + t('learn.rv.exReply') + '</span>' + icon('users') + '</label>' +
-          '<button class="btn" id="ex-best">' + icon('hint') + '<span class="lbl">' + t('learn.rv.exBest') + '</span></button><span class="sep"></span>' +
-          '<button class="btn primary" id="ex-leave">' + icon('back') + '<span class="lbl">' + t(arg.practice && arg.live ? 'learn.rv.backGame' : 'learn.rv.exLeave') + '</span></button>';
+        bar.innerHTML = '<button class="btn" id="ex-undo" aria-label="' + t('learn.rv.exUndo') + '">' + icon('undo') + '<span class="btn-lbl">' + t('learn.rv.exUndo') + '</span></button>' +
+          '<button class="btn" id="ex-reset">' + icon('refresh') + '<span class="btn-lbl">' + t('learn.rv.exReset') + '</span></button>' +
+          '<label class="btn toggle-btn"><input type="checkbox" id="ex-reply"' + (R.ex.reply ? ' checked' : '') + '><span class="btn-lbl">' + t('learn.rv.exReply') + '</span>' + icon('users') + '</label>' +
+          '<button class="btn" id="ex-best">' + icon('hint') + '<span class="btn-lbl">' + t('learn.rv.exBest') + '</span></button><span class="sep"></span>' +
+          '<button class="btn primary" id="ex-leave">' + icon('back') + '<span class="btn-lbl">' + t(arg.practice && arg.live ? 'learn.rv.backGame' : 'learn.rv.exLeave') + '</span></button>';
         $('ex-undo').disabled = !R.ex.line.length;
         $('ex-undo').onclick = () => { R.ex.line.pop(); R.ex.grades = R.ex.grades.slice(0, R.ex.line.length); R.ex.sel = -1; AU.play('tap'); showExplore(); };
         $('ex-reset').onclick = () => { R.ex.line = []; R.ex.grades = []; R.ex.sel = -1; AU.play('tap'); showExplore(); };
@@ -6480,9 +6535,9 @@
       }
       bar.innerHTML = '<button class="btn" id="rv-first" aria-label="' + t('learn.rv.first') + '">' + icon('first') + '</button><button class="btn" id="rv-prev" aria-label="' + t('learn.rv.prev') + '">' + icon('prev') + '</button>' +
         '<button class="btn" id="rv-next" aria-label="' + t('learn.rv.next') + '">' + icon('next') + '</button><button class="btn" id="rv-last" aria-label="' + t('learn.rv.last') + '">' + icon('last') + '</button><span class="sep"></span>' +
-        '<button class="btn" id="rv-turn">' + icon('star') + '<span class="lbl">' + t('learn.rv.turning') + '</span></button>' +
-        '<button class="btn" id="rv-try">' + icon('grid') + '<span class="lbl">' + t('learn.rv.tryHere') + '</span></button>' +
-        (arg.live ? '' : '<button class="btn primary" id="rv-practice">' + icon('play') + '<span class="lbl">' + t('learn.rv.fromHere') + '</span></button>');
+        '<button class="btn" id="rv-turn">' + icon('star') + '<span class="btn-lbl">' + t('learn.rv.turning') + '</span></button>' +
+        '<button class="btn" id="rv-try">' + icon('grid') + '<span class="btn-lbl">' + t('learn.rv.tryHere') + '</span></button>' +
+        (arg.live ? '' : '<button class="btn primary" id="rv-practice">' + icon('play') + '<span class="btn-lbl">' + t('learn.rv.fromHere') + '</span></button>');
       $('rv-first').onclick = () => { R.ply = -1; show(); };
       $('rv-prev').onclick = () => step(-1);
       $('rv-next').onclick = () => step(1);
