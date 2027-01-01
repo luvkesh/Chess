@@ -1066,6 +1066,8 @@ function ChacklateScene(canvas, options) {
   const strikeKind = () => (fx.capture && fx.capture.kind === 'none' ? null : (fx.capture && fx.capture.strike) || element().strike);
   const stormKind = () => (fx.victory && fx.victory.kind === 'none' ? null : (fx.victory && fx.victory.storm) || element().storm);
   const strikeForm = () => (fx.capture && fx.capture.strike && fx.capture.form) || '';
+  const stormForm = () => (fx.victory && fx.victory.storm && fx.victory.form) || '';
+  const stormColors = (own) => (own ? fx.victory.colors : stormKind() === 'petals' ? element().petals : null);
   const strikeColors = (kind) => (fx.capture && fx.capture.strike && fx.capture.colors) || (kind === 'petals' ? element().petals : null);
   // a short jolt of the camera at a hit (on top of any element shake)
   let jolt = 0, joltAt = 0;
@@ -1490,9 +1492,10 @@ function ChacklateScene(canvas, options) {
   // ------------------------------------------------------------------ the beaten king
   // The end of a won game is a show, and the beaten king never just lies down and sleeps. How
   // it ends depends on how it was lost:
-  // - checkmate (and the variants' wins): he trembles, is lifted spinning as the camera swings
-  //   round him, hangs in a spotlight while the winning effect takes hold of him (ice,
-  //   chocolate, stone, white heat, ink, petals...), then drops;
+  // - checkmate (and the variants' wins): the winning effect strikes him (it sets him alight, turns
+  //   him to stone, freezes him); he rocks back on the edge of his base, hangs there, and goes over
+  //   with all his weight. The moment his crown meets the board runs in slow motion while the camera
+  //   circles him. Then it draws back, low over the board, and the win takes the whole room;
   // - resignation: he turns to face the winner and tips himself over, teetering on the edge of
   //   his base before he goes;
   // - time running out: he spins like a top running down, dizzier and dizzier, and topples.
@@ -1504,7 +1507,11 @@ function ChacklateScene(canvas, options) {
   // he gets back up, hops home to his square and bows to the winner: a good game, kid-gentle.
   // A tap skips to the end.
   const FALL = typeof ChacklateFall !== 'undefined' ? ChacklateFall() : null;
-  const MATE_DROP = 2150;
+  // when the effect strikes him, and the slow motion round the crash (how long, how slow, how much of the fall before it)
+  const BLOW = 520, SLOW = { ms: 460, rate: 0.35, lead: 70 };
+  // the fall's own time at v ms of the scene's, and back
+  const slowed = (a, v) => (v < a.s0 ? v : v < a.s0 + SLOW.ms ? a.s0 + (v - a.s0) * SLOW.rate : v - SLOW.ms * (1 - SLOW.rate));
+  const clockOf = (a, v) => (v < a.s0 ? v : v < a.s0 + SLOW.ms * SLOW.rate ? a.s0 + (v - a.s0) / SLOW.rate : v + SLOW.ms * (1 - SLOW.rate));
   let mate = null, stormWait = 0;
   const vcol = () => (fx.victory && fx.victory.kind !== 'none' && fx.victory.colors && fx.victory.colors.length ? fx.victory.colors : ['#ffe6a8', '#f6c25a', '#ffffff']);
   // the piece's body for the physics, from its meshes (once per set and piece)
@@ -1551,75 +1558,79 @@ function ChacklateScene(canvas, options) {
     const fam = style === 'mate' && EL && elementsOn && animations ? stormKind() : null;
     const face = w ? Math.atan2(w.x - k.x, w.z - k.z) : k.yaw;
     const sh = FALL && k.obj ? bodyOf(k) : null;
-    const t0 = style === 'mate' ? MATE_DROP : style === 'resign' ? 650 : 1500;
+    const t0 = style === 'mate' ? BLOW : style === 'resign' ? 650 : 1500;
+    // away from the winner
+    const far = w ? Math.hypot(k.x - w.x, k.z - w.z) || 1 : 1, dx = w ? (k.x - w.x) / far : 0, dz = w ? (k.z - w.z) / far : 0;
     let plan = null;
     if (sh) {
       const r = () => Math.random();
-      if (style === 'mate') {
-        // dropped from the spotlight, turning over as he falls
-        const q = FALL.qyaw(k.yaw);
-        plan = planFall(k, sh, (ux, uz) => {
-          const ax = [uz, 0, -ux], ws = 2 + r() * 0.9;
-          return { p: [k.x, 1.5, k.z], q: FALL.qmul(FALL.qaxis(ax, 0.1), q), v: [ux * 0.6, -0.5, uz * 0.6], w: [ax[0] * ws, (r() - 0.5) * 2.4, ax[2] * ws] };
-        });
-      } else {
+      // the blow is only just enough: he hangs on the edge of his base before he goes, never toward the winner
+      if (style === 'mate') plan = planFall(k, sh, (ux, uz) => FALL.tip(sh, [k.x, 0, k.z], FALL.qyaw(k.yaw), [ux, uz], 1.045 + r() * 0.035), { away: (ux, uz) => Math.max(0, -(ux * dx + uz * dz)) * 1.2 });
+      else {
         // a push over the edge of his base: barely enough when he resigns (he teeters), a dizzy
         // stagger when his time ran out; never toward the winner he has just turned to
         const q = FALL.qyaw(style === 'resign' ? face : k.yaw + TAU * 2.5);
-        const fx = Math.sin(face), fz = Math.cos(face);
         plan = planFall(k, sh, (ux, uz) => FALL.tip(sh, [k.x, 0, k.z], q, [ux, uz], style === 'resign' ? 1.03 + r() * 0.05 : 1.25 + r() * 0.2),
-          { away: (ux, uz) => Math.max(0, ux * fx + uz * fz) * 0.8 });
+          { away: (ux, uz) => Math.max(0, -(ux * dx + uz * dz)) * 0.8 });
       }
     }
-    const tr = plan && plan.tr;
-    const hit = tr ? t0 + tr.firstHit * 1000 : t0 + 400;
-    const rest = tr ? t0 + tr.dur * 1000 : hit + 300;
+    const tr = plan && plan.tr, crash = t0 + (tr ? tr.firstHit * 1000 : 400);
+    const a = { s0: style === 'mate' && tr ? crash - SLOW.lead : Infinity };
+    const hit = clockOf(a, crash), rest = tr ? clockOf(a, t0 + tr.dur * 1000) : hit + 300;
     const end = tr ? FALL.last(tr) : null;
     const upAt = rest + 800, bowAt = upAt + 650, dur = bowAt + 1250;
     k.pose = null;
-    k.anim = { type: 'mate', style, start: now, dur, t0, tr, sh, hit, rest, upAt, bowAt, end, face, home: [k.x, k.z], yaw0: k.yaw, fired: new Set(), fam, last: now, sound: o && o.sound };
+    k.anim = Object.assign(a, { type: 'mate', style, start: now, dur, t0, tr, sh, hit, rest, upAt, bowAt, end, face, turn: style === 'mate' ? bestSide(k, sh, end) : 0, dx, dz, home: [k.x, k.z], yaw0: k.yaw, fired: new Set(), fam, last: now, sound: o && o.sound });
     mate = { k, w, onHit, saved: { yaw: cam.tYaw, pitch: cam.tPitch, zoom: cam.tZoom, lookY: cam.tLookY, lookZ: cam.tLookZ } };
-    leanIn(k.x, k.z, 0.7);
-    spawn('ring', k.x, 0.06, k.z, vcol(), pn(36), { speed: -0.3 });
+    if (style !== 'mate' || reducedMotion()) leanIn(k.x, k.z, 0.7);
+    if (!fam) spawn('ring', k.x, 0.06, k.z, vcol(), pn(36), { speed: -0.3 });
     clearTimeout(skipTimer); skipTimer = setTimeout(() => showSkip(true), 600);
     return hit;
+  }
+  // The camera at a checkmate: close to him and low, circling slowly until he has settled. How far round, and which way, is
+  // chosen so that as little as possible stands in front of him where he lies; else toward the middle of the board.
+  const MATE_PITCH = 0.54;
+  function bestSide(k, sh, end) {
+    const toMid = k.x * Math.cos(cam.tYaw) - k.z * Math.sin(cam.tYaw) >= 0 ? -1 : 1, rise = Math.tan(MATE_PITCH);
+    const top = end && sh ? FALL.rot(FALL.mat(end.q), [0, sh.h, 0]) : [0, 1, 0], foot = end ? end.p : [k.x, 0, k.z];
+    const others = sprites.filter((s) => s !== k && !s.dead).map((s) => [s.x, s.z, 0.72 + 0.16 * kindOf(s.piece)]);
+    let best = toMid * 0.62, least = Infinity;
+    for (const t of [0.62, 0.45, 0.85, 0.25, 1.1]) for (const sd of [toMid, -toMid]) {
+      const yaw = cam.tYaw + sd * t, ux = Math.sin(yaw), uz = Math.cos(yaw);
+      let bad = Math.abs(t - 0.62) * 0.9 + (sd === toMid ? 0 : 0.35);
+      for (let i = 0; i < 5; i++) {
+        const u = i / 4, x = foot[0] + top[0] * u, z = foot[2] + top[2] * u, y = Math.max(0.12, foot[1] + top[1] * u);
+        for (const [sx, sz, h] of others) { const ax = sx - x, az = sz - z, far = ax * ux + az * uz; if (far > 0.1 && Math.abs(ax * uz - az * ux) < 0.36 && y + far * rise < h) { bad += 0.5; break; } }
+      }
+      if (bad < least) { least = bad; best = sd * t; }
+    }
+    return best;
+  }
+  function mateView(a, ms) {
+    const sv = mate.saved, near = easeInOut(seg(ms, 0, a.t0 + 220)), yaw = sv.yaw + a.turn * (0.3 * near + 0.7 * easeInOut(seg(ms, a.t0 * 0.5, a.hit + 700)));
+    // it aims a little past him, and follows him down to where he comes to rest
+    const f = a.end ? easeInOut(seg(ms, a.t0 + 300, a.hit)) * 0.9 : 0, x = lerp(a.home[0], a.end ? a.end.p[0] : 0, f), z = lerp(a.home[1], a.end ? a.end.p[2] : 0, f);
+    cam.tYaw = yaw; cam.tPanX = (x - Math.sin(yaw) * 0.75) * 0.9 * near; cam.tPanZ = (z - Math.cos(yaw) * 0.75) * 0.9 * near;
+    cam.tZoom = lerp(sv.zoom, sv.zoom * (portraitNow() ? 0.35 : 0.47), near); cam.tPitch = lerp(sv.pitch, Math.min(sv.pitch, MATE_PITCH), near); cam.tLookY = lerp(sv.lookY, 0.5, near); cam.tLookZ = lerp(sv.lookZ, 0, near);
   }
   // the king's end-of-game pose, at once (a skip, or animations off): home, facing the winner
   function mateHome(k, a) {
     k.anim = null; k.pose = null;
+    if (a.skin) { a.skin.off(); a.skin = null; }
     Object.assign(k, { x: a.home[0], z: a.home[1], y: 0, tilt: 0, bow: 0, squash: 0, scale: 1, yaw: a.face });
     placeSprite(k);
   }
   function mateStep(s, a, ms) {
     const fire = (key, when, fn) => { if (ms >= when && !a.fired.has(key)) { a.fired.add(key); fn(); } };
-    const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - a.last) / 1000)), fam = a.fam;
-    a.last = now;
     const lead = mate && mate.k === s && mate.saved && !attract;
     const say = (kind, v, d) => { if (a.sound) try { a.sound(kind, v, d); } catch (e) { /* sound is optional */ } };
     s.bow = 0; s.squash = 0; s.scale = 1;
     if (ms < a.t0) {
       s.pose = null;
       if (a.style === 'mate') {
-        if (ms < 700) {
-          const r = seg(ms, 0, 700);
-          s.tilt = 0.16 * Math.sin(ms / 15) * r; s.y = 0.08 * Math.abs(Math.sin(ms / 38)) * r; s.yaw = a.yaw0;
-          if (Math.random() < 0.6) spawn('aura', s.x + (Math.random() - 0.5) * 0.6, 0.1, s.z + (Math.random() - 0.5) * 0.6, vcol(), 1);
-        } else if (ms < 1500) {
-          const k = seg(ms, 700, 1500);
-          // the camera lifts its eyes to follow him up and swings round him
-          if (lead) { cam.tLookY = lerp(cam.tLookY, 1.15, 0.08); cam.tYaw = mate.saved.yaw + 0.55 * easeInOut(k); }
-          s.y = 1.5 * easeOut(k); s.tilt = 0.14 * Math.sin(k * TAU * 2) * (1 - k); s.yaw = a.yaw0 + TAU * 3 * easeInOut(k);
-          const ang = ms / 60;
-          spawn('aura', s.x + Math.cos(ang) * 0.55, s.y + 0.2, s.z + Math.sin(ang) * 0.55, vcol(), pn(2));
-          spawn('aura', s.x - Math.cos(ang) * 0.55, s.y + 0.6, s.z - Math.sin(ang) * 0.55, vcol(), 1);
-        } else {
-          // the hang: barely turning, in a spotlight, as the effect takes hold of him
-          const k = seg(ms, 1500, a.t0);
-          if (lead) cam.tYaw = mate.saved.yaw + 0.55 + 0.1 * easeInOut(k);
-          s.y = 1.5 + 0.08 * Math.sin(k * Math.PI); s.tilt = 0.05 * Math.sin(ms / 40) * k; s.yaw = a.yaw0 + 0.5 * Math.sin(k * Math.PI);
-          if (fam === 'burst') s.scale = 1 + 0.35 * Math.sin(k * Math.PI);
-          if (fam === 'vortex') s.yaw = a.yaw0 + TAU * 2 * k * k;
-        }
+        // he sees it coming: a shudder, and he shrinks back from the winner
+        const r = bell(ms, 60, a.t0), lean = 0.07 * r, c = Math.cos(a.yaw0), n = Math.sin(a.yaw0);
+        s.yaw = a.yaw0; s.y = 0; s.bow = lean * (a.dx * n + a.dz * c) + 0.02 * r * Math.sin(ms / 19); s.tilt = -lean * (a.dx * c - a.dz * n) + 0.03 * r * Math.sin(ms / 15);
       } else if (a.style === 'resign') {
         // he turns to face the winner, and sways as he makes up his mind
         const k = seg(ms, 0, a.t0);
@@ -1638,7 +1649,7 @@ function ChacklateScene(canvas, options) {
       // the fall, replayed from the physics
       s.tilt = 0; s.y = 0;
       if (a.tr) {
-        const p = FALL.pose(a.tr, (ms - a.t0) / 1000);
+        const p = FALL.pose(a.tr, (slowed(a, ms) - a.t0) / 1000);
         p.low = a.sh.low; s.pose = p; s.x = p.p[0]; s.z = p.p[2];
       }
     } else if (ms < a.bowAt) {
@@ -1657,47 +1668,53 @@ function ChacklateScene(canvas, options) {
       const k = seg(ms, a.bowAt, a.dur);
       s.bow = 0.42 * (k < 0.35 ? easeInOut(k / 0.35) : k < 0.62 ? 1 : 1 - easeInOut((k - 0.62) / 0.38));
     }
-    // the winning effect takes hold of him: a coat of it while he rises and hangs, and its
-    // particles round him; ice and stone break off as he lands, the rest fade
-    if (fam) {
-      const k = seg(ms, 700, a.t0);
-      const at = s.pose ? s.pose.p : [s.x, s.y, s.z];
-    }
     if (a.style === 'mate') {
-      fire('flare', 1500, () => {
-        spawn('firework', s.x, 2.4, s.z, vcol(), pn(70));
-        spawn('ring', s.x, 2, s.z, vcol(), pn(30), { speed: 0.7 });
-        bump(0.03);
+      if (lead && !reducedMotion()) mateView(a, ms);
+      // the winning effect strikes him, and has hold of him until his crown meets the board
+      fire('blow', a.t0, () => {
+        bump(0.05);
+        if (!a.fam) { spawn('sparks', s.x, 0.9, s.z, vcol(), pn(40)); return; }
+        const own = fx.victory && fx.victory.storm, d = EL.smite(a.fam, { obj: s.obj, x: s.x, z: s.z, H: a.sh ? a.sh.h : 1.7, dx: a.dx, dz: a.dz, colors: stormColors(own), form: stormForm(), el: element() });
+        if (d) { a.skin = d.skin; a.most = d.most; }
       });
-      fire('pulse', 1850, () => spawn('ring', s.x, s.y, s.z, vcol(), pn(24), { speed: 0.5 }));
+      if (a.skin) { const off = seg(ms, a.hit + 120, a.hit + 1300); if (off >= 1) { a.skin.off(); a.skin = null; } else a.skin.set(a.most * easeOut(seg(ms, a.t0, a.t0 + 520)) * (1 - off), 0); }
+      fire('slow', a.s0, () => { if (EL) EL.slow(SLOW.rate, SLOW.ms); });
     }
     // each knock on the board, heard (by its weight and the part that hits) and seen
     if (a.tr) {
-      a.tr.events.forEach((e, i) => fire('ev' + i, a.t0 + e.t * 1000, () => {
+      a.tr.events.forEach((e, i) => fire('ev' + i, clockOf(a, a.t0 + e.t * 1000), () => {
         say(e.kind, e.v);
         if (e.v > 0.35 && ms < a.hit + 1500) { const p = s.pose ? s.pose.p : [s.x, 0, s.z]; spawn('dust', p[0], 0.05, p[2], ['#fff2dc', '#c8a27a'], pn(4 + 10 * e.v)); }
       }));
-      a.tr.rolls.forEach((r, i) => fire('roll' + i, a.t0 + r.t * 1000, () => say('roll', r.v, r.dur)));
+      a.tr.rolls.forEach((r, i) => fire('roll' + i, clockOf(a, a.t0 + r.t * 1000), () => say('roll', r.v, r.dur)));
     }
     fire('hit', a.hit, () => {
       const x = s.x, z = s.z;
-      if (a.style === 'mate') {
-        spawn('ring', x, 0.06, z, vcol(), pn(70), { speed: 1.8 });
-        spawn('ring', x, 0.08, z, vcol(), pn(40), { speed: 1.1 });
-        spawn('dust', x, 0.1, z, ['#fff2dc', '#c8a27a'], pn(50));
-        spawn('sparks', x, 0.4, z, vcol(), pn(50));
-        bump(0.14);
-      } else {
+      if (a.style === 'mate') { bump(0.14); crash(s, a); }
+      else {
         spawn('ring', x, 0.06, z, vcol(), pn(40), { speed: 1.1 });
         spawn('dust', x, 0.08, z, ['#fff2dc', '#c8a27a'], pn(26));
         bump(0.07);
+        // the camera follows him down to where he will come to rest
+        if (lead && a.end) { cam.tPanX = lerp(cam.tPanX, a.end.p[0] - Math.sin(cam.tYaw) * 0.8, 0.7); cam.tPanZ = lerp(cam.tPanZ, a.end.p[2] - Math.cos(cam.tYaw) * 0.8, 0.7); }
       }
-      // the camera follows him down to where he will come to rest
-      if (lead && a.end) { cam.tPanX = lerp(cam.tPanX, a.end.p[0] - Math.sin(cam.tYaw) * 0.8, 0.7); cam.tPanZ = lerp(cam.tPanZ, a.end.p[2] - Math.cos(cam.tYaw) * 0.8, 0.7); }
       if (mate && mate.k === s && mate.onHit) mate.onHit();
     });
     fire('back', a.dur - 300, mateBack);
     fire('up', a.bowAt - 120, () => say('land', 0.45));
+  }
+  // He comes down along his whole length: dust is thrown up on both sides of him, and the board's own sparkle with it.
+  function crash(s, a) {
+    const p = s.pose, top = p ? FALL.rot(FALL.mat(p.q), [0, a.sh.h, 0]) : [0, 0, 0];
+    if (a.fam && p) {
+      const X = EL.kit, L = Math.hypot(top[0], top[2]) || 1, nx = -top[2] / L, nz = top[0] / L, tint = element().dust || '#d6c6ae';
+      for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) { const u = (i + 0.5) / 5, v = 1.1 + 0.9 * u; X.play('mist', { x: p.p[0] + top[0] * u + nx * sd * 0.12, y: 0.02, z: p.p[2] + top[2] * u + nz * sd * 0.12, vx: nx * sd * v, vz: nz * sd * v, drag: 2.6, up: 1, s: 0.14, s1: 0.34 + 0.12 * u, life: 1500, f0: 2, fps: 8, a: 0.5, tint, fadeIn: 0.05, fadeOut: 0.7, pull: 0.2 }); }
+      X.sparks(46, { x: p.p[0] + top[0] * 0.9, y: 0.06, z: p.p[2] + top[2] * 0.9, r: 0.12, speed: 3.4, low: 0.1, high: 1, life: 0.9, size: 0.02, colors: ['#ffe9b8', '#ffc870', '#ffffff'], gain: 2.2, streak: 0.02 });
+      return;
+    }
+    spawn('ring', s.x, 0.06, s.z, vcol(), pn(70), { speed: 1.8 });
+    spawn('dust', s.x, 0.1, s.z, ['#fff2dc', '#c8a27a'], pn(50));
+    spawn('sparks', s.x, 0.4, s.z, vcol(), pn(50));
   }
   // home and turned to the winner, keeping whatever bow or squash this frame gives him
   function mateHomeSoft(s, a) { s.x = a.home[0]; s.z = a.home[1]; s.y = 0; s.tilt = 0; s.yaw = a.face; }
@@ -1709,7 +1726,44 @@ function ChacklateScene(canvas, options) {
     if (!attract) { cam.tYaw = sv.yaw; cam.tPitch = sv.pitch; cam.tZoom = sv.zoom; cam.tLookY = sv.lookY; cam.tLookZ = sv.lookZ; }
   }
   // the camera is taken over by something else (a new view, a new game): forget the lean
-  function dropMate() { if (mate) { if (mate.saved) { cam.tPanX = 0; cam.tPanZ = 0; } mate.saved = null; } }
+  function dropMate() { if (win || (mate && mate.saved)) { cam.tPanX = 0; cam.tPanZ = 0; } if (mate) mate.saved = null; win = null; }
+
+  // The view of a win: when the king has settled the camera draws back, low over the board, so the whole room is behind it,
+  // drifts slowly round while the win plays, and returns to the seat as it ends.
+  const WIN = { ms: 9400, move: 1900, back: 1600, pitch: 0.24, lookY: 1.3, zoom: 1.02 };
+  let win = null;
+  function startWin(wait, side) {
+    if (attract || reducedMotion()) return;
+    const sv = mate && mate.saved ? mate.saved : { yaw: cam.tYaw, pitch: cam.tPitch, zoom: cam.tZoom, lookY: cam.tLookY, lookZ: cam.tLookZ };
+    win = { start: performance.now() + wait, side, saved: sv, from: null };
+  }
+  function winView(now) {
+    const t = now - win.start, v = win, sv = v.saved;
+    if (t < 0) return;
+    if (!v.from) { v.from = { yaw: cam.tYaw, pitch: cam.tPitch, zoom: cam.tZoom, lookY: cam.tLookY, lookZ: cam.tLookZ, panX: cam.tPanX, panZ: cam.tPanZ }; if (mate) mate.saved = null; }
+    if (t >= WIN.ms) { winBack(); return; }
+    const u = easeInOut(seg(t, 0, WIN.move)), out = easeInOut(seg(t, WIN.ms - WIN.back, WIN.ms)), f = v.from;
+    const aim = { yaw: sv.yaw + v.side * (0.3 - 0.52 * easeInOut(seg(t, 0, WIN.ms - 600))), pitch: Math.min(sv.pitch, WIN.pitch), zoom: WIN.zoom, lookY: portraitNow() ? 3.1 : WIN.lookY, lookZ: 0 };
+    for (const k of ['yaw', 'pitch', 'zoom', 'lookY', 'lookZ']) cam['t' + k[0].toUpperCase() + k.slice(1)] = lerp(lerp(f[k], aim[k], u), sv[k], out);
+    cam.tPanX = f.panX * (1 - u); cam.tPanZ = f.panZ * (1 - u);
+  }
+  // back to the seat, now (the camera glides there by itself)
+  function winBack() {
+    if (!win) return;
+    const sv = win.saved; win = null;
+    if (mate) mate.saved = null;
+    cam.tPanX = 0; cam.tPanZ = 0;
+    if (!attract) { cam.tYaw = sv.yaw; cam.tPitch = sv.pitch; cam.tZoom = sv.zoom; cam.tLookY = sv.lookY; cam.tLookZ = sv.lookZ; }
+  }
+  // The room answers a win: its fires flare up and its stars shine brighter until the win has played.
+  let cheerAt = 0, cheered = null;
+  function cheerOn(now) { if (room && room.cheer && animations && !reducedMotion()) cheerAt = now; }
+  function cheerStep(now) {
+    const t = now - cheerAt, k = easeInOut(seg(t, 0, 700)) * (1 - easeInOut(seg(t, 8400, 10000)));
+    if (room && room.cheer) { room.cheer(k); cheered = room; }
+    if (t > 10000) cheerAt = 0;
+  }
+  function cheerOff() { if (cheerAt) cheerAt = Math.min(cheerAt, performance.now() - 8400); }
   // the wave through the beaten army, and the winners' jumps for joy
   function mateWave(k, w) {
     const now = performance.now();
@@ -1739,7 +1793,7 @@ function ChacklateScene(canvas, options) {
     }
   }
   // true while the end of a game is still being celebrated (the result card waits for it)
-  const celebrating = () => !!(mate && mate.k.anim && mate.k.anim.type === 'mate') || !!stormWait || !!(EL && EL.storming());
+  const celebrating = () => !!(mate && mate.k.anim && mate.k.anim.type === 'mate') || !!stormWait || !!win || !!(EL && EL.storming());
   // a tap: the king lands at once, the waves stop, and any storm calms
   function calmAll() {
     if (mate) {
@@ -1749,7 +1803,8 @@ function ChacklateScene(canvas, options) {
       mateBack();
       mate = null;
     }
-    clearTimeout(stormWait); stormWait = 0;
+    winBack(); cheerOff();
+    stormWait = 0;
     dropLater();
     if (EL) EL.calm();
     requestRender();
@@ -2153,6 +2208,8 @@ function ChacklateScene(canvas, options) {
       if (Math.abs(d) > 0.5) { cam.ins[k] += d * Math.min(1, dt * 7); busy = true; } else cam.ins[k] = cam.tIns[k];
     }
     if (cine) { stepCine(now); busy = true; }
+    if (win) { winView(now); busy = true; }
+    if (cheerAt) { cheerStep(now); busy = true; }
     for (const s of sprites.concat(graveyard)) {
       const target = s.selected ? 0.16 : s.hover ? 0.06 : 0;
       if (Math.abs(s.lift - target) > 0.002) { s.lift += (target - s.lift) * Math.min(1, dt * 14); busy = true; } else s.lift = target;
@@ -2254,7 +2311,10 @@ function ChacklateScene(canvas, options) {
     if (!l) return null;
     const was = { ch: chandLight.intensity, chC: chandLight.color.clone(), chP: chandLight.position.clone(), chD: chandLight.distance };
     chandLight.position.set(l.x, Math.max(l.y, 0.3), l.z); chandLight.color.copy(l.color); chandLight.intensity = l.power * 0.34; chandLight.distance = 16;
-    return () => { chandLight.intensity = was.ch; chandLight.color.copy(was.chC); chandLight.position.copy(was.chP); chandLight.distance = was.chD; };
+    // a finished room's walls carry their own light: the flash is added to it there
+    const lit = room && room.flash ? room : null;
+    if (lit) lit.flash(l);
+    return () => { if (lit) lit.flash(null); chandLight.intensity = was.ch; chandLight.color.copy(was.chC); chandLight.position.copy(was.chP); chandLight.distance = was.chD; };
   }
   // the idle frame gap: 30 fps on full detail, 20 fps on phones and slower machines, 15 at the
   // bottom levels (candle flicker and the slow orbit don't need more)
@@ -3364,7 +3424,10 @@ function ChacklateScene(canvas, options) {
     setBoard(pieces, captured) {
       endCine(false, true);
       dropLater();
-      if (mate) { dropMate(); mate = null; if (stormWait === -1) stormWait = 0; }
+      winBack();
+      if (mate) { mateBack(); mate = null; if (stormWait === -1) stormWait = 0; }
+      // an effect that still has hold of a piece lets go of it
+      for (const s of sprites) if (s.anim) { if (s.anim.take) s.anim.take.drop(); if (s.anim.skin) s.anim.skin.off(); }
       sprites.forEach(dropSprite);
       sprites = pieces.map(([sq, piece]) => makeSprite(piece, sq));
       warm();
@@ -3411,7 +3474,7 @@ function ChacklateScene(canvas, options) {
     playElement(type, kind, sq) {
       if (!EL) return;
       const x = sq >= 0 ? sqX(sq) : 0, z = sq >= 0 ? sqZ(sq) : 0, el = element();
-      if (type === 'storm') EL.storm(kind, x, z, { colors: el.petals, el });
+      if (type === 'storm') EL.storm(kind, x, z, { colors: kind === 'petals' ? el.petals : null, el });
     },
     setQuality(q) {
       q = q === 'low' ? 'low' : 'high';
@@ -3439,7 +3502,7 @@ function ChacklateScene(canvas, options) {
     // Home-screen showcase: a low, slowly circling view across the board, or one the page frames
     // itself ({ horizon, aim, lens }, see frameShow).
     setAttract(on, instant, frame) {
-      stopFly(true); if (on) { dropMate(); dropLater(); if (EL) EL.calm(); }
+      stopFly(true); if (on) { winBack(); mateBack(); dropLater(); cheerOff(); if (EL) EL.calm(); }
       if (cam.intro) endIntro(true);
       attract = on; show = on && frame || null; showT = 0;
       if (on) { takePose(); cam.tZoom = 1; }
@@ -3490,9 +3553,9 @@ function ChacklateScene(canvas, options) {
     // done() runs once the camera is in the seat (at once when there is no tour), so the
     // game waits for the opening shot. Returns how long the tour lasts in ms (0 for none).
     intro(done) {
-      stopFly(true); dropMate(); mate = null;
-      clearTimeout(stormWait); stormWait = 0;
-      dropLater();
+      stopFly(true); winBack(); mateBack(); mate = null;
+      stormWait = 0;
+      dropLater(); cheerOff();
       if (EL) EL.clear();
       if (introDone) { const cb = introDone; introDone = null; cb(); }
       if (!animations || reducedMotion() || !room) { cam.intro = null; cam.free = 0; if (done) done(); return 0; }
@@ -3595,7 +3658,7 @@ function ChacklateScene(canvas, options) {
     celebrate(kind, loserSq, kingSqs, winnerSq, o) {
       const now = performance.now();
       if (kind === 'win') {
-        dropMate();
+        if (win) winBack(); else dropMate();   // a win played again starts from the seat
         const k = loserSq >= 0 ? sprites.find((s) => s.sq === loserSq && !s.dead) : null;
         const w = winnerSq >= 0 ? sprites.find((s) => s.sq === winnerSq && !s.dead) : null;
         // a real game's end: the beaten king's fall (see startMate); the storm and the
@@ -3605,21 +3668,29 @@ function ChacklateScene(canvas, options) {
         const storm = o && o.storm && EL && elementsOn && animations && stormKind();
         const go = () => {
           stormWait = 0;
-          const el = element(), own = fx.victory && fx.victory.storm;
-          EL.storm(stormKind(), w ? w.x : 0, w ? w.z : 0, { petals: own ? fx.victory.colors : el.petals,
-            onCrown: () => { if (w && !w.dead) { w.anim = { type: 'glow', start: performance.now(), dur: 1800 }; requestRender(); } } });
+          const el = element(), own = !!(fx.victory && fx.victory.storm), L = loserSq >= 0 ? [sqX(loserSq), sqZ(loserSq)] : [0, 0];
+          // who stands on the table, and how tall: sparks leap to the crowns, ice and petals leave them free
+          const men = sprites.filter((s) => s !== w && !s.dead && s.obj && Math.max(Math.abs(s.x), Math.abs(s.z)) < 4.1).map((s) => ({ x: s.x, z: s.z, h: EL.height(s.obj), own: !!w && Math.sign(s.piece) === Math.sign(w.piece) }));
+          // for a calmer player, the same warm light whatever the effect
+          // (behind the table, as the seat sees it: the camera may be circling the king just now)
+          const yaw = mate && mate.saved ? mate.saved.yaw : cam.tYaw;
+          EL.storm(reducedMotion() ? 'calm' : stormKind(), w ? w.x : 0, w ? w.z : 0, { colors: stormColors(own), form: stormForm(), el, back: Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), kx: L[0], kz: L[1], top: w && w.obj ? EL.height(w.obj) : 1.7, men });
+          // the light gathers on the winner's king at the height of it
+          later(() => { if (w && !w.dead && !w.anim) { w.anim = { type: 'glow', start: performance.now(), dur: 1800 }; requestRender(); } }, 6500);
           stormHint = true;
         };
+        const side = () => (k && k.anim && k.anim.turn ? Math.sign(k.anim.turn) : 1);
         if (storm) {
-          if (drama) stormWait = -1; else go();   // with the fall, it starts as the king lands (mateStep)
+          if (drama) stormWait = -1; else { go(); startWin(200, side()); cheerOn(now); }   // with the fall, it starts as the king lands (mateStep)
           stormHint = true;
           clearTimeout(skipTimer); skipTimer = setTimeout(() => showSkip(true), drama ? 600 : 1200);
         }
-        if (drama) hit = startMate(k, w, () => { mateWave(k, w); if (stormWait === -1) go(); }, o);
+        if (drama) hit = startMate(k, w, () => { mateWave(k, w); if (stormWait === -1) { go(); startWin(750, side()); cheerOn(performance.now()); } }, o);
         // no animations: he is simply turned to face the winner
         else if (k) { k.anim = null; k.pose = null; if (w) k.yaw = Math.atan2(w.x - k.x, w.z - k.z); placeSprite(k); }
         if (w && animations && !drama) w.anim = { type: 'hop', start: now + 300, dur: 520 };
-        if (animations && fx.victory && fx.victory.kind !== 'none') {
+        // without a win of the whole room (a lost game, the website): a burst over the winner's king
+        if (!storm && animations && fx.victory && fx.victory.kind !== 'none') {
           const v = fx.victory;
           const at = w ? [w.x, 1.4, w.z] : [0, 1.2, 0];
           const burst = (dx, dz, delay) => later(() => spawn(v.kind === 'fireworks' ? 'firework' : v.kind === 'petals' ? 'petals' : v.kind === 'sparks' ? 'sparks' : 'confetti', at[0] + dx, at[1] + (v.kind === 'fireworks' ? 2 : 0), at[2] + dz, v.colors, v.kind === 'fireworks' ? 80 : 100), delay + hit);

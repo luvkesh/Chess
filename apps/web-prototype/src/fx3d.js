@@ -143,12 +143,15 @@ function ChacklateFx(THREE, o) {
   // ------------------------------------------------------------------ sparks
   // Each is thrown once; the graphics card works out where it is: it flies, slows in the air, falls,
   // bounces twice off the board (or the table beside it) and goes out.
-  const SPARKS = 1500;
+  const SPARKS = 2600;
   const spark = (() => {
     const [g, a] = instanced(SPARKS, ['iO', 'iV', 'iK', 'iC', 'iE']);
     a.iO.array.fill(-1e6);
-    const m = shown(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uTable: { value: floorY(20, 20) } }, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `${STEP} attribute vec4 iO, iV, iK, iC, iE; uniform float uT, uTable; varying vec2 vQ; varying vec3 vC; varying float vA;
+    const m = shown(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uTable: { value: floorY(20, 20) }, uPx: { value: 0.001 }, uSea: { value: 0 } }, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `${STEP} attribute vec4 iO, iV, iK, iC, iE; uniform float uT, uTable, uPx; varying vec2 vQ; varying vec3 vC; varying float vA, vTail;
+        #ifdef SEA
+          varying vec3 vW;
+        #endif
         // iK: size, gravity, drag, streak (s); iE: bounce, flutter, twinkle, white
         vec3 at(float t) {
           float d = max(iK.z, 0.001), e = (1.0 - exp(-d * t)) / d; vec3 p = vec3(iO.x + iV.x * e, 0.0, iO.z + iV.z * e);
@@ -165,19 +168,44 @@ function ChacklateFx(THREE, o) {
         void main() {
           float t = uT - iO.w, k = t / iV.w; vQ = position.xy; vA = 0.0; vC = vec3(0.0);
           if (t < 0.0 || k >= 1.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
-          float s = iK.x * (1.0 - 0.55 * k); vec4 a = viewMatrix * vec4(at(t), 1.0), b = iK.w > 0.0 ? viewMatrix * vec4(at(max(0.0, t - iK.w)), 1.0) : a;
+          float s = iK.x * (1.0 - 0.55 * k); vec3 pa = at(t), pb = iK.w > 0.0 ? at(max(0.0, t - iK.w)) : pa;
+          #ifdef SEA
+            // what the water shows: as far under it as the spark is over it, unsteady with the waves
+            float wob = 0.05 * sin(pa.y * 9.0 + uT * 5.0) + 0.03 * sin(pa.y * 23.0 - uT * 7.0); pa.y = 2.0 * uTable - pa.y; pb.y = 2.0 * uTable - pb.y; pa.x += wob; pb.x += wob;
+          #endif
+          vec4 a = viewMatrix * vec4(pa, 1.0), b = viewMatrix * vec4(pb, 1.0);
           vec2 d = a.xy - b.xy; float l = length(d); d = l > 1e-4 ? d / l : vec2(0.0, 1.0);
-          // never thinner than a pixel: a far spark gets fainter instead
-          vec4 v = position.y > 0.0 ? a : b; v.xy += d * position.y * s + vec2(-d.y, d.x) * position.x * s;
-          gl_Position = projectionMatrix * v;
+          // never thinner than about a pixel and a half: a far spark gets fainter instead
+          float sw = max(s, uPx * max(0.1, -a.z)); vec4 v = position.y > 0.0 ? a : b; v.xy += d * position.y * sw + vec2(-d.y, d.x) * position.x * sw;
+          gl_Position = projectionMatrix * v; vTail = fxS(0.07, 0.16, iK.w);
+          #ifdef SEA
+            vW = cameraPosition + v.xyz * mat3(viewMatrix);
+          #endif
           float f = pow(1.0 - k, 0.7) * fxS(0.0, 0.03, k); if (iE.z > 0.0) f *= 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uT * (14.0 + 9.0 * fract(iO.x * 91.7)) + iO.z * 77.0), 2.0 * iE.z);
-          vA = f * iC.a; vC = mix(iC.rgb, vec3(1.0), iE.w * (1.0 - fxS(0.0, 0.35, k)));
+          vA = f * iC.a * pow(s / sw, iK.w > 0.02 ? 1.0 : 1.6); vC = mix(iC.rgb, vec3(1.0), iE.w * (1.0 - fxS(0.0, 0.35, k)));
         }`,
-      fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vA;
-        void main() { float r = dot(vQ, vQ); if (r > 1.0 || vA <= 0.0) discard; float c = exp(-r * 5.5) - 0.004; gl_FragColor = vec4(vC * vA * (c + 1.6 * exp(-r * 22.0)), 1.0);${END} }` })), 9);
+      fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vA, vTail;
+        #ifdef SEA
+          varying vec3 vW; uniform float uTable, uSea, uT; uniform mat4 projectionMatrix;
+        #endif
+        void main() {
+          // a long streak is a comet: bright at its head, drawn out thin behind it
+          float back = 0.5 - 0.5 * vQ.y, w = 1.0 - 0.72 * vTail * back, y = mix(vQ.y * vQ.y, pow(abs(vQ.y), vQ.y > 0.0 ? 2.0 : 7.0), vTail), r = vQ.x * vQ.x / (w * w) + y; if (r > 1.0 || vA <= 0.0) discard;
+          float c = exp(-r * 5.5) - 0.004, k = (c + 1.6 * exp(-r * 22.0)) * mix(1.0, 1.25 * pow(1.0 - back, 1.1), vTail);
+          #ifdef SEA
+            // only where there is water to see it in: outside the board, and not behind anything that stands in front of it
+            vec3 dr = vW - cameraPosition; if (dr.y > -0.001) discard; vec3 P = cameraPosition + dr * (uTable - cameraPosition.y) / dr.y; float l = length(P.xz);
+            k *= uSea * fxS(5.06, 5.3, max(abs(P.x), abs(P.z))) * fxS(7.5, 7.0, l) * (0.45 + 0.55 * sin(P.z * 15.0 + 2.0 * sin(P.x * 3.0 + uT) + uT * 4.0)); if (k <= 0.002) discard;
+            vec4 q = projectionMatrix * viewMatrix * vec4(P, 1.0); gl_FragDepth = 0.5 * q.z / q.w + 0.49998;
+          #endif
+          gl_FragColor = vec4(vC * vA * k, 1.0);${END} }` })), 9);
+    m.material.fragmentShader = STEP + m.material.fragmentShader;
     g.instanceCount = SPARKS; m.visible = false;
-    return { m, a, next: 0, until: 0, from: -1, to: -1 };
+    return { m, a, next: 0, until: 0, from: -1, to: -1, sea: null };
   })();
+  // The sparks seen in water on the table round the board (a lake of `puddle`): k how clearly, 0 not at all.
+  function makeSea() { if (spark.sea) return spark.sea; const mt = spark.m.material.clone(); mt.defines = { SEA: 1 }; mt.uniforms = spark.m.material.uniforms; spark.sea = shown(new THREE.Mesh(spark.m.geometry, mt), 4); spark.sea.visible = false; if (o.reflect) spark.sea.layers.disable(o.reflect); return spark.sea; }
+  function sea(k) { if (k > 0) makeSea(); spark.m.material.uniforms.uSea.value = k; }
   // color: its glow, gain: how bright, streak: how long it draws out (seconds of its way), bounce, flutter (drifts like
   // an ember), twinkle, white: starts white-hot
   function throwSpark(x, y, z, vx, vy, vz, life, size, color, q) {
@@ -192,7 +220,7 @@ function ChacklateFx(THREE, o) {
     n = count(n); const cs = [].concat(p.colors || p.color || '#ffb347');
     for (let i = 0; i < n; i++) {
       const a = rnd(0, TAU), e = p.ball ? Math.acos(rnd(-1, 1)) - Math.PI / 2 : rnd(p.low === undefined ? 0.1 : p.low, p.high === undefined ? 1.35 : p.high), s = (p.speed || 4) * (p.even ? rnd(0.86, 1.06) : 0.3 + 0.7 * Math.sqrt(Math.random())), c = Math.cos(e), R = p.r || 0.05, w = rnd(0, TAU), rr = R * Math.sqrt(Math.random());
-      throwSpark(p.x + Math.cos(w) * rr, p.y + rnd(-1, 1) * (p.ry || 0), p.z + Math.sin(w) * rr, Math.cos(a) * c * s + (p.dx || 0), Math.sin(e) * s + (p.dy || 0), Math.sin(a) * c * s + (p.dz || 0), rnd(p.life ? p.life * 0.45 : 0.5, p.life || 1.1), (p.size || 0.035) * rnd(0.6, 1.3), cs[i % cs.length], p.delayed ? Object.assign({}, p, { delay: rnd(0, p.delayed) }) : p);
+      throwSpark(p.x + Math.cos(w) * rr, p.y + rnd(-1, 1) * (p.ry || 0), p.z + Math.sin(w) * rr, Math.cos(a) * c * s + (p.dx || 0), Math.sin(e) * s + (p.dy || 0), Math.sin(a) * c * s + (p.dz || 0), rnd((p.life || 1.1) * (p.even ? 0.78 : 0.45), p.life || 1.1), (p.size || 0.035) * rnd(0.6, 1.3), cs[i % cs.length], p.delayed ? Object.assign({}, p, { delay: rnd(0, p.delayed) }) : p);
     }
     o.wake();
   }
@@ -202,6 +230,11 @@ function ChacklateFx(THREE, o) {
   function flower(wide, deep, notch, U = 12, R = 18) { const g = new THREE.PlaneGeometry(1, 1, U, R), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = Math.pow(Math.sin(Math.PI / 2 * (p.getY(i) + 0.5)), 1.15), w = Math.max(wide(v), 0.012); p.setXYZ(i, u * w, v - notch * Math.pow(v, 6) * Math.pow(1 - Math.abs(u), 2) - 0.04 * v * u * u, deep(u, v, w)); c.push(u, v, 0); } g.setAttribute('aQ', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g; }
   // several shapes as one
   function join(list) { const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const all = list.map((g) => (g.index ? g.toNonIndexed() : g).attributes[k].array), q = new Float32Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { q.set(a, at); at += a.length; } out.setAttribute(k, new THREE.BufferAttribute(q, 3)); } return out; }
+  // Several shapes as one, painted: list of [geometry, colour or colour(x, y, z)]; keep: normals as they are
+  function paint(list) { const out = new THREE.BufferGeometry(), P = [], N = [], C = [], q = new THREE.Color(); for (const [g0, col] of list) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); q.set(typeof col === 'function' ? col(p.getX(i), p.getY(i), p.getZ(i)) : col); C.push(q.r, q.g, q.b); } } out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return out; }
+  // a shape from its own rule: at(u, v) gives [x, y, z] for u, v from 0 to 1
+  function sheet(U, R, at) { const g = new THREE.PlaneGeometry(1, 1, U, R), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, ...at(p.getX(i) + 0.5, p.getY(i) + 0.5)); g.computeVertexNormals(); return g; }
+  const grey = (v) => '#' + Math.round(clamp01(v) * 255).toString(16).padStart(2, '0').repeat(3);
   const ROSE_W = (v) => 0.5 * (v < 0.56 ? 0.16 + 0.84 * Math.sin(Math.PI / 2 * v / 0.56) : Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.56) / 0.44, 2)))), ROSE_D = (u, v, w) => 0.50 * u * u * w - 0.13 * Math.sin(Math.PI * Math.min(1, v * 1.15)) + 0.34 * Math.pow(Math.max(0, v - 0.66) / 0.34, 2) * (1 - 0.25 * u * u) + 0.03 * Math.sin(u * 5 + v * 4) * v;
   const LOTUS_W = (v) => 0.37 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.09 + 0.91 * Math.pow(v, 0.80))), 0.8) * (1 - 0.10 * v), LOTUS_D = (u, v, w) => 0.85 * u * u * w - 0.24 * Math.sin(Math.PI * Math.min(1, v * 1.02)) + 0.10 * Math.pow(Math.max(0, v - 0.82) / 0.18, 2);
   const SHAPE = {
@@ -219,7 +252,33 @@ function ChacklateFx(THREE, o) {
     lintel: () => join([[1, 0.42, 0.86, 0.21], [1, 0.3, 0.94, 0.57], [1.02, 0.16, 1.12, 0.8], [1.04, 0.12, 1.26, 0.94]].map(([x, y, z, at]) => { const b = new THREE.BoxGeometry(x, y, z); b.translate(0, at, 0); return b; })),
     // a paper streamer, curled; a clay oil lamp, pinched to a spout where the wick lies
     streamer: () => { const n = 30, p = [], ix = [], g = new THREE.BufferGeometry(); for (let i = 0; i <= n; i++) { const k = i / n, w = k * 3.1 * TAU, r = 0.15 + 0.05 * Math.sin(k * 9); for (const s of [-1, 1]) p.push(Math.cos(w) * r, k - 0.5 + s * 0.04, Math.sin(w) * r); } for (let i = 0; i < n; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; },
-    lamp: () => { const g = new THREE.LatheGeometry([[0.001, 0], [0.4, 0], [0.46, 0.05], [0.76, 0.16], [0.98, 0.38], [1, 0.45], [0.9, 0.45], [0.68, 0.26], [0.3, 0.16], [0.001, 0.15]].map(([x, y]) => new THREE.Vector2(x, y)), 24), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 0.35) continue; const s = Math.pow(Math.max(0, x / r), 7) * smooth(0.35, 0.9, r); p.setXYZ(i, x * (1 + 0.5 * s), p.getY(i) + 0.07 * s, z * (1 - 0.5 * s)); } g.computeVertexNormals(); return g; },
+    // a clay oil lamp: a deep little bowl pinched to a spout, painted outside, gilded along its lip, oil inside
+    lamp: () => { const P = [[0, 0.02], [0.34, 0], [0.42, 0.03], [0.66, 0.2], [0.86, 0.42], [0.97, 0.6], [1, 0.68], [0.93, 0.7], [0.84, 0.6], [0.72, 0.5], [0, 0.49]], N = P.length - 1, spout = (x, z, y) => { const r = Math.hypot(x, z); if (r < 0.3) return [x, y, z]; const q = Math.pow(Math.max(0, x / r), 6) * smooth(0.3, 0.85, r); return [x * (1 + 0.62 * q), y + 0.1 * q * smooth(0.4, 0.9, r), z * (1 - 0.42 * q)]; };
+      const ring = (a, b, n) => sheet(36, n, (u, v) => { const f = lerp(a, b, v), i2 = Math.min(N - 1, Math.floor(f)), k = f - i2, r = lerp(P[i2][0], P[i2 + 1][0], k), y = lerp(P[i2][1], P[i2 + 1][1], k), g = -u * TAU; return spout(Math.cos(g) * r, Math.sin(g) * r, y); });
+      const dots = (x, y, z) => { const g = Math.atan2(z, x), d = Math.hypot((((g / TAU) * 18 + 99.5) % 1 - 0.5) * 2.4, (y - 0.33) * 11); return d < 0.62 ? '#fff4dc' : y > 0.5 ? '#c4502a' : Math.abs(y - 0.15) < 0.035 ? '#f0b040' : '#8c3a1e'; };
+      return paint([[ring(0, 5, 20), dots], [ring(5, 8, 5), '#f2b94a'], [ring(8, 9, 2), '#a8542c'], [ring(9, 10, 1), '#5a2c08']]); },
+    // a marigold: a ball of ruffled petals, dark between them
+    marigold: () => {
+      const P = [], N = [], C = [], rows = [[4, 0.06], [7, 0.3], [9, 0.56], [11, 0.82], [12, 1.1], [12, 1.4], [10, 1.72]], n = new THREE.Vector3(); let h = 1; const r = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
+      rows.forEach(([k, e], j) => { for (let i = 0; i < k; i++) {
+        const a = (i + (j % 2) * 0.5) / k * TAU + (r() - 0.5) * 0.25, E = e + (r() - 0.5) * 0.12, d = [Math.cos(a) * Math.sin(E), Math.cos(E), Math.sin(a) * Math.sin(E)], t = [-Math.sin(a), 0, Math.cos(a)], up = [-Math.cos(a) * Math.cos(E), Math.sin(E), -Math.sin(a) * Math.cos(E)], w = 0.27 + 0.05 * r(), R0 = 0.24, R1 = 0.50 + 0.04 * r(), open = lerp(0.03, -0.12, j / 6);
+        const at = (u, v) => { const R = lerp(R0, R1, v), x = u * w * (0.45 + 0.55 * v), lift = open * v + 0.07 * v * Math.cos(u * 5.5) - 0.02; return [0, 1, 2].map((c) => (d[c] * R + t[c] * x + up[c] * lift) * (c === 1 ? 0.82 : 1)); };
+        const put = (u, v) => { const q = at(u, v), k2 = 0.34 + 0.66 * v - 0.12 * (1 - Math.abs(u)) * v; P.push(...q); n.set(d[0] + t[0] * u * 0.6, d[1] * 0.9 + 0.25, d[2] + t[2] * u * 0.6).normalize(); N.push(n.x, n.y, n.z); C.push(k2, k2 * (0.9 + 0.1 * v), k2); };
+        for (const [u0, u1] of [[-1, 0], [0, 1]]) { put(u0, 0); put(u1, 0); put(u1, 1); put(u0, 0); put(u1, 1); put(u0, 1); } } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; },
+    // a maple leaf: five lobes with teeth, curled; its stalk at the bottom
+    maple: () => { const half = [[0.014, -0.5], [0.02, -0.27], [0.12, -0.31], [0.3, -0.34], [0.27, -0.24], [0.33, -0.2], [0.5, 0.02], [0.4, 0.03], [0.43, 0.12], [0.3, 0.08], [0.2, 0.03], [0.24, 0.2], [0.17, 0.19], [0.17, 0.27], [0.09, 0.27], [0, 0.5]], ring = half.concat(half.slice(0, -1).reverse().map(([x, y]) => [-x, y])), P = [], C = [], lift = (x, y) => 0.42 * (x * x + y * y) - 0.05 * Math.cos(x * 14) * Math.hypot(x, y), O = [0, -0.1];
+      const put = (x, y, k) => { P.push(x, y, lift(x, y)); C.push(k, k * k, k * k * k); }; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], m = (p) => [lerp(O[0], p[0], 0.5), lerp(O[1], p[1], 0.5)], am = m(a), bm = m(b); put(...O, 1); put(...am, 0.96); put(...bm, 0.96); for (const [p, k] of [[am, 0.96], [a, 0.78], [b, 0.78], [am, 0.96], [b, 0.78], [bm, 0.96]]) put(...p, k); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g; },
+    // a pumpkin, ribbed, with its stalk
+    pumpkin: () => { const rib = (a) => Math.pow(Math.abs(Math.sin(a * 5)), 0.55), body = sheet(40, 12, (u, v) => { const a = u * TAU, e = v * Math.PI, r = (0.44 + 0.07 * rib(a)) * Math.sin(e), y = 0.36 + 0.36 * Math.cos(e) - 0.13 * Math.exp(-Math.pow(e / 0.5, 2)) + 0.06 * Math.exp(-Math.pow((Math.PI - e) / 0.5, 2)); return [Math.cos(a) * r, y, -Math.sin(a) * r]; });
+      const stalk = sheet(7, 4, (u, v) => { const a = u * TAU, r = lerp(0.085, 0.045, v) * (1 + 0.18 * Math.cos(a * 4)); return [Math.cos(a) * r + 0.1 * v * v, 0.56 + 0.26 * v, -Math.sin(a) * r]; }); return paint([[body, (x, y, z) => { const k = 0.5 + 0.5 * rib(Math.atan2(-z, x)); return grey(k * (0.7 + 0.35 * y)); }], [stalk, (x, y) => (y > 0.8 ? '#9a9a5a' : '#4c6030')]]); },
+    // an ear of wheat on its stalk
+    wheat: () => { const L = [], gr = new THREE.OctahedronGeometry(1, 0), m4 = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(); const bend = (y) => 0.16 * y * y; L.push([sheet(3, 4, (u, v) => { const a = u * TAU; return [Math.cos(a) * 0.009 + bend(v * 0.72), v * 0.72, Math.sin(a) * 0.009]; }), '#b89a4a']);
+      for (let j = 0; j < 7; j++) for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + j * 1.05, y = 0.62 + j * 0.048, k = 1 - 0.05 * j, g = gr.clone(); e.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); g.applyMatrix4(m4.compose(new THREE.Vector3(Math.cos(a) * 0.026 * k + bend(y), y, Math.sin(a) * 0.026 * k), q.setFromEuler(e), new THREE.Vector3(0.018 * k, 0.046 * k, 0.018 * k))); g.computeVertexNormals(); L.push([g, j % 2 ? '#f0c463' : '#dba843']); const t = new THREE.BufferGeometry(), x = bend(y) + Math.cos(a) * 0.03, z = Math.sin(a) * 0.03; t.setAttribute('position', new THREE.Float32BufferAttribute([x - 0.004, y, z, x + 0.004, y, z, x + Math.cos(a) * 0.09, y + 0.2, z + Math.sin(a) * 0.09], 3)); t.computeVertexNormals(); L.push([t, '#ecd088']); } return paint(L); },
+    // a small boat of the Nile: a crescent hull, a mast and a sail the wind has filled
+    boat: () => { const hull = sheet(14, 8, (u, v) => { const x = u * 2 - 1, w = 0.13 * Math.pow(Math.max(0, 1 - x * x), 0.6) + 0.006, a = (v - 0.5) * Math.PI, y0 = 0.16 + 0.24 * Math.pow(Math.abs(x), 2.8); return [x * 0.5, y0 - 0.13 * Math.pow(Math.max(0, 1 - x * x), 0.4) * Math.cos(a), w * Math.sin(a)]; }), deck = sheet(12, 1, (u, v) => { const x = (u * 2 - 1) * 0.86, w = 0.12 * Math.pow(Math.max(0, 1 - x * x), 0.6); return [x * 0.5, 0.15 + 0.2 * Math.pow(Math.abs(x), 2.8), (0.5 - v) * 2 * w]; }), mast = sheet(5, 1, (u, v) => { const a = u * TAU; return [0.06 + Math.cos(a) * 0.008, 0.1 + v * 0.62, Math.sin(a) * 0.008]; });
+      const sail = sheet(8, 8, (u, v) => { const w = 1 - v, x = lerp(-0.3, 0.3, u * w + v * 0.72); return [x + 0.02, 0.22 + 0.86 * v + 0.14 * (1 - v) * u, 0.13 * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.8 * v))]; }); return paint([[hull, (x, y) => (Math.abs(x) > 0.42 ? '#e8b850' : y > 0.15 && Math.abs(x) < 0.4 ? '#b07a3c' : '#6e4522')], [deck, '#8a5c30'], [mast, '#5c3a1e'], [sail, (x, y) => (Math.abs(y - 0.5) < 0.05 ? '#c8883a' : '#f4e8cc')]]); },
     foil: () => { const g = new THREE.PlaneGeometry(1, 1, 3, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.16 * Math.sin(p.getX(i) * 7 + p.getY(i) * 4) + 0.08 * Math.cos(p.getY(i) * 9)); g.computeVertexNormals(); return g; },
     drop: () => new THREE.SphereGeometry(1, 10, 7),
     crystal: () => { const g = new THREE.CylinderGeometry(0.41, 0.5, 0.68, 6, 1, true).toNonIndexed(), t = new THREE.ConeGeometry(0.41, 0.32, 6, 1, true).toNonIndexed(); g.translate(0, 0.34, 0); t.translate(0, 0.84, 0); { const P = t.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0.9) { P.setX(i, 0.14); P.setZ(i, -0.09); } t.computeVertexNormals(); } const all = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const A = g.attributes[k].array, B = t.attributes[k].array, q = new Float32Array(A.length + B.length); q.set(A); q.set(B, A.length); all.setAttribute(k, new THREE.BufferAttribute(q, g.attributes[k].itemSize)); } all.computeVertexNormals(); return all; },
@@ -237,7 +296,12 @@ function ChacklateFx(THREE, o) {
     capital: { max: 14, m: { roughness: 0.78, metalness: 0 }, rock: true, shadow: true },
     lintel: { max: 14, m: { roughness: 0.78, metalness: 0 }, rock: true, shadow: true },
     streamer: { max: 60, m: { roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }, shadow: true },
-    lamp: { max: 30, m: { roughness: 0.62, metalness: 0, side: THREE.DoubleSide }, shadow: true },
+    lamp: { max: 30, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.08, shadow: true },
+    marigold: { max: 150, m: { roughness: 0.72, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.12, shadow: true },
+    maple: { max: 260, m: { roughness: 0.6, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.1, shadow: true },
+    pumpkin: { max: 14, m: { roughness: 0.42, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, shadow: true },
+    wheat: { max: 90, m: { roughness: 0.55, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.12, shadow: true },
+    boat: { max: 6, m: { roughness: 0.6, metalness: 0, side: THREE.DoubleSide, vertexColors: true }, glow: 0.1, shadow: true },
     foil: { max: 1000, m: { roughness: 0.24, metalness: 1, side: THREE.DoubleSide } },
     drop: { max: 300, m: { roughness: 0.1, metalness: 0 }, shadow: true },
     crystal: { max: 340, m: { roughness: 0.06, metalness: 0, flatShading: true }, ice: true },
@@ -365,8 +429,8 @@ function ChacklateFx(THREE, o) {
   // ------------------------------------------------------------------ traces on the board
   // One shader draws them all; u: what it is, its age and how far it has come. 0 scorch, 1 burnt star, 2 frost,
   // 3 powder, 4 cracks, 5 ring of light, 6 ink whirl, 7 glow,
-  // 8 rime that grows in from the board's edge, 9 a seam of fire that runs round it both ways
-  const KIND = { scorch: 0, star: 1, frost: 2, powder: 3, cracks: 4, ring: 5, ink: 6, glow: 7, rime: 8, seam: 9 };
+  // 8 rime that grows in from the board's edge, 9 a seam of fire that runs round it both ways, 10 a rangoli: petals of coloured powder laid on the table round the board
+  const KIND = { scorch: 0, star: 1, frost: 2, powder: 3, cracks: 4, ring: 5, ink: 6, glow: 7, rime: 8, seam: 9, rangoli: 10 };
   const TRACE_F = `uniform vec4 u, uR; uniform float uFallK, uCool; uniform vec3 c0, c1, uSun, uSky, uFallAt, uFall; varying vec2 vP; varying vec3 vW; ${NOISE}
     float fern(vec2 p, float grown) {   // ice grows out in feathers: branches of branches
       float r = length(p), a = atan(p.y, p.x), v = 0.0;
@@ -402,6 +466,10 @@ function ChacklateFx(THREE, o) {
         for (int i = 0; i < 3; i++) { float f = float(i), n = 3.5 + 3.5 * f, w = sx * n + 3.7 * f + sd * 5.3 + 1.1 * (fxN(vec3(p * (2.0 + 2.0 * f), f + uR.x)) - 0.5) + 0.5 * sin(d0 * 6.0 + sd + 2.0 * f), id = floor(w), h0 = fxH(vec3(id, f, sd + uR.x)), h1 = fxH(vec3(id + 7.0, f, sd + uR.x)), k = abs(fract(w) - 0.5) / n, h = u.z * (0.30 + 0.85 * h0), m = d0 * (9.0 + 7.0 * f + 4.0 * h1) - k * (17.0 + 9.0 * f) + 7.0 * h1, b = abs(fract(m) - 0.5), b2 = abs(fract(m * 3.0 + k * 90.0) - 0.5), wd = (0.13 - 0.024 * f) * fxS(h, h * 0.35, d0);
           v = max(v, fxS(h, h - 0.10, d0) * (fxS(0.0065, 0.001, k) + (0.80 * fxS(0.17, 0.03, b) + 0.30 * fxS(0.24, 0.04, b2) * fxS(0.40, 0.16, b)) * fxS(wd, wd * 0.15, k)) * (1.0 - 0.16 * f)); }
         float n2 = fxB(q * 1.1), c = fxS(u.z * 0.55, u.z * 0.55 - 0.5, d0 + 0.5 * (n2 - 0.5)) * fxS(0.0, 0.012, d0); a = clamp(0.72 * v + 0.24 * c, 0.0, 0.84) * fxS(0.0, 0.01, d0); body = mix(c1, c0, clamp(0.25 + v, 0.0, 1.0)); glow = vec3(1.0) * fxS(0.84, 0.95, fxN(vec3(p * uR.y * 42.0, 1.0))) * max(c, v) * 0.6;
+      } else if (u.x > 9.5) {   // rangoli: uR: half the board, size, where it starts, how many petals go round; c0, c1 two of its colours
+        vec2 w = p * uR.y; float l = length(w), g = atan(w.y, w.x), N = uR.w, th = abs(fract((g - uR.z) * 0.1591549 + 0.5) - 0.5) * 2.0, grown = fxS(th, th + 0.05, u.z * 1.06), n = fxN(vec3(w * 34.0, 3.0)), n2 = fxB(vec3(w * 5.0, 1.0)); vec3 col = c1; float on = 0.0, e = 0.03 + 0.03 * n;
+        for (int i = 0; i < 3; i++) { float f = float(i), k = (fract(g * N / 6.2832 + 0.5 * mod(f, 2.0)) - 0.5) * 2.0, r0 = 5.75 + 0.44 * f, tip = r0 + 0.86 * (1.0 - pow(abs(k), 1.5)), in2 = tip - 0.2, in3 = tip - 0.40; float a1 = fxS(tip + e, tip - e, l) * fxS(r0 - 0.42, r0 - 0.3, l); if (a1 > 0.01) { on = max(on, a1); vec3 cc = i == 0 ? c1 : i == 1 ? c0 : vec3(0.92, 0.9, 0.84); cc = mix(cc, vec3(0.95, 0.93, 0.88), fxS(in2 - e, in2 + e, l)); cc = mix(cc, i == 1 ? vec3(0.02, 0.30, 0.22) : vec3(0.95, 0.55, 0.05), fxS(in3 + e, in3 - e, l)); float dt = length(vec2(k * 3.1416 * l / N, l - (r0 - 0.02))); cc = mix(cc, vec3(0.95, 0.93, 0.88), fxS(0.075, 0.05, dt)); if (i == 0 || l > r0 + 0.2) col = mix(col, cc, a1); } }
+        vec2 o2 = abs(w); if (max(o2.x, o2.y) < uR.x) discard; a = on * grown * (0.80 + 0.2 * n) * fxS(0.02, 0.22, n2 + 0.1); body = col * (0.8 + 0.34 * n + 0.1 * n2);
       } else {                  // seam: uR: half the square it runs along, size, where it starts, how long it takes; it is white where it has just passed
         vec2 w = p * uR.y; float m = max(abs(w.x), abs(w.y)), d = abs(m - uR.x), s = abs(w.y) >= abs(w.x) ? (w.y < 0.0 ? (w.x / m + 1.0) * 0.5 : 2.5 - w.x / m * 0.5) : (w.x > 0.0 ? 1.5 + w.y / m * 0.5 : 3.5 - w.y / m * 0.5);
         float age = u.y - abs(fract(s * 0.25 - uR.z + 0.5) - 0.5) * 2.0 * uR.w, on = fxS(0.0, 0.05, age), heat = on * exp(-max(age, 0.0) * uCool), n = fxN(vec3(w * 7.0, 2.0)), core = exp(-d * d * 700.0), halo = exp(-d * d * 26.0);
@@ -417,7 +485,7 @@ function ChacklateFx(THREE, o) {
   function trace(kind, q) {
     let m = traces.find((t) => !t.visible); if (!m) { m = traces[traceAt++ % traces.length]; }
     const e = Object.assign({ x: 0, z: 0, r: 0.6, life: 5000, c0: '#1a1210', c1: '#ff6a18', grow: 300, from: 0, to: 1, heat: 0, fadeIn: 120, fadeOut: 900, born: clock, delay: 0, a: 1 }, q); e.born += e.delay;
-    m.material.uniforms.u.value.set(KIND[kind], 0, e.from, 0); if (kind === 'seam') { m.material.uniforms.uR.value.set(e.half, e.r, e.start || 0, e.grow / 1000); m.material.uniforms.uCool.value = e.cool || 0.5; } else m.material.uniforms.uR.value.set(q.seed === undefined ? rnd(0, 50) : q.seed, e.r, 0, 0); m.material.uniforms.c0.value.copy(tone(e.c0)); m.material.uniforms.c1.value.copy(tone(e.c1));
+    m.material.uniforms.u.value.set(KIND[kind], 0, e.from, 0); if (kind === 'seam') { m.material.uniforms.uR.value.set(e.half, e.r, e.start || 0, e.grow / 1000); m.material.uniforms.uCool.value = e.cool || 0.5; } else if (kind === 'rangoli') m.material.uniforms.uR.value.set(e.half, e.r, e.start || 0, e.petals || 16); else m.material.uniforms.uR.value.set(q.seed === undefined ? rnd(0, 50) : q.seed, e.r, 0, 0); m.material.uniforms.c0.value.copy(tone(e.c0)); m.material.uniforms.c1.value.copy(tone(e.c1));
     m.scale.set(e.r * 2, e.r * 2, 1); m.position.x = e.x; m.position.z = e.z; m.position.y = (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.003 + traces.indexOf(m) * 0.0003; m.rotation.z = kind === 'ink' || KIND[kind] > 7 ? 0 : rnd(0, TAU); m.userData.e = e; m.visible = true; o.wake();
     return e;
   }
@@ -467,20 +535,22 @@ function ChacklateFx(THREE, o) {
   // ------------------------------------------------------------------ puddles
   // Liquid on the board: round blobs that flow into one another, with a swollen edge that catches the lamps.
   const POOLS = 2, BLOBS = 14, pools = [];
+  const RINGS = 8;
   function makePool() {
-    const u = { uB: { value: Array.from({ length: BLOBS }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRim: { value: 0.07 }, uSheen: { value: new THREE.Color(0, 0, 0) }, uLake: { value: new THREE.Vector4(0, 0, 0, 0) }, uLk: { value: new THREE.Vector4(0, 1, 0, 0) } };
+    const u = { uB: { value: Array.from({ length: BLOBS }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRim: { value: 0.07 }, uSheen: { value: new THREE.Color(0, 0, 0) }, uLake: { value: new THREE.Vector4(0, 0, 0, 0) }, uLk: { value: new THREE.Vector4(0, 1, 0, 1) }, uRg: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -1, 0)) } };
     const mt = new THREE.MeshPhysicalMaterial({ color: '#3a1a0c', roughness: 0.09, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.04, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     mt.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPool;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPool = position.xy * 2.0;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         varying vec2 vPool; ${STEP} uniform vec4 uB[${BLOBS}]; uniform float uRim; uniform vec3 uSheen;
-        uniform vec4 uLake, uLk;   // uLake: half the board, how far out it reaches, where it starts, how far round it has come; uLk: time, scale, drawn back
+        uniform vec4 uLake, uLk, uRg[${RINGS}];   // uLake: half the board, how far out it reaches, where it starts, how far round it has come; uLk: time, scale, drawn back, how high its waves; uRg: rings on it: where, how old, how strong
         float lake(vec2 p) { vec2 w = p * uLk.y; float r = length(w), g = atan(w.x, -w.y), th = abs(fract((g - uLake.z) * 0.1591549 + 0.5) - 0.5) * 2.0, R = uLake.y + 0.20 * sin(g * 5.0 + 1.0) + 0.11 * sin(g * 11.0 + 3.0) - uLk.z; return clamp(0.5 + 2.4 * min(min(R - r, max(abs(w.x), abs(w.y)) - uLake.x + 0.35), (uLake.w * 1.08 - th) * 3.1416 * r + 0.3 * sin(r * 5.0 + uLk.x * 2.0)), 0.0, 1.3); }
         float pool(vec2 p) { float v = uLake.x > 0.0 ? lake(p) : 0.0; for (int i = 0; i < ${BLOBS}; i++) { vec4 b = uB[i]; if (b.z <= 0.0) continue; vec2 d = p - b.xy; v += exp(-max(dot(d, d) / (b.z * b.z) - 0.2, 0.0) * 2.6); } return v; }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\nfloat pv = pool(vPool), pe = fwidth(pv) + 1e-4; float pa = fxS(0.5 - pe, 0.5 + pe, pv); if (pa < 0.01) discard; diffuseColor.a *= pa;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { float e = 0.01; vec2 g = vec2(pool(vPool + vec2(e, 0.0)) - pool(vPool - vec2(e, 0.0)), pool(vPool + vec2(0.0, e)) - pool(vPool - vec2(0.0, e))) / (2.0 * e); float h = 1.0 - fxS(0.5, 1.05, pv); g *= -h * h * uRim * 3.2; if (uLake.x > 0.0) { vec2 q = vPool * uLk.y; float a = uLk.x; g += 0.055 * vec2(sin(q.x * 2.3 + a * 1.9 + 1.4 * sin(q.y * 1.7 - a)), sin(q.y * 2.6 - a * 1.6 + 1.3 * sin(q.x * 1.9 + a * 0.8))) + 0.022 * vec2(sin(q.x * 7.1 - a * 3.1 + q.y * 3.0), sin(q.y * 6.3 + a * 2.7 - q.x * 2.0)); } vec3 w = normalize(vec3(g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }`)
+          { float e = 0.01; vec2 g = vec2(pool(vPool + vec2(e, 0.0)) - pool(vPool - vec2(e, 0.0)), pool(vPool + vec2(0.0, e)) - pool(vPool - vec2(0.0, e))) / (2.0 * e); float h = 1.0 - fxS(0.5, 1.05, pv); g *= -h * h * uRim * 3.2; if (uLake.x > 0.0) { vec2 q = vPool * uLk.y; float a = uLk.x; vec2 gw = 0.055 * vec2(sin(q.x * 2.3 + a * 1.9 + 1.4 * sin(q.y * 1.7 - a)), sin(q.y * 2.6 - a * 1.6 + 1.3 * sin(q.x * 1.9 + a * 0.8))) + 0.022 * vec2(sin(q.x * 7.1 - a * 3.1 + q.y * 3.0), sin(q.y * 6.3 + a * 2.7 - q.x * 2.0)); g += gw * uLk.w;
+            for (int i = 0; i < ${RINGS}; i++) { vec4 R = uRg[i]; if (R.z < 0.0) continue; vec2 d = q - R.xy; float l = length(d) + 1e-4, b = l - 0.25 - R.z * 1.25; g += d / l * sin(b * 17.0) * exp(-b * b * 7.0) * R.w * exp(-R.z * 0.9) * fxS(0.0, 0.12, R.z); } } vec3 w = normalize(vec3(g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }`)
         .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uSheen * (1.0 - fxS(0.5, 0.9, pv));');
     };
     mt.customProgramCacheKey = () => 'fx-pool';
@@ -488,17 +558,20 @@ function ChacklateFx(THREE, o) {
     const p = { m, u, e: null }; pools.push(p); return p;
   }
   // blobs: [{ x, z, r, delay, grow }] about (x, z) in squares; the puddle stays for life ms, then draws together and dries.
-  // lake: { half (of the board), out (how far it reaches), from (the angle where it starts), run (ms until it closes) } runs round the board instead
+  // lake: { half (of the board), out (how far it reaches), from (the angle where it starts), run (ms until it closes), still (1: no waves) }
+  // runs round the board instead; clear: how much of the table it hides
   function puddle(q) {
     while (pools.length < POOLS) makePool(); const p = pools.find((w) => !w.m.visible) || pools[0], e = Object.assign({ x: 0, z: 0, r: 1.4, color: '#3a1a0c', rough: 0.09, life: 5000, dry: 1100, sheen: '#000000', blobs: [], born: clock }, q); p.e = e; if (!e.lake) p.u.uLake.value.set(0, 0, 0, 0);
-    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.m.material.envMapIntensity = e.mirror || 1; p.u.uSheen.value.copy(tone(e.sheen)); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
+    p.m.material.color.copy(tone(e.color)); p.m.material.roughness = e.rough; p.m.material.envMapIntensity = e.mirror || 1; p.m.material.opacity = e.clear || 1; e.rings = []; p.u.uSheen.value.copy(tone(e.sheen)); p.m.scale.set(e.r * 2, e.r * 2, 1); p.m.position.set(e.x, (e.y === undefined ? floorY(e.x, e.z) : e.y) + 0.006, e.z); p.m.visible = true; stepPools(); o.wake();
     return e;
   }
+  // a ring runs out over the lake from (x, z), where something fell into it
+  function ripple(e, x, z, k) { if (e.rings.length >= RINGS) e.rings.shift(); e.rings.push([x, z, clock, k || 0.3]); }
   function stepPools() {
     for (const p of pools) {
       if (!p.m.visible) continue; const e = p.e, t = clock - e.born; if (t >= e.life) { p.m.visible = false; continue; }
       const out = 1 - Math.pow(clamp01((t - e.life + e.dry) / e.dry), 2);
-      if (e.lake) { const k = clamp01(t / e.lake.run); p.u.uLake.value.set(e.lake.half, e.lake.out, e.lake.from, k * (1.6 - 0.6 * k)); p.u.uLk.value.set(t / 1000, e.r, 3.2 * (1 - out), 0); }
+      if (e.lake) { const k = clamp01(t / e.lake.run); p.u.uLake.value.set(e.lake.half, e.lake.out, e.lake.from, k * (1.6 - 0.6 * k)); p.u.uLk.value.set(t / 1000, e.r, 3.2 * (1 - out), 1 - (e.lake.still || 0)); p.u.uRg.value.forEach((v, i) => { const q = e.rings[i]; if (q) v.set(q[0], -q[1], (clock - q[2]) / 1000, q[3]); else v.z = -1; }); }
       p.u.uB.value.forEach((v, i) => { const b = e.blobs[i]; if (!b) { v.set(0, 0, 0, 0); return; } const k = clamp01((t - (b.delay || 0)) / (b.grow || 300)), g = 1 - Math.pow(1 - k, 2.4); v.set((b.x0 === undefined ? b.x : lerp(b.x0, b.x, g)) / e.r, -(b.z0 === undefined ? b.z : lerp(b.z0, b.z, g)) / e.r, b.r * g * out / e.r, 0); });
     }
   }
@@ -748,7 +821,7 @@ function ChacklateFx(THREE, o) {
     if (o.lights) { const q = o.lights(); sun.value.copy(q.sun); sky.value.copy(q.sky); }
     if (onTick) onTick(dt);
     stepParts(dt); stepBits(dt, winds); stepFilms(dt); if (!draws) return true; stepBolts(); stepTraces(); stepPools(); stepWhirls(); stepJets(); stepVine(); stepFountain();
-    const s = spark.m; s.visible = T < spark.until; s.material.uniforms.uT.value = T;
+    const s = spark.m; s.visible = T < spark.until; s.material.uniforms.uT.value = T; if (o.camera) s.material.uniforms.uPx.value = 2.4 * Math.tan(o.camera.fov * Math.PI / 360) / Math.max(1, o.renderer.domElement.height); if (spark.sea) spark.sea.visible = s.visible && s.material.uniforms.uSea.value > 0.01;
     if (spark.from >= 0) { for (const k of ['iO', 'iV', 'iK', 'iC', 'iE']) { const a = spark.a[k]; a.addUpdateRange(spark.from * 4, (spark.to - spark.from + 1) * 4); a.needsUpdate = true; } spark.from = spark.to = -1; }
     return active();
   }
@@ -769,8 +842,8 @@ function ChacklateFx(THREE, o) {
   }
   function clear() {
     flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; for (const w of whirls) w.m.visible = false; jets.length = 0; if (jetM) jetM.visible = false; vine = fount = null; if (vineM) vineM.visible = false; if (fountG) fountG.visible = fountC.visible = false; while (broke.length) broke[0].end();
-    slowFor = 0; slowTo = rate = 1; spark.until = 0; spark.a.iO.array.fill(-1e6); spark.from = 0; spark.to = SPARKS - 1; spark.m.visible = false; boltM.visible = false; fall.color.value.setRGB(0, 0, 0); winds.length = 0;
+    slowFor = 0; slowTo = rate = 1; spark.until = 0; spark.a.iO.array.fill(-1e6); spark.from = 0; spark.to = SPARKS - 1; spark.m.visible = false; if (spark.sea) spark.sea.visible = false; spark.m.material.uniforms.uSea.value = 0; boltM.visible = false; fall.color.value.setRGB(0, 0, 0); winds.length = 0;
   }
-  return { THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
+  return { THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, sea, makeSea, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, ripple, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
 }
 if (typeof module !== 'undefined') module.exports = ChacklateFx;

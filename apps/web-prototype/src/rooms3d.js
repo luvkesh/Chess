@@ -327,7 +327,7 @@ function ChacklateRooms(THREE, renderer, o) {
       // a flash on the table (lightning, a ball of fire) lights the room for as long as it lasts
       if (uFlashC.x + uFlashC.y + uFlashC.z > 0.0) {
         vec3 fl = uFlash.xyz - vW; float fq = dot(fl, fl); fl *= inversesqrt(fq + 0.01); float fx = 2.0 / max(r2, 0.006), fh = pow(max(dot(n, normalize(V + fl)), 0.0), fx) * (fx + 2.0) * 0.04;
-        col += uFlashC / (1.0 + uFlash.w * fq) * (c * (1.0 - m) * (0.25 + 0.75 * max(dot(n, fl), 0.0)) * shade * 0.31831 + kS * min(fh, 6.0) * max(dot(n, fl), 0.0));
+        col += uFlashC / (1.0 + uFlash.w * fq) * (c * (1.0 - m) * (0.25 + 0.75 * max(dot(n, fl), 0.0)) * shade * 0.31831 + kS * min(fh, 6.0) * smoothstep(0.08, 0.3, r) * max(dot(n, fl), 0.0));   // a mirror shows a flash as itself, not as a haze of light
       }
       #ifdef SHEEN
         col += uSheen * pow(1.0 - nv, 2.5) * E * 0.31831;

@@ -422,7 +422,7 @@ function ChacklateElements(THREE, o) {
   };
   const shakeV = { x: 0, y: 0, z: 0 };
   return {
-    kit: X, take, wants,
+    kit: X, take, wants, height: heightOf,
     // a win: the storm of the family, centred on the winner's king (x, z); colors, form as for a capture
     storm(kind, x, z, opt) {
       for (const e of shows) e.calm = 1; const S = STORMS[kind]; if (!S) return null;
