@@ -1720,7 +1720,7 @@
    ]
   },
   "item-places-norse": {
-   "text": "Ouve o fogo crepitar? Você está numa clareira de pinheiros, mil anos atrás. Uma casa comprida brilha atrás de você, pedras rúnicas ladeiam o caminho, e um drakkar espera no fiorde lá embaixo. O Norse Carved joga aqui, no Runewood.",
+   "text": "Ouve o fogo crepitar? Você está num grande salão viking, mil anos atrás. Escudos pintados enfeitam as paredes, e as portas se abrem para o fiorde, onde um drakkar espera sob a aurora boreal. O Norse Carved joga aqui, no Runewood.",
    "voice": "pm_alex",
    "cues": [
     {
@@ -1729,14 +1729,14 @@
     },
     {
      "t": 1.82,
-     "text": "Você está numa clareira de pinheiros, mil anos atrás."
+     "text": "Você está num grande salão viking, mil anos atrás."
     },
     {
-     "t": 4.98,
-     "text": "Uma casa comprida brilha atrás de você, pedras rúnicas ladeiam o caminho, e um drakkar espera no fiorde lá embaixo."
+     "t": 4.95,
+     "text": "Escudos pintados enfeitam as paredes, e as portas se abrem para o fiorde, onde um drakkar espera sob a aurora boreal."
     },
     {
-     "t": 11.64,
+     "t": 11.89,
      "text": "O Norse Carved joga aqui, no Runewood."
     }
    ]

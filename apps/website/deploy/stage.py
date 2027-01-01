@@ -2,8 +2,10 @@
 
     python3 apps/website/build.py --preview /tmp/cm-story
     python3 apps/website/deploy/stage.py /tmp/cm-story /tmp/cm-stage
-    npx wrangler@4 deploy -c /tmp/cm-stage/wrangler.beta.jsonc    # beta.chacklate.com/chackmate/, check it
+    npx wrangler@4 deploy -c /tmp/cm-stage/wrangler.beta.jsonc    # beta.chacklate.com/chackmate/
+    python3 apps/website/deploy/check.py /tmp/cm-stage https://beta.chacklate.com
     npx wrangler@4 deploy -c /tmp/cm-stage/wrangler.prod.jsonc    # chacklate.com/chackmate/
+    python3 apps/website/deploy/check.py /tmp/cm-stage https://chacklate.com
 
 The site used to be copied into the Chacklate main site (Pages project `chacklate`) by that site's own
 assemble.py, which is in no repo. A direct upload there replaces every file of the main site, so the

@@ -60,7 +60,8 @@ legal@chacklate.com. Instagram @chacklate and @Chackmate.
   `www.chacklate.com/chackmate*`) and `chackmate-story-beta` (`beta.chacklate.com/chackmate*`), which
   run in front of the Chacklate main site (Pages projects `chacklate` / `chacklate-beta`, which also
   serve the Nibbland and Jong Club pages). Publish with `apps/website/deploy/stage.py` (steps in its
-  docstring): beta first, check, then prod. Never redeploy the main site itself: its builder
+  docstring): beta first, then `deploy/check.py` (compares every file with the staged copy, from any
+  computer), then prod and the same check. Never redeploy the main site itself: its builder
   (`assemble.py`) is in no repo and a direct upload replaces every file of a Pages project. Files the
   Workers lack fall through to the main site, which still holds an older copy under /chackmate/.
 - Online relay: `wss://chackmate-rt.luvkesh.workers.dev` (`DEFAULT_URL` in `src/wsroom.js`; only
