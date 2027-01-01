@@ -56,11 +56,11 @@ function ChacklateElements(THREE, o) {
     },
     hit(a) {
       const s = 0.36 + 0.34 * a.P, b = a.H / 1.1, c = blow(a);
-      X.play('fire', { x: a.x, z: a.z, s, s1: s * 1.06, pull: 0.85, tint: '#5e5047', gain: 0.4, gain1: 0.26, er: 0.85, erFrom: 0.4, a: 0.92 });
-      X.play('fire', { x: c.x, y: a.H * 0.12, z: c.z, s: s * 0.72, s1: s * 0.84, rot: rnd(-0.4, 0.4), delay: 25, f0: 2, pull: 0.6, tint: '#4d423b', gain: 0.34, gain1: 0.22, er: 0.85, erFrom: 0.4, a: 0.9 });
+      X.play('fire', { x: a.x, z: a.z, s, s1: s * 1.06, pull: 0.85, tint: '#4a3d35', gain: 0.44, gain1: 0.4, er: 0.85, erFrom: 0.4, a: 0.92 });
+      X.play('fire', { x: c.x, y: a.H * 0.12, z: c.z, s: s * 0.72, s1: s * 0.84, rot: rnd(-0.4, 0.4), delay: 25, f0: 2, pull: 0.6, tint: '#3a302a', gain: 0.4, gain1: 0.34, er: 0.85, erFrom: 0.4, a: 0.9 });
       const stay = a.life + 160; for (const [pull, al, ox] of [[0.02, 0.9, 0], [0.5, 0.5, 0.04], [0.42, 0.4, -0.07]]) X.play('burn', { x: a.x + ox, z: a.z, s: b * 1.12, s1: b * 0.62, life: stay, fadeIn: 0.1, fadeOut: 0.3, up: 1, a: al, gain: 0.5, pull, er: 0.35, erFrom: 0.6, tint: '#40342c' });
       X.flash({ x: a.x, y: a.H * 0.7 + 0.25, z: a.z, color: '#ff9a4a', power: 20 + 22 * a.P, rise: 26, hold: 70, fade: 700 + 500 * a.P, flicker: 0.3, walls: 1.2 });
-      X.sparks(46 * a.P + 14, { x: c.x, y: c.y, z: c.z, r: 0.15, speed: 4.4 + 1.6 * a.P, low: -0.1, high: 1.2, dx: a.dx * 1.3, dz: a.dz * 1.3, life: 1.1, size: 0.03, colors: ['#ffb347', '#ff7a20', '#ffe0a0'], gain: 3, streak: 0.035 });
+      X.sparks(46 * a.P + 14, { x: c.x, y: c.y, z: c.z, r: 0.15, speed: 4.4 + 1.6 * a.P, low: -0.1, high: 1.2, dx: a.dx * 1.3, dz: a.dz * 1.3, life: 1.1, size: 0.03, colors: ['#ff8a20', '#ff6412', '#ffc060'], gain: 2.3, streak: 0.035 });
       X.trace('scorch', { x: a.x, z: a.z, r: 0.84 + 0.22 * a.P, life: 5600, heat: 2600 + 500 * a.P, grow: 180, c0: '#0d0806', c1: '#ff6418', fadeIn: 180, fadeOut: 1500 });
       a.skin = X.dress(a.obj, 'burn', ['#ff5a14', '#ffc46a']); shake(0.05 * a.P);
     },

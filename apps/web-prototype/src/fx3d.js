@@ -47,7 +47,7 @@ function ChacklateFx(THREE, o0) {
   // Three grey pictures in one: how hot, how lit, how dense. wd: squares across a frame at size 1; up: where
   // its middle stands above the foot; loop: it goes round.
   const FILMS = {
-    fire: { cols: 8, rows: 8, n: 64, fps: 42, wd: 3.9, up: 1.28, heat: 6.2, max: 22 },
+    fire: { cols: 8, rows: 8, n: 64, fps: 42, wd: 3.9, up: 1.28, heat: 6.2, edge: 3, max: 22 },      // edge: how much darker its cooler parts are (2 if not said)
     puff: { cols: 8, rows: 7, n: 56, fps: 36, wd: 3.9, up: 0.8, heat: 0, max: 48 },
     mist: { cols: 6, rows: 4, n: 24, fps: 10, wd: 3.9, up: 0.8, heat: 0, max: 64 },
     burn: { cols: 8, rows: 5, n: 40, fps: 30, wd: 1.25, tall: 2, up: 1.28, heat: 7.4, loop: true, max: 24 },
@@ -86,24 +86,24 @@ function ChacklateFx(THREE, o0) {
       vA = (vec2(mod(f0, uGrid.x), floor(f0 / uGrid.x + 0.001)) + uv) / vec2(uGrid.x, uGrid.y); vB = (vec2(mod(f1, uGrid.x), floor(f1 / uGrid.x + 0.001)) + uv) / vec2(uGrid.x, uGrid.y);
       vC = iC; vEr = iD.x; vAl = iA.w; vec3 d = uFallAt - w; vFall = uFall / (1.0 + uFallK * dot(d, d));
     }`;
-  const FILM_F = `${STEP} uniform sampler2D map; uniform float uHeat; uniform vec3 uSun, uSky, uH0, uH1, uH2;
+  const FILM_F = `${STEP} uniform sampler2D map; uniform float uHeat, uEdge; uniform vec3 uSun, uSky, uH0, uH1, uH2;
     varying vec2 vA, vB, vQ; varying float vMix, vEr, vAl, vSoft; varying vec4 vC; varying vec3 vFall;
     void main() {
       vec3 t = mix(texture2D(map, vA).rgb, texture2D(map, vB).rgb, vMix); float al = t.b;
       if (al < 0.004 && t.r < 0.02) discard;
       // it thins out from its edges and holes, never evenly like a fading picture
       float k = vEr <= 0.0 ? 1.0 : clamp((al - vEr) / max(1.05 - vEr, 0.05), 0.0, 1.0) / max(al, 0.02); k = min(k, 1.0) * vSoft * fxS(1.0, 0.80, abs(vQ.x)) * fxS(1.0, 0.82, vQ.y);   // and never with the edge of its little picture
-      float h = t.r * t.r * uHeat * vC.a, m = h / (h + 1.1);
+      float h = pow(t.r, uEdge) * uHeat * vC.a, m = h / (h + 1.1);
       vec3 hot = h * uH0 * (1.0 - m) + m * uH1 * min(h, 1.6) + max(h - 1.7, 0.0) * uH2;
-      vec3 c = vC.rgb * (uSun * t.g + uSky * al + vFall * (0.35 * al + 0.65 * t.g));
+      vec3 c = vC.rgb * (uSun * t.g + uSky * al + (uHeat > 0.0 ? min(vFall, vec3(2.4)) * (1.0 - 0.9 * m) : vFall) * (0.35 * al + 0.65 * t.g));      // (a fire is not lit white by its own flash)
       gl_FragColor = vec4(c * k * vAl + hot * vAl * vSoft, al * k * vAl);${END}
     }`;
   const films = {};
   function film(id) {
     if (films[id]) return films[id];
     const F = FILMS[id], [g, a] = instanced(F.max, ['iP', 'iA', 'iC', 'iD']), list = [];
-    const u = { map: { value: null }, uGrid: { value: new THREE.Vector4(F.cols, F.rows, F.loop ? -F.n : F.n, F.tall || 1) }, uHeat: { value: F.heat }, uFallAt: fall.at, uFall: fall.color, uFallK: fall.k, uSun: sun, uSky: sky,
-      uH0: { value: new THREE.Color(1.5, 0.36, 0.05) }, uH1: { value: new THREE.Color(2.6, 1.25, 0.34) }, uH2: { value: new THREE.Color(0.5, 0.46, 0.3) } };
+    const u = { map: { value: null }, uGrid: { value: new THREE.Vector4(F.cols, F.rows, F.loop ? -F.n : F.n, F.tall || 1) }, uHeat: { value: F.heat }, uEdge: { value: F.edge || 2 }, uFallAt: fall.at, uFall: fall.color, uFallK: fall.k, uSun: sun, uSky: sky,
+      uH0: { value: new THREE.Color(1.25, 0.20, 0.012) }, uH1: { value: new THREE.Color(2.3, 0.72, 0.07) }, uH2: { value: new THREE.Color(1.1, 0.72, 0.2) } };
     const m = shown(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: FILM_V, fragmentShader: FILM_F, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })), 7);
     m.visible = false;
     const me = films[id] = { F, mesh: m, list, u, ready: null, want() { if (!me.ready || (me.lost && Date.now() - me.lost > 15000)) { me.lost = 0; me.ready = picture(id).then((t) => { u.map.value = t; o.wake(); return true; }).catch((e) => { if (typeof console !== 'undefined') console.warn('fx: no film', id, e && e.message); me.lost = Date.now(); return false; }); } return me.ready; },

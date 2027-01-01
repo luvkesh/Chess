@@ -1711,7 +1711,23 @@
   // A capture effect is shown on each level of capture in turn (a pawn, then a knight, then the
   // queen), so its 1, 2 and 4 second scenes can all be seen; a trail on the queen, a rook and a
   // pawn, its three strengths. The next round starts a second after the last one ends.
-  const fxArt = (it) => ART.fxUri(it.category === 'trail' ? (it.data ? 'trail:' + (it.data.style || 'dust') : 'none') : (it.data.art || it.data.kind), it.data ? it.data.colors : []);
+  // The picture of a capture, a win or a trail on its card: the effect itself at its best moment, filmed in the game
+  // (tools/fx/cards.js). One pack for each of the three, asked for when the first of its cards is drawn; the drawing
+  // stands there until it arrives, and where it cannot be had.
+  const fxPics = {}, fxPacks = {};
+  const fxDrawn = (it) => ART.fxUri(it.category === 'trail' ? (it.data ? 'trail:' + (it.data.style || 'dust') : 'none') : (it.data.art || it.data.kind), it.data ? it.data.colors : []);
+  function fxPack(family) {
+    return fxPacks[family] || (fxPacks[family] = window.fetch(ChackmateRouter.asset(window, 'meshes/fxcards-' + family + '.wasm')).then((r) => (r.ok && !/html/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => {
+      const n = new DataView(b).getUint32(0, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+      for (const id of Object.keys(list)) fxPics[id] = URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + list[id][0], list[id][1])], { type: 'image/webp' }));
+      for (const el of document.querySelectorAll('img[data-fx]')) if (fxPics[el.dataset.fx]) { el.src = fxPics[el.dataset.fx]; el.classList.add('film'); }
+    }).catch(() => { setTimeout(() => { fxPacks[family] = null; }, 20000); }));
+  }
+  const fxImg = (it, cls) => {
+    const pic = fxPics[it.id], none = !it.data || !it.data.colors || !it.data.colors.length;
+    if (!pic && !none) fxPack(it.category);
+    return '<img class="' + cls + (pic ? ' film' : '') + '" src="' + (pic || fxDrawn(it)) + '"' + (none ? '' : ' data-fx="' + it.id + '"') + ' alt="">';
+  };
   function peekDemo(it) {
     const capture = it.category === 'capture';
     const rounds = capture ? [['e4', 'd5', 1, -1], ['f3', 'e5', 2, -2], ['h2', 'e5', 3, -5]] : [['d1', 'h5', 5], ['a1', 'a6', 4], ['e2', 'e4', 1]];
@@ -3580,7 +3596,7 @@
     }
     if (it.category === 'avatar') return '<img class="port" src="' + medal(d.art, d.from, d.to) + '" alt="">';
     if (it.category === 'frame') return avatarHtml(big ? 'xl' : 'lg', PG.equipped(state.progress, 'avatar').id, it.id);
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="cover fx" src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return fxImg(it, 'cover fx');
     if (it.category === 'clock') return '<img class="cover" src="' + ART.clockUri(d) + '" alt="">';
     return '<img class="cover" src="' + soundArt(d.pack) + '" alt="">';
   }
@@ -4004,7 +4020,7 @@
     if (it.category === 'pieces' || it.category === 'board' || it.category === 'room') return itemArt(it);
     if (it.category === 'frame') return ART.frameUri(it.id) ? '<img src="' + ART.frameUri(it.id) + '" alt="">' : '<span class="ringdot" style="background:' + d.ring + '"></span>';
     if (it.category === 'clock') return '<img src="' + ART.clockUri(d) + '" alt="">';
-    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return '<img class="fx" src="' + fxArt(it) + '" alt="">';
+    if (it.category === 'capture' || it.category === 'victory' || it.category === 'trail') return fxImg(it, 'fx');
     return icon(CAT_ICON[it.category] || 'star');
   }
   SCREENS.season = function () {

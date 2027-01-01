@@ -110,6 +110,12 @@ for (const i of catalog.items) if (i.data && i.data.form) { const as = i.data.st
 const build = fs.readFileSync(path.join(__dirname, '../build.py'), 'utf8');
 for (const f of ['break3d', 'fx3d', 'wins3d', 'trails3d', 'elements3d']) assert.ok(build.includes(f + '.js'), 'build.py leaves out ' + f + '.js');
 for (const f of new Set(['fx3d', 'wins3d', 'trails3d', 'elements3d'].flatMap((n) => [...src(n + '.js').matchAll(/films: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]))))) assert.ok(fs.existsSync(path.join(MESHES, 'fx-' + f + '.webp')), 'no film called ' + f);
+// Every capture, win and trail has its filmed picture for the cards (tools/fx/cards.js, cards.py), and no picture is left over.
+for (const family of ['capture', 'victory', 'trail']) {
+  const b = require('fs').readFileSync(require('path').join(__dirname, '../meshes/fxcards-' + family + '.bin')), h = b.readUInt32LE(0), list = JSON.parse(b.toString('utf8', 4, 4 + h));
+  assert.deepStrictEqual(Object.keys(list).sort(), catalog.items.filter((i) => i.category === family && i.data && i.data.colors && i.data.colors.length).map((i) => i.id).sort(), 'the pictures of every ' + family);
+  for (const [id, [at, n]] of Object.entries(list)) { const p = b.subarray(4 + h + at, 4 + h + at + n); assert.ok(p.length === n && p.toString('latin1', 0, 4) === 'RIFF' && p.toString('latin1', 8, 12) === 'WEBP', id + ' is a picture'); }
+}
 // Every capture, win, blow on the king, trail and small cheer ends on its own, and a tap (calm) clears a win within
 // about half a second, puddles and cracks included: in every family, every form and the look for a calmer player (run
 // headless on three.js; the films of fire and smoke do not load here, as on a slow line).
