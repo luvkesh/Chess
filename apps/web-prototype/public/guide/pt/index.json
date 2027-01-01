@@ -2,57 +2,57 @@
  "home.first": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Oi, eu sou o Rooky! Toque em A Jornada para viajar no tempo comigo, ou toque em Jogo Rápido para jogar com um amigo animal."
+  "text": "Oi, eu sou o Rooky, seu treinador de xadrez. Toque em A Jornada para viajar pelas épocas comigo, ou em Jogo Rápido para jogar agora mesmo."
  },
  "home": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Que bom ver você de novo! Toque em A Jornada para continuar sua aventura, ou toque em Jogo Rápido para uma partida divertida."
+  "text": "Que bom ver você de novo! Sua Jornada está bem onde você parou. Ou toque em Jogo Rápido para uma nova partida."
  },
  "home.resume": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Sua partida está esperando você! Toque em Continuar Partida e siga de onde parou."
+  "text": "Sua partida ainda está no tabuleiro. Toque em Retomar e continue de onde parou."
  },
  "play": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Escolha um amigo animal para jogar. Se você está começando, comece com Truffle, o coelhinho. Cada amigo é um pouquinho mais forte que o anterior."
+  "text": "Escolha seu rival. Se você está começando no xadrez, comece com Truffle, o coelhinho. Cada amigo joga um pouco mais forte que o anterior."
  },
  "journey": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Cada época é uma nova aventura! Toque em uma época aberta e conheça o amigo que mora lá."
+  "text": "Nove épocas, nove campeões. Toque em uma época aberta e conheça o amigo que mora lá."
  },
  "learn": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Escolha uma lição, e eu ensino você, passo a passo. Comece pela primeira e vá descendo."
+  "text": "Este é o seu caminho de aprendizado. Comece pelo topo, e eu ensino você, passo a passo."
  },
  "puzzles": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Os problemas são pequenas caças ao tesouro. Escolha um e encontre o melhor lance."
+  "text": "Todo problema esconde um grande lance. Escolha um conjunto e vá encontrá-lo."
  },
  "training": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos praticar! Escolha uma habilidade, e a gente treina junto."
+  "text": "Vamos afiar suas habilidades. Escolha uma, e vamos trabalhar nela juntos."
  },
  "progress": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Aqui está o seu progresso! Cada partida que você joga soma nestas linhas. Toque em Praticar numa habilidade para deixá-la mais forte."
+  "text": "Este é o seu progresso. Cada partida que você joga move essas linhas. Toque em Praticar numa habilidade para fortalecê-la."
  },
  "minis": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Os minijogos são rápidos! Escolha um e bata seu recorde."
+  "text": "Jogos rápidos, de um a três minutos cada. Escolha um e supere sua melhor pontuação."
  },
  "mini": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Toque no pergaminho se precisar das regras. Divirta-se!"
+  "text": "As regras estão no pergaminho, se precisar. Boa sorte!"
  },
  "openings": {
   "who": "rooky",
@@ -62,302 +62,312 @@
  "dojo": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Os finais são o fim da partida, quando sobram só algumas peças. Escolha um e vença, passo a passo."
+  "text": "É nos finais que as partidas são vencidas. Restam poucas peças, então cada lance conta. Escolha um e termine o trabalho."
  },
  "collection": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Esta é a sua coleção! Toque em qualquer item para ver de perto, e eu conto tudo sobre ele. Depois toque em Equipar para colocá-lo na sua mesa."
+  "text": "Bem-vindo à sua coleção. Toque em qualquer item para vê-lo de perto, e eu conto a história dele. Depois toque em Equipar para colocá-lo na sua mesa."
  },
  "profile": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Este é você! Aqui você vê seu nível, suas partidas e suas medalhas."
+  "text": "Este é você: seu nível, suas partidas e cada medalha que você conquistou."
  },
  "club": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Bem-vindo ao Clube! Veja sua posição no ranking, suba nas ligas e encontre os amigos com quem você joga usando um código."
+  "text": "Bem-vindo ao Clube. Veja sua posição, suba nas ligas e adicione amigos com um código."
  },
  "season": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Jogue, aprenda e resolva problemas para subir na temporada. Cada faixa tem um prêmio!"
+  "text": "Jogue, aprenda e resolva problemas para subir na temporada. Cada nível tem um prêmio esperando."
  },
  "store": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Aqui você pode ver o Premium e o Passe da Temporada. Tudo o que você ganha jogando continua sendo seu."
+  "text": "Aqui estão o Premium e o Passe da Temporada. Tudo o que você ganha jogando é seu, para sempre."
  },
  "review": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos rever sua partida. Toque nas setas e avance, um lance de cada vez."
+  "text": "Vamos rever sua partida. Use as setas para avançar, um lance de cada vez."
  },
  "game.white": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Você começa! Toque em uma das suas peças e depois na casa para onde quer que ela vá."
+  "text": "Você joga com as brancas, então começa. Toque em uma peça e depois na casa para onde quer levá-la."
  },
  "game.black": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Seu amigo joga primeiro. Veja o lance dele, e depois é a sua vez!"
+  "text": "Você joga com as pretas, então seu rival começa. Observe o lance dele, e depois é a sua vez."
  },
  "game.check": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Opa, seu rei está em xeque! Leve-o para um lugar seguro, bloqueie o ataque ou capture quem está atacando."
+  "text": "Xeque! Seu rei está sendo atacado. Mova-o, bloqueie o ataque ou capture o atacante."
  },
  "game.idle": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Com calma. Se você travar, toque em Dica, e eu mostro uma boa ideia."
+  "text": "Não tenha pressa. Se travar, toque em Dica, e eu mostro uma boa ideia."
  },
  "game.over": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Boa partida! Toque em Revisar com Rooky para ver seus melhores lances, ou jogue de novo."
- },
- "lesson.steps": {
-  "who": "rooky",
-  "voice": "pm_alex",
-  "text": "Vamos aprender! Escute e olhe o tabuleiro. Depois toque em Próximo quando estiver pronto."
+  "text": "Boa partida! Toque em Revisar com Rooky para ver seus melhores momentos, ou jogue de novo."
  },
  "lesson.open.board": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Olá, explorador! Toda aventura de xadrez começa no tabuleiro. Escute e depois toque em Próximo para seguir."
+  "text": "Toda partida começa aqui, em sessenta e quatro casas. Vamos aprender os nomes delas."
  },
  "lesson.open.setup": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Hora de acordar o exército! Vamos colocar cada peça na sua casa."
+  "text": "Vamos montar os exércitos, cada peça na sua casa inicial."
  },
  "lesson.open.rook-bishop": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Linhas retas, linhas tortas e um rei muito cuidadoso. Pronto? Lá vamos nós!"
+  "text": "Linhas retas, diagonais e um rei muito cuidadoso. Vamos ver como eles se movem."
  },
  "lesson.open.knight": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Boing! O cavalo é a única peça que pula. Olhe ele saltar!"
+  "text": "O cavalo é a única peça que pode pular. Observe o formato do lance dele."
  },
  "lesson.open.pawns": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Peões pequenos, sonhos grandes! Chegue ao outro lado e você vira dama."
+  "text": "Os peões são pequenos, mas sonham alto. Se chegar ao outro lado, o peão vira dama."
  },
  "lesson.open.values": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Qual peça vale mais? Vamos pesar todas, como um tesouro."
+  "text": "Qual peça vale mais? Vamos pesá-las, para você sempre reconhecer uma boa troca."
  },
  "lesson.open.check": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Opa, o rei está em perigo! Vamos aprender três jeitos de salvá-lo."
+  "text": "Seu rei está sendo atacado. Vamos aprender as três formas de salvá-lo."
  },
  "lesson.open.checkmate": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Este é o mais importante! O xeque-mate ganha a partida inteira."
+  "text": "Esta é a grande lição: como vencer a partida."
  },
  "lesson.open.castling": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Um lance secreto para o rei e a torre! Vamos ver como funciona."
+  "text": "Um lance especial deixa o rei e a torre se moverem juntos. Vamos ver como funciona."
  },
  "lesson.open.stalemate": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Nem toda partida tem um vencedor. Vamos descobrir por quê!"
+  "text": "Nem toda partida tem vencedor. Vamos descobrir por quê."
  },
  "lesson.open.centre": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O meio do tabuleiro é o melhor lugar da cidade. Vamos ocupá-lo!"
+  "text": "O centro do tabuleiro é o melhor lugar para estar. Vamos dominá-lo."
  },
  "lesson.open.king-safety": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Deixe o rei bem protegido e cuidado com uma dama sorrateira!"
+  "text": "Mantenha seu rei seguro e fique de olho na dama adversária."
  },
  "lesson.open.traps": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Algumas partidas acabam rapidinho! Vamos aprender as armadilhas para você nunca cair nelas."
+  "text": "Algumas partidas acabam em poucos lances. Aprenda estas armadilhas, e elas nunca vão pegar você."
  },
  "lesson.open.three-phases": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Toda partida é uma viagem em três partes! Vamos ver como os mestres constroem a vitória."
+  "text": "Toda partida tem três fases. Vamos ver como os mestres constroem uma vitória."
  },
  "lesson.open.forks": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Uma peça, dois alvos! O garfo é meu truque favorito."
+  "text": "Uma peça, dois alvos. O garfo é o meu truque favorito."
  },
  "lesson.open.pins": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Algumas peças ficam presas e não podem se mexer! Vamos aprender a cravada e o espeto."
+  "text": "Algumas peças não podem se mexer sem perder algo atrás delas. Vamos aprender cravadas e espetos."
  },
  "lesson.open.discovered": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Mexa uma peça e, surpresa! Outra ataca."
+  "text": "Mova uma peça, e outra ataca. Isso é um ataque descoberto."
  },
  "lesson.open.mates": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos colecionar alguns xeques-mates famosos, como figurinhas brilhantes!"
+  "text": "Alguns xeque-mates aparecem de novo e de novo. Vamos aprender os famosos."
  },
  "lesson.open.scan": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Hora de bancar o detetive! O que seu adversário está planejando?"
+  "text": "Antes de cada lance, faça uma pergunta: o que meu adversário está planejando?"
  },
  "lesson.open.blocking": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Levante um muro e deixe seu rei quentinho e seguro!"
+  "text": "Quando vier um ataque, coloque uma peça no caminho."
  },
  "lesson.open.counter": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Sendo atacado? Às vezes a melhor resposta é um ataque ainda maior!"
+  "text": "Sendo atacado? Às vezes a melhor resposta é uma ameaça maior sua."
  },
  "lesson.open.pawn-islands": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Os peões gostam de ficar juntos. Vamos ver quais ficam sozinhos."
+  "text": "Os peões são mais fortes juntos. Vamos ver quais ficam sozinhos."
  },
  "lesson.open.passed": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Um peão com o caminho livre é uma superestrela. Vamos empurrar!"
+  "text": "Um peão sem nada no caminho pode ganhar a partida. Vamos levá-lo até o fim."
  },
  "lesson.open.outposts": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos achar uma casa perfeita para seu cavalo, onde ninguém consiga expulsá-lo."
+  "text": "Vamos encontrar para o seu cavalo uma casa de onde nenhum peão possa expulsá-lo."
  },
  "lesson.open.open-files": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "As torres adoram estradas abertas, e os bispos adoram céus abertos!"
+  "text": "As torres adoram colunas abertas, e os bispos adoram diagonais abertas."
  },
  "lesson.open.when-to-trade": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Trocar ou manter? Vamos aprender quando uma troca ajuda você a vencer."
+  "text": "Trocar ou manter? Vamos aprender quando uma troca ajuda você."
  },
  "lesson.open.three-questions": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Todo grande jogador tem um plano. Vamos fazer o seu!"
+  "text": "Todo jogador forte tem um plano. Três perguntas vão dar o seu."
  },
  "lesson.open.initiative": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Continue fazendo ameaças e marche contra o rei!"
+  "text": "Continue criando ameaças, e seu adversário nunca terá um momento para respirar."
  },
  "lesson.open.activity": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Peças felizes trabalham em equipe. Vamos dar espaço para elas jogarem!"
+  "text": "As peças ganham partidas quando têm espaço para trabalhar. Vamos libertá-las."
  },
  "lesson.open.king-activity": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Surpresa! No final, o rei vira um herói."
+  "text": "Os finais pedem um rei corajoso. Vamos ver por quê."
  },
  "lesson.open.opposition": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Dois reis, cara a cara! Quem pisca primeiro?"
+  "text": "Esta pequena ideia decide muitos finais. Ela se chama oposição."
  },
  "lesson.open.lucena": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Os finais de torre são difíceis, mas eu conheço duas posições mágicas!"
+  "text": "Os finais de torre são os mais comuns de todos. Duas posições vão fazer você ganhar a maioria deles."
  },
  "lesson.open.candidates": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Antes de jogar, escolha algumas ideias e depois teste cada uma."
+  "text": "Antes de jogar, liste algumas boas ideias e teste cada uma."
  },
  "lesson.open.visualise": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Feche os olhos e imagine o tabuleiro. Vamos enxergar adiante!"
+  "text": "Vamos praticar ver os lances na cabeça, antes de jogá-los."
  },
  "lesson.open.blunder-check": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Uma olhadinha rápida antes de jogar pode salvar a partida inteira!"
+  "text": "Uma verificação rápida antes de cada lance pode salvar a partida inteira."
  },
  "lesson.open.combinations": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Agora vamos misturar os truques, para um verdadeiro show de fogos!"
+  "text": "Agora juntamos os truques. É aqui que estão os fogos de artifício."
  },
  "lesson.open.clock": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Tique-taque! Vamos aprender a usar bem o seu tempo."
+  "text": "O tempo também é uma peça. Vamos aprender a usá-lo bem."
  },
  "lesson.open.repertoire": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Escolha suas aberturas favoritas e aprenda com cada partida!"
+  "text": "Escolha aberturas de que você goste, e aprenda algo com cada partida."
  },
  "lesson.open.etiquette": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Bons jogadores também são bons amigos. Vamos jogar limpo e ficar calmos."
+  "text": "Grandes jogadores sabem perder e ganhar. Vamos jogar limpo e manter a calma."
  },
  "lesson.open.table-words": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos aprender as palavras especiais que os enxadristas falam no mundo todo!"
+  "text": "Jogadores de xadrez do mundo todo compartilham as mesmas palavras. Vamos aprendê-las."
  },
  "lesson.ex": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Agora é a sua vez! Mexa uma peça no tabuleiro para responder."
+  "text": "Agora, vamos praticar."
  },
  "lesson.idle": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Precisa de ajuda? Toque em Dica, e eu dou uma pista."
+  "text": "Precisa de uma ajudinha? Toque em Dica, e eu dou uma pista."
  },
  "lesson.done": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Muito bem, você terminou a lição! Toque no botão dourado para continuar."
+  "text": "Lição concluída, muito bem! Toque em Próxima lição para continuar."
+ },
+ "lesson.done.back": {
+  "who": "rooky",
+  "voice": "pm_alex",
+  "text": "Lição concluída, muito bem!"
+ },
+ "lesson.again": {
+  "who": "rooky",
+  "voice": "pm_alex",
+  "text": "Aqui vai outro."
+ },
+ "trainer.done": {
+  "who": "rooky",
+  "voice": "pm_alex",
+  "text": "Ótima rodada! Toque em Outra rodada para jogar de novo."
  },
  "puzzle.start": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Encontre o melhor lance! Procure xeques, capturas e ameaças."
+  "text": "Encontre o melhor lance. Olhe cada xeque, cada captura e cada ameaça."
  },
  "puzzle.mate": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Encontre o xeque-mate! Dê xeque no rei e não deixe saída."
+  "text": "Encontre o xeque-mate. Dê xeque no rei e não deixe nenhuma saída."
  },
  "puzzle.mateN": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Planeje seu xeque-mate! Cada lance deve deixar o rei com menos saídas."
+  "text": "Planeje o xeque-mate. Cada lance deve tirar mais uma casa do rei."
  },
  "puzzle.wrong": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Boa tentativa! Olhe de novo ou toque em Dica para ganhar uma pista."
+  "text": "Ainda não. Olhe de novo, ou toque em Dica para uma pista."
  },
  "puzzle.idle": {
   "who": "rooky",
@@ -367,242 +377,242 @@
  "puzzle.solved": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Você conseguiu! Toque em Próximo problema para continuar."
+  "text": "Resolvido! Toque em Próximo problema para manter a sequência."
  },
  "era.egypt.tale": {
   "who": "miu",
   "voice": "pf_dora",
-  "text": "Bem-vindo ao Egito Antigo! Eu sou o Miu. Toque na primeira etapa, Jogos dos faraós, e eu conto uma história."
+  "text": "Bem-vindo ao Egito Antigo. Eu sou a Miu. Toque em Jogos dos faraós, e eu conto uma história."
  },
  "era.egypt.lesson": {
   "who": "miu",
   "voice": "pf_dora",
-  "text": "Você escutou muito bem! Agora toque na lição, A corrida de bigas, e aprenda algo novo."
+  "text": "Agora, a lição. Toque em A corrida de bigas, e eu mostro como meus cavalos se movem."
  },
  "era.egypt.puzzles": {
   "who": "miu",
   "voice": "pf_dora",
-  "text": "Muito bem! Agora toque em O tesouro da tumba e resolva meus problemas."
+  "text": "Muito bem. Toque em O tesouro da tumba e encontre as peças deixadas por aí."
  },
  "era.egypt.champion": {
   "who": "miu",
   "voice": "pf_dora",
-  "text": "Você está pronto! Toque em O desafio de Miu e jogue comigo. Se vencer, o conjunto Pharaoh's Treasure é seu!"
+  "text": "Você está pronto para mim. Toque em O desafio de Miu. Vença, e o conjunto Pharaoh's Treasure é seu."
  },
  "era.egypt.done": {
   "who": "miu",
   "voice": "pf_dora",
-  "text": "Você me venceu! O conjunto Pharaoh's Treasure é seu. Toque em Todas as épocas e siga viagem para a Grécia Antiga."
+  "text": "Você me venceu! O conjunto Pharaoh's Treasure é seu. Toque em Todas as épocas e navegue até a Grécia Antiga."
  },
  "era.greece.tale": {
   "who": "sophie",
   "voice": "pf_dora",
-  "text": "Bem-vindo à Grécia Antiga! Eu sou a Sophie. Toque na primeira etapa, Os pensadores e seus jogos, e eu conto uma história."
+  "text": "Bem-vindo à Grécia Antiga. Eu sou a Sophie. Toque em Os pensadores e seus jogos, e eu conto uma história."
  },
  "era.greece.lesson": {
   "who": "sophie",
   "voice": "pf_dora",
-  "text": "Você escutou muito bem! Agora toque na lição, O mercado da ágora, e aprenda algo novo."
+  "text": "Agora vamos aprender. Toque em O mercado da ágora, e conte antes de capturar."
  },
  "era.greece.puzzles": {
   "who": "sophie",
   "voice": "pf_dora",
-  "text": "Muito bem! Agora toque em Os olhos da coruja e resolva meus problemas."
+  "text": "Muito sábio. Toque em Os olhos da coruja e veja o que você consegue enxergar."
  },
  "era.greece.champion": {
   "who": "sophie",
   "voice": "pf_dora",
-  "text": "Você está pronto! Toque em O desafio de Sophie e jogue comigo. Se vencer, o conjunto Olympian Marble é seu!"
+  "text": "Agora, mostre o que aprendeu. Toque em O desafio de Sophie. Vença, e o conjunto Olympian Marble é seu."
  },
  "era.greece.done": {
   "who": "sophie",
   "voice": "pf_dora",
-  "text": "Você me venceu! O conjunto Olympian Marble é seu. Toque em Todas as épocas e siga viagem para a Roma Antiga."
+  "text": "Bem jogado, você foi mais esperto que uma coruja! O conjunto Olympian Marble é seu. Toque em Todas as épocas e marche até a Roma Antiga."
  },
  "era.rome.tale": {
   "who": "marcus",
   "voice": "pm_santa",
-  "text": "Bem-vindo à Roma Antiga! Eu sou o Marcus. Toque na primeira etapa, O jogo dos soldadinhos, e eu conto uma história."
+  "text": "Ave, viajante. Eu sou o Marcus. Toque em O jogo dos soldadinhos e ouça como Roma jogava."
  },
  "era.rome.lesson": {
   "who": "marcus",
   "voice": "pm_santa",
-  "text": "Você escutou muito bem! Agora toque na lição, A muralha da legião, e aprenda algo novo."
+  "text": "Agora, ao treino. Toque em A muralha da legião e aprenda como duas torres caçam um rei."
  },
  "era.rome.puzzles": {
   "who": "marcus",
   "voice": "pm_santa",
-  "text": "Muito bem! Agora toque em Encurrale o general e resolva meus problemas."
+  "text": "Bom. Toque em Encurrale o general e termine cada batalha em um lance."
  },
  "era.rome.champion": {
   "who": "marcus",
   "voice": "pm_santa",
-  "text": "Você está pronto! Toque em O desafio de Marcus e jogue comigo. Se vencer, o conjunto Imperial Rome é seu!"
+  "text": "A arena está pronta. Toque em O desafio de Marcus. Vença, e o conjunto Imperial Rome é seu."
  },
  "era.rome.done": {
   "who": "marcus",
   "voice": "pm_santa",
-  "text": "Você me venceu! O conjunto Imperial Rome é seu. Toque em Todas as épocas e siga viagem para a Índia Mogol."
+  "text": "A vitória é sua, e o conjunto Imperial Rome também. Toque em Todas as épocas e siga viagem até a Índia Mogol."
  },
  "era.mughal.tale": {
   "who": "moti",
   "voice": "pm_santa",
-  "text": "Bem-vindo à Índia Mogol! Eu sou o Moti. Toque na primeira etapa, Chaturanga, e eu conto uma história."
+  "text": "Namastê, e bem-vindo à Índia Mogol. Eu sou o Moti. Toque em Chaturanga, e eu conto onde o xadrez começou."
  },
  "era.mughal.lesson": {
   "who": "moti",
   "voice": "pm_santa",
-  "text": "Você escutou muito bem! Agora toque na lição, Elefantes para o centro, e aprenda algo novo."
+  "text": "Agora, uma lição. Toque em Elefantes para o centro e aprenda por que o centro importa."
  },
  "era.mughal.puzzles": {
   "who": "moti",
   "voice": "pm_santa",
-  "text": "Muito bem! Agora toque em O garfo do elefante e resolva meus problemas."
+  "text": "Shabash! Toque em O garfo do elefante e ataque duas peças de uma vez."
  },
  "era.mughal.champion": {
   "who": "moti",
   "voice": "pm_santa",
-  "text": "Você está pronto! Toque em O desafio de Moti e jogue comigo. Se vencer, o conjunto Maharaja's Jade é seu!"
+  "text": "A corte está esperando. Toque em O desafio de Moti. Vença, e o conjunto Maharaja's Jade é seu."
  },
  "era.mughal.done": {
   "who": "moti",
   "voice": "pm_santa",
-  "text": "Você me venceu! O conjunto Maharaja's Jade é seu. Toque em Todas as épocas e siga viagem para a China Ming."
+  "text": "Você me venceu, de forma justa! O conjunto Maharaja's Jade é seu. Toque em Todas as épocas e siga viagem até a China Ming."
  },
  "era.ming.tale": {
   "who": "bao",
   "voice": "pf_dora",
-  "text": "Bem-vindo à China Ming! Eu sou o Bao. Toque na primeira etapa, Elefantes, canhões e um rio, e eu conto uma história."
+  "text": "Ni hao, bem-vindo à China Ming. Eu sou o Bao. Toque em Elefantes, canhões e um rio, e eu conto uma história."
  },
  "era.ming.lesson": {
   "who": "bao",
   "voice": "pf_dora",
-  "text": "Você escutou muito bem! Agora toque na lição, A lança de bambu de Bao, e aprenda algo novo."
+  "text": "Agora, uma lição. Toque em A lança de bambu de Bao e aprenda o espeto."
  },
  "era.ming.puzzles": {
   "who": "bao",
   "voice": "pf_dora",
-  "text": "Muito bem! Agora toque em O espeto do panda e resolva meus problemas."
+  "text": "Muito bem. Toque em O espeto do panda e encontre a peça escondida atrás."
  },
  "era.ming.champion": {
   "who": "bao",
   "voice": "pf_dora",
-  "text": "Você está pronto! Toque em O desafio de Bao e jogue comigo. Se vencer, o conjunto Ming Porcelain é seu!"
+  "text": "A paciência trouxe você até aqui. Toque em O desafio de Bao. Vença, e o conjunto Ming Porcelain é seu."
  },
  "era.ming.done": {
   "who": "bao",
   "voice": "pf_dora",
-  "text": "Você me venceu! O conjunto Ming Porcelain é seu. Toque em Todas as épocas e siga viagem para Veneza."
+  "text": "Você me venceu! O conjunto Ming Porcelain é seu. Toque em Todas as épocas e navegue até Veneza."
  },
  "era.venice.tale": {
   "who": "marco",
   "voice": "pm_santa",
-  "text": "Bem-vindo a Veneza! Eu sou o Marco. Toque na primeira etapa, A dama ganha seu poder, e eu conto uma história."
+  "text": "Benvenuto a Veneza! Eu sou o Marco. Toque em A dama ganha seu poder e ouça como o xadrez mudou para sempre."
  },
  "era.venice.lesson": {
   "who": "marco",
   "voice": "pm_santa",
-  "text": "Você escutou muito bem! Agora toque na lição, O aviso do doge, e aprenda algo novo."
+  "text": "Agora, uma lição. Toque em O aviso do doge e aprenda por que a dama não deve sair cedo demais."
  },
  "era.venice.endgame": {
   "who": "marco",
   "voice": "pm_santa",
-  "text": "Muito bem! Agora toque em Coroe uma nova dama e vença o final."
+  "text": "Bravo. Toque em Coroe uma nova dama e corra com seu peão até o outro lado."
  },
  "era.venice.champion": {
   "who": "marco",
   "voice": "pm_santa",
-  "text": "Você está pronto! Toque em O desafio de Marco e jogue comigo. Se vencer, o conjunto Murano Glass é seu!"
+  "text": "O palácio está pronto. Toque em O desafio de Marco. Vença, e o conjunto Murano Glass é seu."
  },
  "era.venice.done": {
   "who": "marco",
   "voice": "pm_santa",
-  "text": "Você me venceu! O conjunto Murano Glass é seu. Toque em Todas as épocas e siga viagem para Paris."
+  "text": "Bravissimo, você me venceu! O conjunto Murano Glass é seu. Toque em Todas as épocas e siga viagem até Paris."
  },
  "era.paris.tale": {
   "who": "gaston",
   "voice": "pm_santa",
-  "text": "Bem-vindo a Paris! Eu sou o Gaston. Toque na primeira etapa, A alma do xadrez, e eu conto uma história."
+  "text": "Bonjour, e bem-vindo a Paris! Eu sou o Gaston. Toque em A alma do xadrez, e eu conto uma história."
  },
  "era.paris.lesson": {
   "who": "gaston",
   "voice": "pm_santa",
-  "text": "Você escutou muito bem! Agora toque na lição, Peões em marcha, e aprenda algo novo."
+  "text": "Agora, uma lição. Toque em Peões em marcha e veja do que os peões são capazes."
  },
  "era.paris.puzzles": {
   "who": "gaston",
   "voice": "pm_santa",
-  "text": "Muito bem! Agora toque em Problemas do café e resolva meus problemas."
+  "text": "Magnifique. Toque em Problemas do café e encontre o truque esperto em cada um."
  },
  "era.paris.champion": {
   "who": "gaston",
   "voice": "pm_santa",
-  "text": "Você está pronto! Toque em O desafio de Gaston e jogue comigo. Se vencer, o conjunto Ruby and Pearl é seu!"
+  "text": "A mesa está posta. Toque em O desafio de Gaston. Vença, e o conjunto Ruby and Pearl é seu."
  },
  "era.paris.done": {
   "who": "gaston",
   "voice": "pm_santa",
-  "text": "Você me venceu! O conjunto Ruby and Pearl é seu. Toque em Todas as épocas e siga viagem para a Rússia Imperial."
+  "text": "Formidable, você me venceu! O conjunto Ruby and Pearl é seu. Toque em Todas as épocas e siga viagem até a Rússia Imperial."
  },
  "era.russia.tale": {
   "who": "mishka",
   "voice": "pm_santa",
-  "text": "Bem-vindo à Rússia Imperial! Eu sou o Mishka. Toque na primeira etapa, A escola dos finais, e eu conto uma história."
+  "text": "Privet, e bem-vindo à Rússia Imperial. Eu sou o Mishka. Toque em A escola dos finais, e eu conto uma história."
  },
  "era.russia.lesson": {
   "who": "mishka",
   "voice": "pm_santa",
-  "text": "Você escutou muito bem! Agora toque na lição, Reis na neve, e aprenda algo novo."
+  "text": "Agora, uma lição. Toque em Reis na neve e aprenda a oposição."
  },
  "era.russia.endgame": {
   "who": "mishka",
   "voice": "pm_santa",
-  "text": "Muito bem! Agora toque em A marcha do peão e vença o final."
+  "text": "Molodets. Toque em A marcha do peão e leve seu peão até o fim."
  },
  "era.russia.champion": {
   "who": "mishka",
   "voice": "pm_santa",
-  "text": "Você está pronto! Toque em O desafio de Mishka e jogue comigo. Se vencer, o conjunto Tsarina's Treasure é seu!"
+  "text": "Você consegue vencer um urso no final? Toque em O desafio de Mishka. Vença, e o conjunto Tsarina's Treasure é seu."
  },
  "era.russia.done": {
   "who": "mishka",
   "voice": "pm_santa",
-  "text": "Você me venceu! O conjunto Tsarina's Treasure é seu. Toque em Todas as épocas e siga viagem para Nova York."
+  "text": "Você me venceu! O conjunto Tsarina's Treasure é seu. Toque em Todas as épocas e voe até Nova York."
  },
  "era.deco.tale": {
   "who": "skye",
   "voice": "pf_dora",
-  "text": "Bem-vindo a Nova York! Eu sou a Skye. Toque na primeira etapa, A cidade dos clubes de xadrez, e eu conto uma história."
+  "text": "Bem-vindo a Nova York! Eu sou a Skye. Toque em A cidade dos clubes de xadrez, e eu conto uma história."
  },
  "era.deco.lesson": {
   "who": "skye",
   "voice": "pf_dora",
-  "text": "Você escutou muito bem! Agora toque na lição, Mates no terraço, e aprenda algo novo."
+  "text": "Agora, uma lição. Toque em Mates no terraço e aprenda os xeque-mates que todo jogador de Nova York sabia de cor."
  },
  "era.deco.puzzles": {
   "who": "skye",
   "voice": "pf_dora",
-  "text": "Muito bem! Agora toque em Final entre os arranha-céus e resolva meus problemas."
+  "text": "Belos lances. Toque em Final entre os arranha-céus e force cada xeque-mate."
  },
  "era.deco.champion": {
   "who": "skye",
   "voice": "pf_dora",
-  "text": "Você está pronto! Toque em O desafio de Skye e jogue comigo. Se vencer, o conjunto Manhattan Deco é seu!"
+  "text": "Este é o desafio final. Toque em O desafio de Skye. Vença, e o conjunto Manhattan Deco é seu."
  },
  "era.deco.done": {
   "who": "skye",
   "voice": "pf_dora",
-  "text": "Você me venceu! O conjunto Manhattan Deco é seu. Que jornada, atravessando toda a história do xadrez!"
+  "text": "Você me venceu! O conjunto Manhattan Deco é seu. Nove épocas, nove campeões. Que jornada!"
  },
  "placement.offer": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Você já jogou xadrez antes? Faça meu testezinho, e eu escolho sua primeira lição e um amigo para jogar. Ou pule, e a gente começa do começo."
+  "text": "Já jogou xadrez antes? Faça meu teste rápido, e eu encontro a primeira lição certa e o rival certo para você. Ou pule, e começamos do comecinho."
  },
  "placement.q01": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Toque em todas as casas que a torre pode alcançar. Lembre-se: ela pode capturar uma peça preta, mas não pode pular por cima."
+  "text": "Toque em cada casa que a torre pode alcançar. Ela pode capturar uma peça preta, mas não pode pular por cima de uma."
  },
  "placement.q02": {
   "who": "rooky",
@@ -617,7 +627,7 @@
  "placement.q04": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Dê xeque com sua dama, em uma casa onde ela não possa ser capturada."
+  "text": "Dê xeque com sua dama, numa casa onde ela não possa ser capturada."
  },
  "placement.q05": {
   "who": "rooky",
@@ -627,7 +637,7 @@
  "placement.q06": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O rei preto está preso atrás dos seus peões. Encontre o xeque-mate em um lance."
+  "text": "O rei preto está preso pelos próprios peões. Encontre o xeque-mate em um lance."
  },
  "placement.q07": {
   "who": "rooky",
@@ -637,12 +647,12 @@
  "placement.q08": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "As brancas jogam primeiro. O rei preto consegue alcançar o peão antes que ele vire dama?"
+  "text": "As brancas jogam. O rei preto consegue alcançar o peão antes que ele vire dama?"
  },
  "placement.q09": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Seu adversário acabou de jogar. Encontre o melhor lance e continue."
+  "text": "Seu adversário acabou de jogar. Encontre a melhor resposta e continue."
  },
  "placement.q10": {
   "who": "rooky",
@@ -652,7 +662,7 @@
  "placement.r1": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Obrigado por tentar! Vamos começar do comecinho, com o jeito que as peças se movem. Você vai aprender rapidinho!"
+  "text": "Obrigado por tentar! Vamos começar do início, com o movimento das peças. Você vai aprender rapidinho."
  },
  "placement.r2": {
   "who": "rooky",
@@ -667,27 +677,27 @@
  "placement.r4": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Uau, você viu o garfo! Você está pronto para a tática, como garfos e cravadas."
+  "text": "Você viu o garfo! Está pronto para a tática, como garfos e cravadas."
  },
  "placement.r5": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Incrível, você acertou quase tudo! Você está pronto para aprender defesa e segurança do rei."
+  "text": "Você encontrou quase tudo! Está pronto para defesa e segurança do rei."
  },
  "variants": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O xadrez tem primos no mundo todo! Escolha um para aprender as regras e depois jogue."
+  "text": "O xadrez tem primos no mundo todo. Escolha um, aprenda as regras e jogue."
  },
  "variant": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Aqui estão as regras em uma página. As douradas são diferentes do xadrez. Faça minha lição curtinha e depois escolha um amigo para jogar."
+  "text": "Aqui estão as regras numa só página. As douradas são diferentes do xadrez. Faça minha lição rápida e depois escolha um rival."
  },
  "variant.chaturanga.hello": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Há muito tempo, na Índia, o xadrez tinha outro nome: chaturanga. Quer dizer as quatro partes de um exército. Vamos jogar do jeito antigo!"
+  "text": "Há muito tempo, na Índia, o xadrez tinha outro nome: chaturanga, as quatro partes de um exército. Vamos jogar do jeito antigo."
  },
  "variant.chaturanga.same": {
   "who": "rooky",
@@ -697,12 +707,12 @@
  "variant.chaturanga.mantri": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Ao lado do rei fica o Mantri, seu sábio conselheiro. Ele dá um passinho na diagonal. Muito tempo depois, ele virou a dama!"
+  "text": "Ao lado do rei fica o Mantri, seu sábio conselheiro. Ele dá um pequeno passo na diagonal. Séculos depois, ele virou a dama."
  },
  "variant.chaturanga.gaja": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O Gaja é um elefante de guerra. Ele pula exatamente duas casas na diagonal, por cima de qualquer coisa no caminho. Ele virou o bispo."
+  "text": "O Gaja é um elefante de guerra. Ele pula exatamente duas casas na diagonal, por cima do que estiver no caminho. Ele virou o bispo."
  },
  "variant.chaturanga.soldier": {
   "who": "rooky",
@@ -717,7 +727,7 @@
  "variant.chaturanga.win": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O xeque-mate continua vencendo. Você também vence se capturar todas as peças inimigas menos o rei. E um rei sem nenhum lance também perde!"
+  "text": "O xeque-mate ainda vence. Você também vence capturando todas as peças inimigas, menos o rei. E um rei que fica sem nenhum lance também perde."
  },
  "variant.chaturanga.ex.mantri": {
   "who": "rooky",
@@ -737,32 +747,32 @@
  "variant.chaturanga.ex.promote": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Este soldado a pé está quase chegando ao outro lado. Em que ele vai se transformar?"
+  "text": "Este soldado a pé está prestes a chegar ao outro lado. No que ele se transforma?"
  },
  "variant.chaturanga.ex.stuck": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Encontre um lance que deixe as pretas sem nenhum lance. No chaturanga, isso vence!"
+  "text": "Encontre um lance que deixe as pretas sem nenhum lance. No chaturanga, isso vence."
  },
  "variant.chess960.hello": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Um campeão mundial chamado Bobby Fischer teve uma ideia divertida: embaralhar a fileira de trás antes de cada partida! Isso se chama Chess960."
+  "text": "O campeão mundial Bobby Fischer teve uma ideia ousada: embaralhar a última fileira antes de cada partida. Isso se chama Xadrez 960."
  },
  "variant.chess960.mirror": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Olhe com atenção. As peças pretas copiam as brancas, coluna por coluna, como um espelho. Os peões ficam onde sempre ficam."
+  "text": "Olhe bem. As peças pretas espelham as brancas, coluna por coluna. Os peões ficam exatamente onde sempre estão."
  },
  "variant.chess960.order": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Só existem duas regras para embaralhar. Os bispos ficam em cores diferentes, e o rei fica entre as torres."
+  "text": "O embaralhamento tem só duas regras. Os bispos ficam em cores diferentes, e o rei fica entre as torres."
  },
  "variant.chess960.castle": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O roque termina igual ao do xadrez: o rei na coluna g ou na coluna c, e a torre bem do lado. Para rocar, mova seu rei para cima da sua torre."
+  "text": "O roque termina igual ao xadrez: o rei na coluna g ou na coluna c, com a torre logo ao lado. Para rocar, mova seu rei para cima da sua torre."
  },
  "variant.chess960.think": {
   "who": "rooky",
@@ -792,27 +802,27 @@
  "variant.koth.hello": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Bem-vindo ao Rei da Colina! As quatro casas do meio são a colina. Leve seu rei até lá e você vence."
+  "text": "Bem-vindo ao Rei da Colina! As quatro casas centrais são a colina. Leve seu rei até lá, e você vence."
  },
  "variant.koth.hill": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Está vendo as casas brilhantes? d4, e4, d5 e e5. Um passo em qualquer uma delas vence a partida na hora."
+  "text": "Está vendo as casas brilhando? d4, e4, d5 e e5. Um passo para qualquer uma delas vence a partida na hora."
  },
  "variant.koth.safe": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Mas um rei nunca pode pisar em uma casa que um inimigo protege. Esta torre controla a quarta fileira, então essas casas da colina estão fechadas."
+  "text": "Mas um rei nunca pode entrar numa casa que o inimigo controla. Esta torre controla a quarta fileira, então essas casas da colina estão fechadas."
  },
  "variant.koth.block": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Então fique de olho no rei inimigo também! Se ele chegar perto da colina, proteja as casas da colina antes que ele suba."
+  "text": "Então fique de olho também no rei inimigo. Se ele chegar perto da colina, proteja as casas da colina antes que ele suba."
  },
  "variant.koth.same": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O xeque-mate continua vencendo, e todas as peças se movem igual ao xadrez. Agora, vamos subir!"
+  "text": "O xeque-mate ainda vence, e cada peça se move igual ao xadrez. Agora, vamos subir."
  },
  "variant.koth.ex.climb": {
   "who": "rooky",
@@ -827,12 +837,12 @@
  "variant.koth.ex.guarded": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O bispo controla uma casa da colina. Encontre a casa segura e suba."
+  "text": "O bispo controla uma casa da colina. Encontre a segura e suba."
  },
  "variant.threecheck.hello": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "No Três Xeques, cada xeque conta! Dê xeque três vezes e você vence, mesmo sem xeque-mate."
+  "text": "No Três Xeques, cada xeque conta. Dê xeque três vezes e você vence, mesmo sem xeque-mate."
  },
  "variant.threecheck.count": {
   "who": "rooky",
@@ -842,12 +852,12 @@
  "variant.threecheck.safe": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Então mantenha seu rei bem guardado. Não abra linhas na direção dele cedo demais, ou os xeques se acumulam rapidinho."
+  "text": "Então mantenha seu rei bem guardado. Abra linhas na direção dele cedo demais, e os xeques se acumulam rápido."
  },
  "variant.threecheck.same": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O xeque-mate continua vencendo, e todas as peças se movem igual ao xadrez. Vamos praticar!"
+  "text": "O xeque-mate ainda vence, e cada peça se move igual ao xadrez. Vamos praticar."
  },
  "variant.threecheck.ex.third": {
   "who": "rooky",
@@ -872,42 +882,42 @@
  "variant.xiangqi.points": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Olhe com atenção: as peças ficam nos pontos onde as linhas se cruzam, e não dentro das casas. A faixa no meio é o rio."
+  "text": "Olhe bem: as peças ficam onde as linhas se cruzam, não dentro das casas. A faixa no meio é o rio."
  },
  "variant.xiangqi.palace": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Estes nove pontos com o X são o palácio. O general e seus dois conselheiros nunca saem dele. O general anda pelas linhas, e os conselheiros na diagonal."
+  "text": "Estes nove pontos com o X são o palácio. O general e seus dois conselheiros nunca saem dele. O general anda pelas linhas, os conselheiros pela diagonal."
  },
  "variant.xiangqi.horse": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O cavalo se move como o cavalo do xadrez: um passo em linha reta e depois um na diagonal. Mas uma peça bem do lado dele bloqueia esse caminho. Viu como o soldado aqui embaixo impede dois lances?"
+  "text": "O cavalo se move como no xadrez: um passo por uma linha, depois um na diagonal. Mas uma peça logo ao lado bloqueia o caminho. Está vendo como o soldado abaixo impede dois dos lances dele?"
  },
  "variant.xiangqi.elephant": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O elefante pula exatamente dois pontos na diagonal. Ele é um guarda de casa: nunca pode atravessar o rio."
+  "text": "O elefante pula exatamente dois pontos na diagonal. Ele protege o próprio lado e nunca pode atravessar o rio."
  },
  "variant.xiangqi.cannon": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Aqui está uma peça que o xadrez não tem: o canhão! Ele se move como o carro, mas para capturar precisa pular por cima de exatamente uma peça, chamada de anteparo."
+  "text": "Aqui está uma peça que o xadrez não tem: o canhão. Ele se move como a carruagem, mas para capturar precisa pular exatamente uma peça, chamada anteparo."
  },
  "variant.xiangqi.soldier": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Os soldados marcham um passo para a frente. Depois de atravessar o rio, eles também podem andar para os lados. Nunca andam para trás."
+  "text": "Os soldados avançam um passo para a frente. Depois de atravessar o rio, também podem andar para os lados. Nunca voltam."
  },
  "variant.xiangqi.generals": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Uma regra especial: os dois generais nunca podem ficar frente a frente em uma linha aberta. Então seu general protege a linha inteira, até o outro lado do tabuleiro!"
+  "text": "Uma regra especial: os dois generais nunca podem ficar frente a frente numa linha aberta. Então seu general controla toda a sua linha, até o fim do tabuleiro."
  },
  "variant.xiangqi.win": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O xeque-mate vence. E um lado sem nenhum lance legal também perde. Vamos praticar!"
+  "text": "O xeque-mate vence. E um lado sem nenhum lance legal também perde. Vamos praticar."
  },
  "variant.xiangqi.ex.horse": {
   "who": "rooky",
@@ -927,7 +937,7 @@
  "variant.xiangqi.ex.mate": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Xeque-mate em um lance. Seu general pode ajudar!"
+  "text": "Xeque-mate em um lance. Seu general pode ajudar."
  },
  "variant.xiangqi.ex.river": {
   "who": "rooky",
@@ -937,91 +947,91 @@
  "trainers": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Treze treinos, um para cada habilidade do xadrez. Escolha um e jogue uma rodada rápida!"
+  "text": "Treze treinadores, um para cada habilidade do xadrez. Escolha um e jogue uma rodada rápida."
  },
  "lesson.open.openings": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Preparar, desenvolver! Vamos começar cada partida como campeões."
+  "text": "Desenvolva suas peças, domine o centro, faça o roque cedo. Vamos começar cada partida como um profissional."
  },
  "lesson.open.time": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Tique, taque! Vamos fazer amizade com o relógio."
+  "text": "O relógio está correndo. Vamos aprender a fazer cada segundo valer."
  },
  "lesson.open.resourcefulness": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Nunca desista! Vamos achar a saída secreta nas horas difíceis."
+  "text": "Nunca desista. Mesmo em situações difíceis, muitas vezes existe uma saída."
  },
  "lesson.open.advantage": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Está ganhando? Que demais! Agora vamos terminar o serviço."
+  "text": "Você está na frente? Ótimo. Agora vamos aprender a terminar o trabalho."
  },
  "lesson.open.endgame": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Só restam algumas peças. É aqui que os reis viram heróis!"
+  "text": "Restam só algumas peças. É aqui que cada lance conta."
  },
  "lesson.open.tactics": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Hora dos truques! Vamos pegar peças com garfos, cravadas e espetos."
+  "text": "Garfos, cravadas e espetos. Vamos ganhar algumas peças."
  },
  "lesson.open.blunders": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos construir um escudo mágico contra os deslizes bobos."
+  "text": "Vamos criar um hábito que impede descuidos antes que eles aconteçam."
  },
  "lesson.open.intuition": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos treinar seu sexto sentido no xadrez!"
+  "text": "Vamos treinar seu instinto para o lance certo, num piscar de olhos."
  },
  "lesson.open.three-sixty": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Vamos girar o tabuleiro e espiar os planos do adversário."
+  "text": "Veja o tabuleiro do lado do seu adversário e depois pare o plano dele."
  },
  "lesson.open.retry": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Momentos de ops são momentos de aprender. Vamos consertá-los juntos!"
+  "text": "Cada erro é uma lição. Vamos jogar de novo suas posições difíceis."
  },
  "lesson.open.defences": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Escudos ao alto! Vamos aprender a resistir ao ataque."
+  "text": "Sendo atacado? Vamos aprender a resistir."
  },
  "lesson.open.blindfold": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Feche os olhos... brincadeira! Vamos treinar sua memória de xadrez."
+  "text": "Nada de espiar! Vamos treinar sua memória do tabuleiro."
  },
  "lesson.open.patterns": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Alguns mates são tão famosos que têm nome. Vamos conhecê-los!"
+  "text": "Alguns xeque-mates são tão famosos que têm nome. Vamos conhecê-los."
  },
  "lesson.open.notation": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "O xadrez tem seu próprio código secreto! Vamos aprender a ler, letra por letra."
+  "text": "O xadrez tem sua própria língua. Vamos aprender a lê-la, uma letra de cada vez."
  },
  "lesson.open.notation-signs": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Mais, cerquilha e um O pequenininho! Cada sinal conta uma história."
+  "text": "Um mais, uma cerquilha, um pequeno O. Cada sinal diz alguma coisa."
  },
  "lesson.open.chess-words": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Jogadores do mundo inteiro usam as mesmas palavras. Vamos aprender as primeiras!"
+  "text": "Jogadores do mundo todo usam as mesmas palavras. Vamos aprender as primeiras."
  },
  "lesson.open.tactic-words": {
   "who": "rooky",
   "voice": "pm_alex",
-  "text": "Garfos, cravadas e espetos! Essas palavras parecem engraçadas, mas ganham partidas."
+  "text": "Garfos, cravadas e espetos. Nomes engraçados, mas eles ganham partidas."
  }
 }

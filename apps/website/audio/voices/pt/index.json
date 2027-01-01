@@ -4,7 +4,7 @@
   "voice": "pf_dora",
   "speed": 1.04,
   "pitch": 5.5,
-  "text": "Oi! Eu sou Truffle. Acabei de aprender como as peças se movem. Vamos nos divertir!"
+  "text": "Oi, eu sou o Truffle! Acabei de aprender como as peças se movem. Vamos nos divertir!"
  },
  "friend-bramble": {
   "who": "bramble",
@@ -32,7 +32,7 @@
   "voice": "pm_santa",
   "speed": 1.02,
   "pitch": 1.8,
-  "text": "Psiu! Eu sou Rocco. Tenho uns truques na manga. Consegue perceber?"
+  "text": "Psiu. Eu sou o Rocco. Tenho uns truques na manga. Acha que consegue percebê-los?"
  },
  "friend-ivy": {
   "who": "ivy",
@@ -46,28 +46,28 @@
   "voice": "pm_santa",
   "speed": 0.94,
   "pitch": 0,
-  "text": "Crá! Eu sou Onyx. Eu calculo cada lance. E você?"
+  "text": "Eu sou o Onyx. Calculo cada lance. E você?"
  },
  "friend-ember": {
   "who": "ember",
   "voice": "pm_santa",
   "speed": 0.86,
   "pitch": -3.2,
-  "text": "Então você ousa enfrentar Ember the Dragon? Vamos jogar!"
+  "text": "Então você ousa enfrentar Ember, o Dragão? Então vamos jogar."
  },
  "world-egypt": {
   "who": "miu",
   "voice": "pf_dora",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Você aprendeu bem. Agora jogue comigo! Se vencer, o conjunto Pharaoh's Treasure é seu."
+  "text": "Você aprendeu bem. Agora, jogue comigo. Vença, e o conjunto Pharaoh's Treasure é seu."
  },
  "world-greece": {
   "who": "sophie",
   "voice": "pf_dora",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Vamos ver se você é sábio como uma coruja. Se vencer, o conjunto Olympian Marble é seu."
+  "text": "Vamos ver se você é tão sábio quanto uma coruja. Vença, e o conjunto Olympian Marble é seu."
  },
  "world-rome": {
   "who": "marcus",
@@ -95,14 +95,14 @@
   "voice": "pm_santa",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Benvenuto! Vamos ver o que você consegue fazer com uma dama. Se vencer, o conjunto Murano Glass é seu."
+  "text": "Benvenuto! Vamos ver o que você faz com uma dama. Vença, e o conjunto Murano Glass é seu."
  },
  "world-paris": {
   "who": "gaston",
   "voice": "pm_santa",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Bonjour! Em Paris, todo peão sonha em virar dama. Se vencer, o conjunto Ruby & Pearl é seu."
+  "text": "Bonjour! Em Paris, todo peão sonha em virar dama. Vença, e o conjunto Ruby and Pearl é seu."
  },
  "world-russia": {
   "who": "mishka",
@@ -116,6 +116,6 @@
   "voice": "pf_dora",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Bem-vindo ao topo do mundo! Este é o desafio final. Se vencer, o conjunto Manhattan Deco é seu."
+  "text": "Bem-vindo ao topo do mundo. Este é o desafio final. Vença, e o conjunto Manhattan Deco é seu."
  }
 }

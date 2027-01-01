@@ -28,8 +28,14 @@ for (const v of V.voices) {
   if (!entry) throw new Error('no pack for voice ' + v.id);
   const keys = index.keys[entry.lang], at = keys.indexOf(voiceKey(V.events[entry.lang].welcome));
   if (at < 0) throw new Error('no welcome line recorded for ' + v.id);
-  const start = entry.sizes.slice(0, at).reduce((a, n) => a + n, 0);
-  const fd = fs.openSync(path.join(dir, v.id + '.mp3'), 'r'), buf = Buffer.alloc(entry.sizes[at]);
+  // a pack over the host's file size limit is split into parts of whole clips (voice/<id>.p1.mp3 ...)
+  let file = v.id + '.mp3', first = 0;
+  for (const p of entry.parts || []) {
+    if (at < first + p.n) { file = p.url.replace(/^voice\//, '').replace(/\?.*$/, ''); break; }
+    first += p.n;
+  }
+  const start = entry.sizes.slice(first, at).reduce((a, n) => a + n, 0);
+  const fd = fs.openSync(path.join(dir, file), 'r'), buf = Buffer.alloc(entry.sizes[at]);
   fs.readSync(fd, buf, 0, buf.length, start); fs.closeSync(fd);
   clips[v.id] = buf.toString('base64');
 }

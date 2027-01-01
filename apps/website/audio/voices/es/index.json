@@ -4,7 +4,7 @@
   "voice": "ef_dora",
   "speed": 1.04,
   "pitch": 5.5,
-  "text": "¡Hola! Soy Truffle. Acabo de aprender cómo se mueven las piezas. ¡Vamos a divertirnos!"
+  "text": "¡Hola, soy Truffle! Acabo de aprender cómo se mueven las piezas. ¡Vamos a divertirnos!"
  },
  "friend-bramble": {
   "who": "bramble",
@@ -32,7 +32,7 @@
   "voice": "em_santa",
   "speed": 1.02,
   "pitch": 1.8,
-  "text": "¡Psst! Soy Rocco. Guardo algunos trucos bajo la manga. ¿Los verás?"
+  "text": "Psst. Soy Rocco. Tengo unos cuantos trucos bajo la manga. ¿Crees que podrás verlos?"
  },
  "friend-ivy": {
   "who": "ivy",
@@ -46,21 +46,21 @@
   "voice": "em_santa",
   "speed": 0.94,
   "pitch": 0,
-  "text": "¡Cra! Soy Onyx. Calculo cada jugada. ¿Y tú?"
+  "text": "Soy Onyx. Calculo cada jugada. ¿Y tú?"
  },
  "friend-ember": {
   "who": "ember",
   "voice": "em_santa",
   "speed": 0.86,
   "pitch": -3.2,
-  "text": "¿Así que te atreves a enfrentarte a Ember the Dragon? ¡Juguemos!"
+  "text": "¿Así que te atreves a enfrentarte a Ember, el dragón? Entonces, juguemos."
  },
  "world-egypt": {
   "who": "miu",
   "voice": "ef_dora",
   "speed": 1.0,
   "pitch": 0,
-  "text": "Aprendiste bien. ¡Ahora juega contra mí! Si ganas, el juego Pharaoh's Treasure es tuyo."
+  "text": "Has aprendido bien. Ahora, juega contra mí. Si ganas, el juego Pharaoh's Treasure es tuyo."
  },
  "world-greece": {
   "who": "sophie",
@@ -102,7 +102,7 @@
   "voice": "em_santa",
   "speed": 1.0,
   "pitch": 0,
-  "text": "¡Bonjour! En París cada peón sueña con convertirse en dama. Si ganas, el juego Ruby & Pearl es tuyo."
+  "text": "¡Bonjour! En París, cada peón sueña con convertirse en dama. Si ganas, el juego Ruby and Pearl es tuyo."
  },
  "world-russia": {
   "who": "mishka",
@@ -116,6 +116,6 @@
   "voice": "ef_dora",
   "speed": 1.0,
   "pitch": 0,
-  "text": "¡Bienvenido a la cima del mundo! Este es el desafío final. Si ganas, el juego Manhattan Deco es tuyo."
+  "text": "Bienvenido a la cima del mundo. Este es el desafío final. Si ganas, el juego Manhattan Deco es tuyo."
  }
 }

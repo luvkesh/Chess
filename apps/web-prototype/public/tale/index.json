@@ -1,232 +1,232 @@
 {
- "egypt/d0982b13": {
+ "egypt/06742ad8": {
   "who": "miu",
   "voice": "af_bella",
-  "text": "Welcome to Egypt, more than 3,000 years ago! The great river Nile flows past temples and pyramids, and in the palace the young pharaoh Tutankhamun is playing Senet, one of the oldest board games in the world."
+  "text": "Welcome to Egypt, more than 3,000 years ago. The great river Nile flows past temples and pyramids, and in the palace, the young pharaoh Tutankhamun is playing Senet, one of the oldest board games in the world."
  },
- "egypt/c81b5113": {
+ "egypt/a244970f": {
   "who": "miu",
   "voice": "af_bella",
-  "text": "A Senet board has 30 squares in three rows of ten. Each player races a team of pieces along the rows to the end. Instead of dice, players threw flat sticks to see how far to move. Tutankhamun was even buried with several Senet boards."
+  "text": "A Senet board has 30 squares, in three rows of ten. Each player races a team of pieces along the rows to the end. There were no dice: players threw flat sticks to see how far to move. Tutankhamun loved the game so much, he was buried with several Senet boards."
  },
- "egypt/8f633c3c": {
+ "egypt/4993847c": {
   "who": "miu",
   "voice": "af_bella",
-  "text": "Senet is not an early chess. Chess was born in India about two thousand years later. But Senet already had what chess has: a board of squares, two sides, and pieces that move by rules. Chess took away the luck: every move is your own choice."
+  "text": "Senet isn't an early form of chess. Chess was born in India, about two thousand years later. But Senet already had what chess has: a board of squares, two sides, and pieces that move by rules. Chess took away the luck. In chess, every move is your own choice."
  },
- "egypt/cf5183ec": {
+ "egypt/f4757387": {
   "who": "miu",
   "voice": "af_bella",
-  "text": "I am Miu. Cats were treasured in ancient Egypt, you know. Today I will teach you the knight, the piece shaped like a horse. The pharaoh's horses pulled his golden chariots!"
+  "text": "I'm Miu. Cats were treasured in ancient Egypt, you know. Today I'll teach you the knight, the piece shaped like a horse. After all, the pharaoh's horses pulled his golden chariots."
  },
  "egypt/2ffec04b": {
   "who": "miu",
   "voice": "af_bella",
   "text": "What did Senet players throw to see how far to move?"
  },
- "egypt/4bf4aea8": {
+ "egypt/39dc5198": {
   "who": "miu",
   "voice": "af_bella",
-  "text": "Senet was a race game, so luck decided how far you moved. In chess there is no luck: every move is your own choice."
+  "text": "Flat sticks. Senet was a race game, so luck decided how far you moved. In chess there's no luck at all: every move is your own choice."
  },
- "greece/3feb8e93": {
+ "greece/f70df3ed": {
   "who": "sophie",
   "voice": "bf_isabella",
-  "text": "Welcome to Athens! On the hill called the Acropolis, builders are finishing the Parthenon, a temple of white marble for the goddess Athena."
+  "text": "Welcome to Athens. Up on the hill called the Acropolis, builders are finishing the Parthenon, a temple of white marble for the goddess Athena."
  },
- "greece/2bfac466": {
+ "greece/5e918f84": {
   "who": "sophie",
   "voice": "bf_isabella",
-  "text": "The Greeks played a game called petteia, trapping the other side's pieces on a grid. The philosopher Plato wrote about it! Greek thinkers loved numbers and logic, just like chess players."
+  "text": "The Greeks played a game called petteia, trapping the other side's pieces on a grid. Even the philosopher Plato wrote about it. Greek thinkers loved numbers and logic, just like chess players do."
  },
- "greece/a680d06e": {
+ "greece/0cccc07b": {
   "who": "sophie",
   "voice": "bf_isabella",
-  "text": "I am Sophie. The owl was Athena's bird, a sign of wisdom. Wise players count before they capture: a pawn is worth 1, a knight or a bishop 3, a rook 5 and a queen 9."
+  "text": "I'm Sophie. The owl was Athena's bird, the sign of wisdom. And wise players count before they capture: a pawn is worth 1, a knight or a bishop 3, a rook 5, and a queen 9."
  },
  "greece/d750d5bc": {
   "who": "sophie",
   "voice": "bf_isabella",
   "text": "How many points is a rook worth?"
  },
- "greece/39d5cca0": {
+ "greece/9607afce": {
   "who": "sophie",
   "voice": "bf_isabella",
-  "text": "A rook is worth 5: more than a knight or a bishop, less than a queen."
+  "text": "Five. A rook is worth more than a knight or a bishop, and less than a queen."
  },
- "rome/561d65bc": {
+ "rome/67ecba1d": {
   "who": "marcus",
   "voice": "am_michael,am_fenrir",
-  "text": "Welcome to Rome! Emperor Trajan has just finished a great column, carved with a spiral of more than 2,500 figures that winds all the way to the top."
+  "text": "Welcome to Rome. Emperor Trajan has just finished a great column, carved with a spiral of more than 2,500 figures that winds all the way to the top."
  },
  "rome/083a1db8": {
   "who": "marcus",
   "voice": "am_michael,am_fenrir",
   "text": "Roman soldiers played ludus latrunculorum, the game of little soldiers. You captured an enemy piece by trapping it between two of your own."
  },
- "rome/3fafd965": {
+ "rome/6e890532": {
   "who": "marcus",
   "voice": "am_michael,am_fenrir",
-  "text": "I am Marcus. In Rome's oldest legend, a wolf looked after the twins Romulus and Remus. A battle is won when the enemy leader is trapped. In chess we call that checkmate!"
+  "text": "I'm Marcus. In Rome's oldest legend, a she-wolf cared for the twins Romulus and Remus. In battle, you win when the enemy leader is trapped. In chess, we call that checkmate."
  },
  "rome/25165a51": {
   "who": "marcus",
   "voice": "am_michael,am_fenrir",
   "text": "What is checkmate?"
  },
- "rome/c072deb7": {
+ "rome/be518560": {
   "who": "marcus",
   "voice": "am_michael,am_fenrir",
-  "text": "Checkmate ends the game: the king is in check and has no way out."
+  "text": "Checkmate ends the game: the king is in check, and it has no way out."
  },
- "mughal/a57d0791": {
+ "mughal/9ae7cbf0": {
   "who": "moti",
   "voice": "bm_fable,bm_lewis",
-  "text": "Welcome to Agra! Emperor Shah Jahan is building the Taj Mahal, a tomb of white marble so beautiful that people still travel from all over the world to see it."
+  "text": "Welcome to Agra. Emperor Shah Jahan is building the Taj Mahal, a tomb of white marble so beautiful that people still travel from all over the world to see it."
  },
- "mughal/857ef9d4": {
+ "mughal/102d79a4": {
   "who": "moti",
   "voice": "bm_fable,bm_lewis",
-  "text": "Chess was born in India about 1,500 years ago. It was called chaturanga, the four parts of an army: foot soldiers, horses, elephants and chariots. Today they are our pawns, knights, bishops and rooks."
+  "text": "Chess was born here in India, about 1,500 years ago. It was called chaturanga, the four parts of an army: foot soldiers, horses, elephants and chariots. Today, they're our pawns, knights, bishops and rooks."
  },
- "mughal/7b1577ed": {
+ "mughal/836989c7": {
   "who": "moti",
   "voice": "bm_fable,bm_lewis",
-  "text": "I am Moti. Yes, the bishop used to be an elephant! Like elephants in a battle, chess pieces are strongest in the middle. Control the centre and your army can go anywhere."
+  "text": "I'm Moti. And yes, the bishop used to be an elephant! Just like elephants in battle, chess pieces are strongest in the middle. Control the centre, and your army can go anywhere."
  },
  "mughal/734d8639": {
   "who": "moti",
   "voice": "bm_fable,bm_lewis",
   "text": "Where was chess born?"
  },
- "mughal/2b8cbaaf": {
+ "mughal/20713eca": {
   "who": "moti",
   "voice": "bm_fable,bm_lewis",
-  "text": "Chess began in India as chaturanga, then travelled to Persia, the Arab world and Europe."
+  "text": "In India, as chaturanga. From there it travelled to Persia, the Arab world and Europe."
  },
- "ming/5e8dc59a": {
+ "ming/ddd0a66a": {
   "who": "bao",
   "voice": "af_sky",
-  "text": "Welcome to Beijing! The Forbidden City has just been finished: a palace of red walls and golden roofs with hundreds of buildings, where the emperor lived."
+  "text": "Welcome to Beijing. The Forbidden City has just been finished: a palace of red walls and golden roofs, with hundreds of buildings, where the emperor lives."
  },
- "ming/82110e76": {
+ "ming/5a62ab0d": {
   "who": "bao",
   "voice": "af_sky",
-  "text": "In China people play xiangqi, a cousin of chess. The pieces are flat discs with characters on them, a river runs across the middle of the board, and cannons jump over pieces to capture!"
+  "text": "In China, people play xiangqi, a cousin of chess. The pieces are flat discs with characters on them, a river runs across the middle of the board, and cannons jump over pieces to capture."
  },
- "ming/f08c8330": {
+ "ming/be8ac383": {
   "who": "bao",
   "voice": "af_sky",
-  "text": "I am Bao. Pandas are patient, and patient players spot skewers: attack a big piece, and when it moves away, take the piece behind it."
+  "text": "I'm Bao. Pandas are patient, and patient players spot skewers: attack a big piece, and when it steps away, take the piece behind it."
  },
  "ming/19dabdd2": {
   "who": "bao",
   "voice": "af_sky",
   "text": "What runs across the middle of a xiangqi board?"
  },
- "ming/77143c7a": {
+ "ming/6367a77e": {
   "who": "bao",
   "voice": "af_sky",
-  "text": "The river divides the two armies. Some pieces move differently once they cross it."
+  "text": "A river. It divides the two armies, and some pieces move differently once they cross it."
  },
  "venice/a0989942": {
   "who": "marco",
   "voice": "bm_george,bm_fable",
   "text": "Welcome to Venice, a city built on water, where people travel by gondola along the canals. On the island of Murano, glassmakers blow the finest glass in the world."
  },
- "venice/69a901a2": {
+ "venice/5f2f5b3f": {
   "who": "marco",
   "voice": "bm_george,bm_fable",
-  "text": "Long ago the queen could only move one square diagonally. Then, around 1475, players in Spain and Italy gave her new powers: she could move any distance, in any direction. People called it mad queen chess!"
+  "text": "For centuries, the queen could only move one square, diagonally. Then, around 1475, players in Spain and Italy gave her new powers: any distance, in any direction. People called it mad queen chess."
  },
- "venice/89c7c1a2": {
+ "venice/c6392f99": {
   "who": "marco",
   "voice": "bm_george,bm_fable",
-  "text": "I am Marco. The winged lion is the symbol of Venice. With great power comes great care: bring your queen out too early and she will be chased all over the board."
+  "text": "I'm Marco. The winged lion is the symbol of Venice. With great power comes great care: bring your queen out too early, and she'll be chased all over the board."
  },
  "venice/31829e1d": {
   "who": "marco",
   "voice": "bm_george,bm_fable",
   "text": "What did the queen gain around 1475?"
  },
- "venice/daef22de": {
+ "venice/31ae2742": {
   "who": "marco",
   "voice": "bm_george,bm_fable",
-  "text": "That change made the queen the strongest piece and made chess much faster."
+  "text": "Long moves in any direction. That change made the queen the strongest piece, and made chess much faster."
  },
- "paris/dcc3c799": {
+ "paris/8e776003": {
   "who": "gaston",
   "voice": "am_puck",
-  "text": "Welcome to Paris in 1889! For the World's Fair, the city has built the tallest tower on Earth, made of iron lace. It is called the Eiffel Tower."
+  "text": "Welcome to Paris, 1889. For the World's Fair, the city has built the tallest tower on Earth, made of iron lace. It's called the Eiffel Tower."
  },
- "paris/370bb389": {
+ "paris/8fc38630": {
   "who": "gaston",
   "voice": "am_puck",
-  "text": "Not far away is the Café de la Régence, where people played chess for more than a hundred years. The great player Philidor learned the game there."
+  "text": "Not far away is the Café de la Régence, where people played chess for two hundred years. The great Philidor, the finest player of his age, held court there."
  },
- "paris/6b510f47": {
+ "paris/353fc4e6": {
   "who": "gaston",
   "voice": "am_puck",
-  "text": "I am Gaston. The rooster is a symbol of France. Philidor said that pawns are the soul of chess. A pawn that nobody can stop may march all the way and become a queen!"
+  "text": "I'm Gaston. The rooster is a symbol of France. Philidor said that pawns are the soul of chess. A pawn that nobody can stop may march all the way, and become a queen."
  },
  "paris/d534db0a": {
   "who": "gaston",
   "voice": "am_puck",
   "text": "What did Philidor call the pawns?"
  },
- "paris/141e5e88": {
+ "paris/e8c83d61": {
   "who": "gaston",
   "voice": "am_puck",
-  "text": "Pawns decide the shape of the game, and a pawn that reaches the far side becomes a queen."
+  "text": "The soul of chess. Pawns decide the shape of the game, and a pawn that reaches the far side becomes a queen."
  },
- "russia/af77e0c2": {
+ "russia/644e3b8c": {
   "who": "mishka",
   "voice": "am_fenrir",
-  "text": "Welcome to Saint Petersburg! Snow sparkles on golden domes, and the royal jewellers are making jewelled Easter eggs for the Tsar's family."
+  "text": "Welcome to Saint Petersburg. Snow sparkles on golden domes, and the royal jewellers are crafting jewelled Easter eggs for the Tsar's family."
  },
  "russia/b32a2b8f": {
   "who": "mishka",
   "voice": "am_fenrir",
   "text": "Russia loves chess. It has produced many world champions, and its chess schools are famous for teaching the endgame: the last part of the game, when only a few pieces are left."
  },
- "russia/cfdd8b01": {
+ "russia/223d18ae": {
   "who": "mishka",
   "voice": "am_fenrir",
-  "text": "I am Mishka. In the endgame even the king becomes a fighter! When two kings stand face to face with one square between them, we call it the opposition."
+  "text": "I'm Mishka. In the endgame, even the king becomes a fighter. When two kings stand face to face, with one square between them, we call it the opposition."
  },
  "russia/97577293": {
   "who": "mishka",
   "voice": "am_fenrir",
   "text": "In the endgame, what should your king do?"
  },
- "russia/efa8e499": {
+ "russia/2120dae6": {
   "who": "mishka",
   "voice": "am_fenrir",
-  "text": "With fewer pieces about, the king is safe enough to help, and it is a strong piece."
+  "text": "Join the fight. With fewer pieces about, the king is safe enough to help, and it's a strong piece."
  },
- "deco/61166747": {
+ "deco/9481ae21": {
   "who": "skye",
   "voice": "af_nova",
-  "text": "Welcome to New York in 1930! The Chrysler Building has just become the tallest building in the world, with a shining steel crown of arches and a needle-sharp spire."
+  "text": "Welcome to New York, 1930. The Chrysler Building has just become the tallest building in the world, with a shining steel crown of arches and a needle-sharp spire."
  },
- "deco/4a19bacb": {
+ "deco/4eb2b3ab": {
   "who": "skye",
   "voice": "af_nova",
-  "text": "The city is full of chess clubs, and the Manhattan Chess Club is one of the most famous in the world. The great Cuban champion José Raúl Capablanca played there."
+  "text": "The city is full of chess clubs, and the Manhattan Chess Club is one of the most famous in the world. The great Cuban champion, José Raúl Capablanca, played there."
  },
- "deco/54aae469": {
+ "deco/1a81f93b": {
   "who": "skye",
   "voice": "af_nova",
-  "text": "I am Skye. From up high, an eagle sees the whole board. Strong players know their checkmate patterns by heart, so they can spot them in a flash."
+  "text": "I'm Skye. From up high, an eagle sees the whole board. Strong players know their checkmate patterns by heart, so they can spot them in a flash."
  },
  "deco/c089bd6e": {
   "who": "skye",
   "voice": "af_nova",
   "text": "Which world champion from Cuba played at the Manhattan Chess Club?"
  },
- "deco/2b9b904a": {
+ "deco/e6e53a91": {
   "who": "skye",
   "voice": "af_nova",
-  "text": "Capablanca was world champion from 1921 to 1927 and was famous for his clear, simple style."
+  "text": "José Raúl Capablanca. He was world champion from 1921 to 1927, famous for his clear, simple style."
  }
 }

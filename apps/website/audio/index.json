@@ -2,7 +2,7 @@
   "voice": "am_puck,am_liam",
   "lines": {
     "hero": {
-      "text": "Welcome to Chackmate. I'm Rooky, your chess coach. Together we'll play through the great ages of chess, from ancient Egypt to modern New York. Scroll down, and I'll show you around.",
+      "text": "Welcome to Chackmate. I'm Rooky, your chess coach. Together we'll travel through the great ages of chess, from the Pyramids of Egypt to the rooftops of New York. Scroll down, and I'll show you around.",
       "cues": [
         {
           "t": 0,
@@ -14,847 +14,811 @@
         },
         {
           "t": 2.97,
-          "text": "Together we'll play through the great ages of chess, from ancient Egypt to modern New York."
+          "text": "Together we'll travel through the great ages of chess, from the Pyramids of Egypt to the rooftops of New York."
         },
         {
-          "t": 7.48,
+          "t": 8.36,
           "text": "Scroll down, and I'll show you around."
         }
       ]
     },
     "learn": {
-      "text": "This is a real game. I'll play the opening and explain every move. Then you take White, and after each move you make, I'll tell you what it does and why.",
+      "text": "Let's start with a real game. I'll play the opening and explain every move. Then you take White, and after each move you make, I'll tell you what it does, and why.",
       "cues": [
         {
           "t": 0,
-          "text": "This is a real game."
+          "text": "Let's start with a real game."
         },
         {
-          "t": 1.33,
+          "t": 1.56,
           "text": "I'll play the opening and explain every move."
         },
         {
-          "t": 3.75,
-          "text": "Then you take White, and after each move you make, I'll tell you what it does and why."
+          "t": 4.12,
+          "text": "Then you take White, and after each move you make, I'll tell you what it does, and why."
         }
       ]
     },
     "wonders": {
-      "text": "Now let's travel. Nine worlds, from the Pyramids to New York, each with its own story, music and champion. Pick one, then play a few moves right there.",
+      "text": "Now, let's travel. Nine worlds, from the Pyramids to New York, each with its own story, music and champion. Pick one, and play a few moves right there.",
       "cues": [
         {
           "t": 0,
-          "text": "Now let's travel."
+          "text": "Now, let's travel."
         },
         {
-          "t": 1.15,
+          "t": 1.34,
           "text": "Nine worlds, from the Pyramids to New York, each with its own story, music and champion."
         },
         {
-          "t": 6.16,
-          "text": "Pick one, then play a few moves right there."
+          "t": 6.32,
+          "text": "Pick one, and play a few moves right there."
         }
       ]
     },
     "collect": {
-      "text": "Every chess set has its own story. Win them, collect them and try them on your table. Nothing is random, and nobody can buy a stronger army.",
+      "text": "Every chess set here has a story. Win them, collect them, and try them on your table. Nothing is random, and nobody can buy a stronger army.",
       "cues": [
         {
           "t": 0,
-          "text": "Every chess set has its own story."
+          "text": "Every chess set here has a story."
         },
         {
-          "t": 2.05,
-          "text": "Win them, collect them and try them on your table."
+          "t": 1.95,
+          "text": "Win them, collect them, and try them on your table."
         },
         {
-          "t": 4.73,
+          "t": 4.77,
           "text": "Nothing is random, and nobody can buy a stronger army."
         }
       ]
     },
     "ages": {
-      "text": "So, who do you want to play? Truffle the bunny is gentle with beginners, and Ember the dragon plays at full strength. Tap each one to see what they say.",
+      "text": "So, who will you play first? Truffle the bunny is gentle with beginners. Ember the dragon plays at full strength. Tap each one, and hear what they have to say.",
       "cues": [
         {
           "t": 0,
-          "text": "So, who do you want to play?"
+          "text": "So, who will you play first?"
         },
         {
-          "t": 1.47,
-          "text": "Truffle the bunny is gentle with beginners, and Ember the dragon plays at full strength."
+          "t": 1.68,
+          "text": "Truffle the bunny is gentle with beginners."
         },
         {
-          "t": 5.94,
-          "text": "Tap each one to see what they say."
+          "t": 4.05,
+          "text": "Ember the dragon plays at full strength."
+        },
+        {
+          "t": 6.12,
+          "text": "Tap each one, and hear what they have to say."
         }
       ]
     },
     "close": {
-      "text": "Your first move is waiting. Ready? Let's play!",
+      "text": "Your first move is waiting. Ready? Let's play.",
       "cues": [
         {
           "t": 0,
           "text": "Your first move is waiting."
         },
         {
-          "t": 1.42,
+          "t": 1.38,
           "text": "Ready?"
         },
         {
-          "t": 2.13,
-          "text": "Let's play!"
+          "t": 2.03,
+          "text": "Let's play."
         }
       ]
     },
     "item-sets-pharaoh": {
-      "text": "Look at this one shine! Pharaoh's Treasure is smooth white alabaster and dark basalt, and every piece wears a collar of gold, blue lapis and red carnelian, like a real pharaoh's jewels. Miu the Cat guards it on the Nile. Beat her, and it's yours.",
+      "text": "Look at the gold on this one. Pharaoh's Treasure is smooth white alabaster and dark basalt, and every piece wears a collar of gold, lapis and carnelian, just like a pharaoh's jewels. Miu the Cat guards it by the Nile. Beat her, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "Look at this one shine!"
+          "text": "Look at the gold on this one."
         },
         {
-          "t": 1.48,
-          "text": "Pharaoh's Treasure is smooth white alabaster and dark basalt, and every piece wears a collar of gold, blue lapis and red carnelian, like a real pharaoh's jewels."
+          "t": 1.31,
+          "text": "Pharaoh's Treasure is smooth white alabaster and dark basalt, and every piece wears a collar of gold, lapis and carnelian, just like a pharaoh's jewels."
         },
         {
-          "t": 11.05,
-          "text": "Miu the Cat guards it on the Nile."
+          "t": 9.89,
+          "text": "Miu the Cat guards it by the Nile."
         },
         {
-          "t": 13.2,
+          "t": 11.8,
           "text": "Beat her, and it's yours."
         }
       ]
     },
     "item-sets-olympian": {
-      "text": "Run your finger down this king. Those grooves are carved like the columns of a Greek temple, in white Pentelic marble with a bronze laurel crown. Sophie the Owl guards this set, and it's yours when you beat her in Athens.",
+      "text": "Run your eye down this king. Those grooves are fluted like the columns of a Greek temple, in white Pentelic marble, with a laurel crown in bronze. Sophie the Owl guards this set in Athens. Win against her, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "Run your finger down this king."
+          "text": "Run your eye down this king."
         },
         {
-          "t": 1.99,
-          "text": "Those grooves are carved like the columns of a Greek temple, in white Pentelic marble with a bronze laurel crown."
+          "t": 1.39,
+          "text": "Those grooves are fluted like the columns of a Greek temple, in white Pentelic marble, with a laurel crown in bronze."
         },
         {
-          "t": 8.59,
-          "text": "Sophie the Owl guards this set, and it's yours when you beat her in Athens."
+          "t": 7.72,
+          "text": "Sophie the Owl guards this set in Athens."
+        },
+        {
+          "t": 10.35,
+          "text": "Win against her, and it's yours."
         }
       ]
     },
     "item-sets-imperial": {
-      "text": "Here is a set fit for an emperor. Imperial Rome pairs white Carrara marble with deep purple porphyry, a stone so rare that only emperors could use it, and every king wears a gilded laurel wreath. Beat Marcus the Wolf in Rome to make it yours.",
+      "text": "A set fit for an emperor. Imperial Rome pairs white Carrara marble with deep purple porphyry, a stone so rare that only emperors were allowed to use it. Every king wears a gilded laurel wreath. Beat Marcus the Wolf in Rome, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "Here is a set fit for an emperor."
+          "text": "A set fit for an emperor."
         },
         {
-          "t": 2.18,
-          "text": "Imperial Rome pairs white Carrara marble with deep purple porphyry, a stone so rare that only emperors could use it, and every king wears a gilded laurel wreath."
+          "t": 1.43,
+          "text": "Imperial Rome pairs white Carrara marble with deep purple porphyry, a stone so rare that only emperors were allowed to use it."
         },
         {
-          "t": 11.9,
-          "text": "Beat Marcus the Wolf in Rome to make it yours."
+          "t": 8.47,
+          "text": "Every king wears a gilded laurel wreath."
+        },
+        {
+          "t": 10.82,
+          "text": "Beat Marcus the Wolf in Rome, and it's yours."
         }
       ]
     },
     "item-sets-maharaja": {
-      "text": "This one is fit for a palace. White and green jade, with tiny rubies and emeralds set into the crowns, just like the jewels of the Mughal emperors. Hold the queen up to the light and watch the green glow.",
+      "text": "This one belongs in a palace. White and green jade, with tiny rubies and emeralds set into the crowns, like the jewels of the Mughal emperors. Hold the queen up to the light, and watch the green glow. Beat Moti the Elephant in Agra to bring it home.",
       "cues": [
         {
           "t": 0,
-          "text": "This one is fit for a palace."
+          "text": "This one belongs in a palace."
         },
         {
-          "t": 2.03,
-          "text": "White and green jade, with tiny rubies and emeralds set into the crowns, just like the jewels of the Mughal emperors."
+          "t": 1.77,
+          "text": "White and green jade, with tiny rubies and emeralds set into the crowns, like the jewels of the Mughal emperors."
         },
         {
-          "t": 8.76,
-          "text": "Hold the queen up to the light and watch the green glow."
+          "t": 7.69,
+          "text": "Hold the queen up to the light, and watch the green glow."
+        },
+        {
+          "t": 10.42,
+          "text": "Beat Moti the Elephant in Agra to bring it home."
         }
       ]
     },
     "item-sets-dynasty": {
-      "text": "Blue and white, like a precious Ming vase. Ming Porcelain is painted by hand in deep cobalt blue, and each piece stands on red cinnabar lacquer, carved layer by layer into patterns. Win against Bao the Panda in Beijing, and the Forbidden City's own set is yours.",
+      "text": "Blue and white, like a precious Ming vase. Every piece is painted by hand in deep cobalt, and stands on red cinnabar lacquer, carved layer by layer. Beat Bao the Panda in Beijing, and this treasure of the Forbidden City is yours.",
       "cues": [
         {
           "t": 0,
           "text": "Blue and white, like a precious Ming vase."
         },
         {
-          "t": 2.77,
-          "text": "Ming Porcelain is painted by hand in deep cobalt blue, and each piece stands on red cinnabar lacquer, carved layer by layer into patterns."
+          "t": 2.4,
+          "text": "Every piece is painted by hand in deep cobalt, and stands on red cinnabar lacquer, carved layer by layer."
         },
         {
-          "t": 11.3,
-          "text": "Win against Bao the Panda in Beijing, and the Forbidden City's own set is yours."
+          "t": 8.59,
+          "text": "Beat Bao the Panda in Beijing, and this treasure of the Forbidden City is yours."
         }
       ]
     },
     "item-sets-murano": {
-      "text": "Glassmakers in Venice have spun glass like this for seven hundred years. Milk-white and cobalt blue, with twisted stems and threads of gold. Every piece catches the light differently, so no two games look the same.",
+      "text": "Venetian glassmakers have spun glass like this for seven hundred years. Milk-white and cobalt blue, with twisted stems and threads of gold. Every piece catches the light a little differently. Beat Marco the Winged Lion in Venice to win it.",
       "cues": [
         {
           "t": 0,
-          "text": "Glassmakers in Venice have spun glass like this for seven hundred years."
+          "text": "Venetian glassmakers have spun glass like this for seven hundred years."
         },
         {
-          "t": 4.22,
+          "t": 3.86,
           "text": "Milk-white and cobalt blue, with twisted stems and threads of gold."
         },
         {
-          "t": 8.72,
-          "text": "Every piece catches the light differently, so no two games look the same."
+          "t": 7.93,
+          "text": "Every piece catches the light a little differently."
+        },
+        {
+          "t": 10.3,
+          "text": "Beat Marco the Winged Lion in Venice to win it."
         }
       ]
     },
     "item-sets-ruby-pearl": {
-      "text": "Paris, 1889: the Eiffel Tower is brand new, and so is this set. Ruby and Pearl has lilies and tulips climbing every piece, in creamy pearl and deep ruby red, wrapped in thin golden tendrils. Beat Gaston the Rooster in Paris, and this romantic set is yours.",
+      "text": "Paris, 1889. The Eiffel Tower is brand new, and so is this set. Lilies and tulips climb every piece, in creamy pearl and deep ruby, wrapped in fine golden tendrils. Beat Gaston the Rooster in Paris, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "Paris, 1889: the Eiffel Tower is brand new, and so is this set."
+          "text": "Paris, 1889."
         },
         {
-          "t": 5.06,
-          "text": "Ruby and Pearl has lilies and tulips climbing every piece, in creamy pearl and deep ruby red, wrapped in thin golden tendrils."
+          "t": 1.8,
+          "text": "The Eiffel Tower is brand new, and so is this set."
         },
         {
-          "t": 12.71,
-          "text": "Beat Gaston the Rooster in Paris, and this romantic set is yours."
+          "t": 4.68,
+          "text": "Lilies and tulips climb every piece, in creamy pearl and deep ruby, wrapped in fine golden tendrils."
+        },
+        {
+          "t": 10.59,
+          "text": "Beat Gaston the Rooster in Paris, and it's yours."
         }
       ]
     },
     "item-sets-tsarina": {
-      "text": "Now for the crown jewel. The Tsarina's set shimmers with guilloche enamel, tiny engraved lines glowing under clear colour, with green malachite, pearls, little diamonds and rose gold. It looks like treasure from a royal palace. Beat Mishka the Bear in Saint Petersburg, and it's yours.",
+      "text": "Now, the crown jewel. Tsarina's Treasure glows with guilloche enamel, fine engraved lines shimmering under clear colour, with green malachite, pearls, tiny diamonds and rose gold. Beat Mishka the Bear in Saint Petersburg, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "Now for the crown jewel."
+          "text": "Now, the crown jewel."
         },
         {
-          "t": 1.61,
-          "text": "The Tsarina's set shimmers with guilloche enamel, tiny engraved lines glowing under clear colour, with green malachite, pearls, little diamonds and rose gold."
+          "t": 1.44,
+          "text": "Tsarina's Treasure glows with guilloche enamel, fine engraved lines shimmering under clear colour, with green malachite, pearls, tiny diamonds and rose gold."
         },
         {
-          "t": 10.96,
-          "text": "It looks like treasure from a royal palace."
-        },
-        {
-          "t": 13.64,
+          "t": 10.43,
           "text": "Beat Mishka the Bear in Saint Petersburg, and it's yours."
         }
       ]
     },
     "item-sets-manhattan": {
-      "text": "Manhattan Deco is as tall and stylish as New York itself. Cream enamel and shiny black onyx rise in steps, just like the skyscrapers of the 1930s, with the bold lines of the jazz age. Beat Skye the Eagle high above Manhattan to claim it.",
+      "text": "Manhattan Deco is as tall and sharp as New York itself. Cream enamel and polished black onyx rise in steps, like the skyscrapers of the 1930s. Beat Skye the Eagle high above Manhattan to claim it.",
       "cues": [
         {
           "t": 0,
-          "text": "Manhattan Deco is as tall and stylish as New York itself."
+          "text": "Manhattan Deco is as tall and sharp as New York itself."
         },
         {
-          "t": 3.76,
-          "text": "Cream enamel and shiny black onyx rise in steps, just like the skyscrapers of the 1930s, with the bold lines of the jazz age."
+          "t": 3.18,
+          "text": "Cream enamel and polished black onyx rise in steps, like the skyscrapers of the 1930s."
         },
         {
-          "t": 12.05,
+          "t": 8.66,
           "text": "Beat Skye the Eagle high above Manhattan to claim it."
         }
       ]
     },
     "item-sets-regency": {
-      "text": "Every great collection starts somewhere, and yours starts here. Regency Gilt is glossy black and white lacquer, and the crowns and horses' manes are brushed with real gold leaf, the way furniture makers worked two hundred years ago. It's waiting for you from your very first game.",
+      "text": "Every great collection starts somewhere, and yours starts here. Regency Gilt is glossy black and white lacquer, with crowns and manes brushed in real gold leaf, the way cabinetmakers worked two hundred years ago. It's yours from your very first game.",
       "cues": [
         {
           "t": 0,
           "text": "Every great collection starts somewhere, and yours starts here."
         },
         {
-          "t": 3.67,
-          "text": "Regency Gilt is glossy black and white lacquer, and the crowns and horses' manes are brushed with real gold leaf, the way furniture makers worked two hundred years ago."
+          "t": 3.17,
+          "text": "Regency Gilt is glossy black and white lacquer, with crowns and manes brushed in real gold leaf, the way cabinetmakers worked two hundred years ago."
         },
         {
-          "t": 13.34,
-          "text": "It's waiting for you from your very first game."
+          "t": 11.5,
+          "text": "It's yours from your very first game."
         }
       ]
     },
     "item-sets-staunton": {
-      "text": "Almost every chess set in the world learned its shape from this one. Classic Staunton is pale boxwood and dark ebony, with a proud carved horse for a knight and a little cross on the king. Simple, honest and smart. It's yours from the start.",
+      "text": "Almost every chess set in the world learned its shape from this one. Classic Staunton is pale boxwood and dark ebony, with a proudly carved horse for a knight and a small cross on the king. Simple, honest and handsome. It's yours from the start.",
       "cues": [
         {
           "t": 0,
           "text": "Almost every chess set in the world learned its shape from this one."
         },
         {
-          "t": 3.63,
-          "text": "Classic Staunton is pale boxwood and dark ebony, with a proud carved horse for a knight and a little cross on the king."
+          "t": 3.18,
+          "text": "Classic Staunton is pale boxwood and dark ebony, with a proudly carved horse for a knight and a small cross on the king."
         },
         {
-          "t": 10.44,
-          "text": "Simple, honest and smart."
+          "t": 9.71,
+          "text": "Simple, honest and handsome."
         },
         {
-          "t": 12.75,
+          "t": 11.85,
           "text": "It's yours from the start."
         }
       ]
     },
     "item-sets-marble": {
-      "text": "Some sets whisper instead of shout. Carrara and Nero is made of simple shapes, cones, spheres and discs, cut from white and black marble and polished until they feel cool and smooth in your hand. Grown-ups love this one. It comes with the Marble Hall and its marble board.",
+      "text": "Some sets whisper instead of shout. Carrara and Nero is pure shapes, cones, spheres and discs, cut from white and black marble and polished until they're cool and smooth in your hand. It comes with the Marble Hall and its Night Marble board.",
       "cues": [
         {
           "t": 0,
           "text": "Some sets whisper instead of shout."
         },
         {
-          "t": 2.29,
-          "text": "Carrara and Nero is made of simple shapes, cones, spheres and discs, cut from white and black marble and polished until they feel cool and smooth in your hand."
+          "t": 1.8,
+          "text": "Carrara and Nero is pure shapes, cones, spheres and discs, cut from white and black marble and polished until they're cool and smooth in your hand."
         },
         {
-          "t": 11.37,
-          "text": "Grown-ups love this one."
-        },
-        {
-          "t": 13.13,
-          "text": "It comes with the Marble Hall and its marble board."
+          "t": 9.81,
+          "text": "It comes with the Marble Hall and its Night Marble board."
         }
       ]
     },
     "item-sets-cocoa-gilt": {
-      "text": "Careful, this one looks good enough to eat! Cocoa and Gilt turns every piece into a treat: chocolate truffles, piped rosettes and little paper cups, in dark cocoa and shiny gilt. It's the sweetest set in the collection. Reach level ten, and the box is yours.",
+      "text": "This one could sit in a chocolatier's window. Cocoa and Gilt pairs glossy cocoa enamel with crowns of bright gilt, polished until it looks good enough to eat. It comes with the chocolate shop on the Grand-Place of Brussels.",
       "cues": [
         {
           "t": 0,
-          "text": "Careful, this one looks good enough to eat!"
+          "text": "This one could sit in a chocolatier's window."
         },
         {
-          "t": 2.52,
-          "text": "Cocoa and Gilt turns every piece into a treat: chocolate truffles, piped rosettes and little paper cups, in dark cocoa and shiny gilt."
+          "t": 2.26,
+          "text": "Cocoa and Gilt pairs glossy cocoa enamel with crowns of bright gilt, polished until it looks good enough to eat."
         },
         {
-          "t": 10.53,
-          "text": "It's the sweetest set in the collection."
-        },
-        {
-          "t": 12.84,
-          "text": "Reach level ten, and the box is yours."
+          "t": 8.61,
+          "text": "It comes with the chocolate shop on the Grand-Place of Brussels."
         }
       ]
     },
     "item-sets-jade-onyx": {
-      "text": "These pieces stand like ancient stones in a misty field. Jade and Onyx is square-cut from pale green jade and deep black onyx, with sharp, clean edges you can feel. Shelly the Tortoise guards it, so beat her slow and steady game to take it home.",
+      "text": "These pieces stand like ancient stones in a misty field. Jade and Onyx is square-cut from pale green jade and deep black onyx, with crisp, clean edges. It comes with a watchtower on the Great Wall of China.",
       "cues": [
         {
           "t": 0,
           "text": "These pieces stand like ancient stones in a misty field."
         },
         {
-          "t": 3.52,
-          "text": "Jade and Onyx is square-cut from pale green jade and deep black onyx, with sharp, clean edges you can feel."
+          "t": 3.02,
+          "text": "Jade and Onyx is square-cut from pale green jade and deep black onyx, with crisp, clean edges."
         },
         {
-          "t": 10.25,
-          "text": "Shelly the Tortoise guards it, so beat her slow and steady game to take it home."
+          "t": 8.81,
+          "text": "It comes with a watchtower on the Great Wall of China."
         }
       ]
     },
     "item-sets-gold-silver": {
-      "text": "Every piece in this set is a trophy. Gold and Platinum gives each one gleaming cups and curly handles, polished like the prizes at a big tournament, and the king holds the tallest cup of all. It comes with Premium, for players who love a little sparkle.",
+      "text": "Every piece in this set is a trophy. Gold and Platinum gives each one a gleaming cup and curling handles, and the king holds the tallest cup of all. It comes with Premium.",
       "cues": [
         {
           "t": 0,
           "text": "Every piece in this set is a trophy."
         },
         {
-          "t": 2.51,
-          "text": "Gold and Platinum gives each one gleaming cups and curly handles, polished like the prizes at a big tournament, and the king holds the tallest cup of all."
+          "t": 1.99,
+          "text": "Gold and Platinum gives each one a gleaming cup and curling handles, and the king holds the tallest cup of all."
         },
         {
-          "t": 11.19,
-          "text": "It comes with Premium, for players who love a little sparkle."
+          "t": 7.8,
+          "text": "It comes with Premium."
         }
       ]
     },
     "item-sets-ruby-chocolate": {
-      "text": "Pink chocolate is real, and here it is on your board! Ruby Chocolate is soft, bubbly moulded pieces in rosy ruby and dark bittersweet, with little bumps like chocolate fresh out of the mould. It's sweet, cheerful and very pink. It comes with the Fairy-Tale Castle, for players who come back seven days in a row.",
+      "text": "Pink chocolate is real, and here it is on your board. Ruby Chocolate is soft, moulded pieces in rosy ruby and dark bittersweet, fresh out of the mould. It's the reward for playing seven days in a row, and it comes with the Fairy-Tale Castle.",
       "cues": [
         {
           "t": 0,
-          "text": "Pink chocolate is real, and here it is on your board!"
+          "text": "Pink chocolate is real, and here it is on your board."
         },
         {
-          "t": 3.09,
-          "text": "Ruby Chocolate is soft, bubbly moulded pieces in rosy ruby and dark bittersweet, with little bumps like chocolate fresh out of the mould."
+          "t": 2.93,
+          "text": "Ruby Chocolate is soft, moulded pieces in rosy ruby and dark bittersweet, fresh out of the mould."
         },
         {
-          "t": 10.75,
-          "text": "It's sweet, cheerful and very pink."
-        },
-        {
-          "t": 13.32,
-          "text": "It comes with the Fairy-Tale Castle, for players who come back seven days in a row."
+          "t": 8.72,
+          "text": "It's the reward for playing seven days in a row, and it comes with the Fairy-Tale Castle."
         }
       ]
     },
     "item-sets-milk-dark": {
-      "text": "Did you know chocolate grows in pods on trees? Milk and Dark turns every piece into a ribbed cocoa pod standing on leafy feet, in creamy milk and rich dark chocolate. It's the top prize on the free Cocoa Harvest season track, so keep playing to reach it.",
+      "text": "Did you know chocolate grows in pods on trees? Milk and Dark turns every piece into a ribbed cocoa pod on leafy feet, in creamy milk and rich dark chocolate. It's the top prize on the free Cocoa Harvest season track.",
       "cues": [
         {
           "t": 0,
           "text": "Did you know chocolate grows in pods on trees?"
         },
         {
-          "t": 2.79,
-          "text": "Milk and Dark turns every piece into a ribbed cocoa pod standing on leafy feet, in creamy milk and rich dark chocolate."
+          "t": 2.53,
+          "text": "Milk and Dark turns every piece into a ribbed cocoa pod on leafy feet, in creamy milk and rich dark chocolate."
         },
         {
-          "t": 9.99,
-          "text": "It's the top prize on the free Cocoa Harvest season track, so keep playing to reach it."
+          "t": 8.79,
+          "text": "It's the top prize on the free Cocoa Harvest season track."
         }
       ]
     },
     "item-sets-caramel-cream": {
-      "text": "Watch the light run down these twists. Caramel and Cream is barley-sugar spirals in golden caramel and fresh white cream, like sweets in an old shop window. They look almost sticky! It's one of the rewards on the Cocoa Harvest season pass.",
+      "text": "Watch the light run down these twists. Caramel and Cream is barley-sugar spirals in golden caramel and fresh cream, like sweets in an old shop window. It's a reward on the Cocoa Harvest season pass.",
       "cues": [
         {
           "t": 0,
           "text": "Watch the light run down these twists."
         },
         {
-          "t": 2.47,
-          "text": "Caramel and Cream is barley-sugar spirals in golden caramel and fresh white cream, like sweets in an old shop window."
+          "t": 2.08,
+          "text": "Caramel and Cream is barley-sugar spirals in golden caramel and fresh cream, like sweets in an old shop window."
         },
         {
-          "t": 9.31,
-          "text": "They look almost sticky!"
-        },
-        {
-          "t": 11.06,
-          "text": "It's one of the rewards on the Cocoa Harvest season pass."
+          "t": 8.43,
+          "text": "It's a reward on the Cocoa Harvest season pass."
         }
       ]
     },
     "item-sets-crystal": {
-      "text": "Hold a piece up to the window and watch the colours dance. Crystal Jewels is cut crystal, clear for one side and jet black for the other, and every kind of piece carries its own coloured gem. Each one sparkles differently. It comes with Premium.",
+      "text": "Hold a piece up to the window, and watch the colours dance. Crystal Jewels is cut crystal, clear for one side and jet black for the other, and every kind of piece carries its own coloured gem. It comes with Premium.",
       "cues": [
         {
           "t": 0,
-          "text": "Hold a piece up to the window and watch the colours dance."
+          "text": "Hold a piece up to the window, and watch the colours dance."
         },
         {
-          "t": 3.4,
+          "t": 3.06,
           "text": "Crystal Jewels is cut crystal, clear for one side and jet black for the other, and every kind of piece carries its own coloured gem."
         },
         {
-          "t": 11.31,
-          "text": "Each one sparkles differently."
-        },
-        {
-          "t": 13.4,
+          "t": 10.51,
           "text": "It comes with Premium."
         }
       ]
     },
     "item-sets-celestial": {
-      "text": "This set comes from the night sky. Celestial Opal is milky white and black opal set in silver, with ringed planets, a crescent moon and little golden stars. Turn it slowly and the opal flashes blue and green. It comes with Premium, for dreamers.",
+      "text": "This set comes from the night sky. Celestial Opal is milky white and black opal set in silver, with ringed planets, a crescent moon and golden stars. Turn it slowly, and the opal flashes blue and green. It comes with Premium.",
       "cues": [
         {
           "t": 0,
           "text": "This set comes from the night sky."
         },
         {
-          "t": 2.08,
-          "text": "Celestial Opal is milky white and black opal set in silver, with ringed planets, a crescent moon and little golden stars."
+          "t": 1.74,
+          "text": "Celestial Opal is milky white and black opal set in silver, with ringed planets, a crescent moon and golden stars."
         },
         {
-          "t": 9.64,
-          "text": "Turn it slowly and the opal flashes blue and green."
+          "t": 8.52,
+          "text": "Turn it slowly, and the opal flashes blue and green."
         },
         {
-          "t": 12.88,
-          "text": "It comes with Premium, for dreamers."
+          "t": 11.54,
+          "text": "It comes with Premium."
         }
       ]
     },
     "item-sets-peacock": {
-      "text": "Peacocks are the proudest birds in the garden, and these pieces know it. Peacock Court is ivory and peacock-blue enamel, with fanned tails, tiny crests and feather eyes on every piece. It's elegant, bright and a little bit royal. It comes with Mysore Palace, all lit up at night.",
+      "text": "Peacocks are the proudest birds in the garden, and these pieces know it. Peacock Court is ivory and peacock-blue enamel, with fanned tails, tiny crests and feather eyes on every piece. It comes with Mysore Palace, lit up for the festival.",
       "cues": [
         {
           "t": 0,
           "text": "Peacocks are the proudest birds in the garden, and these pieces know it."
         },
         {
-          "t": 3.85,
+          "t": 3.41,
           "text": "Peacock Court is ivory and peacock-blue enamel, with fanned tails, tiny crests and feather eyes on every piece."
         },
         {
-          "t": 10.68,
-          "text": "It's elegant, bright and a little bit royal."
-        },
-        {
-          "t": 13.42,
-          "text": "It comes with Mysore Palace, all lit up at night."
+          "t": 10.08,
+          "text": "It comes with Mysore Palace, lit up for the festival."
         }
       ]
     },
     "item-sets-army": {
-      "text": "Here comes a whole army! In The Royal Army, the rook is a war elephant, the bishop rides a camel, the knight is a horseman and the pawns carry swords and shields. Chess began as a game of armies in India, and this set remembers it. It comes with Premium.",
+      "text": "Here comes a whole army. In The Royal Army, the rook is a war elephant, the bishop rides a camel, the knight is a horseman, and the pawns carry swords and shields. Chess began as a game of armies in India, and this set remembers. It comes with Premium.",
       "cues": [
         {
           "t": 0,
-          "text": "Here comes a whole army!"
+          "text": "Here comes a whole army."
         },
         {
-          "t": 1.7,
-          "text": "In The Royal Army, the rook is a war elephant, the bishop rides a camel, the knight is a horseman and the pawns carry swords and shields."
+          "t": 1.42,
+          "text": "In The Royal Army, the rook is a war elephant, the bishop rides a camel, the knight is a horseman, and the pawns carry swords and shields."
         },
         {
-          "t": 9.67,
-          "text": "Chess began as a game of armies in India, and this set remembers it."
+          "t": 8.93,
+          "text": "Chess began as a game of armies in India, and this set remembers."
         },
         {
-          "t": 13.78,
+          "t": 12.72,
           "text": "It comes with Premium."
         }
       ]
     },
     "item-sets-robots": {
-      "text": "Beep boop! Robot Squad is a team of friendly toy robots in glossy plastic and shiny chrome, and every one of them has glowing eyes. They look ready to march across the board. Younger players love this one, and it unlocks when you reach level five.",
+      "text": "Meet the Robot Squad, a team of toy robots in glossy plastic and polished chrome, every one with glowing eyes. They're ready to march across the board, and they come with a rooftop garden in Tokyo.",
       "cues": [
         {
           "t": 0,
-          "text": "Beep boop!"
+          "text": "Meet the Robot Squad, a team of toy robots in glossy plastic and polished chrome, every one with glowing eyes."
         },
         {
-          "t": 0.73,
-          "text": "Robot Squad is a team of friendly toy robots in glossy plastic and shiny chrome, and every one of them has glowing eyes."
-        },
-        {
-          "t": 8.03,
-          "text": "They look ready to march across the board."
-        },
-        {
-          "t": 10.6,
-          "text": "Younger players love this one, and it unlocks when you reach level five."
+          "t": 6.7,
+          "text": "They're ready to march across the board, and they come with a rooftop garden in Tokyo."
         }
       ]
     },
     "item-sets-ocean": {
-      "text": "Dive under the sea! Coral Kingdom is the court of a sunken city, in pearl and gold: a sea king with his trident, a mermaid queen, jellyfish that glow, spiny seahorses and lighthouses that still shine. The pawns are pearls in open shells. Reach level twelve, and the whole kingdom swims onto your board.",
+      "text": "Let's dive. Coral Kingdom is the court of a sunken city, in pearl and gold: a sea king with his trident, a mermaid queen, glowing jellyfish, seahorses and lighthouses that still shine. The pawns are pearls in open shells. It comes with the Coral Palace.",
       "cues": [
         {
           "t": 0,
-          "text": "Dive under the sea!"
+          "text": "Let's dive."
         },
         {
-          "t": 1.31,
-          "text": "Coral Kingdom is the court of a sunken city, in pearl and gold: a sea king with his trident, a mermaid queen, jellyfish that glow, spiny seahorses and lighthouses that still shine."
+          "t": 0.83,
+          "text": "Coral Kingdom is the court of a sunken city, in pearl and gold: a sea king with his trident, a mermaid queen, glowing jellyfish, seahorses and lighthouses that still shine."
         },
         {
-          "t": 12.12,
+          "t": 10.59,
           "text": "The pawns are pearls in open shells."
         },
         {
-          "t": 14.74,
-          "text": "Reach level twelve, and the whole kingdom swims onto your board."
+          "t": 12.97,
+          "text": "It comes with the Coral Palace."
         }
       ]
     },
     "item-boards-walnut": {
-      "text": "A good board starts with good wood. Walnut and Maple sets dark figured walnut beside pale maple, in a frame joined at the corners like fine furniture, with thin gold lines all around. It's warm, classic and yours from your very first game.",
+      "text": "A good board starts with good wood. Walnut and Maple sets dark figured walnut beside pale maple, in a frame mitred at the corners like fine furniture, with thin gold lines all round. It's yours from your very first game.",
       "cues": [
         {
           "t": 0,
           "text": "A good board starts with good wood."
         },
         {
-          "t": 2.29,
-          "text": "Walnut and Maple sets dark figured walnut beside pale maple, in a frame joined at the corners like fine furniture, with thin gold lines all around."
+          "t": 1.89,
+          "text": "Walnut and Maple sets dark figured walnut beside pale maple, in a frame mitred at the corners like fine furniture, with thin gold lines all round."
         },
         {
-          "t": 11.41,
-          "text": "It's warm, classic and yours from your very first game."
+          "t": 10.47,
+          "text": "It's yours from your very first game."
         }
       ]
     },
     "item-boards-cocoa-cream": {
-      "text": "Doesn't this look like a fancy chocolate box? Cocoa and Cream has squares of glossy cocoa lacquer and soft cream, with fine raspberry-red seams running between them. It's cosy and sweet, and it comes with the chocolate shop in Brussels.",
+      "text": "Doesn't this look like a box of fine chocolates? Cocoa and Cream has squares of glossy cocoa lacquer and soft cream, with fine raspberry seams between them. It comes with the chocolate shop in Brussels.",
       "cues": [
         {
           "t": 0,
-          "text": "Doesn't this look like a fancy chocolate box?"
+          "text": "Doesn't this look like a box of fine chocolates?"
         },
         {
-          "t": 2.66,
-          "text": "Cocoa and Cream has squares of glossy cocoa lacquer and soft cream, with fine raspberry-red seams running between them."
+          "t": 2.5,
+          "text": "Cocoa and Cream has squares of glossy cocoa lacquer and soft cream, with fine raspberry seams between them."
         },
         {
-          "t": 9.76,
-          "text": "It's cosy and sweet, and it comes with the chocolate shop in Brussels."
+          "t": 8.71,
+          "text": "It comes with the chocolate shop in Brussels."
         }
       ]
     },
     "item-boards-tournament": {
-      "text": "Visit any chess club, and you'll see this board. Tournament Green is the green and buff that players use in clubs and championships all over the world, with clear squares that are easy on the eyes. It's ready for you from the start.",
+      "text": "Walk into any chess club, and you'll see this board. Tournament Green is the green and buff used at clubs and championships all over the world, clear and easy on the eyes. It's yours from the start.",
       "cues": [
         {
           "t": 0,
-          "text": "Visit any chess club, and you'll see this board."
+          "text": "Walk into any chess club, and you'll see this board."
         },
         {
-          "t": 2.88,
-          "text": "Tournament Green is the green and buff that players use in clubs and championships all over the world, with clear squares that are easy on the eyes."
+          "t": 2.7,
+          "text": "Tournament Green is the green and buff used at clubs and championships all over the world, clear and easy on the eyes."
         },
         {
-          "t": 11.23,
-          "text": "It's ready for you from the start."
+          "t": 9.12,
+          "text": "It's yours from the start."
         }
       ]
     },
     "item-boards-night-marble": {
-      "text": "Imagine playing on a palace floor. Carrara and Nero is white Carrara and black Nero Marquina marble, polished until you can almost see your pieces reflected in it. It feels cool, calm and grand. Reach level three to unlock it.",
+      "text": "Imagine playing on a palace floor. Night Marble is white Carrara and black Nero Marquina, polished until your pieces are almost reflected in it. Cool, calm and grand. It comes with the Marble Hall.",
       "cues": [
         {
           "t": 0,
           "text": "Imagine playing on a palace floor."
         },
         {
-          "t": 2.31,
-          "text": "Carrara and Nero is white Carrara and black Nero Marquina marble, polished until you can almost see your pieces reflected in it."
+          "t": 1.9,
+          "text": "Night Marble is white Carrara and black Nero Marquina, polished until your pieces are almost reflected in it."
         },
         {
-          "t": 9.49,
-          "text": "It feels cool, calm and grand."
+          "t": 7.67,
+          "text": "Cool, calm and grand."
         },
         {
-          "t": 12.2,
-          "text": "Reach level three to unlock it."
+          "t": 9.55,
+          "text": "It comes with the Marble Hall."
         }
       ]
     },
     "item-boards-rosewood-gold": {
-      "text": "Rosewood has a deep red glow that gets richer with time. Rosewood and Gold Leaf sets it against honey-coloured squares, and the frame is laid with real gold leaf, one thin sheet at a time. It comes with Mysore Palace and the Peacock Court.",
+      "text": "Rosewood has a deep red glow that grows richer with time. Here it sits beside honey-coloured squares, in a frame laid with real gold leaf, one fine sheet at a time. It comes with Mysore Palace and the Peacock Court.",
       "cues": [
         {
           "t": 0,
-          "text": "Rosewood has a deep red glow that gets richer with time."
+          "text": "Rosewood has a deep red glow that grows richer with time."
         },
         {
-          "t": 3.6,
-          "text": "Rosewood and Gold Leaf sets it against honey-coloured squares, and the frame is laid with real gold leaf, one thin sheet at a time."
+          "t": 3.2,
+          "text": "Here it sits beside honey-coloured squares, in a frame laid with real gold leaf, one fine sheet at a time."
         },
         {
-          "t": 11.36,
+          "t": 9.09,
           "text": "It comes with Mysore Palace and the Peacock Court."
         }
       ]
     },
     "item-boards-emerald-ivory": {
-      "text": "Peer into the green squares. Emerald and Ivory is green marble with veins of jade running through it, set against warm ivory stone, so no two squares are quite the same. It's fresh and elegant, and it comes with the Great Wall and the Jade and Onyx set.",
+      "text": "Look into the green squares. Emerald and Ivory is green marble veined with jade, set against warm ivory stone, so no two squares are quite the same. It comes with the Great Wall and the Jade and Onyx set.",
       "cues": [
         {
           "t": 0,
-          "text": "Peer into the green squares."
+          "text": "Look into the green squares."
         },
         {
-          "t": 1.96,
-          "text": "Emerald and Ivory is green marble with veins of jade running through it, set against warm ivory stone, so no two squares are quite the same."
+          "t": 1.41,
+          "text": "Emerald and Ivory is green marble veined with jade, set against warm ivory stone, so no two squares are quite the same."
         },
         {
-          "t": 10.13,
-          "text": "It's fresh and elegant, and it comes with the Great Wall and the Jade and Onyx set."
+          "t": 8.46,
+          "text": "It comes with the Great Wall and the Jade and Onyx set."
         }
       ]
     },
     "item-boards-obsidian": {
-      "text": "Obsidian is glass made by volcanoes! Obsidian Glass is smoky black volcanic glass with a shining chrome rim, and every piece you place shows its reflection underneath. It's sleek and a little mysterious. It comes with the Crystal Palace and the Crystal Jewels.",
+      "text": "Obsidian is glass made by volcanoes. This board is smoky black volcanic glass with a bright chrome rim, and every piece you place shows its reflection underneath. It comes with the Crystal Palace and Crystal Jewels.",
       "cues": [
         {
           "t": 0,
-          "text": "Obsidian is glass made by volcanoes!"
+          "text": "Obsidian is glass made by volcanoes."
         },
         {
-          "t": 2.73,
-          "text": "Obsidian Glass is smoky black volcanic glass with a shining chrome rim, and every piece you place shows its reflection underneath."
+          "t": 2.41,
+          "text": "This board is smoky black volcanic glass with a bright chrome rim, and every piece you place shows its reflection underneath."
         },
         {
-          "t": 10.54,
-          "text": "It's sleek and a little mysterious."
-        },
-        {
-          "t": 12.84,
-          "text": "It comes with the Crystal Palace and the Crystal Jewels."
+          "t": 9.2,
+          "text": "It comes with the Crystal Palace and Crystal Jewels."
         }
       ]
     },
     "item-boards-sakura": {
-      "text": "In Japan, families picnic under the cherry blossoms every spring. Sakura Lacquer captures that soft pink in layers of glossy lacquer, smooth as a petal. It comes with the Tokyo Sky Garden and the Robot Squad.",
+      "text": "In Japan, families picnic under the cherry blossoms every spring. Sakura Lacquer catches that soft pink in layers of glossy lacquer, smooth as a petal. It comes with the Tokyo Sky Garden and the Robot Squad.",
       "cues": [
         {
           "t": 0,
           "text": "In Japan, families picnic under the cherry blossoms every spring."
         },
         {
-          "t": 4.44,
-          "text": "Sakura Lacquer captures that soft pink in layers of glossy lacquer, smooth as a petal."
+          "t": 3.97,
+          "text": "Sakura Lacquer catches that soft pink in layers of glossy lacquer, smooth as a petal."
         },
         {
-          "t": 10.13,
+          "t": 9.09,
           "text": "It comes with the Tokyo Sky Garden and the Robot Squad."
         }
       ]
     },
     "item-boards-sandstone": {
-      "text": "Jaipur is called the Pink City because its palaces are built from this stone. Jaipur Sandstone sets pink and honey sandstone side by side, glowing like the city at sunset. It's a little piece of India on your table. It comes with Amber Fort and the Royal Army.",
+      "text": "Jaipur is called the Pink City because its palaces are built from this stone. Jaipur Sandstone sets pink and honey sandstone side by side, glowing like the city at sunset. It comes with Amber Fort and the Royal Army.",
       "cues": [
         {
           "t": 0,
           "text": "Jaipur is called the Pink City because its palaces are built from this stone."
         },
         {
-          "t": 4.35,
+          "t": 3.9,
           "text": "Jaipur Sandstone sets pink and honey sandstone side by side, glowing like the city at sunset."
         },
         {
-          "t": 10.35,
-          "text": "It's a little piece of India on your table."
-        },
-        {
-          "t": 12.94,
+          "t": 9.53,
           "text": "It comes with Amber Fort and the Royal Army."
         }
       ]
     },
     "item-boards-ruby-truffle": {
-      "text": "Got a sweet tooth? Ruby Truffle has squares of glossy ruby lacquer and pale praline, divided by thin seams of gold, just like a box of fine truffles. It's rich and cheerful, and it comes with the Fairy-Tale Castle.",
+      "text": "Ruby Truffle has squares of glossy ruby lacquer and pale praline, divided by fine seams of gold, like a box of the best truffles. It comes with the Fairy-Tale Castle.",
       "cues": [
         {
           "t": 0,
-          "text": "Got a sweet tooth?"
+          "text": "Ruby Truffle has squares of glossy ruby lacquer and pale praline, divided by fine seams of gold, like a box of the best truffles."
         },
         {
-          "t": 1.18,
-          "text": "Ruby Truffle has squares of glossy ruby lacquer and pale praline, divided by thin seams of gold, just like a box of fine truffles."
-        },
-        {
-          "t": 9.36,
-          "text": "It's rich and cheerful, and it comes with the Fairy-Tale Castle."
+          "t": 7.74,
+          "text": "It comes with the Fairy-Tale Castle."
         }
       ]
     },
     "item-boards-gilded-ebony": {
-      "text": "Some boards are made for a grand occasion. Gilded Ebony is deep black lacquer and soft ivory, and every single seam between the squares is drawn in gold, so under the lights the whole board glows. It comes with Premium.",
+      "text": "Some boards are made for a grand occasion. Gilded Ebony is deep black lacquer and soft ivory, with every seam between the squares drawn in gold, so under the lights the whole board glows. It comes with Premium.",
       "cues": [
         {
           "t": 0,
           "text": "Some boards are made for a grand occasion."
         },
         {
-          "t": 2.51,
-          "text": "Gilded Ebony is deep black lacquer and soft ivory, and every single seam between the squares is drawn in gold, so under the lights the whole board glows."
+          "t": 2.02,
+          "text": "Gilded Ebony is deep black lacquer and soft ivory, with every seam between the squares drawn in gold, so under the lights the whole board glows."
         },
         {
-          "t": 11.57,
+          "t": 10.07,
           "text": "It comes with Premium."
         }
       ]
     },
     "item-boards-harvest-oak": {
-      "text": "Smell that? It's harvest time! Harvest Oak is golden oak with a warm, honey-coloured grain, like a farmhouse table at the end of summer. It comes with the Harvest Loft and the Caramel and Cream set.",
+      "text": "Harvest Oak is golden oak with a warm, honey-coloured grain, like a farmhouse table at the end of summer. It comes with the Harvest Loft and the Caramel and Cream set.",
       "cues": [
         {
           "t": 0,
-          "text": "Smell that?"
-        },
-        {
-          "t": 0.86,
-          "text": "It's harvest time!"
-        },
-        {
-          "t": 2.39,
           "text": "Harvest Oak is golden oak with a warm, honey-coloured grain, like a farmhouse table at the end of summer."
         },
         {
-          "t": 8.62,
+          "t": 5.85,
           "text": "It comes with the Harvest Loft and the Caramel and Cream set."
         }
       ]
     },
     "item-boards-cacao-pod": {
-      "text": "Have you ever seen a ripe cacao pod? Cacao Pod paints the board in the warm colours of the pod and the beans inside it, the very beans that become chocolate. It's a cheerful board, and it comes with the Alpine Chalet and the Milk and Dark set.",
+      "text": "Ever seen a ripe cacao pod? This board takes its warm colours from the pod and the beans inside, the very beans that become chocolate. It comes with the Alpine Chalet and the Milk and Dark set.",
       "cues": [
         {
           "t": 0,
-          "text": "Have you ever seen a ripe cacao pod?"
+          "text": "Ever seen a ripe cacao pod?"
         },
         {
-          "t": 2.39,
-          "text": "Cacao Pod paints the board in the warm colours of the pod and the beans inside it, the very beans that become chocolate."
+          "t": 1.76,
+          "text": "This board takes its warm colours from the pod and the beans inside, the very beans that become chocolate."
         },
         {
-          "t": 9.21,
-          "text": "It's a cheerful board, and it comes with the Alpine Chalet and the Milk and Dark set."
+          "t": 7.29,
+          "text": "It comes with the Alpine Chalet and the Milk and Dark set."
         }
       ]
     },
     "item-boards-nile": {
-      "text": "Hieroglyphs run all the way around this frame, just like the walls of an Egyptian temple. Sandstone and Lapis sets desert-gold sandstone beside deep blue lapis lazuli, the stone the pharaohs loved. Beat Miu the Cat on the Nile, and it's yours.",
+      "text": "Hieroglyphs run all the way round this frame, like the walls of an Egyptian temple. Sandstone and Lapis sets desert-gold sandstone beside deep blue lapis lazuli, the stone the pharaohs loved. Beat Miu the Cat by the Nile, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "Hieroglyphs run all the way around this frame, just like the walls of an Egyptian temple."
+          "text": "Hieroglyphs run all the way round this frame, like the walls of an Egyptian temple."
         },
         {
-          "t": 5.1,
+          "t": 4.41,
           "text": "Sandstone and Lapis sets desert-gold sandstone beside deep blue lapis lazuli, the stone the pharaohs loved."
         },
         {
-          "t": 12.01,
-          "text": "Beat Miu the Cat on the Nile, and it's yours."
+          "t": 10.77,
+          "text": "Beat Miu the Cat by the Nile, and it's yours."
         }
       ]
     },
     "item-boards-athens": {
-      "text": "The Greeks loved marble, and this board shows why. Pentelic and Verde puts white Pentelic marble, the stone of the Parthenon, beside green verde antico, with a Greek key pattern around the edge. Win against Sophie the Owl in Athens to take it home.",
+      "text": "The Greeks loved marble, and this board shows why. White Pentelic marble, the stone of the Parthenon, sits beside green verde antico, with a Greek key pattern round the edge. Win against Sophie the Owl in Athens to take it home.",
       "cues": [
         {
           "t": 0,
           "text": "The Greeks loved marble, and this board shows why."
         },
         {
-          "t": 3.07,
-          "text": "Pentelic and Verde puts white Pentelic marble, the stone of the Parthenon, beside green verde antico, with a Greek key pattern around the edge."
+          "t": 2.7,
+          "text": "White Pentelic marble, the stone of the Parthenon, sits beside green verde antico, with a Greek key pattern round the edge."
         },
         {
-          "t": 11.64,
+          "t": 9.64,
           "text": "Win against Sophie the Owl in Athens to take it home."
         }
       ]
     },
     "item-boards-roma": {
-      "text": "Romans built with stone that lasted thousands of years. Porphyry and Travertine sets warm travertine beside grey marble, framed in imperial porphyry with a bronze rim. It feels as solid as the Colosseum. Beat Marcus the Wolf in Rome, and it's yours.",
+      "text": "Romans built in stone that has lasted two thousand years. Porphyry and Travertine sets warm travertine beside grey marble, framed in imperial porphyry with a bronze rim. Beat Marcus the Wolf in Rome, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "Romans built with stone that lasted thousands of years."
+          "text": "Romans built in stone that has lasted two thousand years."
         },
         {
-          "t": 3.31,
+          "t": 3.26,
           "text": "Porphyry and Travertine sets warm travertine beside grey marble, framed in imperial porphyry with a bronze rim."
         },
         {
-          "t": 10.15,
-          "text": "It feels as solid as the Colosseum."
-        },
-        {
-          "t": 12.87,
+          "t": 9.7,
           "text": "Beat Marcus the Wolf in Rome, and it's yours."
         }
       ]
@@ -894,266 +858,246 @@
       ]
     },
     "item-boards-venice": {
-      "text": "Here's a lucky story. Long ago, glassmakers on Murano made a mistake and discovered aventurine, a glass that sparkles with flecks of gold. Murano Mirror sets it beside silver mirror glass. Beat Marco the Winged Lion in Venice to win it.",
+      "text": "Here's a lucky story. Long ago, a glassmaker on Murano made a mistake, and discovered aventurine, a glass that sparkles with flecks of gold. Murano Mirror sets it beside silver mirror glass. Beat Marco the Winged Lion in Venice to win it.",
       "cues": [
         {
           "t": 0,
           "text": "Here's a lucky story."
         },
         {
-          "t": 1.66,
-          "text": "Long ago, glassmakers on Murano made a mistake and discovered aventurine, a glass that sparkles with flecks of gold."
+          "t": 1.34,
+          "text": "Long ago, a glassmaker on Murano made a mistake, and discovered aventurine, a glass that sparkles with flecks of gold."
         },
         {
-          "t": 8.93,
+          "t": 8.07,
           "text": "Murano Mirror sets it beside silver mirror glass."
         },
         {
-          "t": 12.42,
+          "t": 11.22,
           "text": "Beat Marco the Winged Lion in Venice to win it."
         }
       ]
     },
     "item-boards-belle": {
-      "text": "This board comes from the grand houses of Paris. Bleu Turquin and Carrara sets blue-grey marble beside white Carrara, in a frame of kingwood, a wood so fine it was used for royal furniture. Beat Gaston the Rooster in Paris to win it.",
+      "text": "This board comes from the grand houses of Paris. Blue-grey Bleu Turquin marble sits beside white Carrara, in a frame of kingwood, a wood so fine it was saved for royal furniture. Beat Gaston the Rooster in Paris to win it.",
       "cues": [
         {
           "t": 0,
           "text": "This board comes from the grand houses of Paris."
         },
         {
-          "t": 3.05,
-          "text": "Bleu Turquin and Carrara sets blue-grey marble beside white Carrara, in a frame of kingwood, a wood so fine it was used for royal furniture."
+          "t": 2.58,
+          "text": "Blue-grey Bleu Turquin marble sits beside white Carrara, in a frame of kingwood, a wood so fine it was saved for royal furniture."
         },
         {
-          "t": 11.14,
+          "t": 9.77,
           "text": "Beat Gaston the Rooster in Paris to win it."
         }
       ]
     },
     "item-boards-winter": {
-      "text": "The green swirls in this frame are malachite, dug from the Ural Mountains of Russia. Malachite and Rhodonite sets rose-pink rhodonite beside white onyx inside it, like a palace garden in the snow. Beat Mishka the Bear, and it's yours.",
+      "text": "Those green swirls in the frame are malachite, from the Ural Mountains. Inside, rose-pink rhodonite sits beside white onyx, like a palace garden in the snow. Beat Mishka the Bear, and it's yours.",
       "cues": [
         {
           "t": 0,
-          "text": "The green swirls in this frame are malachite, dug from the Ural Mountains of Russia."
+          "text": "Those green swirls in the frame are malachite, from the Ural Mountains."
         },
         {
-          "t": 4.73,
-          "text": "Malachite and Rhodonite sets rose-pink rhodonite beside white onyx inside it, like a palace garden in the snow."
+          "t": 3.64,
+          "text": "Inside, rose-pink rhodonite sits beside white onyx, like a palace garden in the snow."
         },
         {
-          "t": 11.49,
+          "t": 8.96,
           "text": "Beat Mishka the Bear, and it's yours."
         }
       ]
     },
     "item-boards-deco": {
-      "text": "Step into the jazz age. Skyline Marble is cream and deep green marble with veins of gold, framed in black lacquer with golden sunburst fans. It's sharp, shiny and very New York. Beat Skye the Eagle above Manhattan, and it's yours.",
+      "text": "Step into the jazz age. Skyline Marble is cream and deep green marble veined with gold, framed in black lacquer with golden sunburst fans. Beat Skye the Eagle above Manhattan, and it's yours.",
       "cues": [
         {
           "t": 0,
           "text": "Step into the jazz age."
         },
         {
-          "t": 1.79,
-          "text": "Skyline Marble is cream and deep green marble with veins of gold, framed in black lacquer with golden sunburst fans."
+          "t": 1.42,
+          "text": "Skyline Marble is cream and deep green marble veined with gold, framed in black lacquer with golden sunburst fans."
         },
         {
-          "t": 8.83,
-          "text": "It's sharp, shiny and very New York."
-        },
-        {
-          "t": 11.59,
+          "t": 8.13,
           "text": "Beat Skye the Eagle above Manhattan, and it's yours."
         }
       ]
     },
     "item-places-salon": {
-      "text": "Pull up a chair by the fire. The Grand Cocoa Salon is a Regency drawing room with candlelight, a sparkling chandelier and a fire that crackles while you think. It's cosy, calm and the perfect first place to play. It's yours from the start.",
+      "text": "Pull up a chair by the fire. The Grand Cocoa Salon is a Regency drawing room, with candlelight, a glittering chandelier and a fire that crackles while you think. It's the perfect first place to play, and it's yours from the start.",
       "cues": [
         {
           "t": 0,
           "text": "Pull up a chair by the fire."
         },
         {
-          "t": 1.97,
-          "text": "The Grand Cocoa Salon is a Regency drawing room with candlelight, a sparkling chandelier and a fire that crackles while you think."
+          "t": 1.5,
+          "text": "The Grand Cocoa Salon is a Regency drawing room, with candlelight, a glittering chandelier and a fire that crackles while you think."
         },
         {
-          "t": 9.38,
-          "text": "It's cosy, calm and the perfect first place to play."
-        },
-        {
-          "t": 12.98,
-          "text": "It's yours from the start."
+          "t": 8.86,
+          "text": "It's the perfect first place to play, and it's yours from the start."
         }
       ]
     },
     "item-places-library": {
-      "text": "Shh, this is my favourite place to think. The Midnight Library has shelves of old books climbing all the way up, under a deep blue night sky. It's quiet, a little magical and perfect for a long game. It's yours from the start.",
+      "text": "This is my favourite place to think. The Midnight Library has shelves of old books climbing all the way up, under a deep blue night sky. Quiet, a little magical, and perfect for a long game. It's yours from the start.",
       "cues": [
         {
           "t": 0,
-          "text": "Shh, this is my favourite place to think."
+          "text": "This is my favourite place to think."
         },
         {
-          "t": 3.68,
+          "t": 1.78,
           "text": "The Midnight Library has shelves of old books climbing all the way up, under a deep blue night sky."
         },
         {
-          "t": 9.47,
-          "text": "It's quiet, a little magical and perfect for a long game."
+          "t": 7.22,
+          "text": "Quiet, a little magical, and perfect for a long game."
         },
         {
-          "t": 13.02,
+          "t": 10.6,
           "text": "It's yours from the start."
         }
       ]
     },
     "item-places-marble-hall": {
-      "text": "Good morning! The Marble Hall is white marble and gold, with sunlight pouring in so everything feels bright and fresh. Every step echoes softly on the polished floor. It's the kind of room where a champion might play. Reach level three to open its doors.",
+      "text": "Good morning! The Marble Hall is white marble and gold, with sunlight pouring in, so everything feels bright and fresh. Every step echoes softly on the polished floor. It's a room fit for a champion.",
       "cues": [
         {
           "t": 0,
           "text": "Good morning!"
         },
         {
-          "t": 0.87,
-          "text": "The Marble Hall is white marble and gold, with sunlight pouring in so everything feels bright and fresh."
+          "t": 0.82,
+          "text": "The Marble Hall is white marble and gold, with sunlight pouring in, so everything feels bright and fresh."
         },
         {
-          "t": 7.04,
+          "t": 6.62,
           "text": "Every step echoes softly on the polished floor."
         },
         {
-          "t": 10.17,
-          "text": "It's the kind of room where a champion might play."
-        },
-        {
-          "t": 12.84,
-          "text": "Reach level three to open its doors."
+          "t": 9.38,
+          "text": "It's a room fit for a champion."
         }
       ]
     },
     "item-places-harvest-loft": {
-      "text": "Climb the ladder into the loft! The Harvest Loft is a warm wooden room at harvest time, filled with golden afternoon light. It's snug and happy, like a secret hideout just for you. It's a reward on the Cocoa Harvest season pass.",
+      "text": "Up the ladder, into the loft. The Harvest Loft is a warm wooden room at harvest time, filled with golden afternoon light. Snug and happy, like a hideout of your own. It's a reward on the Cocoa Harvest season pass.",
       "cues": [
         {
           "t": 0,
-          "text": "Climb the ladder into the loft!"
+          "text": "Up the ladder, into the loft."
         },
         {
-          "t": 1.99,
+          "t": 1.69,
           "text": "The Harvest Loft is a warm wooden room at harvest time, filled with golden afternoon light."
         },
         {
-          "t": 7.67,
-          "text": "It's snug and happy, like a secret hideout just for you."
+          "t": 7.01,
+          "text": "Snug and happy, like a hideout of your own."
         },
         {
-          "t": 11.15,
+          "t": 9.52,
           "text": "It's a reward on the Cocoa Harvest season pass."
         }
       ]
     },
     "item-places-nile": {
-      "text": "Feel the warm desert wind. Giza Plateau puts your table on a terrace at sunset, with the Pyramids and the Sphinx glowing orange right in front of you. It's outdoors, under the open sky, and it's where your journey begins, with Miu the Cat.",
+      "text": "Feel the warm desert wind. Giza Plateau puts your table on a terrace at sunset, with the Pyramids and the Sphinx glowing right in front of you. This is where your journey begins, with Miu the Cat.",
       "cues": [
         {
           "t": 0,
           "text": "Feel the warm desert wind."
         },
         {
-          "t": 2.27,
-          "text": "Giza Plateau puts your table on a terrace at sunset, with the Pyramids and the Sphinx glowing orange right in front of you."
+          "t": 1.75,
+          "text": "Giza Plateau puts your table on a terrace at sunset, with the Pyramids and the Sphinx glowing right in front of you."
         },
         {
-          "t": 9.07,
-          "text": "It's outdoors, under the open sky, and it's where your journey begins, with Miu the Cat."
+          "t": 7.64,
+          "text": "This is where your journey begins, with Miu the Cat."
         }
       ]
     },
     "item-places-athens": {
-      "text": "Stand between tall marble columns and look up the hill. The Stoa of Athens is a shady colonnade where Greek thinkers once talked and argued, with the Parthenon shining outside. It's indoors, but full of air and light. Sophie the Owl is waiting for you here.",
+      "text": "Stand between tall marble columns, and look up the hill. The Stoa of Athens is a shady colonnade where Greek thinkers once talked and argued, with the Parthenon shining beyond. Sophie the Owl is waiting for you here.",
       "cues": [
         {
           "t": 0,
-          "text": "Stand between tall marble columns and look up the hill."
+          "text": "Stand between tall marble columns, and look up the hill."
         },
         {
-          "t": 3.28,
-          "text": "The Stoa of Athens is a shady colonnade where Greek thinkers once talked and argued, with the Parthenon shining outside."
+          "t": 2.91,
+          "text": "The Stoa of Athens is a shady colonnade where Greek thinkers once talked and argued, with the Parthenon shining beyond."
         },
         {
-          "t": 10.05,
-          "text": "It's indoors, but full of air and light."
-        },
-        {
-          "t": 12.82,
+          "t": 9.34,
           "text": "Sophie the Owl is waiting for you here."
         }
       ]
     },
     "item-places-roma": {
-      "text": "Hear the crowd? Your table stands right on the arena floor of the Colosseum at dusk, with torches burning on every tier around you. It's outdoors and very dramatic. Marcus the Wolf is waiting for you here, so be brave.",
+      "text": "Hear the crowd? Your table stands on the arena floor of the Colosseum at dusk, with torches burning on every tier around you. Marcus the Wolf is waiting here, so be brave.",
       "cues": [
         {
           "t": 0,
           "text": "Hear the crowd?"
         },
         {
-          "t": 0.98,
-          "text": "Your table stands right on the arena floor of the Colosseum at dusk, with torches burning on every tier around you."
+          "t": 0.93,
+          "text": "Your table stands on the arena floor of the Colosseum at dusk, with torches burning on every tier around you."
         },
         {
-          "t": 7.45,
-          "text": "It's outdoors and very dramatic."
-        },
-        {
-          "t": 10.07,
-          "text": "Marcus the Wolf is waiting for you here, so be brave."
+          "t": 6.78,
+          "text": "Marcus the Wolf is waiting here, so be brave."
         }
       ]
     },
     "item-places-mughal": {
-      "text": "Take a deep breath. The Taj Mahal Gardens put your table on a terrace across the long pool from the Taj Mahal, glowing white in the moonlight. It's outdoors, peaceful and beautiful. Moti the Elephant plays here, gently but cleverly.",
+      "text": "Take a deep breath. The Taj Mahal Gardens put your table on a terrace across the long pool from the Taj Mahal, glowing white in the moonlight. Peaceful and beautiful. Moti the Elephant plays here, gently, but cleverly.",
       "cues": [
         {
           "t": 0,
           "text": "Take a deep breath."
         },
         {
-          "t": 1.34,
+          "t": 0.93,
           "text": "The Taj Mahal Gardens put your table on a terrace across the long pool from the Taj Mahal, glowing white in the moonlight."
         },
         {
-          "t": 8.2,
-          "text": "It's outdoors, peaceful and beautiful."
+          "t": 7.3,
+          "text": "Peaceful and beautiful."
         },
         {
-          "t": 10.86,
-          "text": "Moti the Elephant plays here, gently but cleverly."
+          "t": 8.67,
+          "text": "Moti the Elephant plays here, gently, but cleverly."
         }
       ]
     },
     "item-places-ming": {
-      "text": "Welcome to the emperor's study. The Forbidden City Study is red lacquer and gold, and through the doors you can see the Hall of Supreme Harmony. It's indoors, calm and very grand. Bao the Panda is waiting here for a game.",
+      "text": "Welcome to the emperor's study. The Forbidden City Study is red lacquer and gold, and through the doors you can see the Hall of Supreme Harmony. Calm and very grand. Bao the Panda is waiting here for a game.",
       "cues": [
         {
           "t": 0,
           "text": "Welcome to the emperor's study."
         },
         {
-          "t": 1.94,
+          "t": 1.53,
           "text": "The Forbidden City Study is red lacquer and gold, and through the doors you can see the Hall of Supreme Harmony."
         },
         {
-          "t": 8.46,
-          "text": "It's indoors, calm and very grand."
+          "t": 7.63,
+          "text": "Calm and very grand."
         },
         {
-          "t": 11.33,
+          "t": 9.22,
           "text": "Bao the Panda is waiting here for a game."
         }
       ]
@@ -1176,115 +1120,111 @@
       ]
     },
     "item-places-paris": {
-      "text": "It's 1889, and the Eiffel Tower has just been finished. The Champ de Mars puts your table on a garden terrace right below it, lit up for the World's Fair. It's outdoors and full of sparkle. Gaston the Rooster is waiting for you here.",
+      "text": "It's 1889, and the Eiffel Tower has just been finished. The Champ de Mars puts your table on a garden terrace right below it, lit up for the World's Fair. Gaston the Rooster is waiting for you here.",
       "cues": [
         {
           "t": 0,
           "text": "It's 1889, and the Eiffel Tower has just been finished."
         },
         {
-          "t": 4.0,
+          "t": 3.56,
           "text": "The Champ de Mars puts your table on a garden terrace right below it, lit up for the World's Fair."
         },
         {
-          "t": 9.41,
-          "text": "It's outdoors and full of sparkle."
-        },
-        {
-          "t": 11.89,
+          "t": 8.83,
           "text": "Gaston the Rooster is waiting for you here."
         }
       ]
     },
     "item-places-winter": {
-      "text": "Snow is falling outside the windows. The Winter Palace is a golden ballroom facing the colourful onion domes of the Savior on Spilled Blood. It's indoors, warm and sparkling. Mishka the Bear is waiting here for a game.",
+      "text": "Snow is falling outside the windows. The Winter Palace is a golden ballroom facing the bright onion domes of the Savior on Spilled Blood. Warm, and glittering. Mishka the Bear is waiting here for a game.",
       "cues": [
         {
           "t": 0,
           "text": "Snow is falling outside the windows."
         },
         {
-          "t": 2.49,
-          "text": "The Winter Palace is a golden ballroom facing the colourful onion domes of the Savior on Spilled Blood."
+          "t": 2.06,
+          "text": "The Winter Palace is a golden ballroom facing the bright onion domes of the Savior on Spilled Blood."
         },
         {
-          "t": 8.69,
-          "text": "It's indoors, warm and sparkling."
+          "t": 7.68,
+          "text": "Warm, and glittering."
         },
         {
-          "t": 11.44,
+          "t": 9.19,
           "text": "Mishka the Bear is waiting here for a game."
         }
       ]
     },
     "item-places-deco": {
-      "text": "So many lights! The Times Square Rooftop puts your table high above Broadway, in a sea of glowing neon signs. It's outdoors, buzzing and exciting, and it's the very last place on the journey. Skye the Eagle is waiting at the top.",
+      "text": "So many lights! The Times Square Rooftop puts your table high above Broadway, in a sea of glowing neon. It's the very last stop on the Journey, and Skye the Eagle is waiting at the top.",
       "cues": [
         {
           "t": 0,
           "text": "So many lights!"
         },
         {
-          "t": 1.04,
-          "text": "The Times Square Rooftop puts your table high above Broadway, in a sea of glowing neon signs."
+          "t": 1.01,
+          "text": "The Times Square Rooftop puts your table high above Broadway, in a sea of glowing neon."
         },
         {
-          "t": 6.54,
-          "text": "It's outdoors, buzzing and exciting, and it's the very last place on the journey."
-        },
-        {
-          "t": 11.6,
-          "text": "Skye the Eagle is waiting at the top."
+          "t": 5.8,
+          "text": "It's the very last stop on the Journey, and Skye the Eagle is waiting at the top."
         }
       ]
     },
     "item-sets-sarsen": {
-      "text": "These pieces look as if giants carved them. Sarsen Stones is rough grey stone, chipped by hand with no polish at all: the king is a little trilithon, two standing stones with one laid across the top. It's the oldest-looking set we have, and it comes with Stonehenge.",
+      "text": "These pieces look as if giants carved them. Sarsen Stones is rough grey stone, chipped by hand and never polished. The king is a little trilithon, two standing stones with one laid across the top. It comes with Stonehenge.",
       "cues": [
         {
           "t": 0,
           "text": "These pieces look as if giants carved them."
         },
         {
-          "t": 2.74,
-          "text": "Sarsen Stones is rough grey stone, chipped by hand with no polish at all: the king is a little trilithon, two standing stones with one laid across the top."
+          "t": 2.36,
+          "text": "Sarsen Stones is rough grey stone, chipped by hand and never polished."
         },
         {
-          "t": 12.12,
-          "text": "It's the oldest-looking set we have, and it comes with Stonehenge."
+          "t": 6.72,
+          "text": "The king is a little trilithon, two standing stones with one laid across the top."
+        },
+        {
+          "t": 11.12,
+          "text": "It comes with Stonehenge."
         }
       ]
     },
     "item-sets-harappa": {
-      "text": "Five thousand years ago, potters by the Indus river made toys and seals from clay. Indus Terracotta brings them back: a priest-king, a mother goddess, a granary and little painted jars, in red baked clay with black slip. It comes with Mohenjo-daro.",
+      "text": "Five thousand years ago, potters by the Indus river made toys and seals from clay. Indus Terracotta brings them back: a priest-king, a mother goddess, a granary and little painted jars, in red baked clay. It comes with Mohenjo-daro.",
       "cues": [
         {
           "t": 0,
           "text": "Five thousand years ago, potters by the Indus river made toys and seals from clay."
         },
         {
-          "t": 5.21,
-          "text": "Indus Terracotta brings them back: a priest-king, a mother goddess, a granary and little painted jars, in red baked clay with black slip."
+          "t": 4.78,
+          "text": "Indus Terracotta brings them back: a priest-king, a mother goddess, a granary and little painted jars, in red baked clay."
         },
         {
-          "t": 13.48,
+          "t": 11.89,
           "text": "It comes with Mohenjo-daro."
         }
       ]
     },
     "item-sets-inca": {
-      "text": "High in the mountains of Peru, the Inca fitted stones so tightly that not even a blade of grass fits between them. Inca Stone is grey stone and gold, with a sun king, a moon queen and doorways shaped like trapezoids. It comes with Machu Picchu.",
+      "text": "High in the Andes, the Inca fitted stones so tightly that not even a blade of grass slips between them. Inca Stone is grey stone and gold, with a sun king, a moon queen and doorways shaped like trapezoids. It comes with Machu Picchu.",
       "cues": [
         {
           "t": 0,
-          "text": "High in the mountains of Peru, the Inca fitted stones so tightly that not even a blade of grass fits between them."
+          "text": "High in the Andes, the Inca fitted stones so tightly that not even a blade of grass slips between them."
         },
         {
-          "t": 6.1,
+          "t": 4.99,
           "text": "Inca Stone is grey stone and gold, with a sun king, a moon queen and doorways shaped like trapezoids."
         },
         {
-          "t": 12.9,
+          "t": 11.42,
           "text": "It comes with Machu Picchu."
         }
       ]
@@ -1307,87 +1247,95 @@
       ]
     },
     "item-sets-sounion": {
-      "text": "These pieces look like the bronze statues the Greeks pulled up from the sea. Gods of Sounion is white marble against green bronze: Poseidon with his trident, a goddess, ocean waves, columns and brave hoplites. It comes with the Temple of Poseidon.",
+      "text": "These pieces look like the bronze statues the Greeks pulled up from the sea. Gods of Sounion is white marble against green bronze: Poseidon with his trident, a goddess, ocean waves, columns and hoplites. It comes with the Temple of Poseidon.",
       "cues": [
         {
           "t": 0,
           "text": "These pieces look like the bronze statues the Greeks pulled up from the sea."
         },
         {
-          "t": 4.25,
-          "text": "Gods of Sounion is white marble against green bronze: Poseidon with his trident, a goddess, ocean waves, columns and brave hoplites."
+          "t": 3.71,
+          "text": "Gods of Sounion is white marble against green bronze: Poseidon with his trident, a goddess, ocean waves, columns and hoplites."
         },
         {
-          "t": 12.77,
+          "t": 11.48,
           "text": "It comes with the Temple of Poseidon."
         }
       ]
     },
     "item-boards-pearl": {
-      "text": "Look at the squares shimmer! Pearl and Coral is real mother of pearl beside soft coral pink, framed in deep sea-blue lacquer. It belongs under the sea, in the Coral Palace, with the Coral Kingdom set.",
+      "text": "Watch the squares shimmer. Pearl and Coral is real mother of pearl beside soft coral pink, framed in deep sea-blue lacquer. It belongs under the sea, in the Coral Palace, with the Coral Kingdom set.",
       "cues": [
         {
           "t": 0,
-          "text": "Look at the squares shimmer!"
+          "text": "Watch the squares shimmer."
         },
         {
-          "t": 1.67,
+          "t": 1.37,
           "text": "Pearl and Coral is real mother of pearl beside soft coral pink, framed in deep sea-blue lacquer."
         },
         {
-          "t": 7.67,
+          "t": 7.08,
           "text": "It belongs under the sea, in the Coral Palace, with the Coral Kingdom set."
         }
       ]
     },
     "item-boards-lapis": {
-      "text": "This board is a little piece of the night sky. Lapis and Moonstone sets pale moonstone beside deep blue lapis lazuli, with tiny golden stars around the frame. It comes with the Northern Lights and the Celestial Opal set.",
+      "text": "This board is a little piece of the night sky. Lapis and Moonstone sets pale moonstone beside deep blue lapis lazuli, with tiny golden stars round the frame. It comes with the Northern Lights and Celestial Opal.",
       "cues": [
         {
           "t": 0,
           "text": "This board is a little piece of the night sky."
         },
         {
-          "t": 2.73,
-          "text": "Lapis and Moonstone sets pale moonstone beside deep blue lapis lazuli, with tiny golden stars around the frame."
+          "t": 2.18,
+          "text": "Lapis and Moonstone sets pale moonstone beside deep blue lapis lazuli, with tiny golden stars round the frame."
         },
         {
-          "t": 10.19,
-          "text": "It comes with the Northern Lights and the Celestial Opal set."
+          "t": 9.06,
+          "text": "It comes with the Northern Lights and Celestial Opal."
         }
       ]
     },
     "item-boards-sarsen": {
-      "text": "No polish, no gold, just stone. Sarsen Stone is grey and cream squares chiselled by hand, with every tool mark still there. It's rough, ancient and very strong, and it comes with Stonehenge.",
+      "text": "No polish, no gold, just stone. Sarsen Stone is grey and cream squares chiselled by hand, every tool mark still there. Rough, ancient and very strong. It comes with Stonehenge.",
       "cues": [
         {
           "t": 0,
           "text": "No polish, no gold, just stone."
         },
         {
-          "t": 2.73,
-          "text": "Sarsen Stone is grey and cream squares chiselled by hand, with every tool mark still there."
+          "t": 2.27,
+          "text": "Sarsen Stone is grey and cream squares chiselled by hand, every tool mark still there."
         },
         {
-          "t": 8.35,
-          "text": "It's rough, ancient and very strong, and it comes with Stonehenge."
+          "t": 7.38,
+          "text": "Rough, ancient and very strong."
+        },
+        {
+          "t": 9.47,
+          "text": "It comes with Stonehenge."
         }
       ]
     },
     "item-boards-terracotta": {
-      "text": "Can you see the circles? The potters of the Indus painted them on their jars, and here they are on sun-baked clay squares. Indus Terracotta is warm, earthy and very old, and it comes with Mohenjo-daro.",
+      "text": "See the circles? The potters of the Indus painted them on their jars, and here they are on sun-baked clay squares. Warm, earthy and very old. It comes with Mohenjo-daro.",
       "cues": [
         {
           "t": 0,
-          "text": "Can you see the circles?"
+          "text": "See the circles?"
         },
         {
-          "t": 1.62,
+          "t": 1.08,
           "text": "The potters of the Indus painted them on their jars, and here they are on sun-baked clay squares."
         },
         {
-          "t": 7.03,
-          "text": "Indus Terracotta is warm, earthy and very old, and it comes with Mohenjo-daro."
+          "t": 5.96,
+          "text": "Warm, earthy and very old."
+        },
+        {
+          "t": 8.07,
+          "text": "It comes with Mohenjo-daro."
         }
       ]
     },
@@ -1409,557 +1357,525 @@
       ]
     },
     "item-boards-runewood": {
-      "text": "Run your hand along the frame! Runewood is birch and bog oak, rough-cut by hand, with a serpent knot carved all the way round, the way the Norse decorated their ships and halls. It comes with the Norse Fireside and the Norse Carved set.",
+      "text": "Runewood is birch and bog oak, rough-cut by hand, with a serpent knot carved all the way round, the way the Norse decorated their ships and halls. It comes with the Norse Fireside and Norse Carved.",
       "cues": [
         {
           "t": 0,
-          "text": "Run your hand along the frame!"
-        },
-        {
-          "t": 1.91,
           "text": "Runewood is birch and bog oak, rough-cut by hand, with a serpent knot carved all the way round, the way the Norse decorated their ships and halls."
         },
         {
-          "t": 10.47,
-          "text": "It comes with the Norse Fireside and the Norse Carved set."
+          "t": 8.02,
+          "text": "It comes with the Norse Fireside and Norse Carved."
         }
       ]
     },
     "item-boards-agora": {
-      "text": "Ash and Wenge sets pale and dark wood in a frame of white marble, with a bronze key pattern just like the ones on Greek temples. It's calm and grand, and it comes with the Temple of Poseidon and the Gods of Sounion.",
+      "text": "Ash and Wenge sets pale and dark wood in a frame of white marble, with a bronze key pattern like the ones on Greek temples. Calm and grand. It comes with the Temple of Poseidon and the Gods of Sounion.",
       "cues": [
         {
           "t": 0,
-          "text": "Ash and Wenge sets pale and dark wood in a frame of white marble, with a bronze key pattern just like the ones on Greek temples."
+          "text": "Ash and Wenge sets pale and dark wood in a frame of white marble, with a bronze key pattern like the ones on Greek temples."
         },
         {
-          "t": 7.48,
-          "text": "It's calm and grand, and it comes with the Temple of Poseidon and the Gods of Sounion."
+          "t": 6.66,
+          "text": "Calm and grand."
+        },
+        {
+          "t": 7.85,
+          "text": "It comes with the Temple of Poseidon and the Gods of Sounion."
         }
       ]
     },
     "item-places-tokyo": {
-      "text": "Way up high, on a rooftop in Tokyo, there's a secret garden. Cherry trees bloom pink all around you, stone lanterns glow, and the whole city twinkles far below, with Mount Fuji on the horizon. The Robot Squad plays here, on Sakura Lacquer.",
+      "text": "High on a Tokyo rooftop, there's a hidden garden. Cherry trees bloom all around you, stone lanterns glow, and the city sparkles far below, with Mount Fuji on the horizon. The Robot Squad plays here, on Sakura Lacquer.",
       "cues": [
         {
           "t": 0,
-          "text": "Way up high, on a rooftop in Tokyo, there's a secret garden."
+          "text": "High on a Tokyo rooftop, there's a hidden garden."
         },
         {
-          "t": 3.98,
-          "text": "Cherry trees bloom pink all around you, stone lanterns glow, and the whole city twinkles far below, with Mount Fuji on the horizon."
+          "t": 2.66,
+          "text": "Cherry trees bloom all around you, stone lanterns glow, and the city sparkles far below, with Mount Fuji on the horizon."
         },
         {
-          "t": 11.77,
+          "t": 9.62,
           "text": "The Robot Squad plays here, on Sakura Lacquer."
         }
       ]
     },
     "item-places-brussels": {
-      "text": "Smell the chocolate? This little shop sits on the Grand-Place of Brussels, one of the prettiest squares in the world, with golden guild houses all around and a carpet of flowers outside. Cocoa and Gilt plays here, on Cocoa and Cream.",
+      "text": "Smell the chocolate? This little shop sits on the Grand-Place of Brussels, one of the loveliest squares in the world, with golden guild houses all around. Cocoa and Gilt plays here, on Cocoa and Cream.",
       "cues": [
         {
           "t": 0,
           "text": "Smell the chocolate?"
         },
         {
-          "t": 1.24,
-          "text": "This little shop sits on the Grand-Place of Brussels, one of the prettiest squares in the world, with golden guild houses all around and a carpet of flowers outside."
+          "t": 1.1,
+          "text": "This little shop sits on the Grand-Place of Brussels, one of the loveliest squares in the world, with golden guild houses all around."
         },
         {
-          "t": 10.18,
+          "t": 7.94,
           "text": "Cocoa and Gilt plays here, on Cocoa and Cream."
         }
       ]
     },
     "item-places-reef": {
-      "text": "Take a deep breath, we're going under the sea! The Coral Palace is a pearl pavilion on the sea floor, with coral towers, swaying kelp and shoals of fish all around. The Coral Kingdom plays here, on Pearl and Coral.",
+      "text": "Take a deep breath, we're going under the sea. The Coral Palace is a pearl pavilion on the sea floor, with coral towers, swaying kelp and shoals of fish all around. The Coral Kingdom plays here, on Pearl and Coral.",
       "cues": [
         {
           "t": 0,
-          "text": "Take a deep breath, we're going under the sea!"
+          "text": "Take a deep breath, we're going under the sea."
         },
         {
-          "t": 2.53,
+          "t": 2.17,
           "text": "The Coral Palace is a pearl pavilion on the sea floor, with coral towers, swaying kelp and shoals of fish all around."
         },
         {
-          "t": 9.55,
+          "t": 8.73,
           "text": "The Coral Kingdom plays here, on Pearl and Coral."
         }
       ]
     },
     "item-places-amber": {
-      "text": "Welcome to Amber Fort, high on a hill above Jaipur. The courtyard glows honey gold, a painted gate stands ahead, and little domed pavilions sit on the walls. The Royal Army plays here, on Jaipur Sandstone.",
+      "text": "Welcome to Amber Fort, high on a hill above Jaipur. The courtyard glows honey gold, a painted gate stands ahead, and little domed pavilions line the walls. The Royal Army plays here, on Jaipur Sandstone.",
       "cues": [
         {
           "t": 0,
           "text": "Welcome to Amber Fort, high on a hill above Jaipur."
         },
         {
-          "t": 3.36,
-          "text": "The courtyard glows honey gold, a painted gate stands ahead, and little domed pavilions sit on the walls."
+          "t": 2.92,
+          "text": "The courtyard glows honey gold, a painted gate stands ahead, and little domed pavilions line the walls."
         },
         {
-          "t": 9.76,
+          "t": 8.7,
           "text": "The Royal Army plays here, on Jaipur Sandstone."
         }
       ]
     },
     "item-places-mysore": {
-      "text": "Every year during Dasara, Mysore Palace lights up with thousands and thousands of little lamps. You're on the lawn, right in front of it, on a warm festival night. The Peacock Court plays here, on Rosewood and Gold Leaf.",
+      "text": "Every year at Dasara, Mysore Palace lights up with nearly a hundred thousand little lamps. You're on the lawn right in front of it, on a warm festival night. The Peacock Court plays here, on Rosewood and Gold Leaf.",
       "cues": [
         {
           "t": 0,
-          "text": "Every year during Dasara, Mysore Palace lights up with thousands and thousands of little lamps."
+          "text": "Every year at Dasara, Mysore Palace lights up with nearly a hundred thousand little lamps."
         },
         {
-          "t": 5.43,
-          "text": "You're on the lawn, right in front of it, on a warm festival night."
+          "t": 4.74,
+          "text": "You're on the lawn right in front of it, on a warm festival night."
         },
         {
-          "t": 9.49,
+          "t": 8.01,
           "text": "The Peacock Court plays here, on Rosewood and Gold Leaf."
         }
       ]
     },
     "item-places-greatwall": {
-      "text": "The Great Wall of China runs for thousands of kilometres over the mountains. You're on top of a watchtower, with the wall winding away into the green hills and red lanterns by your table. Jade and Onyx plays here, on Emerald and Ivory.",
+      "text": "The Great Wall of China runs for thousands of kilometres over the mountains. You're on top of a watchtower, with the wall winding away into green hills and red lanterns by your table. Jade and Onyx plays here, on Emerald and Ivory.",
       "cues": [
         {
           "t": 0,
           "text": "The Great Wall of China runs for thousands of kilometres over the mountains."
         },
         {
-          "t": 4.22,
-          "text": "You're on top of a watchtower, with the wall winding away into the green hills and red lanterns by your table."
+          "t": 3.81,
+          "text": "You're on top of a watchtower, with the wall winding away into green hills and red lanterns by your table."
         },
         {
-          "t": 10.32,
+          "t": 9.27,
           "text": "Jade and Onyx plays here, on Emerald and Ivory."
         }
       ]
     },
     "item-places-swiss": {
-      "text": "Brr, it's snowy outside! Come into the warm wooden chalet. Through the big window you can see the Matterhorn, the most famous mountain in the Alps, and a little village under the snow. Milk and Dark plays here, on Cacao Pod.",
+      "text": "Come in from the snow, into a warm wooden chalet. Through the big window you can see the Matterhorn, and a little village under the snow. Milk and Dark plays here, on Cacao Pod.",
       "cues": [
         {
           "t": 0,
-          "text": "Brr, it's snowy outside!"
+          "text": "Come in from the snow, into a warm wooden chalet."
         },
         {
-          "t": 2.01,
-          "text": "Come into the warm wooden chalet."
+          "t": 2.77,
+          "text": "Through the big window you can see the Matterhorn, and a little village under the snow."
         },
         {
-          "t": 4.25,
-          "text": "Through the big window you can see the Matterhorn, the most famous mountain in the Alps, and a little village under the snow."
-        },
-        {
-          "t": 10.67,
+          "t": 7.0,
           "text": "Milk and Dark plays here, on Cacao Pod."
         }
       ]
     },
     "item-places-dubai": {
-      "text": "Up, up, up! This lounge is high above Dubai at sunset, and right outside the window stands the tallest building in the whole world. The desert glows pink beyond the city. Gold and Platinum plays here, on Gilded Ebony.",
+      "text": "This lounge sits high above Dubai at sunset, and right outside the window stands the tallest building in the world. Beyond the city, the desert glows pink. Gold and Platinum plays here, on Gilded Ebony.",
       "cues": [
         {
           "t": 0,
-          "text": "Up, up, up!"
+          "text": "This lounge sits high above Dubai at sunset, and right outside the window stands the tallest building in the world."
         },
         {
-          "t": 1.07,
-          "text": "This lounge is high above Dubai at sunset, and right outside the window stands the tallest building in the whole world."
+          "t": 5.84,
+          "text": "Beyond the city, the desert glows pink."
         },
         {
-          "t": 7.49,
-          "text": "The desert glows pink beyond the city."
-        },
-        {
-          "t": 10.19,
+          "t": 8.28,
           "text": "Gold and Platinum plays here, on Gilded Ebony."
         }
       ]
     },
     "item-places-crystal": {
-      "text": "In 1851, London built a palace made almost entirely of glass, so big that whole trees grew inside it. Under its shining roof are palms, statues and a fountain of crystal. The Crystal Jewels play here, on Obsidian Glass.",
+      "text": "In 1851, London built a palace almost entirely of glass, so big that whole trees grew inside. Under its shining roof are palms, statues and a crystal fountain. Crystal Jewels plays here, on Obsidian Glass.",
       "cues": [
         {
           "t": 0,
-          "text": "In 1851, London built a palace made almost entirely of glass, so big that whole trees grew inside it."
+          "text": "In 1851, London built a palace almost entirely of glass, so big that whole trees grew inside."
         },
         {
-          "t": 7.04,
-          "text": "Under its shining roof are palms, statues and a fountain of crystal."
+          "t": 6.28,
+          "text": "Under its shining roof are palms, statues and a crystal fountain."
         },
         {
-          "t": 11.38,
-          "text": "The Crystal Jewels play here, on Obsidian Glass."
+          "t": 10.12,
+          "text": "Crystal Jewels plays here, on Obsidian Glass."
         }
       ]
     },
     "item-places-aurora": {
-      "text": "Look up! On a winter night in Iceland, green and purple lights dance across the sky. They're called the northern lights. You're on a frozen lake, with glowing glass huts on the shore. Celestial Opal plays here, on Lapis and Moonstone.",
+      "text": "Look up. On a winter night in Iceland, green and purple lights ripple across the sky. You're on a frozen lake, with glowing glass huts along the shore. Celestial Opal plays here, on Lapis and Moonstone.",
       "cues": [
         {
           "t": 0,
-          "text": "Look up!"
+          "text": "Look up."
         },
         {
-          "t": 0.73,
-          "text": "On a winter night in Iceland, green and purple lights dance across the sky."
+          "t": 0.65,
+          "text": "On a winter night in Iceland, green and purple lights ripple across the sky."
         },
         {
-          "t": 5.16,
-          "text": "They're called the northern lights."
+          "t": 4.75,
+          "text": "You're on a frozen lake, with glowing glass huts along the shore."
         },
         {
-          "t": 7.2,
-          "text": "You're on a frozen lake, with glowing glass huts on the shore."
-        },
-        {
-          "t": 10.72,
+          "t": 8.21,
           "text": "Celestial Opal plays here, on Lapis and Moonstone."
         }
       ]
     },
     "item-places-castle": {
-      "text": "Once upon a time, a king built a castle that looked just like a fairy tale. There it is, white with blue towers, high on its rock above the forest, with the Alps behind. Ruby Chocolate plays here, on Ruby Truffle.",
+      "text": "A king once built a castle that looks like it stepped out of a fairy tale. There it is, white with blue towers, high on its rock above the forest, with the Alps behind. Ruby Chocolate plays here, on Ruby Truffle.",
       "cues": [
         {
           "t": 0,
-          "text": "Once upon a time, a king built a castle that looked just like a fairy tale."
+          "text": "A king once built a castle that looks like it stepped out of a fairy tale."
         },
         {
-          "t": 4.36,
+          "t": 3.57,
           "text": "There it is, white with blue towers, high on its rock above the forest, with the Alps behind."
         },
         {
-          "t": 10.19,
+          "t": 8.95,
           "text": "Ruby Chocolate plays here, on Ruby Truffle."
         }
       ]
     },
     "item-places-stonehenge": {
-      "text": "Look, the sun is coming up! You're inside Stonehenge, a giant circle of stones raised by people more than four thousand years ago. Nobody knows exactly how they did it! The Sarsen Stones play here, on a board of rough stone.",
+      "text": "The sun is coming up. You're inside Stonehenge, a giant ring of stones raised more than four thousand years ago, and nobody knows exactly how. Sarsen Stones plays here, on a board of rough-cut stone.",
       "cues": [
         {
           "t": 0,
-          "text": "Look, the sun is coming up!"
+          "text": "The sun is coming up."
         },
         {
-          "t": 1.68,
-          "text": "You're inside Stonehenge, a giant circle of stones raised by people more than four thousand years ago."
+          "t": 1.18,
+          "text": "You're inside Stonehenge, a giant ring of stones raised more than four thousand years ago, and nobody knows exactly how."
         },
         {
-          "t": 7.76,
-          "text": "Nobody knows exactly how they did it!"
-        },
-        {
-          "t": 10.32,
-          "text": "The Sarsen Stones play here, on a board of rough stone."
+          "t": 7.98,
+          "text": "Sarsen Stones plays here, on a board of rough-cut stone."
         }
       ]
     },
     "item-places-indus": {
-      "text": "This is Mohenjo-daro, one of the very first cities in the world. It had straight streets, brick houses, wells and even a great public bath, right there ahead of you. The Indus Terracotta set plays here, on a board of baked clay.",
+      "text": "This is Mohenjo-daro, one of the very first cities in the world. It had straight streets, brick houses, wells and a great public bath, right there ahead of you. Indus Terracotta plays here, on a board of baked clay.",
       "cues": [
         {
           "t": 0,
           "text": "This is Mohenjo-daro, one of the very first cities in the world."
         },
         {
-          "t": 3.9,
-          "text": "It had straight streets, brick houses, wells and even a great public bath, right there ahead of you."
+          "t": 3.42,
+          "text": "It had straight streets, brick houses, wells and a great public bath, right there ahead of you."
         },
         {
-          "t": 9.67,
-          "text": "The Indus Terracotta set plays here, on a board of baked clay."
+          "t": 8.55,
+          "text": "Indus Terracotta plays here, on a board of baked clay."
         }
       ]
     },
     "item-places-inca": {
-      "text": "Up in the clouds of Peru sits Machu Picchu, a city of stone the Inca built on a mountain top. Green terraces step down the slopes, llamas wander about, and a tall peak rises straight ahead. The Inca Stone set plays here.",
+      "text": "Up in the clouds of Peru sits Machu Picchu, a city of stone the Inca built on a mountain top. Green terraces step down the slopes, llamas wander by, and a tall peak rises straight ahead. Inca Stone plays here.",
       "cues": [
         {
           "t": 0,
           "text": "Up in the clouds of Peru sits Machu Picchu, a city of stone the Inca built on a mountain top."
         },
         {
-          "t": 5.6,
-          "text": "Green terraces step down the slopes, llamas wander about, and a tall peak rises straight ahead."
+          "t": 5.15,
+          "text": "Green terraces step down the slopes, llamas wander by, and a tall peak rises straight ahead."
         },
         {
-          "t": 11.25,
-          "text": "The Inca Stone set plays here."
+          "t": 10.42,
+          "text": "Inca Stone plays here."
         }
       ]
     },
     "item-places-norse": {
-      "text": "Can you hear the fire crackle? You're in a clearing in a pine forest, a thousand years ago. A longhouse glows behind you, runestones stand by the path, and a longship waits on the fjord below the mountains. Norse Carved plays here, on Runewood.",
+      "text": "Hear the fire crackle? You're in a pine clearing a thousand years ago. A longhouse glows behind you, runestones line the path, and a longship waits on the fjord below. Norse Carved plays here, on Runewood.",
       "cues": [
         {
           "t": 0,
-          "text": "Can you hear the fire crackle?"
+          "text": "Hear the fire crackle?"
         },
         {
-          "t": 1.69,
-          "text": "You're in a clearing in a pine forest, a thousand years ago."
+          "t": 1.27,
+          "text": "You're in a pine clearing a thousand years ago."
         },
         {
-          "t": 5.27,
-          "text": "A longhouse glows behind you, runestones stand by the path, and a longship waits on the fjord below the mountains."
+          "t": 3.67,
+          "text": "A longhouse glows behind you, runestones line the path, and a longship waits on the fjord below."
         },
         {
-          "t": 11.94,
+          "t": 8.95,
           "text": "Norse Carved plays here, on Runewood."
         }
       ]
     },
     "item-places-sounion": {
-      "text": "High on a cliff at Cape Sounion, the Greeks built a temple to Poseidon, god of the sea. Its white columns glow in the sunset, olive trees rustle, and islands float on the golden water far below. The Gods of Sounion play here, on Ash and Wenge.",
+      "text": "High on the cliffs of Cape Sounion, the Greeks built a temple to Poseidon, god of the sea. Its white columns glow at sunset, and islands float on the golden water far below. Gods of Sounion plays here, on Ash and Wenge.",
       "cues": [
         {
           "t": 0,
-          "text": "High on a cliff at Cape Sounion, the Greeks built a temple to Poseidon, god of the sea."
+          "text": "High on the cliffs of Cape Sounion, the Greeks built a temple to Poseidon, god of the sea."
         },
         {
-          "t": 5.03,
-          "text": "Its white columns glow in the sunset, olive trees rustle, and islands float on the golden water far below."
+          "t": 4.56,
+          "text": "Its white columns glow at sunset, and islands float on the golden water far below."
         },
         {
-          "t": 11.48,
-          "text": "The Gods of Sounion play here, on Ash and Wenge."
+          "t": 9.17,
+          "text": "Gods of Sounion plays here, on Ash and Wenge."
         }
       ]
     },
     "item-sets-astro": {
-      "text": "Three, two, one, blast off! Space Explorers is white ceramic against deep navy, with red and orange fins. There's a star on the king, portholes on the bishops and rockets for rooks. It comes with the Rings of Saturn.",
+      "text": "Countdown, and lift-off. Space Explorers is white ceramic against deep navy, with red and orange fins, a star on the king, portholes on the bishops and rockets for rooks. It comes with the Rings of Saturn.",
       "cues": [
         {
           "t": 0,
-          "text": "Three, two, one, blast off!"
+          "text": "Countdown, and lift-off."
         },
         {
-          "t": 2.47,
-          "text": "Space Explorers is white ceramic against deep navy, with red and orange fins."
+          "t": 1.5,
+          "text": "Space Explorers is white ceramic against deep navy, with red and orange fins, a star on the king, portholes on the bishops and rockets for rooks."
         },
         {
-          "t": 7.71,
-          "text": "There's a star on the king, portholes on the bishops and rockets for rooks."
-        },
-        {
-          "t": 11.76,
+          "t": 9.86,
           "text": "It comes with the Rings of Saturn."
         }
       ]
     },
     "item-sets-falcon": {
-      "text": "In the desert, falcons are treasured friends. Falcon and Pearl is pearl against black pearl, trimmed in gold, with falcon knights, sailing-boat rooks and a pearl on the king's crown. It comes with the Burj Khalifa Summit.",
+      "text": "In the desert, falcons are treasured companions. Falcon and Pearl is pearl against black pearl, trimmed in gold, with falcon knights, sailing-boat rooks and a pearl on the king's crown. It comes with the Burj Khalifa Summit.",
       "cues": [
         {
           "t": 0,
-          "text": "In the desert, falcons are treasured friends."
+          "text": "In the desert, falcons are treasured companions."
         },
         {
-          "t": 2.87,
+          "t": 2.63,
           "text": "Falcon and Pearl is pearl against black pearl, trimmed in gold, with falcon knights, sailing-boat rooks and a pearl on the king's crown."
         },
         {
-          "t": 10.74,
+          "t": 10.07,
           "text": "It comes with the Burj Khalifa Summit."
         }
       ]
     },
     "item-boards-meteor": {
-      "text": "Some of these squares came from space! Meteorite and Ice sets dark iron meteorite beside frosty ice, in a black frame with a glowing blue line. It comes with the Rings of Saturn and the Space Explorers.",
+      "text": "Some of these squares came from space. Meteorite and Ice sets dark iron meteorite beside frosted ice, in a black frame with a glowing blue line. It comes with the Rings of Saturn and Space Explorers.",
       "cues": [
         {
           "t": 0,
-          "text": "Some of these squares came from space!"
+          "text": "Some of these squares came from space."
         },
         {
-          "t": 2.37,
-          "text": "Meteorite and Ice sets dark iron meteorite beside frosty ice, in a black frame with a glowing blue line."
+          "t": 1.95,
+          "text": "Meteorite and Ice sets dark iron meteorite beside frosted ice, in a black frame with a glowing blue line."
         },
         {
-          "t": 8.95,
-          "text": "It comes with the Rings of Saturn and the Space Explorers."
+          "t": 8.1,
+          "text": "It comes with the Rings of Saturn and Space Explorers."
         }
       ]
     },
     "item-boards-mirage": {
-      "text": "Pearl and Night Sand is pearly white beside night-dark sand, sealed under glass with a golden rim. It sparkles like the desert under the stars, and it comes with the Burj Khalifa Summit and Falcon and Pearl.",
+      "text": "Pearl and Night Sand is pearly white beside night-dark sand, sealed under glass with a golden rim. It sparkles like the desert under the stars. It comes with the Burj Khalifa Summit and Falcon and Pearl.",
       "cues": [
         {
           "t": 0,
           "text": "Pearl and Night Sand is pearly white beside night-dark sand, sealed under glass with a golden rim."
         },
         {
-          "t": 6.25,
-          "text": "It sparkles like the desert under the stars, and it comes with the Burj Khalifa Summit and Falcon and Pearl."
+          "t": 5.67,
+          "text": "It sparkles like the desert under the stars."
+        },
+        {
+          "t": 8.16,
+          "text": "It comes with the Burj Khalifa Summit and Falcon and Pearl."
         }
       ]
     },
     "item-places-saturn": {
-      "text": "Grab your space helmet! We're on an icy moon of Saturn, with ice spires all around, a little moon base and a rocket ready to fly. Look up, and Saturn and its rings fill the sky. The Space Explorers play here, on Meteorite and Ice.",
+      "text": "Helmets on. We're on an icy moon of Saturn, with ice spires all around, a little moon base and a rocket ready to fly. Look up, and Saturn's rings fill the sky. Space Explorers plays here, on Meteorite and Ice.",
       "cues": [
         {
           "t": 0,
-          "text": "Grab your space helmet!"
+          "text": "Helmets on."
         },
         {
-          "t": 1.54,
+          "t": 0.94,
           "text": "We're on an icy moon of Saturn, with ice spires all around, a little moon base and a rocket ready to fly."
         },
         {
-          "t": 7.7,
-          "text": "Look up, and Saturn and its rings fill the sky."
+          "t": 6.57,
+          "text": "Look up, and Saturn's rings fill the sky."
         },
         {
-          "t": 10.91,
-          "text": "The Space Explorers play here, on Meteorite and Ice."
+          "t": 9.21,
+          "text": "Space Explorers plays here, on Meteorite and Ice."
         }
       ]
     },
     "item-places-burj": {
-      "text": "Hold on tight! This is the very top of the Burj Khalifa, the tallest building in the world. The clouds drift below us, the city lights twinkle far down, and the sea shines all the way to the edge of the sky. Falcon and Pearl play here, on Pearl and Night Sand.",
+      "text": "This is the very top of the Burj Khalifa, the tallest building in the world. Clouds drift below, the city glitters far down, and the sea shines to the edge of the sky. Falcon and Pearl plays here, on Pearl and Night Sand.",
       "cues": [
         {
           "t": 0,
-          "text": "Hold on tight!"
-        },
-        {
-          "t": 1.15,
           "text": "This is the very top of the Burj Khalifa, the tallest building in the world."
         },
         {
-          "t": 5.28,
-          "text": "The clouds drift below us, the city lights twinkle far down, and the sea shines all the way to the edge of the sky."
+          "t": 3.76,
+          "text": "Clouds drift below, the city glitters far down, and the sea shines to the edge of the sky."
         },
         {
-          "t": 11.87,
-          "text": "Falcon and Pearl play here, on Pearl and Night Sand."
+          "t": 8.7,
+          "text": "Falcon and Pearl plays here, on Pearl and Night Sand."
         }
       ]
     },
     "item-sets-dino": {
-      "text": "Roar! Dino Kingdom is fossil bone and amber against dark lava stone with glowing cracks. A T-rex is king, a triceratops and a raptor are the knights, and the pawns are baby dinosaurs hatching from their eggs. It comes with Dinosaur Valley.",
+      "text": "Dino Kingdom is fossil bone and amber against dark lava stone with glowing cracks. A T-rex is king, a triceratops and a raptor are the knights, and the pawns are baby dinosaurs hatching from their eggs. It comes with Dinosaur Valley.",
       "cues": [
         {
           "t": 0,
-          "text": "Roar!"
-        },
-        {
-          "t": 0.65,
           "text": "Dino Kingdom is fossil bone and amber against dark lava stone with glowing cracks."
         },
         {
-          "t": 5.77,
+          "t": 4.73,
           "text": "A T-rex is king, a triceratops and a raptor are the knights, and the pawns are baby dinosaurs hatching from their eggs."
         },
         {
-          "t": 12.97,
+          "t": 11.56,
           "text": "It comes with Dinosaur Valley."
         }
       ]
     },
     "item-sets-forest": {
-      "text": "Once upon a time, the elves of the glade met the forest folk. Forest Guardians is ivory and gold against bark and moss, with an elf king, a mage with a crystal, an antlered Oak King and a big moss bear. It comes with the Enchanted Forest.",
+      "text": "Deep in the woods, the elves of the glade meet the forest folk. Forest Guardians is ivory and gold against bark and moss, with an elf king, a mage with a crystal, an antlered Oak King and a great moss bear. It comes with the Enchanted Forest.",
       "cues": [
         {
           "t": 0,
-          "text": "Once upon a time, the elves of the glade met the forest folk."
+          "text": "Deep in the woods, the elves of the glade meet the forest folk."
         },
         {
-          "t": 3.6,
-          "text": "Forest Guardians is ivory and gold against bark and moss, with an elf king, a mage with a crystal, an antlered Oak King and a big moss bear."
+          "t": 2.92,
+          "text": "Forest Guardians is ivory and gold against bark and moss, with an elf king, a mage with a crystal, an antlered Oak King and a great moss bear."
         },
         {
-          "t": 12.07,
+          "t": 11.07,
           "text": "It comes with the Enchanted Forest."
         }
       ]
     },
     "item-sets-jarl": {
-      "text": "The longships are home! Jarls of the Fjord is gold and ivory with blue cloaks, against dark iron and leather with red banners. There are jarls, shieldmaidens, wise seers with rune staffs and wolves for knights. It comes with the Fjord of the Longships.",
+      "text": "The longships are home. Jarls of the Fjord is gold and ivory with blue cloaks, against dark iron and leather with red banners: jarls, shieldmaidens, seers with rune staffs and wolves for knights. It comes with the Fjord of the Longships.",
       "cues": [
         {
           "t": 0,
-          "text": "The longships are home!"
+          "text": "The longships are home."
         },
         {
-          "t": 1.49,
-          "text": "Jarls of the Fjord is gold and ivory with blue cloaks, against dark iron and leather with red banners."
+          "t": 1.26,
+          "text": "Jarls of the Fjord is gold and ivory with blue cloaks, against dark iron and leather with red banners: jarls, shieldmaidens, seers with rune staffs and wolves for knights."
         },
         {
-          "t": 7.57,
-          "text": "There are jarls, shieldmaidens, wise seers with rune staffs and wolves for knights."
-        },
-        {
-          "t": 12.61,
+          "t": 11.06,
           "text": "It comes with the Fjord of the Longships."
         }
       ]
     },
     "item-sets-rune": {
-      "text": "Every piece of Runecarved looks whittled by hand, from pale birch and dark oak. The queen holds a drinking horn, the skald tells stories, and the knights are wolf heads. It comes with the Longhouse Gate.",
+      "text": "Every piece of Runecarved looks whittled by hand, from pale birch and dark oak. The queen holds a drinking horn, the skald tells the stories, and the knights are wolf heads. It comes with the Longhouse Gate.",
       "cues": [
         {
           "t": 0,
           "text": "Every piece of Runecarved looks whittled by hand, from pale birch and dark oak."
         },
         {
-          "t": 4.72,
-          "text": "The queen holds a drinking horn, the skald tells stories, and the knights are wolf heads."
+          "t": 4.23,
+          "text": "The queen holds a drinking horn, the skald tells the stories, and the knights are wolf heads."
         },
         {
-          "t": 9.73,
+          "t": 9.01,
           "text": "It comes with the Longhouse Gate."
         }
       ]
     },
     "item-boards-fossil": {
-      "text": "Fossil and Basalt sets cream fossil stone beside dark basalt, with amber cracks that glow like lava. Ferns are carved round the frame. It comes with Dinosaur Valley and Dino Kingdom.",
+      "text": "Fossil and Basalt sets cream fossil stone beside dark basalt, with amber cracks that glow like lava, and ferns carved round the frame. It comes with Dinosaur Valley and Dino Kingdom.",
       "cues": [
         {
           "t": 0,
-          "text": "Fossil and Basalt sets cream fossil stone beside dark basalt, with amber cracks that glow like lava."
+          "text": "Fossil and Basalt sets cream fossil stone beside dark basalt, with amber cracks that glow like lava, and ferns carved round the frame."
         },
         {
-          "t": 6.58,
-          "text": "Ferns are carved round the frame."
-        },
-        {
-          "t": 8.86,
+          "t": 7.91,
           "text": "It comes with Dinosaur Valley and Dino Kingdom."
         }
       ]
     },
     "item-boards-glade": {
-      "text": "Moonstone and Moss Agate is pale moonstone beside green moss agate, in a dark wooden frame with golden vines. It comes with the Enchanted Forest and the Forest Guardians.",
+      "text": "Moonstone and Moss Agate is pale moonstone beside green moss agate, in a dark wooden frame wound with golden vines. It comes with the Enchanted Forest and Forest Guardians.",
       "cues": [
         {
           "t": 0,
-          "text": "Moonstone and Moss Agate is pale moonstone beside green moss agate, in a dark wooden frame with golden vines."
+          "text": "Moonstone and Moss Agate is pale moonstone beside green moss agate, in a dark wooden frame wound with golden vines."
         },
         {
-          "t": 7.14,
-          "text": "It comes with the Enchanted Forest and the Forest Guardians."
+          "t": 6.92,
+          "text": "It comes with the Enchanted Forest and Forest Guardians."
         }
       ]
     },
     "item-boards-fjord": {
-      "text": "Frost Ash and Slate is frosty pale stone beside blue slate, as cold as a winter fjord, with golden runes round the frame. It comes with the Fjord of the Longships and the Jarls of the Fjord.",
+      "text": "Frost Ash and Slate is frosty pale stone beside blue slate, as cold as a winter fjord, with golden runes round the frame. It comes with the Fjord of the Longships.",
       "cues": [
         {
           "t": 0,
           "text": "Frost Ash and Slate is frosty pale stone beside blue slate, as cold as a winter fjord, with golden runes round the frame."
         },
         {
-          "t": 7.95,
-          "text": "It comes with the Fjord of the Longships and the Jarls of the Fjord."
+          "t": 7.22,
+          "text": "It comes with the Fjord of the Longships."
         }
       ]
     },
@@ -1977,153 +1893,153 @@
       ]
     },
     "item-places-dinoval": {
-      "text": "Welcome to the world of the dinosaurs! A volcano smokes ahead, waterfalls tumble into the lake, and long-necked dinosaurs wade in the water while pterosaurs glide above. Dino Kingdom plays here, on Fossil and Basalt.",
+      "text": "Welcome to the age of dinosaurs. A volcano smokes ahead, waterfalls tumble into the lake, and long-necked giants wade in the water while pterosaurs glide above. Dino Kingdom plays here, on Fossil and Basalt.",
       "cues": [
         {
           "t": 0,
-          "text": "Welcome to the world of the dinosaurs!"
+          "text": "Welcome to the age of dinosaurs."
         },
         {
-          "t": 2.34,
-          "text": "A volcano smokes ahead, waterfalls tumble into the lake, and long-necked dinosaurs wade in the water while pterosaurs glide above."
+          "t": 1.86,
+          "text": "A volcano smokes ahead, waterfalls tumble into the lake, and long-necked giants wade in the water while pterosaurs glide above."
         },
         {
-          "t": 10.01,
+          "t": 8.91,
           "text": "Dino Kingdom plays here, on Fossil and Basalt."
         }
       ]
     },
     "item-places-forest": {
-      "text": "Tiptoe in. The giant trees glow green and purple, toadstools shine, fireflies dance, and a waterfall of blue light pours into the pool. Look, a stag made of light on the rock! The Forest Guardians play here, on Moonstone and Moss Agate.",
+      "text": "Step softly. The giant trees glow green and purple, toadstools shine, fireflies drift, and a waterfall of blue light pours into the pool. And look, a stag made of light on the rock. Forest Guardians plays here, on Moonstone and Moss Agate.",
       "cues": [
         {
           "t": 0,
-          "text": "Tiptoe in."
+          "text": "Step softly."
         },
         {
-          "t": 1.0,
-          "text": "The giant trees glow green and purple, toadstools shine, fireflies dance, and a waterfall of blue light pours into the pool."
+          "t": 0.91,
+          "text": "The giant trees glow green and purple, toadstools shine, fireflies drift, and a waterfall of blue light pours into the pool."
         },
         {
-          "t": 8.57,
-          "text": "Look, a stag made of light on the rock!"
+          "t": 7.86,
+          "text": "And look, a stag made of light on the rock."
         },
         {
-          "t": 11.13,
-          "text": "The Forest Guardians play here, on Moonstone and Moss Agate."
+          "t": 10.22,
+          "text": "Forest Guardians plays here, on Moonstone and Moss Agate."
         }
       ]
     },
     "item-places-fjord": {
-      "text": "Breathe in that cold, fresh air! Snowy cliffs rise straight out of the water, waterfalls pour down, and a longship with a blue sail glides home to the dock. The Jarls of the Fjord play here, on Frost Ash and Slate.",
+      "text": "Breathe in that cold, fresh air. Snowy cliffs rise straight out of the water, waterfalls pour down, and a longship with a blue sail glides home to the dock. Jarls of the Fjord plays here, on Frost Ash and Slate.",
       "cues": [
         {
           "t": 0,
-          "text": "Breathe in that cold, fresh air!"
+          "text": "Breathe in that cold, fresh air."
         },
         {
-          "t": 2.25,
+          "t": 1.96,
           "text": "Snowy cliffs rise straight out of the water, waterfalls pour down, and a longship with a blue sail glides home to the dock."
         },
         {
-          "t": 9.3,
-          "text": "The Jarls of the Fjord play here, on Frost Ash and Slate."
+          "t": 8.52,
+          "text": "Jarls of the Fjord plays here, on Frost Ash and Slate."
         }
       ]
     },
     "item-places-longhouse": {
-      "text": "The sun is coming up over the snowy peaks. Walk through the gate of carved dragons, past the runestones and the torches, to the great hall. A longship waits in the bay. Runecarved plays here, on Carved Oak.",
+      "text": "Dawn breaks over the snowy peaks. Walk through the gate of carved dragons, past the runestones and torches, to the great hall. A longship waits in the bay. Runecarved plays here, on Carved Oak.",
       "cues": [
         {
           "t": 0,
-          "text": "The sun is coming up over the snowy peaks."
+          "text": "Dawn breaks over the snowy peaks."
         },
         {
-          "t": 2.64,
-          "text": "Walk through the gate of carved dragons, past the runestones and the torches, to the great hall."
+          "t": 1.92,
+          "text": "Walk through the gate of carved dragons, past the runestones and torches, to the great hall."
         },
         {
-          "t": 7.95,
+          "t": 6.75,
           "text": "A longship waits in the bay."
         },
         {
-          "t": 9.97,
+          "t": 8.41,
           "text": "Runecarved plays here, on Carved Oak."
         }
       ]
     },
     "item-sets-galactic": {
-      "text": "Two star fleets meet on the board! The Blue Fleet is white with blue lights, and the Red Fleet is black with red lights. Knights are starships, bishops are glowing crystals, and the pawns are space cadets. It comes with the Starship Deck.",
+      "text": "Two star fleets meet on the board. The Blue Fleet is white with blue lights, the Red Fleet is black with red lights. The knights are starships, the bishops glowing crystals, and the pawns are space cadets. It comes with the Starship Deck.",
       "cues": [
         {
           "t": 0,
-          "text": "Two star fleets meet on the board!"
+          "text": "Two star fleets meet on the board."
         },
         {
-          "t": 2.03,
-          "text": "The Blue Fleet is white with blue lights, and the Red Fleet is black with red lights."
+          "t": 1.84,
+          "text": "The Blue Fleet is white with blue lights, the Red Fleet is black with red lights."
         },
         {
-          "t": 6.96,
-          "text": "Knights are starships, bishops are glowing crystals, and the pawns are space cadets."
+          "t": 6.03,
+          "text": "The knights are starships, the bishops glowing crystals, and the pawns are space cadets."
         },
         {
-          "t": 11.95,
+          "t": 10.77,
           "text": "It comes with the Starship Deck."
         }
       ]
     },
     "item-sets-sunshadow": {
-      "text": "Once upon a time, in the clouds! The Sun Kingdom has a jolly king, a princess, a wizard and villagers in sunflower hats. The Shadow Legion has a horned king, a sorceress, a baby dragon and grumpy little imps. It comes with the Floating Isles.",
+      "text": "High in the clouds, two kingdoms face off. The Sun Kingdom has a jolly king, a princess, a wizard and villagers in sunflower hats. The Shadow Legion has a horned king, a sorceress, a baby dragon and grumpy little imps. It comes with the Floating Isles.",
       "cues": [
         {
           "t": 0,
-          "text": "Once upon a time, in the clouds!"
+          "text": "High in the clouds, two kingdoms face off."
         },
         {
-          "t": 2.23,
+          "t": 2.1,
           "text": "The Sun Kingdom has a jolly king, a princess, a wizard and villagers in sunflower hats."
         },
         {
-          "t": 8.1,
+          "t": 7.46,
           "text": "The Shadow Legion has a horned king, a sorceress, a baby dragon and grumpy little imps."
         },
         {
-          "t": 13.54,
+          "t": 12.44,
           "text": "It comes with the Floating Isles."
         }
       ]
     },
     "item-sets-elves": {
-      "text": "Two armies from the old fantasy tales! Orcs and Elves puts elves in white, blue and gold against orcs in green, red leather and iron. The elf knight is a white stag, the orc knight a big grey wolf. It comes with the Twin Realms.",
+      "text": "Two armies from the old fantasy tales. Orcs and Elves puts elves in white, blue and gold against orcs in green, red leather and iron. The elf knight is a white stag, the orc knight a great grey wolf. It comes with the Twin Realms.",
       "cues": [
         {
           "t": 0,
-          "text": "Two armies from the old fantasy tales!"
+          "text": "Two armies from the old fantasy tales."
         },
         {
-          "t": 2.57,
+          "t": 2.25,
           "text": "Orcs and Elves puts elves in white, blue and gold against orcs in green, red leather and iron."
         },
         {
-          "t": 8.56,
-          "text": "The elf knight is a white stag, the orc knight a big grey wolf."
+          "t": 7.9,
+          "text": "The elf knight is a white stag, the orc knight a great grey wolf."
         },
         {
-          "t": 12.42,
+          "t": 11.42,
           "text": "It comes with the Twin Realms."
         }
       ]
     },
     "item-boards-stargrid": {
-      "text": "Star Grid is shiny steel from a starship floor, with a blue light glowing round the frame. It comes with the Starship Deck.",
+      "text": "Star Grid is polished steel from a starship's floor, with blue light glowing round the frame. It comes with the Starship Deck.",
       "cues": [
         {
           "t": 0,
-          "text": "Star Grid is shiny steel from a starship floor, with a blue light glowing round the frame."
+          "text": "Star Grid is polished steel from a starship's floor, with blue light glowing round the frame."
         },
         {
-          "t": 5.16,
+          "t": 4.77,
           "text": "It comes with the Starship Deck."
         }
       ]
@@ -2142,455 +2058,495 @@
       ]
     },
     "item-boards-moonslate": {
-      "text": "Moonstone and Slate puts pale moonstone with gold veins next to cool grey slate, in an old oak frame carved with knots. It comes with the Twin Realms.",
+      "text": "Moonstone and Slate puts pale moonstone veined with gold beside cool grey slate, in an old oak frame carved with knots. It comes with the Twin Realms.",
       "cues": [
         {
           "t": 0,
-          "text": "Moonstone and Slate puts pale moonstone with gold veins next to cool grey slate, in an old oak frame carved with knots."
+          "text": "Moonstone and Slate puts pale moonstone veined with gold beside cool grey slate, in an old oak frame carved with knots."
         },
         {
-          "t": 7.32,
+          "t": 6.81,
           "text": "It comes with the Twin Realms."
         }
       ]
     },
     "item-places-starbridge": {
-      "text": "Play on the open deck of a starship, high above a blue planet. A ring station turns in the distance, and two star fleets fly past.",
+      "text": "Play on the open deck of a starship, high above a blue planet. A ring station turns in the distance, and two star fleets sweep past. Galactic Blue and Red plays here, on Star Grid.",
       "cues": [
         {
           "t": 0,
           "text": "Play on the open deck of a starship, high above a blue planet."
         },
         {
-          "t": 3.92,
-          "text": "A ring station turns in the distance, and two star fleets fly past."
+          "t": 3.2,
+          "text": "A ring station turns in the distance, and two star fleets sweep past."
+        },
+        {
+          "t": 7.2,
+          "text": "Galactic Blue and Red plays here, on Star Grid."
         }
       ]
     },
     "item-places-skyisles": {
-      "text": "Play on an island floating in the clouds! There's a castle with blue roofs, a windmill, a balloon and a rainbow, and over there, the Shadow Legion's dark tower.",
+      "text": "Play on an island floating in the clouds. There's a castle with blue roofs, a windmill, a balloon and a rainbow, and over there, the Shadow Legion's dark tower. Sun Kingdom and Shadow Legion plays here, on Sunstone and Brick.",
       "cues": [
         {
           "t": 0,
-          "text": "Play on an island floating in the clouds!"
+          "text": "Play on an island floating in the clouds."
         },
         {
-          "t": 2.37,
+          "t": 1.93,
           "text": "There's a castle with blue roofs, a windmill, a balloon and a rainbow, and over there, the Shadow Legion's dark tower."
+        },
+        {
+          "t": 8.59,
+          "text": "Sun Kingdom and Shadow Legion plays here, on Sunstone and Brick."
         }
       ]
     },
     "item-places-twinrealms": {
-      "text": "Stand on a ridge at sunset between two kingdoms. On one side, the elves' white city sits by a waterfall. On the other, the orcs' fortress glows in the burning hills.",
+      "text": "Stand on a ridge at sunset, between two kingdoms. On one side, the elves' white city by a waterfall. On the other, the orcs' fortress glowing in the burning hills. Orcs and Elves plays here, on Moonstone and Slate.",
       "cues": [
         {
           "t": 0,
-          "text": "Stand on a ridge at sunset between two kingdoms."
+          "text": "Stand on a ridge at sunset, between two kingdoms."
         },
         {
-          "t": 3.17,
-          "text": "On one side, the elves' white city sits by a waterfall."
+          "t": 2.76,
+          "text": "On one side, the elves' white city by a waterfall."
         },
         {
-          "t": 7.08,
-          "text": "On the other, the orcs' fortress glows in the burning hills."
+          "t": 5.87,
+          "text": "On the other, the orcs' fortress glowing in the burning hills."
+        },
+        {
+          "t": 8.89,
+          "text": "Orcs and Elves plays here, on Moonstone and Slate."
         }
       ]
     },
     "item-sets-fantasy": {
-      "text": "Some chess sets look like they came out of a fairy tale. Fantasy Marble is snowy white marble against black, wrapped in golden ribbons, with tulip crowns, a bishop holding a pearl and rooks with tiny arches. It comes with the Sculptor's Studio.",
+      "text": "Fantasy Marble is snowy white marble against black, wrapped in golden ribbons, with tulip crowns, a bishop holding a pearl and rooks with tiny arches. It comes with the Sculptor's Studio.",
       "cues": [
         {
           "t": 0,
-          "text": "Some chess sets look like they came out of a fairy tale."
-        },
-        {
-          "t": 3.16,
           "text": "Fantasy Marble is snowy white marble against black, wrapped in golden ribbons, with tulip crowns, a bishop holding a pearl and rooks with tiny arches."
         },
         {
-          "t": 12.26,
+          "t": 8.73,
           "text": "It comes with the Sculptor's Studio."
         }
       ]
     },
     "item-sets-sapphire": {
-      "text": "Kings and queens kept their sapphires for the most special days. Royal Ivory and Sapphire is ivory against deep blue, with closed golden crowns, shield rooks and a blue gem on every piece. It comes with the Sapphire Throne Room.",
+      "text": "Kings and queens saved their sapphires for the most special days. Royal Ivory and Sapphire is ivory against deep blue, with closed golden crowns, shield rooks and a blue gem on every piece. It comes with the Sapphire Throne Room.",
       "cues": [
         {
           "t": 0,
-          "text": "Kings and queens kept their sapphires for the most special days."
+          "text": "Kings and queens saved their sapphires for the most special days."
         },
         {
-          "t": 3.66,
+          "t": 3.31,
           "text": "Royal Ivory and Sapphire is ivory against deep blue, with closed golden crowns, shield rooks and a blue gem on every piece."
         },
         {
-          "t": 11.52,
+          "t": 10.58,
           "text": "It comes with the Sapphire Throne Room."
         }
       ]
     },
     "item-sets-navy": {
-      "text": "Ahoy! Royal Navy is ivory against navy blue, wrapped in golden rope and dotted with rubies. The kings wear an anchor on their crowns, the knights wear sashes and the rooks have round portholes. It comes with the Admiral's Cabin.",
+      "text": "All hands on deck. Royal Navy is ivory against navy blue, wrapped in golden rope and studded with rubies. The kings wear anchors on their crowns, the knights wear sashes, and the rooks have round portholes. It comes with the Admiral's Cabin.",
       "cues": [
         {
           "t": 0,
-          "text": "Ahoy!"
+          "text": "All hands on deck."
         },
         {
-          "t": 0.67,
-          "text": "Royal Navy is ivory against navy blue, wrapped in golden rope and dotted with rubies."
+          "t": 1.2,
+          "text": "Royal Navy is ivory against navy blue, wrapped in golden rope and studded with rubies."
         },
         {
-          "t": 5.97,
-          "text": "The kings wear an anchor on their crowns, the knights wear sashes and the rooks have round portholes."
+          "t": 6.19,
+          "text": "The kings wear anchors on their crowns, the knights wear sashes, and the rooks have round portholes."
         },
         {
-          "t": 11.41,
+          "t": 11.43,
           "text": "It comes with the Admiral's Cabin."
         }
       ]
     },
     "item-sets-opulent": {
-      "text": "Emeralds are the green treasure of kings. Opulent Emerald is cream against deep green, with many-sided kings, onion-dome bishops and rooks whose windows glow gold at night. It comes with the Emerald Observatory.",
+      "text": "Emeralds were the green treasure of kings. Opulent Emerald is cream against deep green, with faceted kings, onion-dome bishops and rooks whose windows glow gold. It comes with the Emerald Observatory.",
       "cues": [
         {
           "t": 0,
-          "text": "Emeralds are the green treasure of kings."
+          "text": "Emeralds were the green treasure of kings."
         },
         {
-          "t": 2.67,
-          "text": "Opulent Emerald is cream against deep green, with many-sided kings, onion-dome bishops and rooks whose windows glow gold at night."
+          "t": 2.23,
+          "text": "Opulent Emerald is cream against deep green, with faceted kings, onion-dome bishops and rooks whose windows glow gold."
         },
         {
-          "t": 10.67,
+          "t": 9.41,
           "text": "It comes with the Emerald Observatory."
         }
       ]
     },
     "item-sets-pagoda": {
-      "text": "This set tells a story from the misty mountains of the East. Dragon and Pagoda has kings and queens in long silk robes, lotus bishops, dragon knights with golden horns and little pagoda rooks with glowing windows. It comes with the Waterfall Pavilion.",
+      "text": "This set comes from the misty mountains of the East. Dragon and Pagoda has kings and queens in long silk robes, lotus bishops, dragon knights with golden horns and pagoda rooks with glowing windows. It comes with the Waterfall Pavilion.",
       "cues": [
         {
           "t": 0,
-          "text": "This set tells a story from the misty mountains of the East."
+          "text": "This set comes from the misty mountains of the East."
         },
         {
-          "t": 3.35,
-          "text": "Dragon and Pagoda has kings and queens in long silk robes, lotus bishops, dragon knights with golden horns and little pagoda rooks with glowing windows."
+          "t": 2.44,
+          "text": "Dragon and Pagoda has kings and queens in long silk robes, lotus bishops, dragon knights with golden horns and pagoda rooks with glowing windows."
         },
         {
-          "t": 12.71,
+          "t": 11.2,
           "text": "It comes with the Waterfall Pavilion."
         }
       ]
     },
     "item-boards-nero": {
-      "text": "Nero and Gold Vein sets black marble with golden veins next to snowy white marble, with gold arcs running all the way round the frame. It comes with the Sculptor's Studio and Fantasy Marble.",
+      "text": "Nero and Gold Vein sets black marble veined with gold beside snowy white marble, with gold arcs all the way round the frame. It comes with the Sculptor's Studio and Fantasy Marble.",
       "cues": [
         {
           "t": 0,
-          "text": "Nero and Gold Vein sets black marble with golden veins next to snowy white marble, with gold arcs running all the way round the frame."
+          "text": "Nero and Gold Vein sets black marble veined with gold beside snowy white marble, with gold arcs all the way round the frame."
         },
         {
-          "t": 8.14,
+          "t": 7.21,
           "text": "It comes with the Sculptor's Studio and Fantasy Marble."
         }
       ]
     },
     "item-boards-sapphire": {
-      "text": "Lapis and Ivory Gilt is deep blue stone and warm ivory, with little golden shields all round a royal blue frame. It comes with the Sapphire Throne Room and Royal Ivory and Sapphire.",
+      "text": "Lapis and Ivory Gilt is deep blue stone and warm ivory, with little golden shields round a royal blue frame. It comes with the Sapphire Throne Room.",
       "cues": [
         {
           "t": 0,
-          "text": "Lapis and Ivory Gilt is deep blue stone and warm ivory, with little golden shields all round a royal blue frame."
+          "text": "Lapis and Ivory Gilt is deep blue stone and warm ivory, with little golden shields round a royal blue frame."
         },
         {
-          "t": 7.22,
-          "text": "It comes with the Sapphire Throne Room and Royal Ivory and Sapphire."
+          "t": 6.36,
+          "text": "It comes with the Sapphire Throne Room."
         }
       ]
     },
     "item-boards-admiralty": {
-      "text": "Admiralty Blue is ivory and midnight blue in a frame of shiny ship's wood, with a golden rope and tiny anchors. It comes with the Admiral's Cabin and the Royal Navy set.",
+      "text": "Admiralty Blue is ivory and midnight blue in a frame of polished ship's wood, bound with golden rope and tiny anchors. It comes with the Admiral's Cabin and the Royal Navy set.",
       "cues": [
         {
           "t": 0,
-          "text": "Admiralty Blue is ivory and midnight blue in a frame of shiny ship's wood, with a golden rope and tiny anchors."
+          "text": "Admiralty Blue is ivory and midnight blue in a frame of polished ship's wood, bound with golden rope and tiny anchors."
         },
         {
-          "t": 6.74,
+          "t": 6.55,
           "text": "It comes with the Admiral's Cabin and the Royal Navy set."
         }
       ]
     },
     "item-boards-verdant": {
-      "text": "Verde Onyx is green marble and creamy onyx, with sparkling emeralds set into a dark walnut frame. It comes with the Emerald Observatory and Opulent Emerald.",
+      "text": "Verde Onyx is green marble and creamy onyx, with emeralds set into a dark walnut frame. It comes with the Emerald Observatory and Opulent Emerald.",
       "cues": [
         {
           "t": 0,
-          "text": "Verde Onyx is green marble and creamy onyx, with sparkling emeralds set into a dark walnut frame."
+          "text": "Verde Onyx is green marble and creamy onyx, with emeralds set into a dark walnut frame."
         },
         {
-          "t": 6.64,
+          "t": 5.58,
           "text": "It comes with the Emerald Observatory and Opulent Emerald."
         }
       ]
     },
     "item-boards-scroll": {
-      "text": "Mountain Scroll is ivory and black lacquer in a red frame painted with curly clouds, misty peaks and four little suns. It comes with the Waterfall Pavilion and Dragon and Pagoda.",
+      "text": "Mountain Scroll is ivory and black lacquer, in a red frame painted with curling clouds, misty peaks and four little suns. It comes with the Waterfall Pavilion and Dragon and Pagoda.",
       "cues": [
         {
           "t": 0,
-          "text": "Mountain Scroll is ivory and black lacquer in a red frame painted with curly clouds, misty peaks and four little suns."
+          "text": "Mountain Scroll is ivory and black lacquer, in a red frame painted with curling clouds, misty peaks and four little suns."
         },
         {
-          "t": 7.32,
+          "t": 6.93,
           "text": "It comes with the Waterfall Pavilion and Dragon and Pagoda."
         }
       ]
     },
     "item-places-studio": {
-      "text": "High above the white marble mountains, a sculptor's studio fills with morning light. Marble blocks wait on the road below, a little statue waits to be finished, and Fantasy Marble plays here on Nero and Gold Vein.",
+      "text": "High above the white marble mountains, a sculptor's studio fills with morning light. Marble blocks wait on the road below, and a small statue waits to be finished. Fantasy Marble plays here, on Nero and Gold Vein.",
       "cues": [
         {
           "t": 0,
           "text": "High above the white marble mountains, a sculptor's studio fills with morning light."
         },
         {
-          "t": 4.84,
-          "text": "Marble blocks wait on the road below, a little statue waits to be finished, and Fantasy Marble plays here on Nero and Gold Vein."
+          "t": 4.34,
+          "text": "Marble blocks wait on the road below, and a small statue waits to be finished."
+        },
+        {
+          "t": 8.35,
+          "text": "Fantasy Marble plays here, on Nero and Gold Vein."
         }
       ]
     },
     "item-places-keep": {
-      "text": "In a castle on a snowy mountain, the blue and gold throne room glows as the towers light up for the evening. A sceptre rests on its cushion, and Royal Ivory and Sapphire plays here on Lapis and Ivory Gilt.",
+      "text": "In a castle on a snowy mountain, the blue and gold throne room glows as the towers light up for the evening. A sceptre rests on its cushion. Royal Ivory and Sapphire plays here, on Lapis and Ivory Gilt.",
       "cues": [
         {
           "t": 0,
           "text": "In a castle on a snowy mountain, the blue and gold throne room glows as the towers light up for the evening."
         },
         {
-          "t": 6.33,
-          "text": "A sceptre rests on its cushion, and Royal Ivory and Sapphire plays here on Lapis and Ivory Gilt."
+          "t": 5.64,
+          "text": "A sceptre rests on its cushion."
+        },
+        {
+          "t": 7.6,
+          "text": "Royal Ivory and Sapphire plays here, on Lapis and Ivory Gilt."
         }
       ]
     },
     "item-places-admiral": {
-      "text": "At the back of a great sailing ship sits the captain's cabin. The moon shines on the sea, a lighthouse blinks across the bay, and the Royal Navy set plays here on Admiralty Blue.",
+      "text": "At the stern of a great sailing ship sits the captain's cabin. Moonlight on the sea, a lighthouse blinking across the bay. The Royal Navy set plays here, on Admiralty Blue.",
       "cues": [
         {
           "t": 0,
-          "text": "At the back of a great sailing ship sits the captain's cabin."
+          "text": "At the stern of a great sailing ship sits the captain's cabin."
         },
         {
-          "t": 3.49,
-          "text": "The moon shines on the sea, a lighthouse blinks across the bay, and the Royal Navy set plays here on Admiralty Blue."
+          "t": 3.06,
+          "text": "Moonlight on the sea, a lighthouse blinking across the bay."
+        },
+        {
+          "t": 6.39,
+          "text": "The Royal Navy set plays here, on Admiralty Blue."
         }
       ]
     },
     "item-places-emeraldhall": {
-      "text": "On a green hilltop stands a marble room made for watching the stars. A brass telescope points at the sky, ivy hangs at the windows, and Opulent Emerald plays here on Verde Onyx.",
+      "text": "On a green hilltop stands a marble room made for watching the stars. A brass telescope points at the sky, and ivy hangs at the windows. Opulent Emerald plays here, on Verde Onyx.",
       "cues": [
         {
           "t": 0,
           "text": "On a green hilltop stands a marble room made for watching the stars."
         },
         {
-          "t": 4.17,
-          "text": "A brass telescope points at the sky, ivy hangs at the windows, and Opulent Emerald plays here on Verde Onyx."
+          "t": 3.6,
+          "text": "A brass telescope points at the sky, and ivy hangs at the windows."
+        },
+        {
+          "t": 7.56,
+          "text": "Opulent Emerald plays here, on Verde Onyx."
         }
       ]
     },
     "item-places-pavilion": {
-      "text": "A red pavilion looks out at a roaring waterfall between misty mountains, with cherry blossom all around. A stone lantern glows, koi swim in a bowl, and Dragon and Pagoda plays here on Mountain Scroll.",
+      "text": "A red pavilion looks out at a roaring waterfall between misty mountains, with cherry blossom all around. A stone lantern glows, and koi circle in a bowl. Dragon and Pagoda plays here, on Mountain Scroll.",
       "cues": [
         {
           "t": 0,
           "text": "A red pavilion looks out at a roaring waterfall between misty mountains, with cherry blossom all around."
         },
         {
-          "t": 6.09,
-          "text": "A stone lantern glows, koi swim in a bowl, and Dragon and Pagoda plays here on Mountain Scroll."
+          "t": 5.46,
+          "text": "A stone lantern glows, and koi circle in a bowl."
+        },
+        {
+          "t": 8.54,
+          "text": "Dragon and Pagoda plays here, on Mountain Scroll."
         }
       ]
     },
     "train": {
-      "text": "Time to train. Start with the three sixty trainer, a mixed round of everything, or pick one skill at a time. Tap any card, and a real exercise opens on the table.",
+      "text": "Now let's train. In the three sixty trainer, you see the board from your opponent's side, then stop their plan. Or work on one skill at a time. Tap any card, and a real exercise opens on the table.",
       "cues": [
         {
           "t": 0,
-          "text": "Time to train."
+          "text": "Now let's train."
         },
         {
-          "t": 1.1,
-          "text": "Start with the three sixty trainer, a mixed round of everything, or pick one skill at a time."
+          "t": 1.08,
+          "text": "In the three sixty trainer, you see the board from your opponent's side, then stop their plan."
         },
         {
-          "t": 6.02,
+          "t": 5.96,
+          "text": "Or work on one skill at a time."
+        },
+        {
+          "t": 7.87,
           "text": "Tap any card, and a real exercise opens on the table."
         }
       ]
     },
     "mates": {
-      "text": "Now try a puzzle. Find the checkmate in one move, or pick a trick: forks, pins, skewers and more. If you get stuck, ask me for a hint.",
+      "text": "Puzzle time. Find the checkmate in one move, or pick a theme: forks, pins, skewers and more. Stuck? Ask me for a hint.",
       "cues": [
         {
           "t": 0,
-          "text": "Now try a puzzle."
+          "text": "Puzzle time."
         },
         {
-          "t": 1.09,
-          "text": "Find the checkmate in one move, or pick a trick: forks, pins, skewers and more."
+          "t": 0.89,
+          "text": "Find the checkmate in one move, or pick a theme: forks, pins, skewers and more."
         },
         {
-          "t": 5.9,
-          "text": "If you get stuck, ask me for a hint."
+          "t": 5.47,
+          "text": "Stuck?"
+        },
+        {
+          "t": 6.17,
+          "text": "Ask me for a hint."
         }
       ]
     },
     "progress": {
-      "text": "This is how your progress is tracked. Pick a skill and watch the chart change. These numbers are only a sample, yours will come from your own games.",
+      "text": "Here's how your progress is tracked. Pick a skill, and watch the chart change. These numbers are just a sample. Yours will come from your own games.",
       "cues": [
         {
           "t": 0,
-          "text": "This is how your progress is tracked."
+          "text": "Here's how your progress is tracked."
         },
         {
-          "t": 1.94,
-          "text": "Pick a skill and watch the chart change."
+          "t": 1.83,
+          "text": "Pick a skill, and watch the chart change."
         },
         {
-          "t": 4.13,
-          "text": "These numbers are only a sample, yours will come from your own games."
+          "t": 4.08,
+          "text": "These numbers are just a sample."
+        },
+        {
+          "t": 6.04,
+          "text": "Yours will come from your own games."
         }
       ]
     },
     "item-sets-astral": {
-      "text": "Make a wish on a falling star! Astral Glass is frosted moon-glass against midnight-blue glass, with silver ribbons winding round like the paths of planets, and a little star glowing inside every piece. It comes with the Star Observatory.",
+      "text": "Make a wish. Astral Glass is frosted moon-glass against midnight-blue glass, with silver ribbons winding round like the paths of planets, and a little star glowing inside every piece. It comes with the Star Observatory.",
       "cues": [
         {
           "t": 0,
-          "text": "Make a wish on a falling star!"
+          "text": "Make a wish."
         },
         {
-          "t": 2.14,
+          "t": 0.85,
           "text": "Astral Glass is frosted moon-glass against midnight-blue glass, with silver ribbons winding round like the paths of planets, and a little star glowing inside every piece."
         },
         {
-          "t": 11.91,
+          "t": 10.23,
           "text": "It comes with the Star Observatory."
         }
       ]
     },
     "item-sets-elemental": {
-      "text": "Two kingdoms, one board! The Ice Court is carved from glacier ice, with frost-wolf knights. The Fire Court glows like red-hot stone, with dragon knights. It comes with the Fire and Ice Rift.",
+      "text": "Two kingdoms, one board. The Ice Court is carved from glacier ice, with frost-wolf knights. The Fire Court glows like red-hot stone, with dragon knights. It comes with the Fire and Ice Rift.",
       "cues": [
         {
           "t": 0,
-          "text": "Two kingdoms, one board!"
+          "text": "Two kingdoms, one board."
         },
         {
-          "t": 1.84,
+          "t": 1.66,
           "text": "The Ice Court is carved from glacier ice, with frost-wolf knights."
         },
         {
-          "t": 5.88,
+          "t": 5.22,
           "text": "The Fire Court glows like red-hot stone, with dragon knights."
         },
         {
-          "t": 9.89,
+          "t": 8.91,
           "text": "It comes with the Fire and Ice Rift."
         }
       ]
     },
     "item-sets-clockwork": {
-      "text": "Tick, tock, your move! Clockwork Brass is ivory enamel against dark bronze, set in shiny brass and full of gears. Look closely, White's knight is a winged unicorn! It comes with the Clockwork Tower.",
+      "text": "Tick, tock, your move. Clockwork Brass is ivory enamel against dark bronze, set in polished brass and full of gears. Look closely: White's knight is a winged unicorn. It comes with the Clockwork Tower.",
       "cues": [
         {
           "t": 0,
-          "text": "Tick, tock, your move!"
+          "text": "Tick, tock, your move."
         },
         {
-          "t": 1.68,
-          "text": "Clockwork Brass is ivory enamel against dark bronze, set in shiny brass and full of gears."
+          "t": 1.59,
+          "text": "Clockwork Brass is ivory enamel against dark bronze, set in polished brass and full of gears."
         },
         {
-          "t": 7.43,
-          "text": "Look closely, White's knight is a winged unicorn!"
+          "t": 6.98,
+          "text": "Look closely: White's knight is a winged unicorn."
         },
         {
-          "t": 10.47,
+          "t": 9.97,
           "text": "It comes with the Clockwork Tower."
         }
       ]
     },
     "item-sets-neon": {
-      "text": "Welcome to the city of tomorrow! Neon City is chrome lit electric blue against black chrome lit neon pink, with a cloaked emperor, cyber-horses and a squad of little robots. It comes with the Neon Rooftop.",
+      "text": "Welcome to the city of tomorrow. Neon City is chrome lit electric blue against black chrome lit neon pink, with a cloaked emperor, cyber-horses and a squad of little robots. It comes with the Neon Rooftop.",
       "cues": [
         {
           "t": 0,
-          "text": "Welcome to the city of tomorrow!"
+          "text": "Welcome to the city of tomorrow."
         },
         {
-          "t": 1.98,
+          "t": 1.76,
           "text": "Neon City is chrome lit electric blue against black chrome lit neon pink, with a cloaked emperor, cyber-horses and a squad of little robots."
         },
         {
-          "t": 10.62,
+          "t": 9.88,
           "text": "It comes with the Neon Rooftop."
         }
       ]
     },
     "item-sets-lumen": {
-      "text": "Light against the Void! One army is pearl-white marble veined in gold, the other is black glass lit electric blue, and every piece carries a glowing diamond at its foot. It comes with the Floating Citadel.",
+      "text": "Light against the Void. One army is pearl-white marble veined in gold, the other is black glass lit electric blue, and every piece has a glowing diamond at its foot. It comes with the Floating Citadel.",
       "cues": [
         {
           "t": 0,
-          "text": "Light against the Void!"
+          "text": "Light against the Void."
         },
         {
-          "t": 1.5,
-          "text": "One army is pearl-white marble veined in gold, the other is black glass lit electric blue, and every piece carries a glowing diamond at its foot."
+          "t": 1.24,
+          "text": "One army is pearl-white marble veined in gold, the other is black glass lit electric blue, and every piece has a glowing diamond at its foot."
         },
         {
-          "t": 10.31,
+          "t": 9.45,
           "text": "It comes with the Floating Citadel."
         }
       ]
     },
     "item-boards-starglass": {
-      "text": "This board is a window to the night sky! Celestial Monolith sets black glass full of tiny stars beside frosted glass, with golden orbits on the corners. It comes with the Star Observatory and Astral Glass.",
+      "text": "A window to the night sky. Celestial Monolith sets black glass full of tiny stars beside frosted glass, with golden orbits on the corners. It comes with the Star Observatory and Astral Glass.",
       "cues": [
         {
           "t": 0,
-          "text": "This board is a window to the night sky!"
+          "text": "A window to the night sky."
         },
         {
-          "t": 2.51,
+          "t": 1.58,
           "text": "Celestial Monolith sets black glass full of tiny stars beside frosted glass, with golden orbits on the corners."
         },
         {
-          "t": 9.72,
+          "t": 8.29,
           "text": "It comes with the Star Observatory and Astral Glass."
         }
       ]
     },
     "item-boards-lavaice": {
-      "text": "Careful, it's hot and cold! Lava and Glacier puts blue glacier ice beside black stone, with lava glowing in its cracks. It comes with the Fire and Ice Rift and the Fire and Ice set.",
+      "text": "Hot and cold, side by side. Lava and Glacier puts blue glacier ice beside black stone, with lava glowing in its cracks. It comes with the Fire and Ice Rift.",
       "cues": [
         {
           "t": 0,
-          "text": "Careful, it's hot and cold!"
+          "text": "Hot and cold, side by side."
         },
         {
-          "t": 2.22,
+          "t": 2.17,
           "text": "Lava and Glacier puts blue glacier ice beside black stone, with lava glowing in its cracks."
         },
         {
-          "t": 8.0,
-          "text": "It comes with the Fire and Ice Rift and the Fire and Ice set."
+          "t": 7.37,
+          "text": "It comes with the Fire and Ice Rift."
         }
       ]
     },
@@ -2608,198 +2564,194 @@
       ]
     },
     "item-boards-neongrid": {
-      "text": "Neon Grid is smoky glass with every square lit in electric blue, like a city seen from the sky at night. It comes with the Neon Rooftop and Neon City.",
+      "text": "Neon Grid is smoky glass with every square edged in electric blue, like a city seen from the sky at night. It comes with the Neon Rooftop and Neon City.",
       "cues": [
         {
           "t": 0,
-          "text": "Neon Grid is smoky glass with every square lit in electric blue, like a city seen from the sky at night."
+          "text": "Neon Grid is smoky glass with every square edged in electric blue, like a city seen from the sky at night."
         },
         {
-          "t": 6.54,
+          "t": 6.1,
           "text": "It comes with the Neon Rooftop and Neon City."
         }
       ]
     },
     "item-boards-voidmarble": {
-      "text": "Light and Void Marble is white marble with golden veins beside night-blue marble, and every dark square has a line of light along its edge. It comes with the Floating Citadel and Light and Void.",
+      "text": "Light and Void Marble is white marble with golden veins beside night-blue marble, and every dark square has a line of light along its edge. It comes with the Floating Citadel.",
       "cues": [
         {
           "t": 0,
           "text": "Light and Void Marble is white marble with golden veins beside night-blue marble, and every dark square has a line of light along its edge."
         },
         {
-          "t": 7.98,
-          "text": "It comes with the Floating Citadel and Light and Void."
+          "t": 7.46,
+          "text": "It comes with the Floating Citadel."
         }
       ]
     },
     "item-places-observatory": {
-      "text": "Shh, look up! We're on a mountain top above the clouds, beside a little observatory. A glass monolith shines with the shapes of the stars, and a golden sphere turns slowly in the sky. Astral Glass plays here, on Celestial Monolith.",
+      "text": "We're on a mountain top, above the clouds, beside a small observatory. A glass monolith glows with the shapes of the stars, and a golden sphere turns slowly overhead. Astral Glass plays here, on Celestial Monolith.",
       "cues": [
         {
           "t": 0,
-          "text": "Shh, look up!"
+          "text": "We're on a mountain top, above the clouds, beside a small observatory."
         },
         {
-          "t": 1.98,
-          "text": "We're on a mountain top above the clouds, beside a little observatory."
+          "t": 3.88,
+          "text": "A glass monolith glows with the shapes of the stars, and a golden sphere turns slowly overhead."
         },
         {
-          "t": 6.16,
-          "text": "A glass monolith shines with the shapes of the stars, and a golden sphere turns slowly in the sky."
-        },
-        {
-          "t": 12.15,
+          "t": 9.18,
           "text": "Astral Glass plays here, on Celestial Monolith."
         }
       ]
     },
     "item-places-rift": {
-      "text": "Wrap up warm, and stay cool! On one side of the canyon, an ice palace sparkles under the northern lights. On the other, a volcano glows and rivers of lava flow. Fire and Ice plays here, on Lava and Glacier.",
+      "text": "On one side of the canyon, an ice palace sparkles under the northern lights. On the other, a volcano glows, and rivers of lava flow. Fire and Ice plays here, on Lava and Glacier.",
       "cues": [
         {
           "t": 0,
-          "text": "Wrap up warm, and stay cool!"
-        },
-        {
-          "t": 2.22,
           "text": "On one side of the canyon, an ice palace sparkles under the northern lights."
         },
         {
-          "t": 6.46,
-          "text": "On the other, a volcano glows and rivers of lava flow."
+          "t": 3.78,
+          "text": "On the other, a volcano glows, and rivers of lava flow."
         },
         {
-          "t": 10.25,
+          "t": 7.38,
           "text": "Fire and Ice plays here, on Lava and Glacier."
         }
       ]
     },
     "item-places-clocktower": {
-      "text": "We're at the top of a clock tower at sunset! Gears as big as houses turn beside us, the great clock keeps time, and airships drift over the city. Clockwork Brass plays here, on Walnut and Brass.",
+      "text": "We're at the top of a clock tower at sunset. Gears as big as houses turn beside us, the great clock keeps time, and airships drift over the city. Clockwork Brass plays here, on Walnut and Brass.",
       "cues": [
         {
           "t": 0,
-          "text": "We're at the top of a clock tower at sunset!"
+          "text": "We're at the top of a clock tower at sunset."
         },
         {
-          "t": 2.48,
+          "t": 2.2,
           "text": "Gears as big as houses turn beside us, the great clock keeps time, and airships drift over the city."
         },
         {
-          "t": 8.54,
+          "t": 7.65,
           "text": "Clockwork Brass plays here, on Walnut and Brass."
         }
       ]
     },
     "item-places-neonroof": {
-      "text": "Pull up your hood, it's raining! We're on a rooftop in a city of towers, with signs glowing pink and blue and a train gliding round on its high track. Neon City plays here, on Neon Grid.",
+      "text": "Hood up, it's raining. We're on a rooftop in a city of towers, with signs glowing pink and blue and a train gliding by on its high track. Neon City plays here, on Neon Grid.",
       "cues": [
         {
           "t": 0,
-          "text": "Pull up your hood, it's raining!"
+          "text": "Hood up, it's raining."
         },
         {
-          "t": 1.85,
-          "text": "We're on a rooftop in a city of towers, with signs glowing pink and blue and a train gliding round on its high track."
+          "t": 1.25,
+          "text": "We're on a rooftop in a city of towers, with signs glowing pink and blue and a train gliding by on its high track."
         },
         {
-          "t": 8.55,
+          "t": 7.16,
           "text": "Neon City plays here, on Neon Grid."
         }
       ]
     },
     "item-places-citadel": {
-      "text": "We're on an island floating in the sky! Waterfalls pour off the islands around us, white towers shine on the side of light, and a great ring of light turns ahead. Light and Void plays here, on Light and Void Marble.",
+      "text": "We're on an island floating in the sky. Waterfalls pour off the islands around us, white towers shine, and a great ring of light turns ahead. Light and Void plays here, on Light and Void Marble.",
       "cues": [
         {
           "t": 0,
-          "text": "We're on an island floating in the sky!"
+          "text": "We're on an island floating in the sky."
         },
         {
-          "t": 2.28,
-          "text": "Waterfalls pour off the islands around us, white towers shine on the side of light, and a great ring of light turns ahead."
+          "t": 1.9,
+          "text": "Waterfalls pour off the islands around us, white towers shine, and a great ring of light turns ahead."
         },
         {
-          "t": 9.0,
+          "t": 7.37,
           "text": "Light and Void plays here, on Light and Void Marble."
         }
       ]
     },
     "details": {
-      "text": "Now, the finishing touches. Tap each one, and I'll tell you all about it.",
+      "text": "And now, the finishing touches. Tap each one, and I'll tell you about it.",
       "cues": [
         {
           "t": 0,
-          "text": "Now, the finishing touches."
+          "text": "And now, the finishing touches."
         },
         {
-          "t": 1.64,
-          "text": "Tap each one, and I'll tell you all about it."
+          "t": 1.82,
+          "text": "Tap each one, and I'll tell you about it."
         }
       ]
     },
     "fx-capture": {
-      "text": "Capture effects. Every time you take a piece, you get a little show. Chocolate melts, ice shatters and sparks fly.",
+      "text": "Capture effects. Every capture gets its own little show. Chocolate melts, ice shatters, and sparks fly.",
       "cues": [
         {
           "t": 0,
           "text": "Capture effects."
         },
         {
-          "t": 0.98,
-          "text": "Every time you take a piece, you get a little show."
+          "t": 1.06,
+          "text": "Every capture gets its own little show."
         },
         {
-          "t": 3.46,
-          "text": "Chocolate melts, ice shatters and sparks fly."
+          "t": 3.09,
+          "text": "Chocolate melts, ice shatters, and sparks fly."
         }
       ]
     },
     "fx-victory": {
-      "text": "Victory effects. When you win, the whole board celebrates with you. Fireworks or lightning, you choose.",
+      "text": "Victory effects. When you win, the whole board celebrates with you. Fireworks, or a crack of lightning. Your choice.",
       "cues": [
         {
           "t": 0,
           "text": "Victory effects."
         },
         {
-          "t": 1.07,
+          "t": 1.06,
           "text": "When you win, the whole board celebrates with you."
         },
         {
-          "t": 3.44,
-          "text": "Fireworks or lightning, you choose."
+          "t": 3.49,
+          "text": "Fireworks, or a crack of lightning."
+        },
+        {
+          "t": 5.64,
+          "text": "Your choice."
         }
       ]
     },
     "fx-trail": {
-      "text": "Move trails. Every piece leaves a soft trail of light as it moves. The king and queen get the grandest ones.",
+      "text": "Move trails. Every piece leaves a soft trail of light behind it. The king and queen get the grandest ones.",
       "cues": [
         {
           "t": 0,
           "text": "Move trails."
         },
         {
-          "t": 1.02,
-          "text": "Every piece leaves a soft trail of light as it moves."
+          "t": 1.07,
+          "text": "Every piece leaves a soft trail of light behind it."
         },
         {
-          "t": 3.84,
+          "t": 3.76,
           "text": "The king and queen get the grandest ones."
         }
       ]
     },
     "fx-clock": {
-      "text": "Clock skins. Dress up your game clock, from icy glass to ruby red.",
+      "text": "Clock skins. Dress up your game clock, from frosted glass to ruby red.",
       "cues": [
         {
           "t": 0,
           "text": "Clock skins."
         },
         {
-          "t": 0.95,
-          "text": "Dress up your game clock, from icy glass to ruby red."
+          "t": 0.98,
+          "text": "Dress up your game clock, from frosted glass to ruby red."
         }
       ]
     },
@@ -2815,80 +2767,76 @@
           "text": "Pick a face for your player card."
         },
         {
-          "t": 2.54,
+          "t": 2.59,
           "text": "Which friend looks most like you?"
         }
       ]
     },
     "fx-frame": {
-      "text": "Frames. Put a shiny ring around your avatar. There are many more to collect.",
+      "text": "Frames. Put a ring of gold, silver or ruby around your avatar. There are plenty more to collect.",
       "cues": [
         {
           "t": 0,
           "text": "Frames."
         },
         {
-          "t": 0.7,
-          "text": "Put a shiny ring around your avatar."
+          "t": 0.74,
+          "text": "Put a ring of gold, silver or ruby around your avatar."
         },
         {
-          "t": 2.66,
-          "text": "There are many more to collect."
+          "t": 3.93,
+          "text": "There are plenty more to collect."
         }
       ]
     },
     "earn": {
-      "text": "And how do you get all of this? Win games, finish campaigns, solve the daily challenge and climb the season pass. Nothing you collect makes you stronger, so every game stays fair.",
+      "text": "So how do you get all of this? Win games, finish the Journey, solve the daily puzzle, and climb the season. Nothing you collect makes you stronger, so every game stays fair.",
       "cues": [
         {
           "t": 0,
-          "text": "And how do you get all of this?"
+          "text": "So how do you get all of this?"
         },
         {
-          "t": 1.35,
-          "text": "Win games, finish campaigns, solve the daily challenge and climb the season pass."
+          "t": 1.42,
+          "text": "Win games, finish the Journey, solve the daily puzzle, and climb the season."
         },
         {
-          "t": 6.14,
+          "t": 5.94,
           "text": "Nothing you collect makes you stronger, so every game stays fair."
         }
       ]
     },
     "pricing": {
-      "text": "Chackmate is free to start. The plans are right here on the page. And nothing you buy makes you stronger.",
+      "text": "Chackmate is free to start, and the plans are right here. Whatever you choose, nothing you buy makes you stronger.",
       "cues": [
         {
           "t": 0,
-          "text": "Chackmate is free to start."
+          "text": "Chackmate is free to start, and the plans are right here."
         },
         {
-          "t": 1.49,
-          "text": "The plans are right here on the page."
-        },
-        {
-          "t": 3.47,
-          "text": "And nothing you buy makes you stronger."
+          "t": 2.82,
+          "text": "Whatever you choose, nothing you buy makes you stronger."
         }
       ]
     },
     "about": {
-      "text": "This is the studio behind Chackmate. They build worlds to play, learn and grow in, and they have more games too. Want to say hello? Their contact details are right here.",
+      "text": "Meet the studio behind Chackmate. They build worlds to play, learn and grow in, and they've made other games too. Want to say hello? Their details are right here.",
       "cues": [
         {
           "t": 0,
-          "text": "This is the studio behind Chackmate."
+          "text": "Meet the studio behind Chackmate."
         },
         {
-          "t": 1.83,
-          "text": "They build worlds to play, learn and grow in, and they have more games too."
+          "t": 1.72,
+          "text": "They build worlds to play, learn and grow in, and they've made other games too."
         },
         {
-          "t": 6.04,
+          "t": 6.01,
           "text": "Want to say hello?"
         },
         {
-          "t": 7.23,
-          "text": "Their contact details are right here."
+          "t": 7.24,
+          "text": "Their details are right here."
         }
       ]
     }
