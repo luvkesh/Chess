@@ -242,8 +242,7 @@
  "A pin to the king is absolute: the piece may not move at all. A pin to a queen or rook is relative: it may move, but it costs material.": "Связка с королём полная: фигура вообще не может ходить. Связка с ферзём или ладьёй неполная: ходить можно, но это стоит материала.",
  "A plain round tower with four square battlements.": "Простая круглая башня с четырьмя квадратными зубцами.",
  "A planet with a silver ring, like Saturn, crowned with a starry cross.": "Планета с серебряным кольцом, как Сатурн, увенчанная звёздным крестом.",
- "A plank table by a campfire in a pine forest above a fjord, with a longship on the water.": "Дощатый стол у костра в сосновом лесу над фьордом, а на воде — драккар.",
- "A plank table by the fire in a great Viking hall. Out on the fjord, a longship waits under the northern lights.": "Дощатый стол у огня в большом зале викингов. Снаружи, на фьорде, под северным сиянием ждёт ладья.",
+ "A plank table by the fire in a great Viking hall, its doors open to a fjord and a longship.": "Дощатый стол у огня в большом зале викингов: двери открыты, а за ними фьорд и драккар.",
  "A pointed cocoa pod with the bishop's slit.": "Заострённый стручок какао с прорезью слона.",
  "A pointed spindle with a glowing heart, wrapped in ice shards or curling flames.": "Острое веретено со светящимся сердцем, в осколках льда или завитках пламени.",
  "A pointed stone with a notch cut in its side, the bishop's mark.": "Заострённый камень с выемкой сбоку — знак слона.",
@@ -2791,5 +2790,6 @@
  "Welcome to New York, 1930. The Chrysler Building has just become the tallest building in the world, with a shining steel crown of arches and a needle-sharp spire.": "Добро пожаловать в Нью-Йорк, 1930 год. Крайслер-билдинг только что стал самым высоким зданием в мире, с сияющей стальной короной из арок и острым, как игла, шпилем.",
  "The city is full of chess clubs, and the Manhattan Chess Club is one of the most famous in the world. The great Cuban champion, José Raúl Capablanca, played there.": "Город полон шахматных клубов, а Манхэттенский шахматный клуб — один из самых знаменитых в мире. Там играл великий кубинский чемпион Хосе Рауль Капабланка.",
  "I'm Skye. From up high, an eagle sees the whole board. Strong players know their checkmate patterns by heart, so they can spot them in a flash.": "Я Skye. С высоты орёл видит всю доску. Сильные игроки знают матовые узоры наизусть и замечают их мгновенно.",
- "José Raúl Capablanca. He was world champion from 1921 to 1927, famous for his clear, simple style.": "Хосе Рауль Капабланка. Он был чемпионом мира с 1921 по 1927 год и славился ясным, простым стилем."
+ "José Raúl Capablanca. He was world champion from 1921 to 1927, famous for his clear, simple style.": "Хосе Рауль Капабланка. Он был чемпионом мира с 1921 по 1927 год и славился ясным, простым стилем.",
+ "A plank table by the fire in a great Viking hall. Out on the fjord, a longship waits under the northern lights.": "Дощатый стол у огня в большом зале викингов. Снаружи, на фьорде, под северным сиянием ждёт ладья."
 }

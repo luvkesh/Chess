@@ -242,8 +242,7 @@
  "A pin to the king is absolute: the piece may not move at all. A pin to a queen or rook is relative: it may move, but it costs material.": "Una clavada al rey es absoluta: la pieza no puede moverse de ninguna manera. Una clavada a la dama o a la torre es relativa: puede moverse, pero cuesta material.",
  "A plain round tower with four square battlements.": "Una sencilla torre redonda con cuatro almenas cuadradas.",
  "A planet with a silver ring, like Saturn, crowned with a starry cross.": "Un planeta con un anillo de plata, como Saturno, coronado con una cruz estrellada.",
- "A plank table by a campfire in a pine forest above a fjord, with a longship on the water.": "Una mesa de tablones junto a una fogata en un pinar sobre un fiordo, con un barco vikingo en el agua.",
- "A plank table by the fire in a great Viking hall. Out on the fjord, a longship waits under the northern lights.": "Una mesa de tablones junto al fuego, en un gran salón vikingo. Fuera, en el fiordo, un drakkar espera bajo la aurora boreal.",
+ "A plank table by the fire in a great Viking hall, its doors open to a fjord and a longship.": "Una mesa de tablones junto al fuego en un gran salón nórdico, con las puertas abiertas a un fiordo y un barco vikingo.",
  "A pointed cocoa pod with the bishop's slit.": "Una mazorca de cacao puntiaguda con la ranura del alfil.",
  "A pointed spindle with a glowing heart, wrapped in ice shards or curling flames.": "Un huso puntiagudo con un corazón brillante, envuelto en esquirlas de hielo o llamas rizadas.",
  "A pointed stone with a notch cut in its side, the bishop's mark.": "Una piedra puntiaguda con una muesca en un lado, la marca del alfil.",
@@ -2791,5 +2790,6 @@
  "A knight in the corner is much weaker. Tap its squares.": "Un caballo en la esquina es mucho más débil. Toca sus casillas.",
  "Tap every square this pawn can move to.": "Toca todas las casillas a las que puede moverse este peón.",
  "Rocks block the road. Tap every square the knight on g2 can leap to.": "Hay rocas que bloquean el camino. Toca todas las casillas a las que puede saltar el caballo de g2.",
- "They sit in 8 columns and 8 rows. Each player always has a light square in the bottom-right corner.": "Están en 8 columnas y 8 filas. Cada jugador tiene siempre una casilla clara en la esquina de abajo a la derecha."
+ "They sit in 8 columns and 8 rows. Each player always has a light square in the bottom-right corner.": "Están en 8 columnas y 8 filas. Cada jugador tiene siempre una casilla clara en la esquina de abajo a la derecha.",
+ "A plank table by the fire in a great Viking hall. Out on the fjord, a longship waits under the northern lights.": "Una mesa de tablones junto al fuego, en un gran salón vikingo. Fuera, en el fiordo, un drakkar espera bajo la aurora boreal."
 }

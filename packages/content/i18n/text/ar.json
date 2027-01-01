@@ -242,8 +242,7 @@
  "A pin to the king is absolute: the piece may not move at all. A pin to a queen or rook is relative: it may move, but it costs material.": "التثبيت أمام الملك مطلق: لا يجوز للقطعة أن تتحرك أبدًا. والتثبيت أمام الوزير أو الرخ نسبي: تستطيع الحركة، لكنها تكلّف مادة.",
  "A plain round tower with four square battlements.": "برج مستدير بسيط بأربع شرفات مربعة.",
  "A planet with a silver ring, like Saturn, crowned with a starry cross.": "كوكب بحلقة فضية، مثل زحل، يعلوه صليب من النجوم.",
- "A plank table by a campfire in a pine forest above a fjord, with a longship on the water.": "طاولة من الألواح بجانب نار المخيّم في غابة صنوبر فوق مضيق بحري، وسفينة فايكنغ على الماء.",
- "A plank table by the fire in a great Viking hall. Out on the fjord, a longship waits under the northern lights.": "طاولة من الألواح بجانب النار في قاعة فايكنغ كبيرة. وفي الخارج على المضيق البحري، تنتظر سفينة طويلة تحت الشفق القطبي.",
+ "A plank table by the fire in a great Viking hall, its doors open to a fjord and a longship.": "طاولة من الألواح بجانب النار في قاعة فايكنغ كبيرة، أبوابها مفتوحة على مضيق بحري ترسو فيه سفينة طويلة.",
  "A pointed cocoa pod with the bishop's slit.": "ثمرة كاكاو مدبّبة فيها شقّ الفيل.",
  "A pointed spindle with a glowing heart, wrapped in ice shards or curling flames.": "مغزل مدبّب بقلب مضيء، ملفوف بشظايا الجليد أو بلهب ملتفّ.",
  "A pointed stone with a notch cut in its side, the bishop's mark.": "حجر مدبّب في جانبه شقّ محفور، علامة الفيل.",
@@ -2791,5 +2790,6 @@
  "A knight in the corner is much weaker. Tap its squares.": "الحصان في الزاوية أضعف بكثير. اضغط على مربعاته.",
  "Tap every square this pawn can move to.": "اضغط على كل مربع يستطيع هذا البيدق أن يتحرك إليه.",
  "Rocks block the road. Tap every square the knight on g2 can leap to.": "الصخور تسدّ الطريق. اضغط على كل مربع يستطيع الحصان في g2 أن يقفز إليه.",
- "They sit in 8 columns and 8 rows. Each player always has a light square in the bottom-right corner.": "تتوزّع في 8 أعمدة و8 صفوف. لكل لاعب دائمًا مربع فاتح في الزاوية السفلية اليمنى."
+ "They sit in 8 columns and 8 rows. Each player always has a light square in the bottom-right corner.": "تتوزّع في 8 أعمدة و8 صفوف. لكل لاعب دائمًا مربع فاتح في الزاوية السفلية اليمنى.",
+ "A plank table by the fire in a great Viking hall. Out on the fjord, a longship waits under the northern lights.": "طاولة من الألواح بجانب النار في قاعة فايكنغ كبيرة. وفي الخارج على المضيق البحري، تنتظر سفينة طويلة تحت الشفق القطبي."
 }

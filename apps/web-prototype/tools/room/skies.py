@@ -4,8 +4,9 @@
     OUT/sky.npy     the same all round and from top to bottom, for Blender (vista.py)
     WORK/sky.f32    a small one for the room's own light (bake.cpp)
 ROOM may also name another file of settings, without its .txt: venice/day is rooms/venice/day.txt, for the paintings.
-Six settings are this program's own: `night`, `belt` and `grade` (below); `turn` moves the finished sky round by so many degrees (east is +), `room`
-is how much brighter than out of doors the light is that the room gets (an eye used to the room would see it so),
+Eight settings are this program's own: `night`, `belt`, `grade` with its `even` and `away` (below); `turn` moves the
+finished sky round by so many degrees (east is +), `room` (one number, or red, green and blue) is how much brighter than
+out of doors the light is that the room gets (an eye used to the room would see it so),
 `fill` a colour's share of the sky's own mean added to that. Everything here is light times pi, as a white wall
 would show it."""
 import math, os, struct, subprocess, sys
@@ -32,7 +33,7 @@ def tool(out):
 
 
 def light(s, full, work):
-    q = full.reshape(128, 4, 256, 4, 3).mean((1, 3)) * s.get('room', [1])[0]
+    q = full.reshape(128, 4, 256, 4, 3).mean((1, 3)) * np.array(s.get('room', [1]), np.float32)
     q = q + np.array(s.get('fill', [0, 0, 0])) * q[:64].mean((0, 1))
     open(os.path.join(work, 'sky.f32'), 'wb').write(struct.pack('<ff', 256, 128) + np.minimum(q, 14).astype('<f4').tobytes())
     print('sky: mean over the horizon', full[:256].mean((0, 1)).round(2), 'for the room', q[:64].mean((0, 1)).round(2))
@@ -64,7 +65,8 @@ def belt(s, a, el):
 
 def grade(s, a, el):
     """`grade keep  el r g b  el r g b ...`: the air's colour at these heights, as a painter would choose it for the hour after
-    sunset. Of the sky's own light only its unevenness stays, `keep` of it: clouds, and the side where the glow is"""
+    sunset. Of the sky's own light only its unevenness stays, `keep` of it: clouds, and the side where the glow is.
+    `away el r g b ...`: other colours for the side away from the sun"""
     if 'grade' not in s:
         return a
     keep, *q = s['grade']
@@ -72,8 +74,16 @@ def grade(s, a, el):
     mean = a.mean(1)
     n = max(1, round(len(a) / 60))
     mean = np.stack([np.convolve(np.pad(mean[:, c], n, 'edge'), np.ones(2 * n + 1) / (2 * n + 1), 'valid') for c in range(3)], 1)
-    air = np.stack([np.interp(el, q[:, 0], q[:, c + 1]) for c in range(3)], 1)
-    out = air[:, None] * (1 + (np.clip(a / np.maximum(mean, 1e-5)[:, None], .1, 4) - 1) * keep)
+    air = np.stack([np.interp(el, q[:, 0], q[:, c + 1]) for c in range(3)], 1)[:, None]
+    if 'away' in s:
+        w, az = np.array(s['away'], np.float32).reshape(-1, 4), np.radians((np.arange(a.shape[1]) + .5) / a.shape[1] * 360 - 180 - s.get('azimuth', [0])[0])
+        k = (.5 - .5 * np.cos(az))[None, :, None]
+        air = air * (1 - k) + np.stack([np.interp(el, w[:, 0], w[:, c + 1]) for c in range(3)], 1)[:, None] * k
+    rough = np.clip(a / np.maximum(mean, 1e-5)[:, None], .1, 4)
+    if 'even' in s:                                     # of its colours only so much: `even 1` leaves light and dark alone
+        Y = np.array([.25, .55, .20], np.float32)
+        rough = rough + (np.clip((a @ Y) / np.maximum(mean @ Y, 1e-5)[:, None], .1, 4)[..., None] - rough) * s['even'][0]
+    out = air * (1 + (rough - 1) * keep)
     return np.where((el < -5)[:, None, None], a, out).astype(np.float32)
 
 
