@@ -705,7 +705,7 @@
   function nullView() {
     const noop = () => {};
     let sets = null;
-    return { setBoard: noop, setHighlights: noop, setArrows: noop, setTheme: noop, setRoom: noop, setFx: noop, setCaptureEffects: noop, setElements: noop, playElement: noop, storming: () => false, calm: noop, setQuality: noop, setAnimations: noop,
+    return { setBoard: noop, setHighlights: noop, setArrows: noop, setTheme: noop, setRoom: noop, setFx: noop, fxReady: () => Promise.resolve(), setCaptureEffects: noop, setElements: noop, playElement: noop, storming: () => false, calm: noop, setQuality: noop, setAnimations: noop,
       zoomBy: noop, zoom: () => null, setAttract: noop, setInsets: noop, setView: noop, setPaused: noop, intro(done) { if (done) done(); return 0; }, skipIntro: noop, celebrate: noop, setClock: noop, showcase: noop, setFullDetail: noop, setFocus: noop, setAlt: noop, stage: () => null, cancelDrag: noop, requestRender: noop, resize: noop,
       animateMove(info, done) { done(); }, snapshot: () => Promise.resolve(null), boards: () => ({}), rooms: () => ({}),
       sets() { if (!sets) { try { sets = ChacklatePieces(window.THREE, ChacklateKit(window.THREE)).list(); } catch (e) { sets = []; } } return sets; } };
@@ -1714,15 +1714,16 @@
     const play = () => {
       if (!live()) return;
       const [from, to, piece, prey] = rounds[n++ % rounds.length];
-      const start = [[sqIndex('e1'), 6], [sqIndex('e8'), -6], [sqIndex(from), piece]];
+      const start = [[sqIndex('e1'), 6], [sqIndex('e8'), -6], [sqIndex(from), piece]], set = performance.now();
       if (prey) start.push([sqIndex(to), prey]);
       view.setBoard(start, null);
-      peeking.timers.push(setTimeout(() => {
+      // (the first time, the effect is made ready first, so that it runs smoothly)
+      (capture ? view.fxReady(n > 1 ? 1 : 2500) : Promise.resolve()).then(() => live() && peeking.timers.push(setTimeout(() => {
         if (!live()) return;
         view.animateMove({ from: sqIndex(from), to: sqIndex(to), capturedSq: prey ? sqIndex(to) : -1, mover: piece },
           () => { if (!live()) return; peeking.timers.push(setTimeout(play, 1000)); },
           { skipHint: false, elements: !!(it.category === 'capture' && it.data && it.data.strike) });
-      }, 450));
+      }, Math.max(0, 450 - (performance.now() - set)))));
     };
     play();
     peeking.demo = true;
@@ -1737,7 +1738,8 @@
       const sq = sqIndex;
       view.setHighlights({});
       view.setBoard([[sq('g6'), 6], [sq('a2'), 5], [sq('f2'), 1], [sq('g2'), 1], [sq('h8'), -6], [sq('b7'), -1], [sq('c7'), -1], [sq('d5'), -2]], null);
-      peeking.timers.push(setTimeout(() => {
+      const set = performance.now();
+      (storm ? view.fxReady(2500) : Promise.resolve()).then(() => live() && peeking.timers.push(setTimeout(() => {
         if (!live()) return;
         view.animateMove({ from: sq('a2'), to: sq('a8'), capturedSq: -1, mover: 5 }, () => {
           if (!live()) return;
@@ -1745,7 +1747,7 @@
           peeking.timers.push(setTimeout(() => { if (live()) view.celebrate('win', sq('h8'), null, sq('g6'), { storm }); }, 450));
           peeking.timers.push(setTimeout(play, storm ? 14000 : 6000));
         }, { skipHint: false });
-      }, 500));
+      }, Math.max(0, 500 - (performance.now() - set)))));
     };
     play();
     peeking.demo = true;

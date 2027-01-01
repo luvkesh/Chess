@@ -838,7 +838,7 @@ function ChacklateRooms(THREE, renderer, o) {
       const me = new THREE.Mesh(ge, flameM); me.frustumCulled = false; add(me, p, 5); reflect.push(me); own.push(ge);
       const wet = H.far && H.far.pool ? byPart[p].filter((f) => f[4]) : []; if (!wet.length) continue;
       const g2 = new THREE.InstancedBufferGeometry(); g2.index = card.index; g2.setAttribute('position', card.attributes.position); lit(g2, wet);
-      const mm = flameM.clone(); mm.defines = { MIRRORED: 1 }; Object.assign(mm.uniforms, { uTime: U.uTime, uCap: U.uCap, uWater: U.uWater, uPool: { value: new THREE.Vector4(...H.far.pool) } });
+      const mm = flameM.clone(); mm.defines = { MIRRORED: 1 }; Object.assign(mm.uniforms, { uTime: U.uTime, uCheer: U.uCheer, uCap: U.uCap, uWater: U.uWater, uPool: { value: new THREE.Vector4(...H.far.pool) } });
       const im = new THREE.Mesh(g2, mm); im.frustumCulled = false; add(im, p, 2.7); own.push(g2, mm);
     }
     // halos: [x, y, z, reach, r, g, b, the part they belong to]

@@ -14,7 +14,9 @@
 // Everything is made once, up front, so its shaders compile with the room's and nothing is allocated
 // while an effect plays. A part that has nothing to show is not drawn. Counts follow the table's
 // performance level.
-function ChacklateFx(THREE, o) {
+function ChacklateFx(THREE, o0) {
+  // unseen: a rehearsal is on (see `practice` below)
+  let unseen = false; const o = Object.assign({}, o0, { wake() { if (!unseen && o0.wake) o0.wake(); } });
   const TAU = Math.PI * 2, { scene, camera } = o;
   const rnd = (a, b) => a + Math.random() * (b - a), clamp01 = (v) => Math.max(0, Math.min(1, v)), lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -22,7 +24,7 @@ function ChacklateFx(THREE, o) {
   const floorY = o.floorY || (() => 0), white = new THREE.Color('#ffffff');
   const group = new THREE.Group(); group.name = 'effects'; scene.add(group);
   // how much of everything to draw: 1 at full detail, about a third on Low or a slow phone
-  const amount = () => { const l = o.level(); return (o.rich() ? 1 : 0.6) * (l >= 4 ? 0.4 : l >= 3 ? 0.55 : l >= 1 ? 0.8 : 1); };
+  const amount = () => { if (unseen) return 0.004; const l = o.level(); return (o.rich() ? 1 : 0.6) * (l >= 4 ? 0.4 : l >= 3 ? 0.55 : l >= 1 ? 0.8 : 1); };
   const count = (n) => Math.max(1, Math.round(n * amount()));
   const shown = (m, order) => { m.frustumCulled = false; m.renderOrder = order; if (o.reflect) m.layers.enable(o.reflect); group.add(m); return m; };
   const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -105,6 +107,7 @@ function ChacklateFx(THREE, o) {
     const m = shown(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: FILM_V, fragmentShader: FILM_F, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })), 7);
     m.visible = false;
     const me = films[id] = { F, mesh: m, list, u, ready: null, want() { if (!me.ready) me.ready = picture(id).then((t) => { u.map.value = t; o.wake(); return true; }).catch((e) => { if (typeof console !== 'undefined') console.warn('fx: no film', id, e && e.message); return false; }); return me.ready; },
+      upload() { if (u.map.value && o.renderer.initTexture) o.renderer.initTexture(u.map.value); },
       free() { if (u.map.value) u.map.value.dispose(); u.map.value = null; me.ready = null; list.length = 0; } };
     return me;
   }
@@ -317,7 +320,7 @@ function ChacklateFx(THREE, o) {
   const bits = {};
   function bitKind(kind) {
     if (bits[kind]) return bits[kind];
-    const L = LOOK[kind], m = new THREE.InstancedMesh(SHAPE[kind](), new THREE.MeshStandardMaterial(L.m), L.max); m.castShadow = !!L.shadow; m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    const L = LOOK[kind], m = new THREE.InstancedMesh(SHAPE[kind](), new THREE.MeshStandardMaterial(L.m), L.max); m.castShadow = !!L.shadow; m.material.shadowSide = THREE.DoubleSide; m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     if (L.glow) { m.material.emissive.set('#ffffff'); m.material.emissiveIntensity = L.glow; m.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); }; m.material.customProgramCacheKey = () => 'fx-glow'; }
     // clear ice: the room seen through it, bent; white where it is cracked and frosted at the foot
     if (L.ice) { m.material.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uSky: sky, uFallC: fall.color, uFallAt: fall.at, uFallK: fall.k });
@@ -800,6 +803,8 @@ function ChacklateFx(THREE, o) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + SHAPED).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ vFxQ = (uFxI * modelMatrix * vec4(position, 1.0)).xyz; }\nvec3 fxT = position; if (dot(abs(uFxD), vec4(1.0)) > 0.0) { mat3 fxM = mat3(uFxI * modelMatrix); vec3 fn = fxM * objectNormal; fxT = (inverse(modelMatrix) * uFxW * vec4(fxBend(vFxQ, fn), 1.0)).xyz; objectNormal = fn * fxM; }').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = fxT;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKIN).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SKIN_MAIN).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - fxMatte;\n#endif');
     };
+    // (its shadow is drawn the way the piece's own is, so that needs no shader of its own either)
+    c.shadowSide = mat.shadowSide !== null && mat.shadowSide !== undefined ? mat.shadowSide : mat.side === THREE.FrontSide ? THREE.BackSide : mat.side === THREE.BackSide ? THREE.FrontSide : THREE.DoubleSide;
     c.customProgramCacheKey = () => 'fx-skin|' + key; c.userData = Object.assign({}, mat.userData, { fx: tag });
     return c;
   }
@@ -904,7 +909,8 @@ function ChacklateFx(THREE, o) {
     return active();
   }
   function light() { let b = null, p = 0; for (const e of flashes) { const s = strength(e); if (s > p) { p = s; b = e; } } return b && p > 0.01 ? { x: b.x, y: b.y, z: b.z, color: tone(b.color), power: p, walls: b.walls, reach: b.reach } : null; }
-  const active = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || (!!dune && dune.m.visible) || strokes.some((k) => k.m.visible) || whirls.some((w) => w.m.visible) || jets.length > 0 || !!vine || !!fount || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
+  const active = () => !unseen && busy();
+  const busy = () => T < spark.until || bolts.length > 0 || flashes.length > 0 || broke.length > 0 || traces.some((m) => m.visible) || pools.some((p) => p.m.visible) || (!!dune && dune.m.visible) || strokes.some((k) => k.m.visible) || whirls.some((w) => w.m.visible) || jets.length > 0 || !!vine || !!fount || Object.values(films).some((f) => f.list.length) || Object.values(bits).some((b) => b.list.length);
   // everything that is there fades within ms (a tap ends a celebration)
   function calm(ms) {
     for (const id in films) for (const q of films[id].list) { const t = clock - q.born; if (q.life - t > ms) { q.a *= q.fadeOut ? 1 : 1; q.life = t + ms; q.fadeOut = Math.min(1, ms / q.life); } }
@@ -923,6 +929,21 @@ function ChacklateFx(THREE, o) {
     flashes.length = 0; bolts.length = 0; for (const id in films) { films[id].list.length = 0; films[id].mesh.visible = false; } for (const k in bits) { bits[k].list.length = 0; bits[k].m.visible = false; bits[k].m.count = 0; } for (const m of traces) m.visible = false; for (const p of pools) p.m.visible = false; if (dune) dune.m.visible = false; for (const k of strokes) k.m.visible = false; for (const w of whirls) w.m.visible = false; jets.length = 0; if (jetM) jetM.visible = false; vine = fount = null; if (vineM) vineM.visible = false; if (fountG) fountG.visible = fountC.visible = false; while (broke.length) broke[0].end();
     slowFor = 0; slowTo = rate = 1; spark.until = 0; spark.a.iO.array.fill(-1e6); spark.from = 0; spark.to = SPARKS - 1; spark.m.visible = false; if (spark.sea) spark.sea.visible = false; spark.m.material.uniforms.uSea.value = 0; boltM.visible = false; fall.color.value.setRGB(0, 0, 0); winds.length = 0;
   }
-  return { THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, sea, makeSea, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, ripple, dunes, duneAt, makeDunes, stroke, makeStroke, strokes, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
+  // ------------------------------------------------------------------ made ready ahead of time
+  // A rehearsal: the clock is turned by hand, nothing shows and next to nothing of everything is made, but
+  // afterwards every mesh, material and picture the effect draws with is there (elements3d.js, rehearse).
+  const practice = { on() { unseen = true; group.visible = false; }, tick(dt) { tick(dt, true); }, off() { clear(); unseen = false; group.visible = true; } };
+  // What one kind of piece needs when it is taken: its skins, and the parts it breaks into (once it is cut). Gives meshes to
+  // compile and to draw once unseen, and how to put them away again.
+  function costume(obj, key, two) {
+    const g = new THREE.Group(), ends = [], c = key && cuttings.get(key), seen = new Set();
+    obj.traverse((m) => { if (!m.isMesh || !m.material) return; for (const mt of [].concat(m.material)) for (const way of two ? ['whole', 'half'] : ['whole']) { const k = skinOf(mt, way); if (seen.has(k)) continue; seen.add(k); const x = new THREE.Mesh(m.geometry, k); x.castShadow = true; x.receiveShadow = m.receiveShadow; g.add(x); } });
+    if (c) { const p = Break.parts(c, c.mats.map((m) => skinOf(m, 'parts')), rawM); p.pose(); g.add(p.mesh); ends.push(() => p.dispose()); }
+    return { group: g, end() { for (const f of ends) f(); } };
+  }
+  // The kit's own meshes, all shown at once with what little is in them (to be drawn once where nobody looks)
+  function parade(draw) { const was = []; group.traverse((m) => { if (m !== group) { was.push([m, m.visible]); m.visible = true; } }); try { draw(group); } finally { for (const [m, v] of was) m.visible = v; } }
+
+  return { practice, costume, parade, get unseen() { return unseen; }, THREE, TAU, rnd, clamp01, lerp, smooth, tone, count, amount, group, FILMS, film, play, flash, light, fall, spark: throwSpark, sparks, sea, makeSea, bit, bitKind, bits: (kind) => (bits[kind] ? bits[kind].list : []), bolt, zig, trace, puddle, ripple, dunes, duneAt, makeDunes, stroke, makeStroke, strokes, dress, skinOf, rawM, pointsOn, prepare, work, finish, forget, shatter, cuttings, winds, whirl, makeWhirl, jet, makeJets, grow, makeVine, vinePath, fountain, makeFountain, step, active, calm, clear, makePool, pools, get now() { return clock; }, slow, set pace(v) { pace = v; }, set onTick(f) { onTick = f; }, get rate() { return rate; }, get moved() { return moved; }, Break, set warmParts(f) { warmParts = f; } };
 }
 if (typeof module !== 'undefined') module.exports = ChacklateFx;

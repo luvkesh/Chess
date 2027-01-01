@@ -446,6 +446,7 @@ function ChacklateScene(canvas, options) {
     setId = P.SETS[id] ? id : 'regency';
     if (turned) for (const s of sprites) if (!s.anim && !s.grave) s.yaw = baseYaw(s.piece, s.sq);
     const before = heldBy(pieceGroup);
+    if (EL) EL.kit.forget();   // the parts the old set's pieces were cut into
     for (const s of sprites.concat(graveyard)) rebuildSprite(s);
     // the old set's painted textures and meshes come off the GPU (they upload again if it comes back)
     releaseHeld(before);
@@ -453,7 +454,7 @@ function ChacklateScene(canvas, options) {
     // a set modelled in Blender swaps its meshes in once its pack has arrived
     if (P.pending(setId)) {
       const want = setId;
-      P.ready(want).then((ok) => { if (ok && setId === want) { const was = heldBy(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseHeld(was); warm(); requestRender(); } });
+      P.ready(want).then((ok) => { if (ok && setId === want) { if (EL) EL.kit.forget(); const was = heldBy(pieceGroup); for (const s of sprites.concat(graveyard)) rebuildSprite(s); releaseHeld(was); warm(); requestRender(); } });
     }
   }
   // New materials have their shaders compiled before they are drawn. Drawing first would
@@ -468,17 +469,26 @@ function ChacklateScene(canvas, options) {
     if (compiling || holding) return true;
     if (!warmWanted || !renderer.compileAsync) return false;
     warmWanted = false;
-    const mine = compiling = compileNow(scene).then(() => { if (compiling === mine) { compiling = null; requestRender(); } });
+    const mine = compiling = Promise.all([compileNow(scene), compileMirrored(scene)]).then(() => { if (compiling === mine) { compiling = null; requestRender(); } });
     return true;
   }
-  function compileNow(what) {
+  function compileNow(what, by) {
     // a shader depends on what it draws into: made for the canvas it would not fit the composer's
     // target, and the first frame would stop to make every one of them again
     if (composer) renderer.setRenderTarget(composer.readBuffer);
-    const made = renderer.compileAsync(what, camera, what === scene ? null : scene).catch(() => {});
+    const made = renderer.compileAsync(what, by || camera, what === scene ? null : scene).catch(() => {});
     renderer.setRenderTarget(null);
     // never waits more than a few seconds (a lost context can leave it unfinished)
     return Promise.race([made, new Promise((r) => setTimeout(r, 4000))]);
+  }
+
+  // The board's mirror image is drawn without lamps and without haze, so what it shows needs a second set of shaders.
+  function compileMirrored(what) {
+    if (!reflectOn() || !composer) return null;
+    const list = [], fog = scene.fog; mirrorCam.layers.set(REFLECT);
+    what.traverse((m) => { if (m.material && m.layers.test(mirrorCam.layers)) list.push(m); });
+    scene.fog = null;
+    try { return compileNow({ traverse: (f) => list.forEach(f), traverseVisible() {} }, mirrorCam); } finally { scene.fog = fog; }
   }
 
   // ------------------------------------------------------------------ trays and clock
@@ -1078,6 +1088,75 @@ function ChacklateScene(canvas, options) {
   function dropLater() { for (const id of fxTimers) clearTimeout(id); fxTimers.clear(); }
   function bump(k) { if (!animations || window.__SHOT || reducedMotion()) return; jolt = Math.max(k, jolt * Math.exp(-(performance.now() - joltAt) / 170)); joltAt = performance.now(); }
 
+  // ------------------------------------------------------------------ effects made ready ahead of time
+  // The first capture of a game must run as smoothly as the tenth. So while the table rests, the effects that are
+  // equipped are made ready for the set on the board: their films are fetched, the capture and the win are played
+  // through once unseen so that all they draw with exists, every kind of piece is cut into the parts it would break
+  // into, and the shaders of it all are compiled in the background and drawn with once, where nobody looks. What is not
+  // ready yet when a piece is taken is made then, as the attacker sets off.
+  let armed = '', arming = '', armTimer = 0, backstage = null, tiny = null;
+  const practised = new Set(), OFF_LAYER = 31, OFF_MIRROR = 30, offEye = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+  const showsStrikes = () => elementsOn && captureFxOn && animations;
+  const armKey = () => [setId, !!P.pending(setId), fullDetail, hq(), lvl() >= 4, !!composer, roomId, !!(room && room.finished), showsStrikes() && strikeKind(), strikeForm(), elementsOn && animations && (reducedMotion() ? 'calm' : stormKind()), stormForm()].join('|');
+  const armRest = () => !cine && !mate && !win && !stormWait && !drag && !paused && !glLost && !document.hidden && !compiling && !warmWanted && !holding && !EL.active() && !sprites.some((s) => s.anim);
+  function armSoon() {
+    if (!EL || attract || armTimer || arming || glLost || (window.__SHOT && !window.__ARM) || armed === armKey()) return;
+    armTimer = setTimeout(() => { armTimer = 0; if (!attract && !arming && armed !== armKey()) arm(); }, 700);
+  }
+  async function arm() {
+    const key = arming = armKey(), on = () => key === armKey() && !attract, X = EL.kit, wear = [];
+    // gives way to whatever the table is doing; false once there is no point in going on
+    const rest = async () => { for (;;) { await breath(); if (!on()) return false; if (armRest()) return true; await new Promise((r) => setTimeout(r, 240)); } };
+    try {
+      const strike = showsStrikes() ? strikeKind() : null, form = strikeForm(), storm = elementsOn && animations ? (reducedMotion() ? 'calm' : stormKind()) : null, w = EL.wants(strike, form);
+      for (const f of EL.films(strike, form, storm)) X.film(f).want();
+      if (!(strike || storm)) { armed = key; return; }
+      if (!(await rest())) return;
+      const any = sprites.find((s) => s.obj && !s.dead), play = [strike, form, storm, stormForm()].join('|'); if (!any) return;
+      if (!practised.has(play)) {
+        const it = EL.rehearse({ strike, form, storm, stormForm: stormForm(), obj: any.obj, el: element() });
+        for (;;) {
+          const t = performance.now(); let r; do r = it.next(); while (!r.done && performance.now() - t < 5);
+          if (r.done) { if (!r.value) return; practised.add(play); break; }
+          if (!(await rest())) { EL.halt(); return; }
+        }
+      }
+      const compile = (g) => Promise.all([compileNow(g), compileMirrored(g)]);
+      await compile(X.group); if (!(await rest())) return;
+      // every kind of piece on the board (a captured one wears the effect's skin and breaks, the beaten king wears the win's)
+      const kinds = new Map(); for (const s of sprites) if (s.obj && !s.dead && (strike || kindOf(s.piece) === 6)) { const k = cutKey(s); if (!kinds.has(k)) kinds.set(k, s); }
+      for (const [k, s] of kinds) {
+        const cut = w.cut && kindOf(s.piece) !== 6;
+        if (cut) { X.prepare(k, s.obj); while (X.work(4)) if (!(await rest())) return; }
+        if (!s.obj) continue;
+        const c = X.costume(s.obj, cut ? k : null, strike === 'weld'); wear.push(c); await compile(c.group);
+        if (!(await rest())) return;
+      }
+      // the films, one at a time, once they have arrived
+      for (const f of EL.films(strike, form, storm)) { await Promise.race([X.film(f).want(), new Promise((r) => setTimeout(r, 4000))]); if (!(await rest())) return; X.film(f).upload(); }
+      await new Promise((done) => { backstage = { wear, done }; requestRender(); });
+      armed = key;
+    } catch (e) { armed = key; if (window.console) console.warn('effects not made ready', e && e.message); } finally { for (const c of wear) c.end(); arming = ''; if (key !== armKey()) armSoon(); }
+  }
+  // Draws those pieces and the kit once into a few pixels beside the picture, by a camera that sees nothing else: their shapes
+  // and pictures go to the graphics card, and every shader (their shadows' too) has its first use behind it.
+  function drawBackstage() {
+    const { wear, done } = backstage; backstage = null;
+    offEye.position.set(0, 3, 6); offEye.lookAt(0, 0, 0); offEye.updateMatrixWorld();
+    const see = (m) => m.layers.enable(OFF_LAYER);
+    scene.traverse((o) => { if (o.isLight) see(o); });
+    for (const c of wear) { c.group.traverse((m) => { m.layers.set(OFF_LAYER); m.layers.enable(OFF_MIRROR); m.frustumCulled = false; }); scene.add(c.group); }
+    const fog = scene.fog, bg = scene.background;
+    try {
+      if (composer && !tiny) tiny = new THREE.WebGLRenderTarget(4, 4, { type: composer.readBuffer.texture.type });
+      EL.kit.parade((g) => {
+        g.traverse((m) => { see(m); if (m.layers.isEnabled(REFLECT)) m.layers.enable(OFF_MIRROR); });
+        offEye.layers.set(OFF_LAYER); renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(composer ? tiny : null); renderer.render(scene, offEye);
+        if (composer && reflectOn()) { scene.fog = scene.background = null; offEye.layers.set(OFF_MIRROR); renderer.render(scene, offEye); }
+      });
+    } finally { scene.fog = fog; scene.background = bg; renderer.setRenderTarget(null); for (const c of wear) scene.remove(c.group); shadowDirty = true; done(); }
+  }
+
   // ------------------------------------------------------------------ capture scenes
   // A capture is one continuous sequence: the attacker sets off from its own square and the
   // taking happens inside that same movement, never a move and then a separate capture.
@@ -1088,9 +1167,9 @@ function ChacklateScene(canvas, options) {
   //   level 2, a rook, bishop or knight (2 s): a charge that knocks it cartwheeling away, or a
   //     leap and a flip that bounces it up and out, taking turns;
   //   level 3, a pawn (1 s): a quick flick, or a hop that pops it like a bubble, taking turns.
-  // Kid-gentle: the taken piece is never broken; it tumbles away and lands safely in its tray.
-  // The equipped capture effect gives the particles and colours, and its element bursts at the
-  // moment of the hit, sized to the piece. A tap on the table (or Space, Enter or Escape) skips
+  // These are the scenes of an effect without an element (and of the website): the taken piece
+  // tumbles away and lands safely in its tray, and the effect gives the particles and colours.
+  // An effect with an element takes the piece itself (TAKES, below). A tap on the table (or Space, Enter or Escape) skips
   // to the end. Scenes move only the two pieces and particles, so they cost no more to draw
   // than an ordinary move; on slow devices the particles are thinned and shadows refresh less.
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -2295,6 +2374,7 @@ function ChacklateScene(canvas, options) {
     }
     drawClock();
     uploadParticles(now);
+    if (backstage) drawBackstage();
     const lent = EL && EL.active() ? lendLights() : null;
     renderReflection();
     // set after the reflection pass: that one only sees the pieces' layer, and a shadow map
@@ -2341,6 +2421,7 @@ function ChacklateScene(canvas, options) {
     if (!drawnOnce) { drawnOnce = true; readyWaits.splice(0).forEach((r) => r()); }
     if (afterDraw) { const f = afterDraw; afterDraw = null; f(); }
     govern(t0 - reqAt, performance.now() - t0);
+    if (!busy) armSoon();
     if (busy) requestRender();
     else if (ambient() && !document.hidden && !raf) {
       // Candle flicker, dust in the light and the idle orbit run at a calm rate.
@@ -2590,7 +2671,7 @@ function ChacklateScene(canvas, options) {
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     glLost = true;
-    compiling = null; warm();   // compiled again for the new context
+    compiling = null; warm(); armed = '';   // compiled again for the new context
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     calmDue = 0; renderWanted = false;
     // let go of what belonged to the old context now, while deleting it is still a no-op
@@ -3466,7 +3547,16 @@ function ChacklateScene(canvas, options) {
     // resolves once the room shown is the best there is of it (its finished version, where it has one)
     roomReady: async () => { for (let i = 0; i < 400 && (holding || !isRoom(roomId) || (finished(roomId) && !room.finished)); i++) await new Promise((r) => setTimeout(r, 50)); return !!(room && room.finished); },
     setRoom(r) { if (r && EL && (r.room || 'salon') !== roomId) EL.clear(); if (r) loadRoom(r.room || 'salon', r.wait); particles = particles.filter((p) => p.kind !== 'mote'); requestRender(); },
-    setFx(f) { fx = Object.assign({}, fx, f); },
+    setFx(f) { fx = Object.assign({}, fx, f); if (!attract) requestRender(); },
+    // resolves once the equipped effects are ready to play smoothly, at most ms later (the Collection's previews wait for it)
+    fxReady: (ms) => new Promise((done) => {
+      const end = performance.now() + (ms || 1500), look = () => {
+        if (!EL || attract || armed === armKey() || performance.now() > end) return done();
+        if (!arming && !glLost) { clearTimeout(armTimer); armTimer = 0; arm(); }
+        setTimeout(look, 50);
+      };
+      look();
+    }),
     setCaptureEffects(on) { captureFxOn = on; },
     // the room's element effects (Settings, Dramatic effects)
     setElements(on) { elementsOn = !!on; if (!on && EL) EL.clear(); },
@@ -3674,7 +3764,7 @@ function ChacklateScene(canvas, options) {
           // for a calmer player, the same warm light whatever the effect
           // (behind the table, as the seat sees it: the camera may be circling the king just now)
           const yaw = mate && mate.saved ? mate.saved.yaw : cam.tYaw;
-          EL.storm(reducedMotion() ? 'calm' : stormKind(), w ? w.x : 0, w ? w.z : 0, { colors: stormColors(own), form: stormForm(), el, back: Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), kx: L[0], kz: L[1], top: w && w.obj ? EL.height(w.obj) : 1.7, men });
+          EL.storm(reducedMotion() ? 'calm' : stormKind(), w ? w.x : 0, w ? w.z : 0, { colors: stormColors(own), form: stormForm(), el, back: Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), kx: L[0], kz: L[1], top: w && w.obj ? EL.height(w.obj) : 1.7, men, tall: portraitNow() });
           // the light gathers on the winner's king at the height of it
           later(() => { if (w && !w.dead && !w.anim) { w.anim = { type: 'glow', start: performance.now(), dur: 1800 }; requestRender(); } }, 6500);
           stormHint = true;

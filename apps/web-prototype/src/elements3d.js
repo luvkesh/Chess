@@ -394,7 +394,34 @@ function ChacklateElements(THREE, o) {
   // colors, form, el (the room's element), life (ms from the blow until the piece is gone), posts }. The scene calls
   // run(left) on the attacker's way (left: ms to the blow), hit(), step(k), walk(x, z) as the attacker steps on, and end().
   // pose: what the effect does to the piece, for the scene to place it.
-  function take(kind, q) {
+  // ------------------------------------------------------------------ the rehearsal
+  // Plays the capture and the win once ahead of time, unseen and with next to nothing in them, so that everything
+  // they draw with exists and its shaders can be compiled before the first piece is taken. A generator: it gives way
+  // every few steps. The real thing starting meanwhile ends it (`halt`).
+  // q: { strike, form, storm, stormForm, obj (any piece), el }
+  let stage = null;
+  function halt() { if (!stage) return; stage = null; for (const e of shows) if (e.S.end) e.S.end(e); shows.length = acts.length = blown.length = 0; shakeNow = 0; X.practice.off(); }
+  function* rehearse(q) {
+    if (acts.length || shows.length || X.active()) return false;
+    const me = stage = {}, home = new THREE.Group(); let n = 0; X.practice.on();
+    const copy = () => { const c = q.obj.clone(); c.position.set(0, 0, 0); c.visible = true; home.add(c); return c; };
+    function* run(ms, step, each) { for (let t = 0; t <= ms; t += step) { if (each) each(t / ms); X.practice.tick(step / 1000); if (++n % 5 === 0) { yield; if (stage !== me) return false; } } return true; }
+    if (q.strike && HITS[q.strike]) {
+      const t = act(q.strike, { obj: copy(), key: null, m: { x: 1, y: 0, z: 0 }, x: 0, z: 0, dx: -1, dz: 0, P: 1.5, L: 1, life: 1300, el: q.el, form: q.form, posts: [] });
+      t.run(400); if (!(yield* run(450, 45))) return false;
+      t.hit(); if (!(yield* run(1300, 45, (k) => t.step(k)))) return false;
+      t.end(); t.arrive(0.5); if (!(yield* run(300, 60))) return false; t.arrive(1); t.drop(); X.clear();
+    }
+    if (q.storm && STORMS[q.storm]) {
+      const d = q.storm !== 'calm' && WINS.smite(q.storm, { obj: copy(), x: 1, z: -2, H: 1.5, form: q.stormForm, el: q.el }); if (d && d.skin) { d.skin.set(0.5, 0); d.skin.off(); }
+      show(q.storm, 0, 0, { form: q.stormForm, el: q.el, men: [{ x: 1, z: 1, h: 0.8, own: true }, { x: -1, z: 1, h: 1, own: false }] });
+      if (!(yield* run(STORM_MS - 200, 90))) return false;
+    }
+    if (stage === me) halt();
+    return true;
+  }
+
+  function act(kind, q) {
     const H = HITS[kind]; if (!H || !q.obj) return null; const w = wants(kind, q.form);
     const a = Object.assign({ kind, acc: {}, fired: new Set(), t: 0, k: 0, P: 1, L: 2, life: 700, left: 1e4, dx: 0, dz: 1, el: {}, state: 0, v: { y: 0, yaw: 0, tilt: 0, bow: 0, squash: 0 }, m: { x: q.x, y: 0, z: q.z }, eye: V(0, 0, 1) }, q);
     a.H = heightOf(q.obj); a.pts = X.pointsOn(q.obj, 320); for (const f of w.films) X.film(f).want(); if (w.cut && a.key) X.prepare(a.key, q.obj);
@@ -420,23 +447,28 @@ function ChacklateElements(THREE, o) {
       e.S.run(e, e.t, dt); if (e.wind) X.winds.push(e.wind);
     }
   };
+  function show(kind, x, z, opt) {
+    for (const e of shows) e.calm = 1; const S = STORMS[kind]; if (!S) return null;
+    const e = Object.assign({ kind, S, x: x || 0, z: z || 0, kx: -(x || 0), kz: -(z || 0), top: 1.7, men: [], t: 0, lastLit: -1e9, back: Math.atan2(-camera.position.x, -camera.position.z), acc: {}, fired: new Set(), el: {} }, opt || {}); for (const f of S.films || []) X.film(f).want(); shows.push(e); X.pace = 1; if (S.start) S.start(e); o.wake();
+    return e;
+  }
   const shakeV = { x: 0, y: 0, z: 0 };
   return {
-    kit: X, take, wants, height: heightOf,
+    kit: X, wants, height: heightOf,
+    // a capture about to happen: q { obj, key, m (the attacker), x, z, dx, dz, P, L, life, el, form, colors, posts }
+    take(kind, q) { halt(); return act(kind, q); },
     // a win: the storm of the family, centred on the winner's king (x, z); colors, form as for a capture
-    storm(kind, x, z, opt) {
-      for (const e of shows) e.calm = 1; const S = STORMS[kind]; if (!S) return null;
-      const e = Object.assign({ kind, S, x: x || 0, z: z || 0, kx: -(x || 0), kz: -(z || 0), top: 1.7, men: [], t: 0, lastLit: -1e9, back: Math.atan2(-camera.position.x, -camera.position.z), acc: {}, fired: new Set(), el: {} }, opt || {}); for (const f of S.films || []) X.film(f).want(); shows.push(e); X.pace = 1; if (S.start) S.start(e); o.wake();
-      return e;
-    },
+    storm(kind, x, z, opt) { halt(); return show(kind, x, z, opt); },
     // The blow that fells the beaten king: q { obj, x, z, H, dx, dz, colors, form, el }.
-    smite: WINS.smite,
+    smite(kind, q) { halt(); return WINS.smite(kind, q); },
+    // ahead of time: the films a capture and a win play, and the rehearsal
+    films: (strike, form, storm) => [...new Set(wants(strike, form).films.concat((STORMS[storm] && STORMS[storm].films) || [], storm ? ['mist', 'wisp'] : []))], rehearse, halt,
     // Calms a storm early (a tap on the table): nothing new is made and what is there fades within half a second.
-    calm() { if (!shows.length) return false; for (const e of shows) e.calm = 1; X.calm(500); return true; },
+    calm() { if (stage || !shows.length) return false; for (const e of shows) e.calm = 1; X.calm(500); return true; },
     // Everything gone at once (a new game, the home screen).
-    clear() { for (const e of shows) if (e.S.end) e.S.end(e); shows.length = 0; acts.length = 0; blown.length = 0; shakeNow = 0; X.clear(); },
-    storming: () => shows.some((e) => e.calm === undefined),
-    active: () => acts.length > 0 || shows.length > 0 || X.active(),
+    clear() { halt(); for (const e of shows) if (e.S.end) e.S.end(e); shows.length = 0; acts.length = 0; blown.length = 0; shakeNow = 0; X.clear(); },
+    storming: () => !stage && shows.some((e) => e.calm === undefined),
+    active: () => !stage && (acts.length > 0 || shows.length > 0 || X.active()),
     step: (now) => { X.work(5); X.step(now); return acts.length > 0 || shows.length > 0 || X.active(); },
     light: X.light, slow: X.slow, get moved() { return X.moved; },
     shake() { const s = shakeNow < 0.002 ? 0 : shakeNow; shakeV.x = (Math.random() - 0.5) * 2 * s; shakeV.y = (Math.random() - 0.5) * s; shakeV.z = (Math.random() - 0.5) * 2 * s; return shakeV; },
