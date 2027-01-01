@@ -146,7 +146,9 @@ gondola (`rooms/venice/carvings.py`).
   of the free camera (`tableR` or `tableS`: a round or half a square table; `solid`: boxes it must not stand in);
   fog; the lights that fall on the board and the pieces (`hemi`, `lights`, `key`, `glow`: the room itself is not
   touched by them); `outdoor` (whatever lies between a far-off eye and the table steps aside), `vista`; `unseen`:
-  parts left out of the reflections; `chandelierY`, `chandelierR`: how low and how wide the part `chand` hangs; and
+  parts left out of the reflections; `hangsHigh`: the part `chand` is seen in the opening view and behind Home's title
+  too, instead of making way for them (it always steps aside when it would hide the board: whatever hangs over the
+  table must be in `chand`, or Top view cannot be played; `node tools/room/cover.js ROOM` looks for that); and
   `card: { eye, at, fov }` if the usual view of the card does not suit.
 
 ### What lives (all of it stands still when the player asks for less motion)
